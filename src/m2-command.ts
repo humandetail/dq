@@ -1,3 +1,4 @@
+import itemDescriptions from "./game/m2/item-descriptions.json" with { type: "json" };
 import skillDescriptions from "./game/m2/skill-descriptions.json" with { type: "json" };
 import { eventBoxes } from "./game/m2/event-boxes.ts";
 import { cardTemplates, items, ordinaryGoods, prayerBooks, qualificationChains, recipes, recycleRate, summonCards, towerLevels } from './game/m2/content.ts';
@@ -161,20 +162,20 @@ export function createCommandUI(options: {
     skillTooltip.setAttribute('role', 'tooltip');
     skillTooltip.hidden = true;
     document.body.append(skillTooltip);
-    let tooltipSkill = '';
+    let tooltipKey = '';
     let hoverPoint: { x: number; y: number } | undefined;
     function refreshSkillTooltip() {
         const focused = document.activeElement;
         const hovered = hoverPoint && document.elementFromPoint(hoverPoint.x, hoverPoint.y);
         const node = ((hovered && skillTooltip.contains(hovered)
-            ? dock.querySelector<HTMLElement>(`[data-skill="${tooltipSkill}"]`)
-            : hovered?.closest<HTMLElement>('[data-skill]')) ??
-            (focused instanceof HTMLElement && focused.closest<HTMLElement>('[data-skill]'))) || undefined;
+            ? dock.querySelector<HTMLElement>(`[data-tooltip-key="${tooltipKey}"]`)
+            : hovered?.closest<HTMLElement>('[data-tooltip-key]')) ??
+            (focused instanceof HTMLElement && focused.closest<HTMLElement>('[data-tooltip-key]'))) || undefined;
         if (!node || modal || dockBody.hidden) {
             skillTooltip.hidden = true;
             return;
         }
-        tooltipSkill = node.dataset.skill!;
+        tooltipKey = node.dataset.tooltipKey!;
         const text = node.dataset.tooltip!;
         if (skillTooltip.textContent !== text) skillTooltip.textContent = text;
         node.setAttribute('aria-describedby', skillTooltip.id);
@@ -608,6 +609,8 @@ export function createCommandUI(options: {
         if (tower || enemy) detail.append(details);
         info.append(portrait, detail);
         const inventory = dock.querySelector('.six-slots')!;
+        const focusedItem = document.activeElement instanceof HTMLElement
+            ? document.activeElement.closest<HTMLElement>('[data-item-id]')?.dataset.tooltipKey : undefined;
         inventory.replaceChildren();
         for (let slot = 0; slot < 6; slot++) {
             const item = state.inventory?.find(item => item.slot === slot && item.towerId === (current === -1 ? undefined : current));
@@ -622,6 +625,26 @@ export function createCommandUI(options: {
             const iconId = book?.bookId ?? item?.itemId ?? card?.card;
             if (iconId) painted(node, iconId);
             if (item) {
+                node.dataset.itemId = item.itemId;
+                node.dataset.tooltipKey = `item-${item.id}`;
+                const entry = items.get(item.itemId);
+                const active = isActiveTowerEquipment(item.itemId) || isTargetedEquipment(item.itemId) || isPointTargetedTowerEquipment(item.itemId);
+                let usage = '按物品效果使用';
+                if (active) usage = current === -1 ? '交给英雄后使用；可在英雄物品栏切换自动使用。' : '点击施放 · Alt＋右键切换自动使用';
+                else if (current === -1 && usableWorkerItem(item.itemId)) usage = '点击使用';
+                else if (entry?.kind === '制作书') usage = '集齐配方材料后自动合成';
+                else if (entry?.kind === '局内装备／组件') usage = '携带生效';
+                const lines = [name + (entry ? ` · ${entry.kind}` : ''),
+                    (itemDescriptions as Record<string, string>)[item.itemId] ?? '',
+                    isBrokenSword(item.itemId) ? `吸魂进度 ${item.charges} / 1400 · 放入能量圈吸魂` :
+                    item.charges > 0 ? `剩余充能 ${item.charges}` : '',
+                    usage];
+                const materials = recipes.get(item.itemId);
+                if (materials) lines.push(`合成材料：${materials.map(id => items.get(id)!.name).join(' ＋ ')}`);
+                lines.push(`快捷键 Alt＋${itemKeys[slot].toUpperCase()}`,
+                    canMoveItem(item.itemId) ? '右键拿起后交给友方单位，或点击空地放到脚下。' : '不可转交或丢弃');
+                node.dataset.tooltip = lines.filter(Boolean).join('\n\n');
+                node.removeAttribute('title');
                 node.classList.toggle('auto', tower?.autoModes?.[item.itemId] !== false && isActiveTowerEquipment(item.itemId));
             }
             const key = document.createElement('kbd');
@@ -870,9 +893,11 @@ export function createCommandUI(options: {
             else if (bear) lines.push(`耗蓝 ${bear.mana} · 冷却 ${bear.cooldown} 秒`);
             lines.push(`快捷键 ${node.querySelector('kbd')!.textContent}${node.oncontextmenu ? ' · 右键切换自动施法' : ''}`);
             node.dataset.tooltip = lines.filter(Boolean).join('\n\n');
+            node.dataset.tooltipKey = `skill-${id}`;
             node.removeAttribute('title');
         }
         if (focusedSkill) grid.querySelector<HTMLButtonElement>(`[data-skill="${focusedSkill}"]`)?.focus({ preventScroll: true });
+        if (focusedItem) inventory.querySelector<HTMLButtonElement>(`[data-tooltip-key="${focusedItem}"]`)?.focus({ preventScroll: true });
         refreshSkillTooltip();
         orderButton.disabled = !selection.length || !options.writable();
         moreButton.disabled = !dock.querySelector('.touch-secondary:not(:disabled)');
