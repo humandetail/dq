@@ -240,7 +240,7 @@ async function checkSword() {
     const sword = run.inventory.find(item => item.id === 910);
     return ${expression};
   })()`);
-  const swordSlot = '.six-slots button[title^="破损的妖刀村正"]';
+  const swordSlot = '.six-slots button[data-item-id="i131"]';
   async function takeSword() {
     if (mobile && !await evaluate('document.querySelector(".command-dock").classList.contains("show-inventory")')) {
       await press('.touch-tools button:nth-child(2)');
