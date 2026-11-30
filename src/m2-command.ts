@@ -48,6 +48,7 @@ export function createCommandUI(options: {
     let matchId = '';
     let openingShown = false;
     let lastRender = '';
+    let shortcutSignature = '';
     let commands: (() => void)[] = [];
     let dragStart: {
         x: number;
@@ -922,13 +923,18 @@ export function createCommandUI(options: {
         refreshSkillTooltip();
         orderButton.disabled = !selection.length || !options.writable();
         moreButton.disabled = !dock.querySelector('.touch-secondary:not(:disabled)');
-        shortcuts.replaceChildren();
-        for (const id of [-1, ...state.structures.filter(tower => tower.hero).map(tower => tower.id)]) {
-            const entry = unit(id);
-            const node = button(id === -1 ? '工人' : towerLevels.get(entry!.templateId)!.name, () => select(id));
-            painted(node, id === -1 ? 'nsha' : entry!.templateId);
-            node.ondblclick = () => options.scene()?.focusAt(id === -1 ? state.worker : entry!);
-            shortcuts.append(node);
+        const heroShortcuts = state.structures.filter(tower => tower.hero);
+        const nextShortcutSignature = JSON.stringify([state.matchId, heroShortcuts.map(tower => [tower.id, tower.templateId])]);
+        if (shortcutSignature !== nextShortcutSignature) {
+            shortcutSignature = nextShortcutSignature;
+            shortcuts.replaceChildren();
+            for (const id of [-1, ...heroShortcuts.map(tower => tower.id)]) {
+                const entry = unit(id);
+                const node = button(id === -1 ? '工人' : towerLevels.get(entry!.templateId)!.name, () => select(id));
+                painted(node, id === -1 ? 'nsha' : entry!.templateId);
+                node.ondblclick = () => options.scene()?.focusAt(id === -1 ? options.match()!.worker : unit(id)!);
+                shortcuts.append(node);
+            }
         }
     }
     function objects(state: Match) {
@@ -1016,12 +1022,12 @@ export function createCommandUI(options: {
     function issueOrder(hit: ReturnType<typeof pick>, point: Point) {
         for (const id of selection) {
             const tower = unit(id);
-            if (hit?.kind === 'enemy') {
+            if (id === -1)
+                options.send(hit?.kind === 'item' ? { type: 'pick-up-item', itemId: hit.id } : hit?.kind === 'card' ? { type: 'pick-up-card', cardId: hit.id } : { type: 'move-worker', point });
+            else if (hit?.kind === 'enemy') {
                 if (tower)
                     options.send(tower.summon?.independent ? { type: 'attack-with-wolf', unitId: id, targetId: hit.id } : { type: 'focus-target', towerId: id, targetId: hit.id });
             }
-            else if (id === -1)
-                options.send(hit?.kind === 'item' ? { type: 'pick-up-item', itemId: hit.id } : hit?.kind === 'card' ? { type: 'pick-up-card', cardId: hit.id } : { type: 'move-worker', point });
             else if (tower?.summon?.independent)
                 options.send({ type: 'move-wolf', unitId: id, point });
         }

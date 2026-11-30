@@ -467,6 +467,7 @@
 .command-ui .dock-body .unit-info button.hero-qualification { display: inline-block; }
 
 .command-ui .battle-statistics {
+  pointer-events: none;
   position: absolute;
   top: 10px;
   right: 12px;
@@ -480,6 +481,7 @@
   font-variant-numeric: tabular-nums;
 }
 .battle-statistics p { margin: 0 0 5px; overflow-wrap: anywhere; }
+.battle-statistics summary, .battle-statistics details > div { pointer-events: auto; }
 .battle-statistics summary { cursor: pointer; color: #e3dfcb; }
 .battle-statistics details > div { max-height: 180px; overflow-y: auto; margin-top: 8px; }
 .battle-statistics details p { color: #b3bda7; font-size: 12px; }
