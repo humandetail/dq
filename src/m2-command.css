@@ -465,3 +465,26 @@
 
 .command-ui #hero-qualification p { white-space: pre-line; margin-block: 12px; line-height: 1.7; }
 .command-ui .dock-body .unit-info button.hero-qualification { display: inline-block; }
+
+.command-ui .battle-statistics {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  z-index: 5;
+  width: min(390px, calc(100% - 24px));
+  padding: 8px 12px;
+  border: 1px solid #586246;
+  background: #142018ed;
+  color: #e4d499;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.battle-statistics p { margin: 0 0 5px; overflow-wrap: anywhere; }
+.battle-statistics summary { cursor: pointer; color: #e3dfcb; }
+.battle-statistics details > div { max-height: 180px; overflow-y: auto; margin-top: 8px; }
+.battle-statistics details p { color: #b3bda7; font-size: 12px; }
+.command-ui .battle-statistics button { display: block; width: 100%; text-align: left; margin-top: 4px; }
+@media (max-width: 700px) {
+  .command-ui .battle-statistics { font-size: 12px; width: min(290px, calc(100% - 24px)); padding: 6px 8px; }
+  .battle-statistics details > div { max-height: 100px; }
+}

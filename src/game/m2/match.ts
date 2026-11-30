@@ -706,6 +706,8 @@ export type Match = {
   killScore?: number;
   welfareDamage?: number;
   lastWelfareGold?: number;
+  welfareResult?: { wave: number; atUs: number; damage: number; gold: number };
+  towerDamage?: Record<number, { total: number; samples: { atUs: number; amount: number }[] }>;
   activeRuneId?: number;
   snowDuration?: number;
   knowledgeReady?: Record<string, number>;
@@ -8855,7 +8857,7 @@ function damageEnemy(state: Match, tower: Construction | undefined, sourceTempla
   }
   if (sourceTemplate === "q039") {
     if (enemy.welfare) {
-      addWelfareDamage(state, tower, amount, kind, illusion);
+      addWelfareDamage(state, tower, amount, kind, illusion, source);
       return;
     }
     return commitEnemyDamage(state, tower, sourceTemplate, enemy, amount, skillId, source);
@@ -9514,7 +9516,7 @@ function damageEnemy(state: Match, tower: Construction | undefined, sourceTempla
     if (state.phase !== "running" || enemy.hp <= 0) return;
   }
   if (enemy.welfare) {
-    addWelfareDamage(state, tower, amount, kind, illusion);
+    addWelfareDamage(state, tower, amount, kind, illusion, source);
     return;
   }
   if (amount > enemy.hp) {
@@ -9568,11 +9570,32 @@ function damageEnemy(state: Match, tower: Construction | undefined, sourceTempla
   return commitEnemyDamage(state, tower, sourceTemplate, enemy, amount, skillId, source);
 }
 
+export function towerDps(state: Match, towerId: number) {
+  return (state.towerDamage?.[towerId]?.samples ?? [])
+    .filter(sample => sample.atUs > state.queue.nowUs - us(1))
+    .reduce((sum, sample) => sum + sample.amount, 0);
+}
+
+function recordTowerDamage(state: Match, tower: Construction | undefined, amount: number, source?: Point & { id: number }) {
+  const attacker = tower ?? (source && firingUnit(state, source.id));
+  if (!attacker || amount <= 0) return;
+  const ownerId = attacker.summon?.ownerId ?? attacker.id;
+  const entry = (state.towerDamage ??= {})[ownerId] ??= { total: 0, samples: [] };
+  const now = state.queue.nowUs;
+  entry.total += amount;
+  while (entry.samples.length && entry.samples[0].atUs <= now - us(1)) entry.samples.shift();
+  const last = entry.samples.at(-1);
+  if (last?.atUs === now) last.amount += amount;
+  else entry.samples.push({ atUs: now, amount });
+}
+
 function addWelfareDamage(state: Match, tower: Construction | undefined, amount: number,
-  kind: "weapon" | "physical" | "magic" | "divine", illusion: boolean) {
+  kind: "weapon" | "physical" | "magic" | "divine", illusion: boolean, source?: Point & { id: number }) {
   const provisionTower = tower && towerLevels.get(tower.templateId)?.bindings.some(binding => binding.skillId === "N159");
-  state.welfareDamage = (state.welfareDamage ?? 0) + amount * (illusion ? .8 : 1) *
+  const effective = amount * (illusion ? .8 : 1) *
     (provisionTower ? .2 : 1) * (kind === "magic" ? 1.4 : kind === "divine" ? 1 : .58);
+  state.welfareDamage = (state.welfareDamage ?? 0) + effective;
+  recordTowerDamage(state, tower, effective, source);
 }
 
 function commitEnemyDamage(state: Match, tower: Construction | undefined, sourceTemplate: string, enemy: Enemy,
@@ -9580,6 +9603,7 @@ function commitEnemyDamage(state: Match, tower: Construction | undefined, source
   const now = state.queue.nowUs;
   const hpBefore = enemy.hp;
   enemy.hp = Math.max(0, enemy.hp - amount);
+  recordTowerDamage(state, tower, hpBefore - enemy.hp, source);
   if (source && enemy.hp < hpBefore) {
     const hits = state.recentHits ??= [];
     if (hits.length >= 64) hits.shift();
@@ -12779,6 +12803,8 @@ function* dispatchEvent(state: Match, event: MatchEvent, timerId: number): Gener
         state.enemies = state.enemies.filter(enemy => !enemy.welfare);
         state.lastWelfareGold = welfareGold(waves[event.index ?? Math.max(0, state.wave - 1)].number,
           (state.welfareDamage ?? 0) * (1 + 0.08 * (state.overdraftPoints ?? 0)));
+        state.welfareResult = { wave: waves[event.index].number, atUs: state.queue.nowUs,
+          damage: state.welfareDamage ?? 0, gold: state.lastWelfareGold };
         state.gold += state.lastWelfareGold;
         if (state.lastWelfareGold >= 30_000) creditTask(state, "spring", 5);
         creditTask(state, "spring", 6, Math.floor(state.lastWelfareGold / 10_000));

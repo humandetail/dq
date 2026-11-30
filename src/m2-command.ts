@@ -2,11 +2,12 @@ import itemDescriptions from "./game/m2/item-descriptions.json" with { type: "js
 import skillDescriptions from "./game/m2/skill-descriptions.json" with { type: "json" };
 import { eventBoxes } from "./game/m2/event-boxes.ts";
 import { cardTemplates, items, ordinaryGoods, prayerBooks, qualificationChains, recipes, recycleRate, summonCards, towerLevels } from './game/m2/content.ts';
-import { effectiveAttributes } from './game/m2/combat.ts';
+import { waves } from './game/m2/waves.ts';
+import { effectiveAttributes, welfareGold } from './game/m2/combat.ts';
 import { learnableSkills, learningLevel } from './game/m2/hero.ts';
 import { pointTowerSpell, towerSpells } from './game/m2/tower-spells.ts';
 import { heroAutoCastOrder, heroSpellTargetMode, isCastableHeroSkill, heroSpells } from './game/m2/hero-spells.ts';
-import { activeHeroSkill, attackOrb, attackRange, bearAbilities, canChooseOpening, canMoveItem, canSeeEnemy, circleId, doomAbilities, isActiveTowerEquipment, isBrokenSword, isPointTargetedTowerEquipment, isTargetedEquipment, itemSaleQuote, qualified, usableWorkerItem, type Action, type Match } from './game/m2/match.ts';
+import { towerDps, activeHeroSkill, attackOrb, attackRange, bearAbilities, canChooseOpening, canMoveItem, canSeeEnemy, circleId, doomAbilities, isActiveTowerEquipment, isBrokenSword, isPointTargetedTowerEquipment, isTargetedEquipment, itemSaleQuote, qualified, usableWorkerItem, type Action, type Match } from './game/m2/match.ts';
 import type { createM2Scene } from './m2-scene.ts';
 import { map, type Point } from './game/m2/map.ts';
 import './m2-command.css';
@@ -265,6 +266,22 @@ export function createCommandUI(options: {
     status.className = 'command-status';
     status.append(get('feedback'), get('save'));
     context.append(status);
+    const battleStats = document.createElement('section');
+    battleStats.className = 'battle-statistics';
+    battleStats.setAttribute('aria-label', '打金与伤害统计');
+    const welfareStatus = document.createElement('p');
+    const welfareNotice = document.createElement('p');
+    welfareNotice.setAttribute('role', 'status');
+    const ranking = document.createElement('details');
+    const rankingTitle = document.createElement('summary');
+    rankingTitle.textContent = '塔伤害排行';
+    const rankingBody = document.createElement('div');
+    ranking.append(rankingTitle, rankingBody);
+    battleStats.append(welfareStatus, welfareNotice, ranking);
+    battlefield.append(battleStats);
+    let statisticsSignature = '';
+    let welfareStarted = '';
+
     // Existing progression and special transactions keep their original event handlers.
     const qualificationPanel = document.createElement('section');
     qualificationPanel.id = 'hero-qualification';
@@ -575,6 +592,10 @@ export function createCommandUI(options: {
             stats.textContent += `\n魔法 ${Math.floor(tower.mana)}/${Math.floor(tower.manaMaximum ?? tower.mana)}`;
         const details = button('详情', () => open('对局'));
         setCommandIcon(details, 'info', '详情');
+        if (tower) {
+            stats.textContent += `\nDPS ${Math.floor(towerDps(state, tower.id)).toLocaleString()} · 累计 ${Math.floor(state.towerDamage?.[tower.id]?.total ?? 0).toLocaleString()}`;
+            stats.title = 'DPS 为近 1 秒伤害；包含归属本塔的召唤伤害，打金按有效伤害统计';
+        }
         detail.append(stats);
         if (tower?.hero) {
             const condition = button(`突破条件 · ${breakthroughReady ? '已满足' : '未满足'}`, () => open('突破条件'));
@@ -1149,6 +1170,42 @@ export function createCommandUI(options: {
             touchActions.hidden = !prompt;
             const range = tower && !tower.pending ? attackRange(state, tower) : 0;
             renderDock(state, range);
+            const now = state.queue.nowUs;
+            const activeWelfare = waves.find(wave => wave.welfareUs !== null && now >= wave.welfareUs && now < wave.welfareUs + 20_000_000);
+            const welfareKey = `${state.matchId}:${activeWelfare?.number ?? ''}`;
+            if (welfareKey !== welfareStarted) {
+                welfareStarted = welfareKey;
+                if (state.phase === 'running' && activeWelfare) announce('打金开始，持续 20 秒');
+            }
+            const nextWelfare = waves.find(wave => wave.welfareUs !== null && wave.welfareUs > now);
+            const number = (amount: number) => Math.floor(amount).toLocaleString();
+            const seconds = (until: number) => Math.max(0, Math.ceil((until - now) / 1_000_000));
+            const running = state.phase === 'running';
+            welfareStatus.textContent = running && activeWelfare ?
+                `打金中 · 剩余 ${seconds(activeWelfare.welfareUs! + 20_000_000)} 秒 · 伤害 ${number(state.welfareDamage ?? 0)} · 预计 ${number(welfareGold(activeWelfare.number, (state.welfareDamage ?? 0) * (1 + .08 * (state.overdraftPoints ?? 0))))} 金` :
+                running && nextWelfare ? `第 ${nextWelfare.number} 波打金 · ${seconds(nextWelfare.welfareUs!)} 秒后` : '打金已结束';
+            const result = state.welfareResult;
+            const notice = running && activeWelfare ? '攻击金币怪获取金币' :
+                result ? `第 ${result.wave} 波打金完成 · 伤害 ${number(result.damage)} · +${number(result.gold)} 金` : '';
+            if (welfareNotice.textContent !== notice) welfareNotice.textContent = notice;
+            welfareNotice.hidden = !notice;
+            const rows = state.structures.filter(entry => !entry.pending && !entry.summon && !entry.bear)
+                .map(entry => ({ id: entry.id, name: towerLevels.get(entry.templateId)?.name ?? entry.templateId,
+                    dps: towerDps(state, entry.id), total: state.towerDamage?.[entry.id]?.total ?? 0 }))
+                .sort((a, b) => b.dps - a.dps || b.total - a.total || a.id - b.id);
+            const statisticsKey = JSON.stringify([state.matchId, Math.floor(now / 1_000_000), rows]);
+            if (statisticsKey !== statisticsSignature) {
+                statisticsSignature = statisticsKey;
+                rankingBody.replaceChildren();
+                const note = document.createElement('p');
+                note.textContent = '近 1 秒 DPS / 累计伤害 · 含召唤与打金';
+                rankingBody.append(note);
+                for (const row of rows) {
+                    const entry = button(`${row.name} #${row.id}　${number(row.dps)} / ${number(row.total)}`, () => select(row.id));
+                    rankingBody.append(entry);
+                }
+                if (!rows.length) rankingBody.append('建塔后显示伤害统计');
+            }
             const scene = options.scene();
             if (!scene)
                 return;
@@ -1248,10 +1305,10 @@ export function createCommandUI(options: {
                 overlay.append(node);
                 floating.push({ node, point: hit, start: performance.now(), lane });
             }
-            const now = performance.now();
+            const animationNow = performance.now();
             for (let i = floating.length - 1; i >= 0; i--) {
                 const entry = floating[i];
-                const age = now - entry.start;
+                const age = animationNow - entry.start;
                 if (age > 1000) {
                     entry.node.remove();
                     floating.splice(i, 1);

@@ -199,6 +199,14 @@ function validRun(value: unknown): value is Match {
         Array.isArray(field.carrierIds) && field.carrierIds.length === 3 && field.carrierIds.every(nonnegativeInteger))) &&
     (value.eventBoxReadyUs === undefined || record(value.eventBoxReadyUs) &&
       Object.entries(value.eventBoxReadyUs).every(([group, time]) => ["I007", "I009"].includes(group) && nonnegativeInteger(time))) &&
+    (value.welfareResult === undefined || record(value.welfareResult) &&
+      [value.welfareResult.wave, value.welfareResult.atUs, value.welfareResult.gold].every(nonnegativeInteger) &&
+      finite(value.welfareResult.damage) && Number(value.welfareResult.damage) >= 0) &&
+    (value.towerDamage === undefined || record(value.towerDamage) &&
+      Object.entries(value.towerDamage).every(([id, entry]) => nonnegativeInteger(Number(id)) && record(entry) &&
+        finite(entry.total) && Number(entry.total) >= 0 && Array.isArray(entry.samples) &&
+        entry.samples.every(sample => record(sample) && nonnegativeInteger(sample.atUs) &&
+          finite(sample.amount) && Number(sample.amount) >= 0))) &&
     (value.killScore === undefined || nonnegativeInteger(value.killScore)) &&
     (value.kills === undefined || nonnegativeInteger(value.kills)) &&
     (value.battleAnimations === undefined || Array.isArray(value.battleAnimations) && value.battleAnimations.length <= 64 &&
