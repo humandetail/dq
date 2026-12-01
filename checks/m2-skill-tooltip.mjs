@@ -56,10 +56,10 @@ try {
   }
   assert.equal(await evaluate('document.querySelector("[data-skill=A067]").disabled'),true);
   const passive=await hover('A067');
-  assert.match(passive,/山崩/);assert.match(passive,/概率/);assert.match(passive,/150/);assert.match(passive,/快捷键 Q/);
+  assert.match(passive,/山崩/);assert.match(passive,/概率/);assert.match(passive,/150/);assert.match(passive,/快捷键 W/);
   assert.equal(await evaluate('document.querySelector("[data-skill=A067]").hasAttribute("title")'),false);
   const active=await hover('A068');
-  assert.match(active,/战棍/);assert.match(active,/50点力量/);assert.match(active,/快捷键 W/);
+  assert.match(active,/战棍/);assert.match(active,/50点力量/);assert.match(active,/快捷键 E/);
   // Let the game clock cross two whole seconds and verify the hovered button was rebuilt.
   await evaluate('window.originalSkillButton=document.querySelector("[data-skill=A068]");document.querySelector("#pause").click()');
   await until('!window.originalSkillButton.isConnected && !document.querySelector("#skill-tooltip").hidden');
@@ -72,7 +72,7 @@ try {
   await evaluate('document.querySelector("[data-skill=A068]").focus()');
   await until('!document.querySelector("#skill-tooltip").hidden');
   assert.match(await evaluate('document.querySelector("#skill-tooltip").textContent'),/战棍/);
-  await key('r','KeyR');
+  await key('o','KeyO');
   await until('document.querySelector("[data-skill=A067]").textContent.includes("山崩") && !document.querySelector("[data-skill=A067]").disabled');
   const learning=await hover('A067');assert.match(learning,/下一级需要英雄/);
   for (const [width,height] of [[1366,768],[390,844],[844,390]]) {

@@ -43,6 +43,8 @@ export function createCommandUI(options: {
     let current = -1;
     let enemyId: number | undefined;
     let learning = false;
+    let workerMenu: 'build' | 'cards' | undefined;
+    let cardPage = 0;
     let target: Target | undefined;
     let carrying: number | undefined;
     let modal = '';
@@ -129,7 +131,7 @@ export function createCommandUI(options: {
     dock.addEventListener('click', event => {
         if ((event.target as HTMLElement).closest('button')?.dataset.command !== '回收') recycleConfirmation = undefined;
     }, true);
-    dock.innerHTML = '<div class="selection-strip"></div><div class="dock-body"><section class="unit-info"></section><section class="unit-inventory"><h3>物品栏 <small>Alt＋Q/W/E/A/S/D</small></h3><div class="six-slots"></div></section><section class="unit-commands"><h3>指令</h3><div class="twelve-slots"></div></section></div>';
+    dock.innerHTML = '<div class="selection-strip"></div><div class="dock-body"><section class="unit-info"></section><section class="unit-inventory"><h3>物品栏 <small>小键盘 7/8/4/5/1/2</small></h3><div class="six-slots"></div></section><section class="unit-commands"><h3>指令</h3><div class="twelve-slots"></div></section></div>';
     const touchTools = document.createElement('div');
     touchTools.className = 'touch-tools';
     const orderButton = button('下令', () => setTouchMode(touchMode === 'order' ? undefined : 'order'), true);
@@ -148,8 +150,8 @@ export function createCommandUI(options: {
     heading.className = 'dock-heading';
     const cameraHint = document.createElement('span');
     cameraHint.className = 'camera-hint';
-    cameraHint.textContent = '双指平移 · 捏合缩放 · 方向键移动';
-    cameraHint.title = 'Shift＋滚轮缩放；＋／－缩放；Home 复位；空格暂停；Esc 取消';
+    cameraHint.textContent = '滚轮缩放 · 边缘滚屏 · 中键平移';
+    cameraHint.title = '触屏拖动平移、捏合缩放；方向键移动；Home 复位；空格定位；Esc 取消';
     const dockBody = dock.querySelector<HTMLElement>('.dock-body')!;
     dockBody.id = 'command-dock-body';
     const collapseDock = button('收起面板', () => {
@@ -179,7 +181,7 @@ export function createCommandUI(options: {
             ? dock.querySelector<HTMLElement>(`[data-tooltip-key="${tooltipKey}"]`)
             : hovered?.closest<HTMLElement>('[data-tooltip-key]')) ??
             (focused instanceof HTMLElement && focused.closest<HTMLElement>('[data-tooltip-key]'))) || undefined;
-        if (!node || modal || dockBody.hidden) {
+        if (!node || modal || dockBody.hidden || target || carrying !== undefined || touchMode || options.placing()) {
             skillTooltip.hidden = true;
             return;
         }
@@ -227,6 +229,10 @@ export function createCommandUI(options: {
     function setTouchMode(mode: typeof touchMode) {
         if (mode && (target || carrying !== undefined || options.placing())) cancel();
         touchMode = mode;
+        if (mode) {
+            hoverPoint = undefined;
+            skillTooltip.hidden = true;
+        }
         dock.dataset.touchMode = mode ?? '';
         orderButton.setAttribute('aria-pressed', String(mode === 'order'));
         moreButton.setAttribute('aria-pressed', String(mode === 'more'));
@@ -378,12 +384,18 @@ export function createCommandUI(options: {
         showPawn(state, selected.shop);
     }
     search.oninput = showShop;
+    function openingRequired() {
+        const state = options.match();
+        return !!state && canChooseOpening(state);
+    }
     function open(name: string) {
+        if (openingRequired() && name !== openingPanel) return;
         recycleConfirmation = undefined;
         lastRender = '';
         skillTooltip.hidden = true;
         setTouchMode(undefined);
         modal = name;
+        tabs.hidden = name === openingPanel && openingRequired();
         backdrop.hidden = false;
         window.setAttribute('aria-label', name);
         shop.hidden = name !== '商店';
@@ -461,6 +473,7 @@ export function createCommandUI(options: {
         (firstControl ?? closeWindow).focus();
     }
     function close() {
+        if (openingRequired()) return;
         modal = '';
         backdrop.hidden = true;
         status.prepend(get('feedback'));
@@ -490,6 +503,7 @@ export function createCommandUI(options: {
             current = id;
         }
         learning = false;
+        workerMenu = undefined;
         lastRender = '';
     }
     function cancel() {
@@ -512,7 +526,13 @@ export function createCommandUI(options: {
             target = undefined;
             carrying = undefined;
             options.cancel();
+            canvas.focus();
             announce('已取消操作');
+            return;
+        }
+        if (workerMenu) {
+            workerMenu = undefined;
+            lastRender = '';
             return;
         }
         if (learning) {
@@ -525,7 +545,14 @@ export function createCommandUI(options: {
         enemyId = undefined;
         lastRender = '';
     }
-    function aim(value: Target) { target = value; options.cancel(); announce(''); }
+    function aim(value: Target) {
+        target = value;
+        options.cancel();
+        hoverPoint = undefined;
+        skillTooltip.hidden = true;
+        canvas.focus();
+        announce('');
+    }
     function stopSelection() {
         for (const id of selection) {
             const selected = unit(id);
@@ -570,7 +597,7 @@ export function createCommandUI(options: {
         const breakthroughReady = !!tower?.hero && qualified(state, tower.id);
         const providers = chain ? state.structures.filter(provider =>
             chain.levels.some(level => level.id === provider.templateId) && (provider.life?.hp ?? 1) > 0) : [];
-        const signature = JSON.stringify([state.matchId, selection, current, enemyId, learning, tower?.hero,
+        const signature = JSON.stringify([state.matchId, selection, current, enemyId, learning, workerMenu, cardPage, tower?.hero,
             tower?.qualification, breakthroughReady, providers.map(provider => [provider.templateId, provider.pending]),
             modal === '突破条件' ? [state.cards, state.qualificationShopOpen] : null,
             tower?.templateId, tower?.autoModes, tower?.flameArrows, tower?.morphShift?.attribute, equipped,
@@ -688,14 +715,14 @@ export function createCommandUI(options: {
                     usage];
                 const materials = recipes.get(item.itemId);
                 if (materials) lines.push(`合成材料：${materials.map(id => items.get(id)!.name).join(' ＋ ')}`);
-                lines.push(`快捷键 Alt＋${itemKeys[slot].toUpperCase()}`,
+                lines.push(`快捷键 小键盘 ${[7, 8, 4, 5, 1, 2][slot]} / Alt＋${itemKeys[slot].toUpperCase()}`,
                     canMoveItem(item.itemId) ? '右键拿起后交给友方单位，或点击空地放到脚下。' : '不可转交或丢弃');
                 node.dataset.tooltip = lines.filter(Boolean).join('\n\n');
                 node.removeAttribute('title');
                 node.classList.toggle('auto', tower?.autoModes?.[item.itemId] !== false && isActiveTowerEquipment(item.itemId));
             }
             const key = document.createElement('kbd');
-            key.textContent = '⌥' + itemKeys[slot].toUpperCase();
+            key.textContent = ['Num7', 'Num8', 'Num4', 'Num5', 'Num1', 'Num2'][slot];
             node.append(key);
             if (item) {
                 const movable = canMoveItem(item.itemId);
@@ -707,6 +734,9 @@ export function createCommandUI(options: {
                     options.cancel();
                     target = undefined;
                     carrying = item.id;
+                    hoverPoint = undefined;
+                    skillTooltip.hidden = true;
+                    canvas.focus();
                     announce('');
                 };
                 const toggleAuto = tower && (isActiveTowerEquipment(item.itemId) || item.itemId === 'i276' || item.itemId === 'i281' || item.itemId === 'i325')
@@ -916,20 +946,64 @@ export function createCommandUI(options: {
             });
         }
         else if (current === -1) {
-            const build = add('建造', () => open('工人建造'));
-            setCommandIcon(build, 'build');
-            add('塔卡', () => open('塔卡'));
-            add('抽卡', () => open('抽卡'));
-            add('天赋', () => open('工人天赋'));
-            const move = add('移动', () => aim({ kind: 'point', label: '移动工人', action: point => ({ type: 'move-worker', point }) }));
-            setCommandIcon(move, 'move');
-            setCommandIcon(add('停止', stopSelection), 'stop');
-            add('能量圈', () => select(circleId));
+            if (workerMenu) {
+                if (workerMenu === 'build') {
+                    for (const source of get('builds').querySelectorAll<HTMLButtonElement>('button')) {
+                        add(source.textContent!, () => {
+                            source.click();
+                            workerMenu = undefined;
+                            lastRender = '';
+                            canvas.focus();
+                        }, source.disabled);
+                    }
+                } else {
+                    const cards = state.cards.filter(card => card.slot !== null);
+                    const pages = Math.max(1, Math.ceil(cards.length / 9));
+                    cardPage = Math.min(cardPage, pages - 1);
+                    for (const card of cards.slice(cardPage * 9, cardPage * 9 + 9)) {
+                        const node = add(cardTemplates.get(card.card)!.name, () => {
+                            options.placeCard(card.id, card.card);
+                            workerMenu = undefined;
+                            lastRender = '';
+                            canvas.focus();
+                        });
+                        painted(node, card.card);
+                    }
+                    if (pages > 1) {
+                        add('上一页', () => { cardPage--; lastRender = ''; }, cardPage === 0);
+                        add('下一页', () => { cardPage++; lastRender = ''; }, cardPage === pages - 1);
+                    }
+                }
+                const back = add('返回', () => { workerMenu = undefined; lastRender = ''; });
+                setCommandIcon(back, 'back', '返回工人指令');
+            } else {
+                const build = add('建造', () => {
+                    options.refreshManagement();
+                    workerMenu = 'build';
+                    lastRender = '';
+                });
+                setCommandIcon(build, 'build');
+                add('塔卡', () => { workerMenu = 'cards'; cardPage = 0; lastRender = ''; });
+                add('抽卡', () => open('抽卡'));
+                add('天赋', () => open('工人天赋'));
+                const move = add('移动', () => aim({ kind: 'point', label: '移动工人', action: point => ({ type: 'move-worker', point }) }));
+                setCommandIcon(move, 'move');
+                setCommandIcon(add('停止', stopSelection), 'stop');
+                add('能量圈', () => select(circleId));
+            }
         }
         while (grid.children.length < 12) {
             const empty = document.createElement('div');
             empty.className = 'empty-command';
             grid.append(empty);
+        }
+        if (current === -1 && workerMenu) {
+            const keys = 'qwerasdfzxc';
+            const entries = grid.querySelectorAll<HTMLButtonElement>('button:not([data-command="返回"])');
+            entries.forEach((node, index) => {
+                node.dataset.hotkey = keys[index];
+                node.querySelector('kbd')!.textContent = keys[index].toUpperCase();
+            });
         }
         // One description path covers learned, unlearned, borrowed and tower skills.
         for (const node of grid.querySelectorAll<HTMLButtonElement>('[data-skill]')) {
@@ -1034,7 +1108,7 @@ export function createCommandUI(options: {
         }
         if (options.placing())
             return;
-        if (current === -1 && options.writable() && (hit?.kind === 'item' || hit?.kind === 'card')) {
+        if (event.pointerType === 'touch' && current === -1 && options.writable() && (hit?.kind === 'item' || hit?.kind === 'card')) {
             issueOrder(hit, point);
             return;
         }
@@ -1051,7 +1125,7 @@ export function createCommandUI(options: {
         event.preventDefault();
         if (modal || ('pointerType' in event && event.pointerType === 'touch'))
             return;
-        if (target || carrying !== undefined || options.placing()) {
+        if (target || carrying !== undefined || options.placing() || workerMenu || learning) {
             cancel();
             return;
         }
@@ -1109,7 +1183,10 @@ export function createCommandUI(options: {
             return;
         if (event.code === 'Space') {
             event.preventDefault();
-            get('pause').click();
+            if (!modal) {
+                const entry = current === -1 ? options.match()?.worker : current === circleId ? map.energyCircle : unit();
+                if (entry) options.scene()?.focusAt(entry);
+            }
             return;
         }
         if (modal)
@@ -1124,7 +1201,13 @@ export function createCommandUI(options: {
             }
             return;
         }
-        if (/^[0-9]$/.test(event.key)) {
+        const itemSlot = ['Numpad7', 'Numpad8', 'Numpad4', 'Numpad5', 'Numpad1', 'Numpad2'].indexOf(event.code);
+        if (itemSlot >= 0) {
+            event.preventDefault();
+            dock.querySelectorAll<HTMLButtonElement>('.six-slots button')[itemSlot].click();
+            return;
+        }
+        if (/^[0-9]$/.test(event.key) && !event.code.startsWith('Numpad')) {
             recycleConfirmation = undefined;
             event.preventDefault();
             if (event.ctrlKey)
@@ -1148,7 +1231,7 @@ export function createCommandUI(options: {
             const index = itemKeys.indexOf(key);
             if (index >= 0) {
                 event.preventDefault();
-                useItem(index);
+                dock.querySelectorAll<HTMLButtonElement>('.six-slots button')[index].click();
             }
             return;
         }
@@ -1175,6 +1258,7 @@ export function createCommandUI(options: {
                 current = -1;
                 enemyId = undefined;
                 target = undefined;
+                workerMenu = undefined;
                 carrying = undefined;
                 setTouchMode(undefined);
                 groups.clear();

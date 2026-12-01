@@ -187,6 +187,10 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
   let suppressTouchClick = false;
   let pointer: { clientX: number; clientY: number } | undefined;
 
+  let edgePointer: { clientX: number; clientY: number } | undefined;
+  let lastCameraFrame = performance.now();
+  globalThis.addEventListener("blur", () => { edgePointer = undefined; });
+
   let hover: Point | undefined;
   let selection: BuildSelection | undefined;
   let selectedWolf: number | undefined;
@@ -271,6 +275,7 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
         return;
       }
     }
+    edgePointer = event.pointerType === "mouse" ? event : undefined;
     pointer = { clientX: event.clientX, clientY: event.clientY };
     if (drag?.id === event.pointerId) {
       if (drag.pendingTouch && Math.hypot(event.clientX - drag.clientX, event.clientY - drag.clientY) < 8) return;
@@ -312,11 +317,7 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
     pointer = { clientX: event.clientX, clientY: event.clientY };
     const unit = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 :
       event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? canvas.clientHeight : 1;
-    if (event.ctrlKey || event.metaKey || event.shiftKey) {
-      zoomView(Math.exp(-event.deltaY * unit * .01));
-    } else {
-      panView(-event.deltaX * unit, -event.deltaY * unit);
-    }
+    zoomView(Math.exp(-event.deltaY * unit * .001));
   }, { passive: false });
 
   globalThis.addEventListener("keydown", event => {
@@ -336,7 +337,7 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
     event.preventDefault();
   });
 
-  canvas.addEventListener("pointerleave", () => { pointer = undefined; hover = undefined; });
+  canvas.addEventListener("pointerleave", () => { edgePointer = undefined; pointer = undefined; hover = undefined; });
   // Stop a pan's click before it can reach either the scene or the command UI.
   canvas.parentElement!.addEventListener("click", event => {
     if (event.target === canvas && event instanceof PointerEvent &&
@@ -373,6 +374,16 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
   }
   project();
   const render = (state: Match | undefined, build?: BuildSelection, wolfId?: number, pointPrompt?: string) => {
+    const cameraNow = performance.now();
+    const cameraDelta = Math.min(cameraNow - lastCameraFrame, 50) / 1000;
+    lastCameraFrame = cameraNow;
+    if (edgePointer && !drag && document.hasFocus() && !document.querySelector('.command-backdrop:not([hidden])')) {
+      const bounds = canvas.getBoundingClientRect();
+      const x = edgePointer.clientX - bounds.left, y = edgePointer.clientY - bounds.top;
+      const horizontal = x < 18 ? 1 : x > bounds.width - 18 ? -1 : 0;
+      const vertical = y < 18 ? 1 : y > bounds.height - 18 ? -1 : 0;
+      if (horizontal || vertical) panView(horizontal * 600 * cameraDelta, vertical * 600 * cameraDelta);
+    }
     const { clientWidth: width, clientHeight: height, offsetLeft: canvasLeft, offsetTop: canvasTop } = canvas;
     renderer.getSize(size);
     if (size.x !== width || size.y !== height) {

@@ -59,7 +59,7 @@ async function assertClearBattlefield() {
       canPointAtCenter: document.elementFromPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2) === field };
   })()`);
   assert.deepEqual(covering, [], 'Main interface covers the battlefield');
-  assert.ok(height >= 150 && canPointAtCenter, 'Battlefield must have a visible, actionable play area');
+  assert.ok(height >= 150 && canPointAtCenter, 'Battlefield must have a visible, actionable play area: '+JSON.stringify({height,canPointAtCenter}));
 }
 async function assertLongLabelsFit() {
   const clipped = await evaluate(`(() => {
@@ -266,7 +266,7 @@ async function checkSword() {
   await checkpoint('sword?.slot === null');
   await until(`document.querySelector('[data-ground-id="910"]')?.textContent.includes('破损的妖刀村正')`);
   await capture('sword-drop.png');
-  await press('[data-ground-id="910"]');
+  await press('[data-ground-id="910"]', mobile ? 'left' : 'right');
   await checkpoint('sword?.slot !== null && sword.towerId === undefined');
   await press('#pause');
   await until('document.querySelector("#pause").textContent === "继续"');
@@ -327,10 +327,10 @@ async function checkMobile() {
   assert.equal(await evaluate(q('#pause') + '.getAttribute("aria-label")'), '继续');
   await capture('battle.png');
   await tap('.twelve-slots button:first-child');
-  assert.equal(await evaluate(q('.command-window')+'.getAttribute("aria-label")'), '工人建造');
-  assert.equal(await evaluate(q('#choices')+'.checkVisibility()'), false);
+  await until(q('.twelve-slots')+'.textContent.includes("返回")');
+  assert.equal(await evaluate(q('.command-backdrop')+'.hidden'), true);
   await capture('worker-builds.png');
-  await tap('#builds button:first-child');
+  await tap('.twelve-slots button:first-child');
   await until(q('.command-backdrop')+'.hidden && '+q('#cancel-placement')+'.hidden === false');
   const focus=q('#field')+'.dataset.cameraFocus';
   const before = await evaluate(focus);
@@ -422,6 +422,7 @@ async function checkMobile() {
   for (const [width,height] of [[320,568],[430,932],[844,390]]) {
     await cmd('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
     await until('innerWidth === '+width);
+    await evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
     assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'),true);
     await assertClearBattlefield();
     await assertLongLabelsFit();
@@ -514,7 +515,7 @@ await evaluate('document.querySelector("#pause").click()');
 await until('document.querySelector("#pause").textContent === "继续" && !document.querySelector("[data-skill=A068]").classList.contains("auto")');
 await evaluate('document.querySelectorAll(".twelve-slots button")[3].click()');
 await until('document.querySelector(".twelve-slots").textContent.includes("返回")');
-await evaluate('document.querySelector("[data-skill=A067]").click()');await key(' ','Space');await until('document.querySelector("[data-skill=A067]").textContent.includes("4")');await key(' ','Space');
+await evaluate('document.querySelector("[data-skill=A067]").click()');await evaluate('document.querySelector("#pause").click()');await until('document.querySelector("[data-skill=A067]").textContent.includes("4")');await evaluate('document.querySelector("#pause").click()');
 await evaluate('document.querySelector(".command-tools button").click()');
 assert.equal(await evaluate('document.querySelector(".command-backdrop").hidden'),false);
 await evaluate('document.querySelector(".live-shop input").value="欢欣之刃";document.querySelector(".live-shop input").dispatchEvent(new Event("input"));document.querySelector(".live-goods article").click()');
@@ -524,12 +525,17 @@ assert.deepEqual(await evaluate(`Promise.all([...document.querySelectorAll('.liv
   await icon.decode();
   return [new URL(icon.src).pathname.endsWith('/HuanXinZhiRen.png'), icon.naturalWidth];
 }))`), [[true, 64], [true, 64]]);
-const paused=await evaluate('document.querySelector("#pause").textContent');await key(' ','Space');await until('document.querySelector("#pause").textContent !== '+JSON.stringify(paused));await key(' ','Space');
+const paused=await evaluate('document.querySelector("#pause").textContent');await evaluate('document.querySelector("#pause").click()');await until('document.querySelector("#pause").textContent !== '+JSON.stringify(paused));await evaluate('document.querySelector("#pause").click()');
 await evaluate('document.querySelector(".live-shop input").value="艺人面罩";document.querySelector(".live-shop input").dispatchEvent(new Event("input"))');
 assert.equal(await evaluate('document.querySelectorAll(".live-goods article").length'),1);
 assert.equal(await evaluate('document.querySelector(".live-goods .goods-art").textContent'), '艺人');
 await evaluate('document.querySelector(".live-shop input").value="欢欣之刃";document.querySelector(".live-shop input").dispatchEvent(new Event("input"))');
-await evaluate('document.querySelector(".live-goods article").click();document.querySelector(".goods-detail button").click()');await key(' ','Space');await until('document.querySelector("#feedback").textContent.includes("执行")');await key(' ','Space');
+await evaluate('document.querySelector(".live-goods article").click();document.querySelector(".goods-detail button").click()');await evaluate('document.querySelector("#pause").click()');await until(`(async () => {
+  const { ${saveFactory}: createSaveStore } = await import('/src/game/m2/save.ts');
+  const {items} = await import('/src/game/m2/content.ts');
+  const {run} = await createSaveStore(()=>true,()=>true).read();
+  return run.inventory.some(item => items.get(item.itemId)?.name === '欢欣之刃');
+})()`);await evaluate('document.querySelector("#pause").click()');
 const recipeCount = m3 ? await evaluate('import("/src/game/m2/content.ts").then(({recipes}) => recipes.size)') : 72;
 await evaluate('document.querySelectorAll(".command-window>nav button")[1].click()');assert.equal(await evaluate('document.querySelectorAll(".recipe-entry").length'),recipeCount);
 assert.ok(await evaluate(`document.querySelector('.recipe-entry img[src*="/KuanZhanFu.png"]') !== null`));
@@ -542,6 +548,37 @@ await evaluate('document.querySelector(".hero-shortcuts button").click()');
 await until(`[...document.querySelectorAll('.six-slots .original-icon-tile')].some(slot =>
   slot.textContent.includes('欢欣之刃') && getComputedStyle(slot).backgroundImage.includes('HuanXinZhiRen.png'))`);
 await evaluate('document.querySelectorAll(".hero-shortcuts button")[1].click()');
+await until('document.querySelector(".unit-info h2").textContent.includes("小小")');
+// Desktop command loop: submenus stay on the battlefield and cancel keeps selection.
+await evaluate('document.querySelector(".hero-shortcuts button:first-child").click()');
+await until('document.querySelector(".unit-info h2").textContent === "工人"');
+await key('b','KeyB');
+await until('document.querySelector(".twelve-slots").textContent.includes("返回")');
+assert.equal(await evaluate('document.querySelector(".command-backdrop").hidden'), true);
+await evaluate('document.querySelector("#field").dispatchEvent(new MouseEvent("contextmenu",{bubbles:true,cancelable:true,clientX:500,clientY:250}))');
+await until('document.querySelector(".twelve-slots [data-command=" + JSON.stringify("建造") + "]") !== null');
+await key('c','KeyC');
+await until('document.querySelector(".twelve-slots").textContent.includes("返回")');
+await key('Escape','Escape');
+await until('document.querySelector(".twelve-slots [data-command=" + JSON.stringify("建造") + "]") !== null');
+await key('b','KeyB');
+await until('document.querySelector(".twelve-slots [data-hotkey=q]") !== null');
+await key('q','KeyQ');
+await until('!document.querySelector("#cancel-placement").hidden');
+await evaluate('document.querySelector("#field").dispatchEvent(new MouseEvent("contextmenu",{bubbles:true,cancelable:true,clientX:500,clientY:250}))');
+await until('document.querySelector("#cancel-placement").hidden');
+const focusBeforeEdge = await evaluate('document.querySelector("#field").dataset.cameraFocus');
+const edge = await evaluate('(() => {const r=document.querySelector("#field").getBoundingClientRect();return {x:r.left+2,y:r.top+r.height/2};})()');
+await cmd('Input.dispatchMouseEvent',{type:'mouseMoved',...edge});
+await until('document.querySelector("#field").dataset.cameraFocus !== '+JSON.stringify(focusBeforeEdge));
+await cmd('Input.dispatchMouseEvent',{type:'mouseMoved',x:500,y:250});
+const pauseBeforeSpace = await evaluate('document.querySelector("#pause").textContent');
+await key(' ','Space');
+assert.equal(await evaluate('document.querySelector("#pause").textContent'), pauseBeforeSpace);
+const zoomBeforeWheel = await evaluate('document.querySelector("#field").dataset.cameraZoom');
+await evaluate('document.querySelector("#field").dispatchEvent(new WheelEvent("wheel",{deltaY:-100,cancelable:true}))');
+await until('document.querySelector("#field").dataset.cameraZoom !== '+JSON.stringify(zoomBeforeWheel));
+await evaluate('document.querySelector("#reset-view").click();document.querySelectorAll(".hero-shortcuts button")[1].click()');
 await until('document.querySelector(".unit-info h2").textContent.includes("小小")');
 await key('1','Digit1',2);await evaluate('document.querySelectorAll(".hero-shortcuts button")[0].click()');await key('1','Digit1');await until('document.querySelector(".unit-info h2").textContent.includes("小小")');
 const markerBefore=await evaluate('parseFloat(document.querySelector(".unit-marker").style.left)');
@@ -570,4 +607,4 @@ assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'),
 await checkSword();
 assert.deepEqual(errors,[]);console.log(`PASSED: live hero selection, attack range, free camera, learning, shop, ${recipeCount} recipes, codex, sword drop/pickup/absorption and save/reload`);
 }
-}catch(error){console.error(await evaluate('({feedback:document.querySelector("#feedback")?.textContent,save:document.querySelector("#save")?.textContent,pause:document.querySelector("#pause")?.textContent,skill:document.querySelector("[data-skill=A068]")?.outerHTML})'));throw error;}finally{await browser.stop(ws);await server?.close();}
+}catch(error){await capture('failure.png');console.error(await evaluate('({feedback:document.querySelector("#feedback")?.textContent,save:document.querySelector("#save")?.textContent,pause:document.querySelector("#pause")?.textContent,skill:document.querySelector("[data-skill=A068]")?.outerHTML})'));throw error;}finally{await browser.stop(ws);await server?.close();}

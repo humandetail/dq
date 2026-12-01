@@ -1705,6 +1705,11 @@ function createMatch(initialProfile = profile) {
   match.activityScore = initialProfile.activityScore ?? 0;
   match.fragments = initialProfile.fragments ?? 0;
   if (initialProfile.appearance) match.appearance = { ...initialProfile.appearance };
+  const starter = match.inventory!.find(item => item.itemId === "i004")!;
+  enqueue(match, { id: `${match.matchId}:starter`, matchId: match.matchId,
+    action: { type: "use-item", itemId: starter.id } });
+  match.clock.targetUs++;
+  while (drain(match, 1000) === "pending") {}
   return match;
 }
 
