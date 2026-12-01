@@ -138,3 +138,9 @@ A237/T406 的动物源网格没有收录于本地库。精确内容 ID 与完整
 普通塔光环源姿态逐项登记。N016 的 DrumsCasterHeal.mdl 使用完整 `diamondcircle`，N103 与 N104 的 TrueshotAura.mdl 共用 `RuneAura`，BOac、B017、B018 的 GeneralAuraTarget.mdl 共用 `pulsing spellshielde11111`。三种原模型均未收录于本地库。浏览器中发现按模型高度归一化会把平铺光环放到约 11.75／50.7 场景单位宽，改为各来源脚下约 1.85／2.08，各受体共用表现约 0.5。尺寸只改 N016／N103／N104 三个绑定。 [原比例画面](evidence/m3-preflight-83/troops/troop-aura-unscaled.png) · [核对后的画面](evidence/m3-preflight-83/troops/troop-aura-before-reload.png) · [浏览器恢复](evidence/m3-preflight-83/troops/browser.log)
 
 H047 的 T204 原飞弹 CorrosiveBreathMissile.mdl 和 B149 原胸部 BottleImpact.mdl 缺本地原件。T204 用完整 `orb` 随实际追踪弹运动，B149 用完整 `cloud` 附在当时受体胸部并随真实状态清除。
+
+## 地面物品与塔卡
+
+2026-12-01，当前 336 个物品、塔卡和活动礼盒内容 ID 的原地面模型路径及替代尺寸逐项记录在[地面绑定](../src/assets/m2/ground-items.json)。普通物品原模型主要为 `Objects\\InventoryItems\\TreasureChest\\treasurechest.mdl`，箱子和钥匙另有 `Box_1_Model`–`Box_4_Model`、`Key_1_Model`–`Key_4_Model`。原基础资源未完整取得，专属原件也尚缺完整贴图依赖，因此本次统一复用已接入的完整 `dragonsoulchest`（`library-5764b04d6d6c286c34029fde`），不记作原模型还原。显示尺寸为该模型归一化尺寸的 `0.5 × 原物品 scale`；该比例只影响外观，不改变坐标、拾取距离或碰撞。
+
+生成命令为 `node tools/build-ground-item-models.mjs`。沿实际 `slot=null` 绘制，拾取后不再提交模型，读档恢复原位置；名称与原图标保留，标签位于模型上方。[无头浏览器用例](../checks/m2-ground-items.mjs)覆盖丢弃、装备与塔卡拾取、刷新恢复及模型提交；[画面](evidence/ground-item-models-2026-12-01/ground-items.png)已经人工查看。

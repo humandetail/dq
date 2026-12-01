@@ -7,6 +7,7 @@ import { canSeeEnemy, diseasePulseTargets, inspectBuildPlacement, troopAuraAffec
 
 export type BuildSelection = { label: string; action: Omit<Extract<Action, { type: "build-card" }>, "point"> | Omit<Extract<Action, { type: "build-worker-tower" }>, "point"> };
 import bindings from "./assets/m2/bindings.json" with { type: "json" };
+import groundItems from "./assets/m2/ground-items.json" with { type: "json" };
 import { loadM2Model, type ModelId } from "./m2-models.ts";
 import { addM2Terrain } from "./m2-terrain.ts";
 
@@ -28,6 +29,8 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
   const models = new Map<ModelId, Awaited<ReturnType<typeof loadM2Model>>>();
   const requests = new Map<ModelId, Promise<void>>();
   const bindingById = bindings as Record<string, { asset: ModelId; size: number }>;
+  const groundItemAsset = groundItems.asset as ModelId;
+  const groundItemBindings: Record<string, { original: string; size: number }> = groundItems.items;
   function requestModel(id: ModelId) {
     if (!requests.has(id)) {
       requests.set(id, loadM2Model(id, renderer.getContext()).then(model => { models.set(id, model); }).catch(error => {
@@ -55,6 +58,7 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
     }
     for (const effect of state.battleAnimations ?? []) unitIds.add(effect.unitId);
     const assets = new Set<ModelId>();
+    if (state.inventory?.some(item => item.slot === null) || state.cards.some(card => card.slot === null)) assets.add(groundItemAsset);
     for (const id of unitIds) {
       const asset = id && bindingById[id]?.asset;
       if (asset) assets.add(asset);
@@ -643,6 +647,18 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
     // The MDX renderer shares this context but does not manage Three's instanced VAOs.
     renderer.resetState();
     const elapsed = state.queue.nowUs / 1000;
+    const drops = [
+      ...(state.inventory ?? []).filter(item => item.slot === null).map(item => ({ id: item.id, itemId: item.itemId, point: item.point })),
+      ...state.cards.filter(card => card.slot === null).map(card => ({ id: card.id, itemId: card.card, point: card.point })),
+    ];
+    const groundModel = models.get(groundItemAsset);
+    const renderedGroundItems: number[] = [];
+    if (drops.length && !groundModel) void requestModel(groundItemAsset);
+    if (groundModel) for (const drop of drops) {
+      groundModel(camera, toWorld(drop.point.x), toWorld(drop.point.y), .6, elapsed, "Stand", groundItemBindings[drop.itemId].size);
+      renderedGroundItems.push(drop.id);
+    }
+    canvas.dataset.groundItemModels = renderedGroundItems.join(",");
     const workerId = appearanceChoice("worker", state.appearance?.worker)?.unitId ?? "w001";
     const workerVisual = modelFor(workerId);
     if (workerVisual) {

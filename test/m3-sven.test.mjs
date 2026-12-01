@@ -37,6 +37,17 @@ function fixture() {
   return { state, tower, enemy, learn };
 }
 
+test("automatic Sven casts God's Strength before Storm Hammer when both are ready", () => {
+  const { state, tower, enemy, learn } = fixture();
+  learn("A061");
+  learn("A063");
+  state.enemies = [enemy(1, 300)];
+  tower.autoModes = {};
+  scheduleEvent(state.queue, 0, { type: "movement" });
+  advance(state, state.queue.nowUs);
+  assert.equal(state.queue.pending.find(event => event.payload.type === "hero-spell")?.payload.skillId, "A063");
+});
+
 test("A061 commits to a closed point and each hammer can survive independent dispel and restore", () => {
   const { state, tower, enemy, learn } = fixture();
   state.enemies = [enemy(1, 600), enemy(2, 200, 400, ["N535"]), enemy(3, 200, 400.001)];

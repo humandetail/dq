@@ -143,7 +143,6 @@ function run(route, seed) {
       state.population + next.populationDelta <= state.populationLimit;
   };
   while (state.phase === "running" && state.wave < (needQualification ? 38 : 26)) {
-    if (state.queue.nowUs >= (state.workerBenefitReadyUs ?? 0)) send({ type: "claim-worker-benefit" });
     const hero = state.structures.find(tower => tower.id === heroId && !tower.pending);
     if (hero?.hero) {
       for (const { skillId } of learnableSkills(hero.templateId)) {

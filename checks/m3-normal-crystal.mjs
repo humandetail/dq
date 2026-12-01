@@ -398,7 +398,6 @@ function run(seed) {
     while (!heroId && state.phase === "running" && state.wave <= continued.wave + 2) {
       heroId = build({ type: "build-card", cardId: continued.card.id }, sites)?.createdId;
       if (heroId) break;
-      if (state.queue.nowUs >= (state.workerBenefitReadyUs ?? 0)) send({ type: "claim-worker-benefit" });
       if (state.population + continued.card.hp > state.populationLimit) {
         const providerIds = new Set(state.structures.filter(unit => unit.hero).flatMap(unit =>
           qualificationChains.get(unit.qualification)?.levels.map(level => level.id) ?? []));
@@ -442,7 +441,6 @@ function run(seed) {
         }
       }
       if (reserveDraw && opening !== cardId) {
-        if (state.queue.nowUs >= (state.workerBenefitReadyUs ?? 0)) send({ type: "claim-worker-benefit" });
         const defense = state.structures.find(unit => unit.id === openingHero && !unit.pending);
         if (defense?.hero?.points > 0) for (const { skillId } of learnableSkills(defense.templateId)) {
           const required = learningLevel(defense.hero, defense.templateId, skillId);

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {newMatch,enqueue,drain} from '../src/game/m2/match.ts';
 import {newHero} from '../src/game/m2/hero.ts';
+import {map} from '../src/game/m2/map.ts';
 const submit=(state,id,action)=>{enqueue(state,{id,matchId:state.matchId,action});state.clock.targetUs+=1;while(drain(state,10000)==='pending'){}return state.commandResults[id];};
 test('command auto modes survive snapshot and default on in a new match',()=>{
  const state=newMatch('command',42);state.structures=[{id:900,templateId:'H021',x:0,y:0,radius:72,population:20,qualification:null,pending:null,hero:newHero('H021')}];
@@ -29,4 +30,51 @@ test('fixed tower focus accepts only reachable enemies and releases invalid targ
  assert.equal(submit(state,'release',{type:'focus-target',towerId:900}).ok,true);
  assert.equal(tower.focusTarget,undefined);
  assert.deepEqual({x:tower.x,y:tower.y},{x:0,y:0});
+});
+
+test('ground drop uses the requested point and fixed towers cannot drop beyond the original 1000 range', () => {
+ const state = newMatch('point-drop', 42);
+ const tower = { ...map.worker, id: 900, templateId: 'H019', hero: newHero('H019'), radius: 72, population: 20, pending: null, qualification: null };
+ state.structures = [tower];
+ state.inventory = [{ id: 901, itemId: 'i109', towerId: 900, slot: 0, charges: 0, point: { ...map.worker } }];
+ const point = { x: tower.x + 200, y: tower.y };
+ assert.equal(submit(state, 'drop', { type: 'drop-item', itemId: 901, point }).ok, true);
+ assert.deepEqual(state.inventory[0].point, point);
+ assert.equal(state.inventory[0].slot, null);
+ state.inventory[0].slot = 0;
+ state.inventory[0].towerId = 900;
+ assert.equal(submit(state, 'far', { type: 'drop-item', itemId: 901, point: { x: tower.x + 1001, y: tower.y } }).reason, 'range');
+ assert.equal(state.inventory[0].slot, 0);
+ const distantPoint = { x: state.worker.x + 1200, y: state.worker.y };
+ state.inventory.push({ id: 902, itemId: 'i193', slot: 0, charges: 0, point: { ...state.worker } });
+ assert.equal(submit(state, 'walk-drop', { type: 'drop-item', itemId: 902, point: distantPoint }), undefined);
+ assert.equal(state.inventory[1].slot, 0);
+ const restored = structuredClone(state);
+ restored.clock.targetUs = 2_000_000;
+ while (drain(restored, 10000) === 'pending') {}
+ assert.equal(restored.commandResults['walk-drop'].ok, true);
+ assert.deepEqual(restored.inventory[1].point, distantPoint);
+ assert.equal(restored.inventory[1].slot, null);
+});
+
+test('selected buyer receives purchases even with a full worker inventory, including after restore', () => {
+ const state = newMatch('selected-buyer', 42);
+ const tower = { ...map.worker, id: 900, templateId: 'H019', hero: newHero('H019'), radius: 72, population: 20, pending: null, qualification: null };
+ state.structures = [tower];
+ state.inventory = Array.from({ length: 6 }, (_, slot) => ({ id: 910 + slot, itemId: 'i109', slot, charges: 0, point: { ...map.worker } }));
+ const result = submit(state, 'buy', { type: 'buy-item', itemId: 'i109', towerId: 900 });
+ assert.equal(result.ok, true);
+ assert.equal(state.inventory.find(item => item.id === result.createdId).towerId, 900);
+ state.mysteryShopOpen = true;
+ state.mysteryStock = { i235: 1 };
+ const ward = submit(state, 'buy-ward', { type: 'buy-special', shop: 'mystery', itemId: 'i235', towerId: 900 });
+ assert.equal(ward.ok, true);
+ assert.equal(state.inventory.find(item => item.id === ward.createdId).towerId, 900);
+ assert.equal(state.mysteryStock.i235, 0);
+ const restored = structuredClone(state);
+ const gold = restored.gold;
+ assert.equal(submit(restored, 'gone', { type: 'buy-item', itemId: 'i109', towerId: 999 }).reason, 'missing');
+ assert.equal(restored.gold, gold);
+ restored.shopRestock = {};
+ assert.equal(submit(restored, 'worker-full', { type: 'buy-item', itemId: 'i109' }).reason, 'full');
 });

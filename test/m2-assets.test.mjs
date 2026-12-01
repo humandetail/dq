@@ -8,6 +8,17 @@ import { cards, towerLevels } from "../src/game/m2/content.ts";
 import { waves } from "../src/game/m2/waves.ts";
 import { challengeTemplates } from "../src/game/m2/shops.ts";
 import manifest from "../src/assets/m2/models.json" with { type: "json" };
+import groundItems from "../src/assets/m2/ground-items.json" with { type: "json" };
+import { items, cardTemplates } from "../src/game/m2/content.ts";
+import { eventBoxes } from "../src/game/m2/event-boxes.ts";
+
+test("all active items, cards and event boxes have registered ground models", () => {
+  assert.equal(manifest[groundItems.asset].libraryName, "dragonsoulchest");
+  for (const id of new Set([...items.keys(), ...cardTemplates.keys(), ...eventBoxes.keys()])) {
+    assert.ok(groundItems.items[id]?.original, id);
+    assert.ok(groundItems.items[id].size > 0, id);
+  }
+});
 
 function assertHash(bytes, expected) {
   assert.equal(createHash("sha256").update(bytes).digest("hex"), expected);

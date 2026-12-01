@@ -45,12 +45,13 @@ export type Action =
   | { type: "exchange-hero"; offer: string }
   | { type: "upgrade-tower"; towerId: number }
   | { type: "use-item"; itemId: number; targetId?: number }
-  | { type: "pick-up-item" | "drop-item"; itemId: number }
+  | { type: "pick-up-item"; itemId: number }
+  | { type: "drop-item"; itemId: number; point?: Point }
   | { type: "transfer-item"; itemId: number; towerId?: number }
-  | { type: "buy-item"; itemId: string }
+  | { type: "buy-item"; itemId: string; towerId?: number }
   | { type: "sell-item"; itemId: number; shop: string }
   | { type: "buy-event-box"; offer: string }
-  | { type: "buy-special"; shop: "challenge" | "mystery"; itemId: string }
+  | { type: "buy-special"; shop: "challenge" | "mystery"; itemId: string; towerId?: number }
   | { type: "reserve-challenge"; unitId: string }
   | { type: "overdraft" }
   | { type: "claim-wave"; slot: number }
@@ -927,11 +928,11 @@ function rollPercent(state: Match) {
   return 1 + Math.floor(roll(state) * 100);
 }
 
-function grantWorkerBenefit(state: Match, source: "J001" | "J006") {
-  const multiplier = source === "J006" ? 21 + Math.floor(10 * roll(state)) : 11 + Math.floor(20 * roll(state));
+function grantWorkerBenefit(state: Match) {
+  const multiplier = 21 + Math.floor(10 * roll(state));
   const amount = 4 * Math.max(1, state.wave) * multiplier;
   state.gold += amount;
-  state.lastWorkerBenefit = { amount, atUs: state.queue.nowUs, source };
+  state.lastWorkerBenefit = { amount, atUs: state.queue.nowUs, source: "J006" };
 }
 
 function freeWorkerSlot(state: Match) {
@@ -10550,7 +10551,7 @@ function fireWeapon(state: Match, towerId: number, targetId: number | undefined,
   }
 }
 
-function buySpecial(state: Match, shop: "challenge" | "mystery", itemId: string): Result {
+function buySpecial(state: Match, shop: "challenge" | "mystery", itemId: string, towerId?: number): Result {
   if (!(shop === "challenge" ? state.challengeShopOpen : state.mysteryShopOpen)) return { ok: false, reason: "closed" };
   if (shop === "mystery" && itemId === "i399") {
     if (state.mysteryRefreshed) return { ok: false, reason: "stock" };
@@ -10561,12 +10562,14 @@ function buySpecial(state: Match, shop: "challenge" | "mystery", itemId: string)
   const stock = shop === "challenge" ? state.challengeStock : state.mysteryStock;
   if (!stock || !Object.hasOwn(stock, itemId) || stock[itemId] < 1) return { ok: false, reason: "stock" };
   const fields = itemFields.get(itemId)!;
+  const buyer = itemOwner(state, towerId);
+  if (towerId !== undefined && (!buyer || buyer.pending)) return { ok: false, reason: "missing" };
   const cost = { gold: fields.goldcost ?? 0, wood: fields.lumbercost ?? 0, population: 0 };
   if (!canPay(state, cost)) return { ok: false, reason: "resources" };
-  if (freeWorkerSlot(state) === null) return { ok: false, reason: "full" };
+  if (freeItemSlot(state, buyer) === null) return { ok: false, reason: "full" };
   pay(state, cost, 1);
   stock[itemId]--;
-  return { ok: true, createdId: deliverItem(state, itemId) };
+  return { ok: true, createdId: deliverItem(state, itemId, undefined, buyer) };
 }
 
 export const heroSkins = [
@@ -10771,14 +10774,9 @@ function execute(state: Match, action: Action): Result {
       state.activityScore! -= eventBoxCost;
       return { ok: true, createdId: deliverItem(state, box.usableItem, 1) };
     }
-    case "buy-special": return buySpecial(state, action.shop, action.itemId);
+    case "buy-special": return buySpecial(state, action.shop, action.itemId, action.towerId);
     case "cast-talent": return { ok: false, reason: "missing" };
-    case "claim-worker-benefit": {
-      if (state.queue.nowUs < (state.workerBenefitReadyUs ?? 0)) return { ok: false, reason: "cooldown" };
-      state.workerBenefitReadyUs = state.queue.nowUs + us(120);
-      grantWorkerBenefit(state, "J001");
-      return { ok: true };
-    }
+    case "claim-worker-benefit": return { ok: false, reason: "missing" };
     case "toggle-worker-sharing":
       state.workerSharing = !state.workerSharing;
       return { ok: true };
@@ -10789,7 +10787,13 @@ function execute(state: Match, action: Action): Result {
     case "drop-item": {
       const item = state.inventory?.find(item => item.id === action.itemId && item.slot !== null);
       if (!item || !canMoveItem(item.itemId)) return { ok: false, reason: "missing" };
+      if (action.point) {
+        if (!contains(map.bounds, action.point)) return { ok: false, reason: "placement" };
+        const owner = itemOwner(state, item.towerId) ?? state.worker;
+        if (Math.hypot(owner.x - action.point.x, owner.y - action.point.y) > 1000) return { ok: false, reason: "range" };
+      }
       dropItem(state, item);
+      if (action.point) item.point = { ...action.point };
       return { ok: true };
     }
     case "transfer-item": {
@@ -10855,18 +10859,21 @@ function execute(state: Match, action: Action): Result {
       const id = action.type === "draw" ? action.draw : action.type === "buy-item" ? action.itemId : action.bookId;
       const definition = ordinaryGoods.get(id);
       if (!definition) return { ok: false, reason: "missing" };
+      const buyerId = action.type === "buy-item" ? action.towerId : undefined;
+      const buyer = itemOwner(state, buyerId);
+      if (buyerId !== undefined && (!buyer || buyer.pending)) return { ok: false, reason: "missing" };
       if (state.gold < definition.gold || state.lumber < definition.lumber) return { ok: false, reason: "resources" };
       const outstanding = (state.shopRestock?.[id] ?? state.bookRestock?.[id as BookId] ?? [])
         .filter(due => due > state.queue.nowUs);
       if (outstanding.length >= definition.stock) return { ok: false, reason: "stock" };
-      if (!lumberVouchers.has(id) && freeWorkerSlot(state) === null) return { ok: false, reason: "full" };
+      if (!lumberVouchers.has(id) && freeItemSlot(state, buyer) === null) return { ok: false, reason: "full" };
 
       const previousDue = outstanding.at(-1) ?? state.queue.nowUs;
       outstanding.push(previousDue + us(definition.replenishSeconds));
       (state.shopRestock ??= {})[id] = outstanding;
       state.gold -= definition.gold;
       state.lumber -= definition.lumber;
-      const createdId = deliverItem(state, id);
+      const createdId = deliverItem(state, id, undefined, buyer);
       if (action.type === "draw") return useWorkerItem(state, state.inventory!.find(item => item.id === createdId)!);
       return { ok: true, createdId };
     }
@@ -11280,6 +11287,10 @@ function startApproach(state: Match, command: Command) {
   } else if (action.type === "pick-up-item") {
     target = state.inventory?.find(item => item.id === action.itemId && item.slot === null)?.point;
     range = 400;
+  } else if (action.type === "drop-item" && action.point && contains(map.bounds, action.point)) {
+    const item = state.inventory?.find(item => item.id === action.itemId && item.slot !== null && item.towerId === undefined && canMoveItem(item.itemId));
+    if (item) target = action.point;
+    range = 1000;
   } else if (action.type === "transfer-item") {
     const item = state.inventory?.find(item => item.id === action.itemId && item.slot !== null && canMoveItem(item.itemId));
     if (item?.towerId === undefined && item && action.towerId !== undefined) target = itemOwner(state, action.towerId);
@@ -11632,7 +11643,7 @@ function* dispatchEvent(state: Match, event: MatchEvent, timerId: number): Gener
     let refreshRoutes = false;
     let routeCorner: Enemy | undefined;
     switch (event.type) {
-      case "worker-benefit": grantWorkerBenefit(state, "J006"); break;
+      case "worker-benefit": grantWorkerBenefit(state); break;
       case "world-night-change": changeWorldNight(state); break;
       case "dark-ascension-end": {
         const tower = firingUnit(state, event.towerId);

@@ -1,7 +1,8 @@
 import itemDescriptions from "./game/m2/item-descriptions.json" with { type: "json" };
 import skillDescriptions from "./game/m2/skill-descriptions.json" with { type: "json" };
+import originalHotkeys from "./game/m2/original-hotkeys.json" with { type: "json" };
 import { eventBoxes } from "./game/m2/event-boxes.ts";
-import { cardTemplates, items, ordinaryGoods, prayerBooks, qualificationChains, recipes, recycleRate, summonCards, towerLevels } from './game/m2/content.ts';
+import { cardTemplates, items, ordinaryGoods, prayerBooks, qualificationChains, recipes, summonCards, towerLevels } from './game/m2/content.ts';
 import { waves } from './game/m2/waves.ts';
 import { effectiveAttributes, welfareGold } from './game/m2/combat.ts';
 import { learnableSkills, learningLevel } from './game/m2/hero.ts';
@@ -15,12 +16,13 @@ import { originalIconUrl, prependOriginalIcon, setCommandIcon } from './m2-icons
 type Scene = Awaited<ReturnType<typeof createM2Scene>>;
 type Unit = Match['structures'][number];
 type Target = {
-    action: (point: Point, id?: number) => Action;
+    action: (point: Point, id?: number) => Action | Action[];
     kind: 'point' | 'enemy' | 'ally';
     label: string;
     command?: string;
 };
-const keys = ['q', 'w', 'e', 'r', 'a', 's', 'd', 'f', 'z', 'x', 'c', 'v'];
+const commandKeys: Record<string, string> = { '攻击': 'a', '停止': 's', '升级': 'u', '回收': 't', '学习技能': 'o', '建造': 'b', '塔卡': 'c', '抽卡': 'd', '天赋': 'f', '移动': 'm', '能量圈': 'v' };
+const skillKeys: Record<string, { cast?: string; learn?: string }> = originalHotkeys;
 const itemKeys = ['q', 'w', 'e', 'a', 's', 'd'];
 const portraitById: Record<string, number> = { H021: 0, G059: 0, H044: 1, H029: 2, nsha: 3 };
 export function createCommandUI(options: {
@@ -57,6 +59,7 @@ export function createCommandUI(options: {
     let suppressClick = false;
     const groups = new Map<string, number[]>();
     let lastGroup = { key: '', at: 0 };
+    let recycleConfirmation: { towerId: number; at: number } | undefined;
     let damageTimestamp = -1;
     let damageAtTimestamp = 0;
     let usesDamageEvents = false;
@@ -123,6 +126,9 @@ export function createCommandUI(options: {
     toolbar.append(shortcuts, cameraTools, tools);
     const dock = document.createElement('section');
     dock.className = 'command-dock';
+    dock.addEventListener('click', event => {
+        if ((event.target as HTMLElement).closest('button')?.dataset.command !== '回收') recycleConfirmation = undefined;
+    }, true);
     dock.innerHTML = '<div class="selection-strip"></div><div class="dock-body"><section class="unit-info"></section><section class="unit-inventory"><h3>物品栏 <small>Alt＋Q/W/E/A/S/D</small></h3><div class="six-slots"></div></section><section class="unit-commands"><h3>指令</h3><div class="twelve-slots"></div></section></div>';
     const touchTools = document.createElement('div');
     touchTools.className = 'touch-tools';
@@ -364,14 +370,16 @@ export function createCommandUI(options: {
         const source=document.createElement('p');source.textContent=selected.shop;
         const description=document.createElement('p');description.textContent=recipes.has(selected.id)?'配方：'+recipes.get(selected.id)!.map(id=>items.get(id)!.name).join(' ＋ '):isActiveTowerEquipment(selected.id)||isTargetedEquipment(selected.id)||isPointTargetedTowerEquipment(selected.id)?'主动装备 · 携带后在物品栏使用。':'携带生效；可交接给英雄或用于合成。';
         const price=document.createElement('p');price.className='detail-price';price.textContent=`${selected.gold} 金${selected.lumber?' · '+selected.lumber+' 木':''}`;
-        const buy=button('购买',()=>options.send({type:'buy-item',itemId:selected.id}),!options.writable()||!state||state.gold<selected.gold||state.lumber<selected.lumber);
+        const buyer = current === circleId ? circleId : unit()?.id;
+        const buy=button('购买',()=>options.send({type:'buy-item',itemId:selected.id,towerId:buyer}),!options.writable()||!state||state.gold<selected.gold||state.lumber<selected.lumber);
         buy.classList.add('original-shop-buy');
-        const hint=document.createElement('small');hint.textContent='购买物品送至工人物品栏；满包按既有规则处理。';
+        const hint=document.createElement('small');hint.textContent=buyer === undefined ? '购买后放入工人物品栏。' : '购买后放入所选单位物品栏。';
         goodsDetail.append(icon,title,source,description,price,buy,hint,pawn);
         showPawn(state, selected.shop);
     }
     search.oninput = showShop;
     function open(name: string) {
+        recycleConfirmation = undefined;
         lastRender = '';
         skillTooltip.hidden = true;
         setTouchMode(undefined);
@@ -463,6 +471,7 @@ export function createCommandUI(options: {
     canvas.tabIndex = 0;
     const unit = (id = current) => [...(options.match()?.structures ?? []), ...(options.match()?.summons ?? [])].find(tower => tower.id === id);
     function select(id: number, additive = false) {
+        recycleConfirmation = undefined;
         setTouchMode(undefined);
         if (carrying !== undefined) {
             options.send({ type: 'transfer-item', itemId: carrying, towerId: id === -1 ? undefined : id });
@@ -484,6 +493,7 @@ export function createCommandUI(options: {
         lastRender = '';
     }
     function cancel() {
+        recycleConfirmation = undefined;
         hoverPoint = undefined;
         skillTooltip.hidden = true;
         if (modal) {
@@ -516,6 +526,16 @@ export function createCommandUI(options: {
         lastRender = '';
     }
     function aim(value: Target) { target = value; options.cancel(); announce(''); }
+    function stopSelection() {
+        for (const id of selection) {
+            const selected = unit(id);
+            if (id === -1) options.send({ type: 'stop-worker' });
+            else if (selected) {
+                options.send(selected.summon?.independent ? { type: 'stop-wolf', unitId: id } : { type: 'focus-target', towerId: id });
+                options.send({ type: 'stop-tower-cast', towerId: id });
+            }
+        }
+    }
     function useItem(slot: number) {
         const state = options.match();
         const item = state?.inventory?.find(item => item.slot === slot && item.towerId === (current === -1 ? undefined : current));
@@ -563,7 +583,12 @@ export function createCommandUI(options: {
         strip.replaceChildren();
         for (const id of selection) {
             const entry = unit(id);
-            const node = button(id === -1 ? '工人' : id === circleId ? '能量圈' : towerLevels.get(entry?.templateId ?? '')?.name ?? '灵兽', () => select(id));
+            const node = button(id === -1 ? '工人' : id === circleId ? '能量圈' : towerLevels.get(entry?.templateId ?? '')?.name ?? '灵兽', () => {
+                recycleConfirmation = undefined;
+                current = id;
+                learning = false;
+                lastRender = '';
+            });
             node.classList.toggle('active', id === current);
             node.ondblclick = () => options.scene()?.focusAt(id === -1 ? state.worker : id === circleId ? map.energyCircle : entry!);
             strip.append(node);
@@ -720,11 +745,13 @@ export function createCommandUI(options: {
         grid.replaceChildren();
         commands = [];
         const add = (label: string, action: () => void, disabled = false, id?: string, toggle?: () => void) => {
-            const index = commands.length;
             commands.push(action);
             const node = button(label, action, disabled || !options.writable());
+            node.dataset.command = label;
             const key = document.createElement('kbd');
-            key.textContent = keys[index].toUpperCase();
+            const hotkey = id ? skillKeys[id]?.[learning ? 'learn' : 'cast'] : commandKeys[label];
+            key.textContent = hotkey?.toUpperCase() ?? '';
+            if (hotkey) node.dataset.hotkey = hotkey;
             node.append(key);
             if (id) {
                 painted(node, id, learning);
@@ -864,17 +891,27 @@ export function createCommandUI(options: {
                         !tower.hero?.points || required === undefined || tower.hero.level < required, skill.skillId);
                 }
             }
-            setCommandIcon(add('攻击', () => aim({ kind: 'enemy', label: '集火', action: (_point, id) => ({ type: 'focus-target', towerId: tower.id, targetId: id }) })), 'attack', '攻击／集火');
-            const stop = add('停止', () => {
-                options.send(tower.summon?.independent ? { type: 'stop-wolf', unitId: tower.id } : { type: 'focus-target', towerId: tower.id });
-                options.send({ type: 'stop-tower-cast', towerId: tower.id });
-            });
+            setCommandIcon(add('攻击', () => aim({ kind: 'enemy', label: '集火', action: (_point, targetId) =>
+                selection.flatMap((id): Action[] => {
+                    const selected = unit(id);
+                    return !selected ? [] : [selected.summon?.independent
+                        ? { type: 'attack-with-wolf', unitId: id, targetId: targetId! }
+                        : { type: 'focus-target', towerId: id, targetId }];
+                }) })), 'attack', '攻击／集火');
+            const stop = add('停止', stopSelection);
             setCommandIcon(stop, 'stop', '停止');
             add('升级', () => options.send({ type: 'upgrade-tower', towerId: tower.id }), !towerLevels.get(tower.templateId)?.upgrade);
             add('回收', () => {
-                const equipped = state.inventory?.filter(item => item.towerId === tower.id) ?? [];
-                if ((tower.hero || equipped.length) && !confirm(`回收${title.textContent}？返还 ${Math.floor((towerLevels.get(tower.templateId)?.fields.points?.value ?? 0) * recycleRate)} 金；普通装备留地，开局包、箱钥匙及魔焰等特殊物品按规则销毁。当前携带 ${equipped.length} 件。`))
-                    return;
+                if (tower.hero && !tower.pending) {
+                    if ((tower.life?.hp ?? 1) <= 0) return;
+                    const now = performance.now();
+                    if (recycleConfirmation?.towerId !== tower.id || now - recycleConfirmation.at > 500) {
+                        recycleConfirmation = { towerId: tower.id, at: now };
+                        announce('再次点击回收以确认');
+                        return;
+                    }
+                }
+                recycleConfirmation = undefined;
                 options.send({ type: tower.pending ? 'cancel-construction' : 'recycle-tower', towerId: tower.id });
             });
         }
@@ -886,7 +923,7 @@ export function createCommandUI(options: {
             add('天赋', () => open('工人天赋'));
             const move = add('移动', () => aim({ kind: 'point', label: '移动工人', action: point => ({ type: 'move-worker', point }) }));
             setCommandIcon(move, 'move');
-            setCommandIcon(add('停止', () => options.send({ type: 'stop-worker' })), 'stop');
+            setCommandIcon(add('停止', stopSelection), 'stop');
             add('能量圈', () => select(circleId));
         }
         while (grid.children.length < 12) {
@@ -931,6 +968,7 @@ export function createCommandUI(options: {
             for (const id of [-1, ...heroShortcuts.map(tower => tower.id)]) {
                 const entry = unit(id);
                 const node = button(id === -1 ? '工人' : towerLevels.get(entry!.templateId)!.name, () => select(id));
+                node.onclick = event => select(id, event.shiftKey);
                 painted(node, id === -1 ? 'nsha' : entry!.templateId);
                 node.ondblclick = () => options.scene()?.focusAt(id === -1 ? options.match()!.worker : unit(id)!);
                 shortcuts.append(node);
@@ -956,6 +994,7 @@ export function createCommandUI(options: {
         return candidates.map(object => ({ ...object, screen: scene.screenAt(object.point) })).filter(object => Math.hypot(object.screen.x - point.x, object.screen.y - point.y) < 30).sort((a, b) => Math.hypot(a.screen.x - point.x, a.screen.y - point.y) - Math.hypot(b.screen.x - point.x, b.screen.y - point.y))[0];
     }
     canvas.addEventListener('click', event => {
+        recycleConfirmation = undefined;
         if (suppressClick) {
             suppressClick = false;
             event.stopImmediatePropagation();
@@ -976,10 +1015,10 @@ export function createCommandUI(options: {
         if (carrying !== undefined && hit?.kind !== 'ally') {
             event.stopImmediatePropagation();
             if (!hit) {
-                options.send({ type: 'drop-item', itemId: carrying });
+                options.send({ type: 'drop-item', itemId: carrying, point });
                 carrying = undefined;
-                announce('物品放到持有者脚下。');
-            } else announce('请选择友方单位，或点击空地放到脚下。');
+                announce('已下达放置物品指令');
+            } else announce('请选择友方单位，或点击空地放置物品。');
             return;
         }
         if (touchMode === 'more') return;
@@ -989,7 +1028,8 @@ export function createCommandUI(options: {
                 announce(target.kind === 'ally' ? '请选择友方目标' : '请选择敌方目标');
                 return;
             }
-            target.command = options.send(target.action(point, hit?.id));
+            const actions = target.action(point, hit?.id);
+            for (const action of Array.isArray(actions) ? actions : [actions]) target.command = options.send(action);
             return;
         }
         if (options.placing())
@@ -1074,7 +1114,9 @@ export function createCommandUI(options: {
         }
         if (modal)
             return;
+        if (event.repeat) return;
         if (event.key === 'Tab') {
+            recycleConfirmation = undefined;
             event.preventDefault();
             if (selection.length) {
                 current = selection[(selection.indexOf(current) + 1) % selection.length];
@@ -1083,6 +1125,7 @@ export function createCommandUI(options: {
             return;
         }
         if (/^[0-9]$/.test(event.key)) {
+            recycleConfirmation = undefined;
             event.preventDefault();
             if (event.ctrlKey)
                 groups.set(event.key, [...selection]);
@@ -1109,10 +1152,10 @@ export function createCommandUI(options: {
             }
             return;
         }
-        const index = keys.indexOf(key);
-        if (index >= 0) {
+        const command = [...dock.querySelectorAll<HTMLButtonElement>('.twelve-slots button')].find(node => node.dataset.hotkey === key && !node.disabled);
+        if (command) {
             event.preventDefault();
-            (dock.querySelector('.twelve-slots')!.children[index] as HTMLButtonElement)?.click();
+            command.click();
         }
     }, true);
     // Choosing build cards in the management window returns to the battlefield.
@@ -1120,12 +1163,14 @@ export function createCommandUI(options: {
         get(id).addEventListener('click', () => { if (options.placing())
             close(); });
     return {
+        selectedBuyer: () => current === circleId ? circleId : unit()?.id,
         managementVisible: () => modal === '对局' || modal === '商店' || workerPanels.has(modal),
         update(state: Match | undefined) {
             if (!state)
                 return;
             if (matchId !== state.matchId) {
                 matchId = state.matchId;
+                recycleConfirmation = undefined;
                 selection = [-1];
                 current = -1;
                 enemyId = undefined;

@@ -3265,19 +3265,26 @@ test("i325 applies i327 then P222 to the remaining cooldown when a saved channel
   assert.equal(restored.recentHits, undefined);
 });
 
-test("Q18 J006 pays at 5 and 120 battle seconds, while J001 keeps its own cooldown", () => {
+test("Q18 J006 pays at 5 and 120 battle seconds without granting manual J001 income", () => {
   const state = newMatch("worker-benefit", 14);
   const gold = state.gold;
   const automatic = state.queue.pending.filter(entry => entry.payload.type === "worker-benefit");
   assert.deepEqual(automatic.map(entry => entry.dueUs), [5, 120].map(seconds => seconds * second));
   state.queue.pending = automatic;
+  const randomState = state.randomState;
+  assert.equal(submit(state, "manual-before-auto", { type: "claim-worker-benefit" }).reason, "missing");
+  assert.equal(state.gold, gold);
+  assert.equal(state.randomState, randomState);
   advanceTo(state, 5 * second);
   assert.ok(state.gold - gold >= 84 && state.gold - gold <= 120);
   assert.equal(state.lastWorkerBenefit.source, "J006");
-  assert.equal(submit(state, "manual", { type: "claim-worker-benefit" }).ok, true);
-  assert.equal(submit(state, "manual-again", { type: "claim-worker-benefit" }).reason, "cooldown");
   const savedGold = state.gold;
+  assert.equal(submit(state, "manual", { type: "claim-worker-benefit" }).reason, "missing");
+  assert.equal(state.gold, savedGold);
   const restored = structuredClone(state);
+  restored.workerBenefitReadyUs = 1;
+  assert.equal(submit(restored, "manual-restored", { type: "claim-worker-benefit" }).reason, "missing");
+  assert.equal(restored.gold, savedGold);
   advanceTo(restored, 120 * second);
   assert.ok(restored.gold - savedGold >= 84 && restored.gold - savedGold <= 120);
   assert.equal(restored.lastWorkerBenefit.source, "J006");

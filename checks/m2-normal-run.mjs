@@ -588,9 +588,6 @@ function run(seed, trace) {
     if (qualificationTarget && assignedQualification && assignedQualification !== qualificationTarget) break;
     if (match.queue.nowUs >= decision) {
       decision = match.queue.nowUs + 4 * second;
-      if (process.env.M2_WORKER_BENEFIT === "1" && match.queue.nowUs >= (match.workerBenefitReadyUs ?? 0)) {
-        command({ type: "claim-worker-benefit" });
-      }
       for (const tower of match.structures) {
         if (!tower.hero || tower.pending) continue;
         for (const skill of learnableSkills(tower.templateId)) {
