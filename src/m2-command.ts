@@ -179,7 +179,7 @@ export function createCommandUI(options: {
             ? dock.querySelector<HTMLElement>(`[data-tooltip-key="${tooltipKey}"]`)
             : hovered?.closest<HTMLElement>('[data-tooltip-key]')) ??
             (focused instanceof HTMLElement && focused.closest<HTMLElement>('[data-tooltip-key]'))) || undefined;
-        if (!node || modal || dockBody.hidden) {
+        if (!node || modal || dockBody.hidden || target || carrying !== undefined || touchMode || options.placing()) {
             skillTooltip.hidden = true;
             return;
         }
@@ -227,6 +227,10 @@ export function createCommandUI(options: {
     function setTouchMode(mode: typeof touchMode) {
         if (mode && (target || carrying !== undefined || options.placing())) cancel();
         touchMode = mode;
+        if (mode) {
+            hoverPoint = undefined;
+            skillTooltip.hidden = true;
+        }
         dock.dataset.touchMode = mode ?? '';
         orderButton.setAttribute('aria-pressed', String(mode === 'order'));
         moreButton.setAttribute('aria-pressed', String(mode === 'more'));
@@ -378,12 +382,18 @@ export function createCommandUI(options: {
         showPawn(state, selected.shop);
     }
     search.oninput = showShop;
+    function openingRequired() {
+        const state = options.match();
+        return !!state && canChooseOpening(state);
+    }
     function open(name: string) {
+        if (openingRequired() && name !== openingPanel) return;
         recycleConfirmation = undefined;
         lastRender = '';
         skillTooltip.hidden = true;
         setTouchMode(undefined);
         modal = name;
+        tabs.hidden = name === openingPanel && openingRequired();
         backdrop.hidden = false;
         window.setAttribute('aria-label', name);
         shop.hidden = name !== '商店';
@@ -461,6 +471,7 @@ export function createCommandUI(options: {
         (firstControl ?? closeWindow).focus();
     }
     function close() {
+        if (openingRequired()) return;
         modal = '';
         backdrop.hidden = true;
         status.prepend(get('feedback'));
@@ -512,6 +523,7 @@ export function createCommandUI(options: {
             target = undefined;
             carrying = undefined;
             options.cancel();
+            canvas.focus();
             announce('已取消操作');
             return;
         }
@@ -525,7 +537,14 @@ export function createCommandUI(options: {
         enemyId = undefined;
         lastRender = '';
     }
-    function aim(value: Target) { target = value; options.cancel(); announce(''); }
+    function aim(value: Target) {
+        target = value;
+        options.cancel();
+        hoverPoint = undefined;
+        skillTooltip.hidden = true;
+        canvas.focus();
+        announce('');
+    }
     function stopSelection() {
         for (const id of selection) {
             const selected = unit(id);
@@ -707,6 +726,9 @@ export function createCommandUI(options: {
                     options.cancel();
                     target = undefined;
                     carrying = item.id;
+                    hoverPoint = undefined;
+                    skillTooltip.hidden = true;
+                    canvas.focus();
                     announce('');
                 };
                 const toggleAuto = tower && (isActiveTowerEquipment(item.itemId) || item.itemId === 'i276' || item.itemId === 'i281' || item.itemId === 'i325')

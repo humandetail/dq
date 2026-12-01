@@ -1,0 +1,76 @@
+import assert from 'node:assert/strict';
+import {createServer} from 'vite';
+import {createChrome} from '/Users/laihanbin/.agents/skills/oil-ui/scripts/chrome.mjs';
+const server = process.env.M2_ORIGIN ? undefined : await createServer({
+  server:{host:'127.0.0.1',port:0,watch:null},
+});
+await server?.listen();
+const base = (process.env.M2_ORIGIN ?? server.resolvedUrls.local[0]).replace(/\/$/,'');
+const browser=createChrome({prefix:'td3-opening-choice-check-'});
+const ws=new WebSocket(await browser.launch());
+await new Promise(resolve=>ws.addEventListener('open',resolve,{once:true}));
+let seq=0;const pending=new Map();const errors=[];
+ws.addEventListener('message',event=>{const data=JSON.parse(event.data);if(data.method==='Runtime.exceptionThrown')errors.push(data.params.exceptionDetails.text);const p=pending.get(data.id);if(p){pending.delete(data.id);data.error?p.reject(new Error(data.error.message)):p.resolve(data.result);}});
+function send(method,params={},sessionId){return new Promise((resolve,reject)=>{const id=++seq;pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params,sessionId}));});}
+const {targetId}=await send('Target.createTarget',{url:'about:blank'});
+const {sessionId}=await send('Target.attachToTarget',{targetId,flatten:true});
+const cmd=(method,params={})=>send(method,params,sessionId);
+async function evaluate(expression){const r=await cmd('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(JSON.stringify(r.exceptionDetails));return r.result.value;}
+async function until(expression) {
+  let failure;
+  for (let i = 0; i < 150; i++) {
+    try {
+      if (await evaluate(expression)) return;
+    } catch (error) {
+      failure = error;
+    }
+    await new Promise(resolve => setTimeout(resolve, 150));
+  }
+  throw new Error('timeout ' + expression, {cause: failure});
+}
+async function key(key,code,modifiers=0){await cmd('Input.dispatchKeyEvent',{type:'keyDown',key,code,modifiers});await cmd('Input.dispatchKeyEvent',{type:'keyUp',key,code,modifiers});}
+try {
+  await cmd('Runtime.enable');
+  await cmd('Emulation.setDeviceMetricsOverride',{width:1366,height:768,deviceScaleFactor:1,mobile:false});
+  await cmd('Page.navigate',{url:base+'/m2.html?seed=47'});
+  await until('document.querySelector("#field")?.dataset.ready === "true" && document.querySelectorAll("#choices button").length === 4');
+  await until('document.querySelector(".command-window").getAttribute("aria-label") === "选择开局英雄"');
+  const read=`(async()=>{const {createM3SaveStore}=await import('/src/game/m2/save.ts');return (await createM3SaveStore(()=>true,()=>true).read()).run})()`;
+  const initial=await evaluate(read);
+  assert.equal(initial.openingChoicesUnlocked,true);
+  assert.ok(!initial.inventory.some(item=>item.itemId==='i004'));
+  assert.equal(initial.inventory.filter(item=>item.itemId==='i401').length,1);
+  assert.equal(initial.inventory.filter(item=>item.itemId==='i411').length,2);
+  assert.equal(await evaluate('document.querySelector(".command-window>nav").hidden'),true);
+  await key('Escape','Escape');
+  assert.equal(await evaluate('document.querySelector(".command-backdrop").hidden'),false);
+  await evaluate(`document.querySelector('.command-backdrop').click();document.querySelector('.command-window>nav button:last-child').click();document.querySelector('.command-tools button:first-child').click()`);
+  assert.equal(await evaluate('document.querySelector(".command-window").getAttribute("aria-label")'),'选择开局英雄');
+  assert.equal(await evaluate('document.querySelector(".command-backdrop").hidden'),false);
+  await evaluate('globalThis.__beforeOpeningReload=true');
+  await cmd('Page.reload');
+  await until('!globalThis.__beforeOpeningReload && document.querySelector("#field")?.dataset.ready === "true" && document.querySelector(".command-window")?.getAttribute("aria-label") === "选择开局英雄"');
+  const restored=await evaluate(read);
+  assert.deepEqual(restored.openingCandidates,initial.openingCandidates);
+  assert.deepEqual(restored.inventory,initial.inventory);
+  await cmd('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+  assert.equal(await evaluate('document.querySelector(".command-window>nav").hidden'),true);
+  await evaluate(`document.querySelector('#choices button').click()`);
+  await until('document.querySelector(".command-backdrop").hidden');
+  const chosen=await evaluate(read);
+  assert.ok(chosen.openingCandidates.includes(chosen.openingCard));
+  assert.equal(chosen.cards.filter(card=>card.card===chosen.openingCard).length,1);
+  await evaluate(`document.querySelector('.command-tools button:first-child').click()`);
+  await until('document.querySelector(".command-window").getAttribute("aria-label") === "商店"');
+  await key('Escape','Escape');
+  assert.equal(await evaluate('document.querySelector(".command-backdrop").hidden'),true);
+  await evaluate(`globalThis.confirm=()=>true;document.querySelector('#restart').click()`);
+  await until('document.querySelector(".command-window").getAttribute("aria-label") === "选择开局英雄" && !document.querySelector(".command-backdrop").hidden');
+  const restarted=await evaluate(read);
+  assert.notEqual(restarted.matchId,chosen.matchId);
+  assert.equal(restarted.openingCard,null);
+  assert.equal(restarted.openingChoicesUnlocked,true);
+  assert.ok(!restarted.inventory.some(item=>item.itemId==='i004'));
+  assert.deepEqual(errors,[]);
+  console.log('PASS: starter automatically consumed once, mandatory desktop/mobile choice, blocked dismissal, restore and normal close after choosing');
+} finally {await browser.stop(ws);await server?.close();}
