@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { gridSize, map, pathing, roadEdges, roadWidth, terrain, type Point, type Rect } from "./game/m2/map.ts";
 import { loadM2ModelSource } from "./m2-models.ts";
+import { readAsset } from "./m2-loading.ts";
 import grassAtlas from "./assets/original-map/terrain/grass.png";
 import rockAtlas from "./assets/original-map/terrain/rock.png";
 import marbleAtlas from "./assets/original-map/terrain/marble.png";
@@ -10,6 +11,18 @@ import glowArt from "./assets/original-map/terrain/glow.png";
 const world = (value: number) => value / 100;
 
 type Placement = Point & { elevation: number; angle: number; scale: number | number[] };
+
+async function terrainImage(url: string, label: string) {
+  const image = new Image();
+  const objectUrl = URL.createObjectURL(new Blob([await readAsset(url, label)], { type: "image/png" }));
+  try {
+    image.src = objectUrl;
+    await image.decode();
+    return image;
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
 
 async function addDoodads(scene: THREE.Scene, id: "terrain-tree" | "terrain-plant", placements: Placement[]) {
   const { model, textures, entry } = await loadM2ModelSource(id);
@@ -55,12 +68,21 @@ async function addOriginalTerrain(scene: THREE.Scene, source: NonNullable<typeof
   const { columns, rows } = source;
   const samples = atob(source.ground);
   const variations = atob(source.groundVariation);
-  const atlases = await Promise.all([grassAtlas, rockAtlas, marbleAtlas].map(async url => {
-    const image = new Image();
-    image.src = url;
-    await image.decode();
-    return image;
+  const placements = (id: string) => source.doodads.filter(doodad => doodad.id === id).map(doodad => ({
+    x: doodad.position[0], y: doodad.position[1], elevation: world(doodad.position[2]),
+    angle: doodad.angleRadians, scale: doodad.scale,
   }));
+  const trees = placements("D005"), plants = placements("D002");
+  const leaves = placements("D006"), lights = placements("D007");
+  // Fetch independent terrain art together; do not serialize foliage behind the ground atlas.
+  const scenery = Promise.all([
+    terrainImage(leafArt, "落叶贴图"), terrainImage(glowArt, "光效贴图"),
+    addDoodads(scene, "terrain-tree", trees), addDoodads(scene, "terrain-plant", plants),
+  ]);
+  const [atlases, [leafImage, glowImage]] = await Promise.all([
+    Promise.all([terrainImage(grassAtlas, "草地贴图"), terrainImage(rockAtlas, "岩石贴图"), terrainImage(marbleAtlas, "石板贴图")]),
+    scenery,
+  ]);
   const pixelsPerTile = 16;
   const width = (columns - 1) * pixelsPerTile, height = (rows - 1) * pixelsPerTile;
   const ground = document.createElement("canvas");
@@ -108,16 +130,10 @@ async function addOriginalTerrain(scene: THREE.Scene, source: NonNullable<typeof
     world((map.bounds.minY + map.bounds.maxY) / 2));
   scene.add(mesh);
 
-  const placements = (id: string) => source.doodads.filter(doodad => doodad.id === id).map(doodad => ({
-    x: doodad.position[0], y: doodad.position[1], elevation: world(doodad.position[2]),
-    angle: doodad.angleRadians, scale: doodad.scale,
-  }));
-  const trees = placements("D005"), plants = placements("D002");
-  const leaves = placements("D006"), lights = placements("D007");
   const transform = new THREE.Object3D();
-  const loader = new THREE.TextureLoader();
-  const effects = await Promise.all(([{ points: leaves, image: leafArt, leaf: true }, { points: lights, image: glowArt, leaf: false }]).map(async ({ points, image, leaf }) => {
-    const texture = await loader.loadAsync(image);
+  const effects = ([{ points: leaves, image: leafImage, leaf: true }, { points: lights, image: glowImage, leaf: false }]).map(({ points, image, leaf }) => {
+    const texture = new THREE.Texture(image);
+    texture.needsUpdate = true;
     texture.colorSpace = THREE.SRGBColorSpace;
     const effect = new THREE.InstancedMesh(new THREE.PlaneGeometry(), new THREE.MeshBasicMaterial({
       map: texture, transparent: true, depthWrite: false, opacity: leaf ? .55 : .26,
@@ -127,8 +143,7 @@ async function addOriginalTerrain(scene: THREE.Scene, source: NonNullable<typeof
     effect.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     scene.add(effect);
     return { points, effect, leaf };
-  }));
-  await Promise.all([addDoodads(scene, "terrain-tree", trees), addDoodads(scene, "terrain-plant", plants)]);
+  });
   return { cellsX: columns - 1, cellsY: rows - 1, trees: trees.length, plants: plants.length, leaves: leaves.length, lights: lights.length,
     animate(camera: THREE.Camera, seconds: number) {
       for (const { points, effect, leaf } of effects) {

@@ -21,7 +21,7 @@ type Target = {
     label: string;
     command?: string;
 };
-const commandKeys: Record<string, string> = { '攻击': 'a', '停止': 's', '升级': 'u', '回收': 't', '学习技能': 'o', '建造': 'b', '塔卡': 'c', '抽卡': 'd', '天赋': 'f', '移动': 'm', '能量圈': 'v' };
+const commandKeys: Record<string, string> = { '攻击': 'a', '停止': 's', '升级': 'u', '回收': 't', '学习技能': 'o', '建造': 'b', '塔卡': 'c', '抽卡': 'd', '天赋': 'f', '移动': 'm', '驻守': 'h', '巡逻': 'p', '能量圈': 'v' };
 const skillKeys: Record<string, { cast?: string; learn?: string }> = originalHotkeys;
 const itemKeys = ['q', 'w', 'e', 'a', 's', 'd'];
 const portraitById: Record<string, number> = { H021: 0, G059: 0, H044: 1, H029: 2, nsha: 3 };
@@ -37,6 +37,14 @@ export function createCommandUI(options: {
 }) {
     const get = (id: string) => document.getElementById(id)!;
     const canvas = get('field') as HTMLCanvasElement;
+    let shiftHeld = false;
+    let subgroupOnly = false;
+    let queueMode = false;
+    let addSelection = false;
+    const sendCommand = (action: Action) => options.send({ ...action, queued: action.queued ?? (shiftHeld || queueMode) });
+    const orderSelection = () => subgroupOnly ? selection.filter(id => unit(id)?.templateId === unit()?.templateId) : selection;
+    globalThis.addEventListener('keyup', event => { shiftHeld = event.shiftKey; subgroupOnly = event.ctrlKey; });
+    globalThis.addEventListener('blur', () => { shiftHeld = false; subgroupOnly = false; });
     const aside = document.querySelector('aside')!;
     const main = document.querySelector('main')!;
     let selection: number[] = [-1];
@@ -110,6 +118,13 @@ export function createCommandUI(options: {
         return entry;
     };
     tools.append(...managementTabs.map(managementButton));
+    const cameraMenu = button('镜头', () => {
+        const expanded = toolbar.classList.toggle('camera-expanded');
+        cameraMenu.setAttribute('aria-expanded', String(expanded));
+    });
+    cameraMenu.className = 'mobile-camera-menu';
+    cameraMenu.setAttribute('aria-expanded', 'false');
+    tools.append(cameraMenu);
     const battlefield = main.querySelector('.battlefield')!;
     const toolbar = document.createElement('div');
     toolbar.className = 'command-toolbar';
@@ -132,10 +147,61 @@ export function createCommandUI(options: {
         if ((event.target as HTMLElement).closest('button')?.dataset.command !== '回收') recycleConfirmation = undefined;
     }, true);
     dock.innerHTML = '<div class="selection-strip"></div><div class="dock-body"><section class="unit-info"></section><section class="unit-inventory"><h3>物品栏 <small>小键盘 7/8/4/5/1/2</small></h3><div class="six-slots"></div></section><section class="unit-commands"><h3>指令</h3><div class="twelve-slots"></div></section></div>';
+    const minimap = document.createElement('canvas');
+    minimap.className = 'command-minimap';
+    minimap.width = 192; minimap.height = 192;
+    minimap.tabIndex = 0;
+    minimap.setAttribute('aria-label', '小地图：点击定位，右键下令');
+    dock.querySelector('.dock-body')!.prepend(minimap);
+    const minimapPoint = (event: MouseEvent): Point => {
+        const rect = minimap.getBoundingClientRect();
+        return { x: map.bounds.minX + (event.clientX - rect.left) / rect.width * (map.bounds.maxX - map.bounds.minX),
+            y: map.bounds.maxY - (event.clientY - rect.top) / rect.height * (map.bounds.maxY - map.bounds.minY) };
+    };
+    minimap.onclick = event => {
+        const point = minimapPoint(event);
+        const state = options.match();
+        const hit = state && objects(state).filter(object => object.kind === 'enemy' || object.kind === 'ally')
+            .sort((a, b) => Math.hypot(a.point.x - point.x, a.point.y - point.y) - Math.hypot(b.point.x - point.x, b.point.y - point.y))
+            .find(object => Math.hypot(object.point.x - point.x, object.point.y - point.y) < 90);
+        if (target && (target.kind === 'point' || hit?.kind === target.kind)) {
+            const actions = target.action(point, hit?.id);
+            for (const action of Array.isArray(actions) ? actions : [actions]) target.command = sendCommand(action);
+        } else if (touchMode === 'order') {
+            issueOrder(hit, point);
+            if (!queueMode) setTouchMode(undefined);
+        } else options.scene()?.focusAt(point);
+    };
+    minimap.oncontextmenu = event => {
+        event.preventDefault();
+        shiftHeld = event.shiftKey; subgroupOnly = event.ctrlKey;
+        const point = minimapPoint(event);
+        const hit = options.match() && objects(options.match()!).find(object => Math.hypot(object.point.x - point.x, object.point.y - point.y) < 90);
+        issueOrder(hit, point);
+    };
+    let minimapAt = -1;
+    function drawMinimap(state: Match) {
+        if (performance.now() - minimapAt < 150) return;
+        minimapAt = performance.now();
+        const ctx = minimap.getContext('2d')!;
+        const x = (value: number) => (value - map.bounds.minX) / (map.bounds.maxX - map.bounds.minX) * 192;
+        const y = (value: number) => (map.bounds.maxY - value) / (map.bounds.maxY - map.bounds.minY) * 192;
+        ctx.fillStyle = '#14251a'; ctx.fillRect(0, 0, 192, 192);
+        ctx.strokeStyle = '#66734a'; ctx.lineWidth = 3;
+        for (const point of map.waypoints) for (const next of point.next) {
+            const end = map.waypoints[next];
+            ctx.beginPath(); ctx.moveTo(x(point.x), y(point.y)); ctx.lineTo(x(end.x), y(end.y)); ctx.stroke();
+        }
+        for (const object of objects(state)) {
+            ctx.fillStyle = object.kind === 'enemy' ? '#f06e53' : object.kind === 'ally' ? selection.includes(object.id) ? '#fff1aa' : '#8bce74' : '#e9bb54';
+            ctx.fillRect(x(object.point.x) - 2, y(object.point.y) - 2, 4, 4);
+        }
+    }
     const touchTools = document.createElement('div');
     touchTools.className = 'touch-tools';
     const orderButton = button('下令', () => setTouchMode(touchMode === 'order' ? undefined : 'order'), true);
     const moreButton = button('更多', () => setTouchMode(touchMode === 'more' ? undefined : 'more'), true);
+    moreButton.id = 'touch-more';
     const inventoryButton = button('物品', () => showInventory(!dock.classList.contains('show-inventory')));
     function showInventory(inventory: boolean) {
         dock.classList.toggle('show-inventory', inventory);
@@ -145,7 +211,42 @@ export function createCommandUI(options: {
     setCommandIcon(orderButton, 'order');
     setCommandIcon(inventoryButton, 'inventory');
     setCommandIcon(moreButton, 'more', '更多操作');
-    touchTools.append(orderButton, inventoryButton, moreButton);
+    const queueButton = button('连续', () => {
+        queueMode = !queueMode;
+        queueButton.setAttribute('aria-pressed', String(queueMode));
+        announce(queueMode ? '连续下令已开启' : '连续下令已关闭');
+    });
+    const selectButton = button('多选', () => {
+        addSelection = !addSelection;
+        selectButton.setAttribute('aria-pressed', String(addSelection));
+    });
+    const mapButton = button('地图', () => {
+        const showing = dock.classList.toggle('show-minimap');
+        mapButton.setAttribute('aria-pressed', String(showing));
+    });
+    const groupDialog = document.createElement('dialog');
+    groupDialog.className = 'command-group-dialog';
+    groupDialog.setAttribute('aria-label', '编队');
+    const groupSelect = document.createElement('select');
+    groupSelect.setAttribute('aria-label', '编队编号');
+    for (let index = 1; index <= 10; index++) {
+        const option = document.createElement('option');
+        option.value = String(index % 10); option.textContent = `编队 ${index % 10}`;
+        groupSelect.append(option);
+    }
+    const groupResult = (append: boolean) => {
+        groups.set(groupSelect.value, [...new Set([...(append ? groups.get(groupSelect.value) ?? [] : []), ...selection])].slice(0, 12));
+        groupDialog.close(); announce(`已保存编队 ${groupSelect.value}`);
+    };
+    groupDialog.append(groupSelect, button('设为编队', () => groupResult(false)), button('追加到编队', () => groupResult(true)),
+        button('选择编队', () => {
+            selection = (groups.get(groupSelect.value) ?? []).filter(id => id === -1 || !!unit(id));
+            current = selection[0] ?? -2; enemyId = undefined; lastRender = ''; groupDialog.close();
+        }), button('关闭', () => groupDialog.close()));
+    document.body.append(groupDialog);
+    const groupButton = button('编队', () => groupDialog.showModal());
+    mapButton.id = 'touch-map';
+    touchTools.append(orderButton, inventoryButton, moreButton, selectButton, queueButton, groupButton, mapButton);
     const heading = document.createElement('div');
     heading.className = 'dock-heading';
     const cameraHint = document.createElement('span');
@@ -164,7 +265,8 @@ export function createCommandUI(options: {
     collapseDock.id = 'toggle-dock';
     collapseDock.setAttribute('aria-controls', dockBody.id);
     collapseDock.setAttribute('aria-expanded', 'true');
-    heading.append(dock.querySelector('.selection-strip')!, cameraHint, touchTools, collapseDock);
+    touchTools.append(collapseDock);
+    heading.append(dock.querySelector('.selection-strip')!, cameraHint, touchTools);
     dock.prepend(heading);
     const skillTooltip = document.createElement('div');
     skillTooltip.id = 'skill-tooltip';
@@ -334,7 +436,7 @@ export function createCommandUI(options: {
         for (const { item, quote } of offers) {
             const owner = item.towerId === undefined ? '工人' : item.towerId === circleId ? '能量圈' : towerLevels.get(unit(item.towerId)?.templateId ?? '')?.name ?? '灵兽';
             const sale = button(`出售 ${items.get(item.itemId)!.name} · ${quote} 金 · ${owner}`,
-                () => options.send({ type: 'sell-item', itemId: item.id, shop: shopName }), !writable);
+                () => sendCommand({ type: 'sell-item', itemId: item.id, shop: shopName }), !writable);
             prependOriginalIcon(sale, item.itemId);
             choices.append(sale);
         }
@@ -377,7 +479,7 @@ export function createCommandUI(options: {
         const description=document.createElement('p');description.textContent=recipes.has(selected.id)?'配方：'+recipes.get(selected.id)!.map(id=>items.get(id)!.name).join(' ＋ '):isActiveTowerEquipment(selected.id)||isTargetedEquipment(selected.id)||isPointTargetedTowerEquipment(selected.id)?'主动装备 · 携带后在物品栏使用。':'携带生效；可交接给英雄或用于合成。';
         const price=document.createElement('p');price.className='detail-price';price.textContent=`${selected.gold} 金${selected.lumber?' · '+selected.lumber+' 木':''}`;
         const buyer = current === circleId ? circleId : unit()?.id;
-        const buy=button('购买',()=>options.send({type:'buy-item',itemId:selected.id,towerId:buyer}),!options.writable()||!state||state.gold<selected.gold||state.lumber<selected.lumber);
+        const buy=button('购买',()=>sendCommand({type:'buy-item',itemId:selected.id,towerId:buyer}),!options.writable()||!state||state.gold<selected.gold||state.lumber<selected.lumber);
         buy.classList.add('original-shop-buy');
         const hint=document.createElement('small');hint.textContent=buyer === undefined ? '购买后放入工人物品栏。' : '购买后放入所选单位物品栏。';
         goodsDetail.append(icon,title,source,description,price,buy,hint,pawn);
@@ -487,7 +589,7 @@ export function createCommandUI(options: {
         recycleConfirmation = undefined;
         setTouchMode(undefined);
         if (carrying !== undefined) {
-            options.send({ type: 'transfer-item', itemId: carrying, towerId: id === -1 ? undefined : id });
+            sendCommand({ type: 'transfer-item', itemId: carrying, towerId: id === -1 ? undefined : id });
             carrying = undefined;
             return;
         }
@@ -495,7 +597,7 @@ export function createCommandUI(options: {
         else if (current === circleId) showInventory(false);
         enemyId = undefined;
         if (additive) {
-            selection = selection.includes(id) ? selection.filter(entry => entry !== id) : [...selection, id];
+            selection = selection.includes(id) ? selection.filter(entry => entry !== id) : [...selection, id].slice(0, 12);
             current = selection.includes(id) ? id : selection[0] ?? -2;
         }
         else {
@@ -554,12 +656,12 @@ export function createCommandUI(options: {
         announce('');
     }
     function stopSelection() {
-        for (const id of selection) {
+        for (const id of orderSelection()) {
             const selected = unit(id);
-            if (id === -1) options.send({ type: 'stop-worker' });
+            if (id === -1) sendCommand({ type: 'stop-worker' });
             else if (selected) {
-                options.send(selected.summon?.independent ? { type: 'stop-wolf', unitId: id } : { type: 'focus-target', towerId: id });
-                options.send({ type: 'stop-tower-cast', towerId: id });
+                sendCommand(selected.summon?.independent ? { type: 'stop-wolf', unitId: id } : { type: 'focus-target', towerId: id });
+                sendCommand({ type: 'stop-tower-cast', towerId: id });
             }
         }
     }
@@ -577,7 +679,7 @@ export function createCommandUI(options: {
             else if (isPointTargetedTowerEquipment(item.itemId))
                 announce('需要交接给可施法的塔');
             else
-                options.send({ type: 'use-item', itemId: item.id });
+                sendCommand({ type: 'use-item', itemId: item.id });
             return;
         }
         if (isTargetedEquipment(item.itemId))
@@ -585,7 +687,7 @@ export function createCommandUI(options: {
         else if (isPointTargetedTowerEquipment(item.itemId) || item.itemId === 'i235')
             aim({ kind: 'point', label: items.get(item.itemId)!.name, action: point => item.itemId === 'i235' ? ({ type: 'place-scout-ward', itemId: item.id, towerId: current, point }) : ({ type: 'cast-equipment', itemId: item.id, towerId: current, point }) });
         else if (isActiveTowerEquipment(item.itemId))
-            options.send({ type: 'cast-equipment', itemId: item.id, towerId: current });
+            sendCommand({ type: 'cast-equipment', itemId: item.id, towerId: current });
         else
             announce('被动装备');
     }
@@ -716,7 +818,7 @@ export function createCommandUI(options: {
                 const materials = recipes.get(item.itemId);
                 if (materials) lines.push(`合成材料：${materials.map(id => items.get(id)!.name).join(' ＋ ')}`);
                 lines.push(`快捷键 小键盘 ${[7, 8, 4, 5, 1, 2][slot]} / Alt＋${itemKeys[slot].toUpperCase()}`,
-                    canMoveItem(item.itemId) ? '右键拿起后交给友方单位，或点击空地放到脚下。' : '不可转交或丢弃');
+                    canMoveItem(item.itemId) ? '右键拿起后交给友方单位，或点击地面放置。' : '不可转交或丢弃');
                 node.dataset.tooltip = lines.filter(Boolean).join('\n\n');
                 node.removeAttribute('title');
                 node.classList.toggle('auto', tower?.autoModes?.[item.itemId] !== false && isActiveTowerEquipment(item.itemId));
@@ -740,7 +842,7 @@ export function createCommandUI(options: {
                     announce('');
                 };
                 const toggleAuto = tower && (isActiveTowerEquipment(item.itemId) || item.itemId === 'i276' || item.itemId === 'i281' || item.itemId === 'i325')
-                    ? () => options.send({ type: 'set-auto-mode', towerId: tower.id, key: item.itemId, enabled: tower.autoModes?.[item.itemId] === false })
+                    ? () => sendCommand({ type: 'set-auto-mode', towerId: tower.id, key: item.itemId, enabled: tower.autoModes?.[item.itemId] === false })
                     : undefined;
                 node.oncontextmenu = event => {
                     event.preventDefault();
@@ -755,7 +857,7 @@ export function createCommandUI(options: {
                     setTouchMode(more ? 'more' : 'item');
                     if (movable) touchChoices.append(button('拿起', transfer), button('放到脚下', () => {
                         setTouchMode(undefined);
-                        options.send({ type: 'drop-item', itemId: item.id });
+                        sendCommand({ type: 'drop-item', itemId: item.id });
                     }));
                     if (toggleAuto) touchChoices.append(button('切换自动使用', () => {
                         setTouchMode(undefined);
@@ -810,7 +912,7 @@ export function createCommandUI(options: {
                 const castable = isCastableHeroSkill(spellId);
                 const node = add(`${skill.name} ${rank}`, () => {
                     if (learning) {
-                        options.send({ type: 'learn-skill', towerId: tower.id, skillId: skill.skillId });
+                        sendCommand({ type: 'learn-skill', towerId: tower.id, skillId: skill.skillId });
                         learning = false;
                         lastRender = '';
                         return;
@@ -823,15 +925,15 @@ export function createCommandUI(options: {
                     if (castable) {
                         const mode = heroSpellTargetMode(spellId);
                         if (mode === 'self')
-                            options.send({ type: 'cast-hero', towerId: tower.id, skillId: spellId });
+                            sendCommand({ type: 'cast-hero', towerId: tower.id, skillId: spellId });
                         else
                             aim({ kind: mode === 'unit' ? 'enemy' : mode === 'ally' ? 'ally' : 'point', label: skill.name,
                                 action: (point, id) => ({ type: 'cast-hero', towerId: tower.id, skillId: spellId,
                                     ...(mode === 'point' ? { point } : { targetId: id }) }) });
                     }
                 }, learning ? !tower.hero || !tower.hero.points || required === undefined || tower.hero.level < required : !rank || !castable && !orb, learning ? skill.skillId : spellId, orb ?
-                    () => options.send({ type: 'toggle-flame-arrows', towerId: tower.id }) :
-                    castable ? () => options.send({ type: 'set-auto-mode', towerId: tower.id, key: skill.skillId,
+                    () => sendCommand({ type: 'toggle-flame-arrows', towerId: tower.id }) :
+                    castable ? () => sendCommand({ type: 'set-auto-mode', towerId: tower.id, key: skill.skillId,
                         enabled: skill.skillId === 'A091' ? tower.autoModes?.A091 !== true : tower.autoModes?.[skill.skillId] === false }) : undefined);
                 if (orb) node.classList.toggle('auto', !learning && (tower.flameArrows ?? orb.defaultAuto));
                 if (skill.skillId === 'A091') node.classList.toggle('auto', !learning && tower.autoModes?.A091 === true);
@@ -861,10 +963,10 @@ export function createCommandUI(options: {
                     if (!castable) return;
                     const mode = heroSpellTargetMode(id);
                     const action = { type: 'cast-hero' as const, towerId: tower.id, skillId: id };
-                    if (mode === 'self') options.send(action);
+                    if (mode === 'self') sendCommand(action);
                     else aim({ kind: mode === 'unit' ? 'enemy' : mode === 'ally' ? 'ally' : 'point', label: name,
                         action: (point, targetId) => ({ ...action, ...(mode === 'point' ? { point } : { targetId }) }) });
-                }, !castable, id, auto ? () => options.send({ type: 'set-auto-mode', towerId: tower.id, key: id,
+                }, !castable, id, auto ? () => sendCommand({ type: 'set-auto-mode', towerId: tower.id, key: id,
                     enabled: tower.autoModes?.[id] === false }) : undefined);
                 const ready = tower.heroSpellReady?.[id as keyof typeof heroSpells] ?? 0;
                 if (ready > state.queue.nowUs) {
@@ -877,7 +979,7 @@ export function createCommandUI(options: {
             if (tower.hero?.ranks.A106) {
                 const cloud = add('雷云', () => aim({ kind: 'point', label: '雷云', action: point =>
                     ({ type: 'cast-hero', towerId: tower.id, skillId: 'A106', point }) }), learning, 'A106',
-                    () => options.send({ type: 'set-auto-mode', towerId: tower.id, key: 'A106', enabled: tower.autoModes?.A106 === false }));
+                    () => sendCommand({ type: 'set-auto-mode', towerId: tower.id, key: 'A106', enabled: tower.autoModes?.A106 === false }));
                 const ready = tower.heroSpellReady?.A106 ?? 0;
                 if (!learning && ready > state.queue.nowUs) {
                     const timer = document.createElement('span');
@@ -889,13 +991,13 @@ export function createCommandUI(options: {
             if (!learning && tower.hero?.ranks.A225) {
                 for (const [attribute, label] of [['AGI', '敏捷'], ['STR', '力量']] as const) {
                     const active = tower.morphShift?.attribute === attribute;
-                    add(active ? '停止转' + label : '转为' + label, () => options.send({ type: 'toggle-morph', towerId: tower.id, attribute }),
+                    add(active ? '停止转' + label : '转为' + label, () => sendCommand({ type: 'toggle-morph', towerId: tower.id, attribute }),
                         false, attribute === 'AGI' ? active ? 'A227' : 'A226' : active ? 'A229' : 'A228');
                 }
             }
             for (const ability of bearAbilities(tower)) {
-                add(ability.name, () => options.send({ type: 'cast-tower', towerId: tower.id, skillId: ability.id }),
-                    false, ability.id, ability.mana > 0 ? () => options.send({ type: 'set-auto-mode', towerId: tower.id,
+                add(ability.name, () => sendCommand({ type: 'cast-tower', towerId: tower.id, skillId: ability.id }),
+                    false, ability.id, ability.mana > 0 ? () => sendCommand({ type: 'set-auto-mode', towerId: tower.id,
                         key: ability.id, enabled: tower.autoModes?.[ability.id] === false }) : undefined);
             }
             if (!tower.hero)
@@ -907,8 +1009,8 @@ export function createCommandUI(options: {
                         else if (spell.effect.kind === 'bloodlust') aim({ kind: 'ally', label: name, action: (_point, targetId) => ({ ...cast, targetId }) });
                         else if (spell.effect.kind === 'purge' || spell.effect.kind === 'slow' || spell.effect.kind === 'boulder')
                             aim({ kind: 'enemy', label: name, action: (_point, targetId) => ({ ...cast, targetId }) });
-                        else options.send(cast);
-                    }, false, spell.id, () => options.send({ type: 'set-auto-mode', towerId: tower.id, key: spell.id, enabled: tower.autoModes?.[spell.id] === false }));
+                        else sendCommand(cast);
+                    }, false, spell.id, () => sendCommand({ type: 'set-auto-mode', towerId: tower.id, key: spell.id, enabled: tower.autoModes?.[spell.id] === false }));
                 }
             while (commands.length < 3)
                 add('', () => { }, true);
@@ -917,20 +1019,26 @@ export function createCommandUI(options: {
             if (learning) {
                 for (const skill of learnableSkills(tower.templateId).slice(3, 6)) {
                     const required = tower.hero && learningLevel(tower.hero, tower.templateId, skill.skillId);
-                    add(skill.name, () => { options.send({ type: 'learn-skill', towerId: tower.id, skillId: skill.skillId }); learning = false; lastRender = ''; },
+                    add(skill.name, () => { sendCommand({ type: 'learn-skill', towerId: tower.id, skillId: skill.skillId }); learning = false; lastRender = ''; },
                         !tower.hero?.points || required === undefined || tower.hero.level < required, skill.skillId);
                 }
             }
-            setCommandIcon(add('攻击', () => aim({ kind: 'enemy', label: '集火', action: (_point, targetId) =>
-                selection.flatMap((id): Action[] => {
+            setCommandIcon(add('攻击', () => aim({ kind: 'point', label: '攻击', action: (_point, targetId) =>
+                orderSelection().flatMap((id): Action[] => {
                     const selected = unit(id);
-                    return !selected ? [] : [selected.summon?.independent
-                        ? { type: 'attack-with-wolf', unitId: id, targetId: targetId! }
-                        : { type: 'focus-target', towerId: id, targetId }];
+                    if (targetId !== undefined && options.match()!.enemies.some(enemy => enemy.id === targetId))
+                        return !selected ? [] : [selected.summon?.independent
+                            ? { type: 'attack-with-wolf', unitId: id, targetId }
+                            : { type: 'focus-target', towerId: id, targetId }];
+                    if (id === -1 || selected?.summon?.independent) return [{ type: 'unit-order', unitId: id, order: 'attack-move', point: _point }];
+                    return [];
                 }) })), 'attack', '攻击／集火');
             const stop = add('停止', stopSelection);
             setCommandIcon(stop, 'stop', '停止');
-            add('升级', () => options.send({ type: 'upgrade-tower', towerId: tower.id }), !towerLevels.get(tower.templateId)?.upgrade);
+            add('驻守', () => { for (const id of orderSelection()) sendCommand({ type: 'unit-order', unitId: id, order: 'hold' }); });
+            if (tower.summon?.independent) add('巡逻', () => aim({ kind: 'point', label: '巡逻', action: point =>
+                orderSelection().filter(id => id === -1 || unit(id)?.summon?.independent).map(unitId => ({ type: 'unit-order', unitId, order: 'patrol', point })) }));
+            add('升级', () => sendCommand({ type: 'upgrade-tower', towerId: tower.id }), !towerLevels.get(tower.templateId)?.upgrade);
             add('回收', () => {
                 if (tower.hero && !tower.pending) {
                     if ((tower.life?.hp ?? 1) <= 0) return;
@@ -942,7 +1050,7 @@ export function createCommandUI(options: {
                     }
                 }
                 recycleConfirmation = undefined;
-                options.send({ type: tower.pending ? 'cancel-construction' : 'recycle-tower', towerId: tower.id });
+                sendCommand({ type: tower.pending ? 'cancel-construction' : 'recycle-tower', towerId: tower.id });
             });
         }
         else if (current === -1) {
@@ -989,6 +1097,9 @@ export function createCommandUI(options: {
                 const move = add('移动', () => aim({ kind: 'point', label: '移动工人', action: point => ({ type: 'move-worker', point }) }));
                 setCommandIcon(move, 'move');
                 setCommandIcon(add('停止', stopSelection), 'stop');
+                add('驻守', () => { for (const unitId of orderSelection()) sendCommand({ type: 'unit-order', unitId, order: 'hold' }); });
+                add('巡逻', () => aim({ kind: 'point', label: '巡逻', action: point =>
+                    orderSelection().filter(id => id === -1 || unit(id)?.summon?.independent).map(unitId => ({ type: 'unit-order', unitId, order: 'patrol', point })) }));
                 add('能量圈', () => select(circleId));
             }
         }
@@ -1076,20 +1187,22 @@ export function createCommandUI(options: {
         }
         if (modal)
             return;
+        shiftHeld = event.shiftKey || queueMode;
+        subgroupOnly = event.ctrlKey;
         const hit = pick(event);
         const point = options.scene()?.pointAt(event);
         if (!point)
             return;
         if (touchMode === 'order') {
             event.stopImmediatePropagation();
-            setTouchMode(undefined);
+            if (!queueMode) setTouchMode(undefined);
             issueOrder(hit, point);
             return;
         }
         if (carrying !== undefined && hit?.kind !== 'ally') {
             event.stopImmediatePropagation();
             if (!hit) {
-                options.send({ type: 'drop-item', itemId: carrying, point });
+                sendCommand({ type: 'drop-item', itemId: carrying, point });
                 carrying = undefined;
                 announce('已下达放置物品指令');
             } else announce('请选择友方单位，或点击空地放置物品。');
@@ -1103,7 +1216,8 @@ export function createCommandUI(options: {
                 return;
             }
             const actions = target.action(point, hit?.id);
-            for (const action of Array.isArray(actions) ? actions : [actions]) target.command = options.send(action);
+            if (Array.isArray(actions) && actions.length === 0) announce("请选择敌方目标");
+            for (const action of Array.isArray(actions) ? actions : [actions]) target.command = sendCommand(action);
             return;
         }
         if (options.placing())
@@ -1112,8 +1226,10 @@ export function createCommandUI(options: {
             issueOrder(hit, point);
             return;
         }
-        if (hit?.kind === 'ally')
-            select(hit.id, event.shiftKey);
+        if (hit?.kind === 'ally') {
+            if (event.ctrlKey || event.detail === 2) selectSameType(hit.id, event.shiftKey || addSelection);
+            else select(hit.id, event.shiftKey || addSelection);
+        }
         else if (hit?.kind === 'enemy') {
             enemyId = hit.id;
             selection = [];
@@ -1125,6 +1241,8 @@ export function createCommandUI(options: {
         event.preventDefault();
         if (modal || ('pointerType' in event && event.pointerType === 'touch'))
             return;
+        shiftHeld = event.shiftKey;
+        subgroupOnly = event.ctrlKey;
         if (target || carrying !== undefined || options.placing() || workerMenu || learning) {
             cancel();
             return;
@@ -1133,17 +1251,41 @@ export function createCommandUI(options: {
         const point = options.scene()?.pointAt(event);
         if (point) issueOrder(hit, point);
     });
+    function selectSameType(id: number, additive: boolean) {
+        const state = options.match(), scene = options.scene();
+        if (!state || !scene) return;
+        const template = unit(id)?.templateId;
+        const bounds = canvas.getBoundingClientRect();
+        const same = objects(state).filter(object => object.kind === 'ally' &&
+            (id === -1 ? object.id === -1 : !!template && unit(object.id)?.templateId === template)).filter(object => {
+                const point = scene.screenAt(object.point);
+                return point.x >= 0 && point.x <= bounds.width && point.y >= 0 && point.y <= bounds.height;
+            }).map(object => object.id);
+        selection = [...new Set([...(additive ? selection : []), ...same])].slice(0, 12);
+        current = selection.includes(id) ? id : selection[0] ?? -2;
+        enemyId = undefined;
+        lastRender = '';
+    }
     function issueOrder(hit: ReturnType<typeof pick>, point: Point) {
-        for (const id of selection) {
+        const mobile = orderSelection().filter(id => id === -1 || unit(id)?.summon?.independent);
+        for (const id of orderSelection()) {
             const tower = unit(id);
-            if (id === -1)
-                options.send(hit?.kind === 'item' ? { type: 'pick-up-item', itemId: hit.id } : hit?.kind === 'card' ? { type: 'pick-up-card', cardId: hit.id } : { type: 'move-worker', point });
+            const index = mobile.indexOf(id);
+            const columns = Math.ceil(Math.sqrt(mobile.length));
+            const destination = !hit && mobile.length > 1 ? {
+                x: point.x + ((index % columns) - (columns - 1) / 2) * 64,
+                y: point.y + (Math.floor(index / columns) - (Math.ceil(mobile.length / columns) - 1) / 2) * 64,
+            } : point;
+            if (hit?.kind === 'ally' && hit.id !== id && (id === -1 || tower?.summon?.independent))
+                sendCommand({ type: 'unit-order', unitId: id, order: 'follow', targetId: hit.id });
+            else if (id === -1)
+                sendCommand(hit?.kind === 'item' ? { type: 'pick-up-item', itemId: hit.id } : hit?.kind === 'card' ? { type: 'pick-up-card', cardId: hit.id } : { type: 'move-worker', point: destination });
             else if (hit?.kind === 'enemy') {
                 if (tower)
-                    options.send(tower.summon?.independent ? { type: 'attack-with-wolf', unitId: id, targetId: hit.id } : { type: 'focus-target', towerId: id, targetId: hit.id });
+                    sendCommand(tower.summon?.independent ? { type: 'attack-with-wolf', unitId: id, targetId: hit.id } : { type: 'focus-target', towerId: id, targetId: hit.id });
             }
             else if (tower?.summon?.independent)
-                options.send({ type: 'move-wolf', unitId: id, point });
+                sendCommand({ type: 'move-wolf', unitId: id, point: destination });
         }
     }
     const box = document.createElement('div');
@@ -1161,7 +1303,7 @@ export function createCommandUI(options: {
             const state = options.match(), scene = options.scene();
             if (state && scene) {
                 const ids = objects(state).filter(object => object.kind === 'ally' && object.id !== circleId).filter(object => { const p = scene.screenAt(object.point); return p.x >= Math.min(end.x, dragStart!.x) && p.x <= Math.max(end.x, dragStart!.x) && p.y >= Math.min(end.y, dragStart!.y) && p.y <= Math.max(end.y, dragStart!.y); }).map(object => object.id);
-                selection = event.shiftKey ? [...new Set([...selection, ...ids])] : ids;
+                selection = (event.shiftKey || addSelection ? [...new Set([...selection, ...ids])] : ids).slice(0, 12);
                 current = selection[0] ?? -2;
                 enemyId = undefined;
                 lastRender = '';
@@ -1172,6 +1314,9 @@ export function createCommandUI(options: {
         box.hidden = true;
     });
     globalThis.addEventListener('keydown', event => {
+        if (document.querySelector('dialog[open]')) return;
+        shiftHeld = event.shiftKey;
+        subgroupOnly = event.ctrlKey;
         const typing = event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement || event.target instanceof HTMLTextAreaElement;
         if (event.key === 'Escape') {
             event.preventDefault();
@@ -1196,8 +1341,20 @@ export function createCommandUI(options: {
             recycleConfirmation = undefined;
             event.preventDefault();
             if (selection.length) {
-                current = selection[(selection.indexOf(current) + 1) % selection.length];
+                const templates = [...new Set(selection.map(id => id === -1 ? 'worker' : unit(id)?.templateId))];
+                const next = templates[(templates.indexOf(current === -1 ? 'worker' : unit()?.templateId) + (event.shiftKey ? templates.length - 1 : 1)) % templates.length];
+                current = selection.find(id => (id === -1 ? 'worker' : unit(id)?.templateId) === next)!;
                 lastRender = '';
+            }
+            return;
+        }
+        if (/^F[123]$/.test(event.key) || event.key === 'F8') {
+            event.preventDefault();
+            const id = event.key === 'F8' ? -1 : options.match()?.structures.filter(unit => unit.hero)[Number(event.key.slice(1)) - 1]?.id;
+            if (id !== undefined) {
+                const repeated = current === id;
+                select(id);
+                if (repeated) options.scene()?.focusAt(id === -1 ? options.match()!.worker : unit(id)!);
             }
             return;
         }
@@ -1212,8 +1369,9 @@ export function createCommandUI(options: {
             event.preventDefault();
             if (event.ctrlKey)
                 groups.set(event.key, [...selection]);
+            else if (event.shiftKey) groups.set(event.key, [...new Set([...(groups.get(event.key) ?? []), ...selection])].slice(0, 12));
             else {
-                selection = [...(groups.get(event.key) ?? [])];
+                selection = [...(groups.get(event.key) ?? [])].filter(id => id === -1 || !!unit(id));
                 current = selection[0] ?? -2;
                 enemyId = undefined;
                 lastRender = '';
@@ -1246,6 +1404,7 @@ export function createCommandUI(options: {
         get(id).addEventListener('click', () => { if (options.placing())
             close(); });
     return {
+        queuedInput: () => shiftHeld || queueMode,
         selectedBuyer: () => current === circleId ? circleId : unit()?.id,
         managementVisible: () => modal === '对局' || modal === '商店' || workerPanels.has(modal),
         update(state: Match | undefined) {
@@ -1262,6 +1421,10 @@ export function createCommandUI(options: {
                 carrying = undefined;
                 setTouchMode(undefined);
                 groups.clear();
+                if (groupDialog.open) groupDialog.close();
+                queueMode = false; addSelection = false;
+                queueButton.setAttribute('aria-pressed', 'false');
+                selectButton.setAttribute('aria-pressed', 'false');
                 openingShown = false;
                 if (modal === openingPanel) close();
                 lastRender = '';
@@ -1271,6 +1434,8 @@ export function createCommandUI(options: {
                 for (const entry of floating) entry.node.remove();
                 floating.length = 0;
             }
+            battleStats.hidden = !!target || options.placing();
+            drawMinimap(state);
             selection = selection.filter(id => id === -1 || id === circleId || unit(id));
             const tower = unit();
             if (current !== -1 && current !== circleId && !tower && enemyId === undefined) {
@@ -1278,8 +1443,10 @@ export function createCommandUI(options: {
                 lastRender = '';
             }
             if (target?.command && state.commandResults[target.command]) {
-                if (state.commandResults[target.command].ok)
-                    target = undefined;
+                if (state.commandResults[target.command].ok) {
+                    if (queueMode || shiftHeld) delete target.command;
+                    else target = undefined;
+                }
                 else {
                     announce('目标无效或技能未就绪，请重新选择');
                     target.command = undefined;
@@ -1317,7 +1484,7 @@ export function createCommandUI(options: {
             const seconds = (until: number) => Math.max(0, Math.ceil((until - now) / 1_000_000));
             const running = state.phase === 'running';
             welfareStatus.textContent = running && activeWelfare ?
-                `打金中 · 剩余 ${seconds(activeWelfare.welfareUs! + 20_000_000)} 秒 · 伤害 ${number(state.welfareDamage ?? 0)} · 预计 ${number(welfareGold(activeWelfare.number, (state.welfareDamage ?? 0) * (1 + .08 * (state.overdraftPoints ?? 0))))} 金` :
+                `打金中 · 剩余 ${seconds(activeWelfare.welfareUs! + 20_000_000)} 秒 · 伤害 ${number(state.welfareDamage ?? 0)} · 预计 ${number(welfareGold(activeWelfare.number, (state.welfareDamage ?? 0) * (1 + .08 * (state.overdraftPoints ?? 0)), state.rulesMode ?? "personal"))} 金` :
                 running && nextWelfare ? `第 ${nextWelfare.number} 波打金 · ${seconds(nextWelfare.welfareUs!)} 秒后` : '打金已结束';
             const result = state.welfareResult;
             const notice = running && activeWelfare ? '攻击金币怪获取金币' :

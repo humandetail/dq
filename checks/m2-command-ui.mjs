@@ -191,7 +191,7 @@ async function auditButtonLabels() {
     if (touch) {
       await click('.touch-tools button:nth-child(2)');
       await scan(viewport, 'hero inventory');
-      await click('.touch-tools button:last-child');
+      await click('#touch-more');
       await click('.six-slots button:nth-child(3)');
       await scan(viewport, 'item transfer');
       if (width === 480) await capture('item-transfer-480.png');
@@ -348,7 +348,9 @@ async function checkMobile() {
   await cmd('Input.dispatchTouchEvent', {type:'touchEnd', touchPoints:[]});
   await until(q('#field')+'.dataset.cameraYaw !== "180" && Number('+q('#field')+'.dataset.cameraZoom) > 1.45');
   assert.doesNotMatch(await evaluate(feedback), /排队/);
+  await tap('.mobile-camera-menu');
   await tap('#reset-view');
+  await tap('.mobile-camera-menu');
   await tap(await project(-192, -128));
   await until(feedback+'.includes("排队")');
   await tap('#pause');
@@ -369,7 +371,7 @@ async function checkMobile() {
   await until(paused);
   await tap('.hero-shortcuts button:nth-child(2)');
   await until(q('.unit-info h2')+'.textContent.includes("小小")');
-  await tap('.touch-tools button:last-child');
+  await tap('#touch-more');
   await tap('[data-skill=A068]');
   await until(feedback+'.includes("排队")');
   await tap('#pause');
@@ -379,14 +381,14 @@ async function checkMobile() {
   await tap('[data-skill=A068]');
   await until(feedback+'.includes("排队")');
   await tap('.twelve-slots button:nth-child(5)');
-  await until(q('.touch-actions p')+'.textContent.includes("集火")');
+  await until(q('.touch-actions p')+'.textContent.includes("攻击")');
   await assertClearBattlefield();
   await capture('aiming.png');
   await tap(await project(-192,-128));
   await until(feedback+'.includes("请选择敌方目标")');
   await tap('.touch-actions > button');
   await until(q('.touch-actions')+'.hidden');
-  await tap('.touch-tools button:last-child');
+  await tap('#touch-more');
   await tap('.touch-tools button:nth-child(2)');
   await assertClearBattlefield();
   await tap('.six-slots button:nth-child(2)');
@@ -427,7 +429,7 @@ async function checkMobile() {
     await assertClearBattlefield();
     await assertLongLabelsFit();
     await center('.twelve-slots button:first-child');
-    await center('#reset-view');
+    await center('.mobile-camera-menu');
     if (width === 320 || width === 844) await capture('battle-'+width+'.png');
   }
   await cmd('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
@@ -544,7 +546,7 @@ assert.ok(await evaluate(`document.querySelector('.live-codex img[src*="/HuanXin
 await evaluate('document.querySelectorAll(".command-window>nav button")[3].click();document.querySelector(".original-map-reference").open = true');
 assert.deepEqual(await evaluate('Promise.all([...document.querySelectorAll(".original-map-images img")].map(async image => { await image.decode(); return image.naturalWidth; }))'), [256, 256]);
 await key('Escape','Escape');assert.equal(await evaluate('document.querySelector(".command-backdrop").hidden'),true);
-await evaluate('document.querySelector(".hero-shortcuts button").click()');
+await evaluate('document.querySelectorAll(".hero-shortcuts button")[1].click()');
 await until(`[...document.querySelectorAll('.six-slots .original-icon-tile')].some(slot =>
   slot.textContent.includes('欢欣之刃') && getComputedStyle(slot).backgroundImage.includes('HuanXinZhiRen.png'))`);
 await evaluate('document.querySelectorAll(".hero-shortcuts button")[1].click()');

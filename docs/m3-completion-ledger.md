@@ -1,5 +1,13 @@
 # M3 执行台账
 
+## 2026-12-01 手机弱网加载
+
+已完成当前战场按需预载、首屏进度、缓存复用、超时重试及战斗程序就绪门禁。实现与验收分列于[资源加载记录](m3-resource-loading-2026-12-01.md)；手机弱网、失败恢复、实际选择英雄及读档回归通过，未公开发布。
+
+## 2026-12-01 魔兽操作与团队单人
+
+五项已批准范围的实现与独立验收见[操作与手机界面记录](m3-warcraft-ui-2026-12-01.md)。新局团队 1 人规则覆盖此前个人模式设定，历史正常整局证据不自动代表新经济版本。
+
 M2 的行为和 ID 证据仍见 [M2 历史台账](m2-completion-ledger.md)和 [M2 历史运行覆盖](m2-runtime-coverage.json)。以下状态面向 M3 工作树。每个最终候选的受控、正常局、浏览器和公开证据分别登记。
 
 [逐 ID 运行台账](m3-object-status.json)记录每一张卡、塔线与绑定技能、每一件图鉴物品及配方、兑换、礼盒与辅助模型的实际配置入口。规则、字段、来源和初始接收状态见 [逐 ID 依赖](m3-target-dependencies.json)。通过 `node tools/check-m3-runtime-coverage.mjs --complete --object-ledger docs/m3-object-status.json` 更新运行台账。行为、正常获取、读档和上线证据分别在本页及[正常验证记录](m3-normal-verification.md)登记。

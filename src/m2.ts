@@ -7,7 +7,7 @@ import { appearanceChoice, appearanceChoices, appearanceSlots, appearanceUnlocke
 import { configuration, cardTemplates, directBuilds, firelordSkin, itemFields, items, openingChoices, ordinaryGoods, prayerBooks, qualificationChains, towerLevels, waveRewards, workerTowers } from "./game/m2/content.ts";
 import { alchemistForms, dragonForms, lycanFormRanks } from "./game/m2/content.ts";
 import { weapons } from "./game/m2/combat.ts";
-import { activeHeroSkill, artilleryItems, attackOrb, bearAbilities, bloodlustTargets, canChooseOpening, canMoveItem, circleId, containmentPoints, controlEquipmentTargets, flameArrowTargets, heroAllySpellTargets, heroSkins, heroSpellTargets, inspectBuildPlacement, isActiveTowerEquipment, isKnowledgeBook, isTargetedEquipment, creditTime, doomAbilities, drain, enqueue, eventInProgress, newMatch, purgeTargets, qualified, restoreHeroState, spendableScore, towerSpellTargets, transmuteTargets, usableWorkerItem, wolfTargets, type Action, type Match } from "./game/m2/match.ts";
+import { activeHeroSkill, artilleryItems, attackOrb, bearAbilities, bloodlustTargets, canChooseOpening, canMoveItem, circleId, containmentLimit, containmentPoints, controlEquipmentTargets, flameArrowTargets, heroAllySpellTargets, heroSkins, heroSpellTargets, inspectBuildPlacement, isActiveTowerEquipment, isKnowledgeBook, isTargetedEquipment, creditTime, doomAbilities, drain, enqueue, eventInProgress, newMatch, purgeTargets, qualified, restoreHeroState, spendableScore, towerSpellTargets, transmuteTargets, usableWorkerItem, wolfTargets, type Action, type Match } from "./game/m2/match.ts";
 import { createM3SaveStore, StaleM3Checkpoint, withM2Archive, type Checkpoint } from "./game/m2/save.ts";
 import { learnableSkills, learningLevel } from "./game/m2/hero.ts";
 import { talentChoices, talentRules } from "./game/m2/talents.ts";
@@ -20,6 +20,8 @@ import { heroAutoCastOrder, heroSpellTargetMode, isCastableHeroSkill, type HeroS
 import { waves } from "./game/m2/waves.ts";
 import { mapVersion } from "./game/m2/map.ts";
 import { createM2Scene } from "./m2-scene.ts";
+import { readAsset, subscribeAssets } from "./m2-loading.ts";
+import simulationWorkerUrl from "./m2-simulation-worker.ts?worker&url";
 import "./m2.css";
 
 type Profile = { score: number; claims: string[]; seasons?: Seasons; enabledSkins?: string[]; appearance?: Appearance; activityScore?: number; fragments?: number; openGiftNum?: number };
@@ -30,6 +32,55 @@ type Build = { key: string; label: string; action: Omit<Extract<Placement, { typ
   Omit<Extract<Placement, { type: "build-card" }>, "point"> };
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+
+const loadingScreen = el("loading-screen");
+const loadingProgress = el<HTMLProgressElement>("loading-progress");
+let startupComplete = false;
+const slowStartup = window.setTimeout(() => {
+  if (!startupComplete && loadingScreen.getAttribute("aria-busy") === "true") el("loading-retry").hidden = false;
+}, 15_000);
+function loadingStage(title: string) {
+  el("loading-title").textContent = title;
+  el("loading-retry").hidden = true;
+  loadingScreen.setAttribute("aria-busy", "true");
+}
+function loadingError(title: string, error: unknown) {
+  el("loading-title").textContent = title;
+  el("loading-detail").textContent = error instanceof Error ? error.message : String(error);
+  el("loading-retry").hidden = false;
+  loadingScreen.setAttribute("aria-busy", "false");
+}
+loadingStage("正在读取档案");
+el("loading-detail").textContent = "读取当前浏览器中的对局。";
+subscribeAssets(state => {
+  const detail = `${state.completed} / ${state.total} 项资源 · 已读取 ${(state.bytes / 1_000_000).toFixed(1)} MB`;
+  const failure = state.failures[0];
+  if (!startupComplete) {
+    if (state.total) {
+      loadingProgress.max = state.total;
+      loadingProgress.value = state.completed;
+      el("loading-detail").textContent = failure ? `${failure.label}：${failure.message}` : detail;
+    }
+    return;
+  }
+  el("asset-status").hidden = state.pending === 0 && !failure;
+  el("asset-detail").textContent = failure ? `资源加载失败：${failure.label}，${failure.message}` : `正在加载单位外观 · ${detail}`;
+  el("asset-retry").hidden = !failure;
+});
+el<HTMLButtonElement>("asset-retry").onclick = async () => {
+  const button = el<HTMLButtonElement>("asset-retry");
+  button.disabled = true;
+  try {
+    await draw!.retryModels();
+    el("asset-status").hidden = true;
+  } catch (error) {
+    el("asset-status").hidden = false;
+    el("asset-detail").textContent = error instanceof Error ? error.message : String(error);
+    button.hidden = false;
+  } finally {
+    button.disabled = false;
+  }
+};
 
 function showText(element: HTMLElement, text: string) {
   if (element.textContent !== text) element.textContent = text;
@@ -108,8 +159,31 @@ function validWeaponTiming(attack: unknown) {
       Number(phase.dueUs) >= Number(phase.recordedUs)));
 }
 
+const PLAYER_COMMAND_TYPES = new Set(["attack-ground", "attack-ground-item", "attack-with-wolf", "build-card", "build-worker-tower", "buy-book", "buy-event-box", "buy-item", "buy-special", "buy-weight", "cancel-construction", "cast-equipment", "cast-flame-arrow", "cast-hero", "cast-scepter-swap", "cast-talent", "cast-tower", "choose-appearance", "choose-opening", "choose-skin", "choose-talent", "claim-wave", "claim-worker-benefit", "draw", "drop-card", "drop-item", "exchange", "exchange-hero", "focus-target", "learn-skill", "move-wolf", "move-worker", "overdraft", "pick-up-card", "pick-up-item", "place-scout-ward", "recycle-tower", "reserve-challenge", "sell-item", "set-auto-mode", "set-snow-duration", "stop-tower-cast", "stop-wolf", "stop-worker", "swap-worker-slots", "toggle-flame-arrows", "toggle-morph", "toggle-worker-sharing", "transfer-item", "unit-order", "upgrade-tower", "use-book", "use-item"]);
+function validPlayerCommand(value: unknown): boolean {
+  if (!record(value) || typeof value.id !== "string" || typeof value.matchId !== "string" || !record(value.action)) return false;
+  const action = value.action;
+  if (!PLAYER_COMMAND_TYPES.has(String(action.type)) ||
+      (action.queued !== undefined && typeof action.queued !== "boolean") ||
+      (action.point !== undefined && !point(action.point))) return false;
+  if (action.type === "unit-order") return Number.isSafeInteger(action.unitId) &&
+    ["hold", "patrol", "follow", "attack-move"].includes(String(action.order)) &&
+    (action.order !== "follow" || Number.isSafeInteger(action.targetId)) &&
+    (!["patrol", "attack-move"].includes(String(action.order)) || point(action.point));
+  return true;
+}
+
 function validRun(value: unknown): value is Match {
   if (!record(value) || typeof value.matchId !== "string" || !record(value.queue) || !record(value.clock)) return false;
+  if (value.rulesMode !== undefined && value.rulesMode !== "personal" && value.rulesMode !== "team-one") return false;
+  if (value.playerOrders !== undefined && (!record(value.playerOrders) || !Object.entries(value.playerOrders).every(([key, orders]) =>
+    Number.isSafeInteger(Number(key)) && record(orders) && Array.isArray(orders.waiting) && orders.waiting.length <= 35 &&
+    orders.waiting.every(validPlayerCommand) && (orders.active === undefined || validPlayerCommand(orders.active))))) return false;
+  if (value.unitStances !== undefined && (!record(value.unitStances) || !Object.entries(value.unitStances).every(([key, stance]) =>
+    Number.isSafeInteger(Number(key)) && record(stance) && ["hold", "patrol", "follow", "attack-move"].includes(String(stance.kind)) &&
+    point(stance.origin) && (stance.point === undefined || point(stance.point)) &&
+    (stance.kind !== "follow" || Number.isSafeInteger(stance.targetId)) &&
+    (!["patrol", "attack-move"].includes(String(stance.kind)) || point(stance.point))))) return false;
   const { queue, clock } = value;
   const eventTypes = new Set([
     "untouchable-carrier-expire",
@@ -768,22 +842,43 @@ function sendSimulation(message: SimulationInput) {
   simulation!.worker.postMessage(message);
 }
 
-function startSimulation() {
-  if (!run || !writer || !compatibleMap()) return;
-  if (!simulation) {
-    const worker = new Worker(new URL("./m2-simulation-worker.ts", import.meta.url), { type: "module" });
+async function prepareSimulation() {
+  if (simulation || !compatibleMap()) return;
+  await readAsset(simulationWorkerUrl, "战斗程序");
+  await new Promise<void>((resolve, reject) => {
+    const worker = new Worker(simulationWorkerUrl, { type: "module" });
     const owner = { worker, waitingForView: false, lastViewMs: 0, held: false };
     simulation = owner;
+    const timeout = window.setTimeout(() => {
+      worker.terminate();
+      simulation = undefined;
+      reject(new Error("战斗程序未能启动，请重新加载。"));
+    }, 30_000);
     worker.onmessage = ({ data }: MessageEvent<SimulationOutput>) => {
+      if (data.type === "ready") {
+        window.clearTimeout(timeout);
+        el("field").dataset.simulationReady = "true";
+        resolve();
+        return;
+      }
       if (simulation === owner) acceptSimulation(data);
     };
     worker.onerror = () => {
+      window.clearTimeout(timeout);
+      reject(new Error("战斗程序加载失败，请检查网络后重新加载。"));
       if (simulation !== owner) return;
+      worker.terminate();
+      simulation = undefined;
+      delete el("field").dataset.simulationReady;
       releaseWriter?.();
       el("save").textContent = "战斗计算中断。可重新载入最近存档。";
       retrySave.hidden = false;
     };
-  }
+  });
+}
+
+function startSimulation() {
+  if (!run || !writer || !simulation || !compatibleMap()) return;
   simulation.held = false;
   simulation.hold = undefined;
   simulation.waitingForView = false;
@@ -799,7 +894,7 @@ function holdSimulation(id: string) {
   sendSimulation({ type: "hold", realMs: request.realMs, requestId: request.id });
 }
 
-function acceptSimulation(message: SimulationOutput) {
+function acceptSimulation(message: Exclude<SimulationOutput, { type: "ready" }>) {
   if (message.type === "queued") {
     if (message.actionType === "stop-worker" && framePerformanceProbe()) performanceStops.set(message.id, message.dueUs);
     return;
@@ -865,6 +960,7 @@ function send(action: Action) {
   if (action.type === "buy-item" || action.type === "buy-special") {
     action = { ...action, towerId: action.towerId ?? commandUI.selectedBuyer() };
   }
+  action = { ...action, queued: action.queued ?? commandUI.queuedInput() };
   tickClock();
   const id = crypto.randomUUID();
   if (action.type === "choose-opening" || action.type === "buy-event-box" || action.type === "exchange-hero" ||
@@ -1620,7 +1716,38 @@ musicControl.onclick = () => {
 };
 const commandUI = createCommandUI({ match: () => compatibleMap() ? run : undefined, scene: () => draw, send, writable, placeCard,
   refreshManagement: showControls, cancel: clearPlacement, placing: () => !!build || !!pointSpell || !!scoutWard || wolfMoveId !== undefined || artilleryTowerId !== undefined });
-const sceneReady = createM2Scene(el<HTMLCanvasElement>("field"), point => {
+const failureDialog = document.createElement("dialog");
+failureDialog.className = "failure-dialog";
+failureDialog.setAttribute("aria-labelledby", "failure-title");
+failureDialog.setAttribute("aria-describedby", "failure-details");
+failureDialog.innerHTML = '<p class="failure-kicker">本局结束</p><h2 id="failure-title">防线失守</h2><p id="failure-details"></p><div class="failure-actions"><button type="button" id="failure-restart" disabled>重新挑战</button><button type="button" id="failure-inspect">查看战场</button></div>';
+document.body.append(failureDialog);
+const failureDetails = document.createElement("button");
+failureDetails.textContent = "失败详情";
+failureDetails.hidden = true;
+el("restart").after(failureDetails);
+failureDetails.onclick = () => failureDialog.showModal();
+const failureRestart = failureDialog.querySelector<HTMLButtonElement>("#failure-restart")!;
+failureRestart.onclick = () => el<HTMLButtonElement>("restart").click();
+failureDialog.querySelector<HTMLButtonElement>("#failure-inspect")!.onclick = () => failureDialog.close();
+let failureMatch: string | undefined;
+function showFailure(state: Match) {
+  failureDetails.hidden = state.phase !== "failed";
+  if (state.phase !== "failed") {
+    if (failureDialog.open) failureDialog.close();
+    failureMatch = undefined;
+    return;
+  }
+  if (failureMatch === state.matchId) return;
+  failureMatch = state.matchId;
+  for (const dialog of document.querySelectorAll<HTMLDialogElement>("dialog[open]")) if (dialog !== failureDialog) dialog.close();
+  failureDialog.querySelector("#failure-details")!.textContent =
+    `第 ${state.wave} 波 · 圈内 ${state.result?.points ?? containmentPoints(state)} / ${containmentLimit(state)} 容怪点\n` +
+    `怪物数量超过容纳上限。\n本局击杀 ${state.kills ?? 0} · 结算积分 +${state.killScore ?? 0}`;
+  failureDialog.showModal();
+}
+function loadScene() {
+  return createM2Scene(el<HTMLCanvasElement>("field"), point => {
   if (artilleryTowerId !== undefined && writable()) {
     const towerId = artilleryTowerId;
     artilleryTowerId = undefined;
@@ -1665,14 +1792,11 @@ const sceneReady = createM2Scene(el<HTMLCanvasElement>("field"), point => {
   el("view-top").setAttribute("aria-pressed", String(view.preset === "top"));
   const label = { oblique: "斜俯视", top: "俯视", custom: "自由视角" }[view.preset];
   el("camera-status").textContent = `${label} · 朝向 ${view.yaw}° · ${Math.round(view.zoom * 100)}%`;
-}).then(render => {
+}, compatibleMap() ? run : undefined).then(render => {
   draw = render;
   document.querySelectorAll<HTMLButtonElement>(".camera-panel button").forEach(button => { button.disabled = false; });
-  el("field").dataset.ready = "true";
-}).catch(error => {
-  el("feedback").textContent = "三维战场加载失败。";
-  console.error(error);
 });
+}
 
 function tickClock() {
   const now = performance.now();
@@ -1791,7 +1915,7 @@ el("speed").onclick = () => {
 };
 let restartRequested = false;
 el("restart").onclick = () => {
-  if (!writer || !head || busy || restartRequested || simulation?.hold || !confirm("重新开局会替换当前对局。确定重开？")) return;
+  if (!writer || !head || busy || restartRequested || simulation?.hold || (run?.phase === "running" && !confirm("重新开局会替换当前对局。确定重开？"))) return;
   restartRequested = true;
   tickClock();
   if (simulation && !simulation.held) holdSimulation("restart");
@@ -1833,6 +1957,7 @@ function restart() {
 
 const cancelSaveWait = el<HTMLButtonElement>("cancel-save-wait");
 const retrySave = el<HTMLButtonElement>("retry-save");
+el("loading-cancel").onclick = () => cancelSaveWait.click();
 
 async function openProfile() {
   const wait = new AbortController();
@@ -1844,6 +1969,9 @@ async function openProfile() {
     const snapshot = await store.read();
     restore(snapshot);
     cancelSaveWait.hidden = false;
+    el("loading-cancel").hidden = false;
+    loadingStage("正在等待档案写入权限");
+    el("loading-detail").textContent = "如果其他标签页正在运行游戏，请先关闭它。";
     el("save").textContent = "正在等待档案写入权限。";
     await store.withWriter(async session => {
       restore(session.checkpoint);
@@ -1868,13 +1996,27 @@ async function openProfile() {
         head = created.committed;
       }
       cancelSaveWait.hidden = true;
+      el("loading-cancel").hidden = true;
       el("save").textContent = "正在加载当前战场。";
-      await sceneReady;
-      if (draw && run && compatibleMap()) await draw.preloadMatch(run);
+      try {
+        loadingStage("正在加载战场和战斗程序");
+        await Promise.all([draw ? undefined : loadScene(), prepareSimulation()]);
+        loadingStage("正在准备对局");
+        if (run && compatibleMap()) await draw!.preloadMatch(run);
+      } catch (error) {
+        loadingError("战场资源加载失败", error);
+        el("save").textContent = "战场未载入，对局尚未开始。";
+        return;
+      }
       if (wait.signal.aborted) return;
+      el("field").dataset.ready = "true";
       writer = session;
       previousTime = performance.now();
       startSimulation();
+      startupComplete = true;
+      window.clearTimeout(slowStartup);
+      loadingScreen.hidden = true;
+      loadingScreen.setAttribute("aria-busy", "false");
       el("save").textContent = `已载入 · 修订 ${head!.revision}`;
       await new Promise<void>(resolve => {
         releaseWriter = () => {
@@ -1889,11 +2031,17 @@ async function openProfile() {
       });
     }, wait.signal);
   } catch (error) {
-    if (wait.signal.aborted) el("save").textContent = "已取消等待。";
-    else handleStorageError(error);
+    if (wait.signal.aborted) {
+      el("save").textContent = "已取消等待。";
+      loadingError("已取消等待", "重新加载可再次进入游戏。");
+    } else {
+      handleStorageError(error);
+      loadingError("档案读取失败", el("save").textContent);
+    }
     retrySave.hidden = false;
   } finally {
     cancelSaveWait.hidden = true;
+    el("loading-cancel").hidden = true;
     window.removeEventListener("pagehide", abortOnPageHide);
   }
 }
@@ -2040,15 +2188,17 @@ function frame() {
     }
   }
   if (run) {
+    if (startupComplete) showFailure(run);
     const seconds = Math.floor(run.queue.nowUs / 1_000_000);
     const timer = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
     const result = run.phase === "failed" ? " · 容怪超限" : run.result?.reason === "boss-killed" ? " · 已击杀肉山" :
       run.phase === "won" ? " · 超时结算" : recoveryStartedMs === undefined ? "" : " · 正在补算";
     showText(el("resources"), `${run.gold} 金 · ${run.lumber} 木 · 人口 ${run.population}/${run.populationLimit} · 积分 ${spendableScore(run)}${run.killScore ? `（结算 +${run.killScore}）` : ""}`);
+    el("wave").title = run.rulesMode === "team-one" ? "普通难度 · 团队模式 · 1 名玩家 · 容怪上限 70" : "普通难度 · 原个人模式 · 容怪上限 100";
     showText(el("event-balance"), `${run.activityScore ?? 0} 活动积分 · ${run.fragments ?? 0} 碎片`);
     showText(el("wave"), run.wave === 0
       ? `${timer} · 首波将在 ${Math.max(0, Math.ceil((waves[0].startUs - run.queue.nowUs) / 1_000_000))} 秒后出怪`
-      : `${timer} · 第 ${run.wave}/55 波 · 容怪 ${containmentPoints(run)}/100 · 击杀 ${run.kills ?? 0}${result}`);
+      : `${timer} · 第 ${run.wave}/55 波 · 容怪 ${containmentPoints(run)}/${containmentLimit(run)} · 击杀 ${run.kills ?? 0}${result}`);
     const latestHit = run.recentHits?.at(-1);
     const hitStatus = el("last-hit");
     hitStatus.hidden = latestHit === undefined;
@@ -2088,6 +2238,7 @@ function frame() {
   el<HTMLButtonElement>("pause").disabled = locked;
   el<HTMLButtonElement>("speed").disabled = locked;
   el<HTMLButtonElement>("restart").disabled = !writer || busy;
+  failureRestart.disabled = !writer || busy || !!simulation?.hold || restartRequested;
   if (commandUI.managementVisible()) showControls();
   const controlMs = performanceFlag ? performance.now() - controlStarted : 0;
   const choosingPoint = wolfMoveId !== undefined || Boolean(pointSpell) || Boolean(scoutWard) || artilleryTowerId !== undefined;
@@ -2113,6 +2264,11 @@ function frame() {
 
 function paintBattlefield() {
   if (document.hidden || !draw || recoveryStartedMs !== undefined) return false;
+  if (startupComplete && el("field").dataset.assetError) {
+    el("asset-status").hidden = false;
+    el("asset-detail").textContent = "部分单位外观加载失败，请检查网络后重试。";
+    el("asset-retry").hidden = false;
+  }
   draw(compatibleMap() ? run : undefined, writable() ? build : undefined, wolfMoveId,
     artilleryTowerId !== undefined ? "炮击地面 · 选择落点" : pointSpell ? `${pointSpell.label} · 选择施法地点` :
     scoutWard?.mode === "scout" ? "侦查守卫 · 选择英雄 500 范围内的位置" :

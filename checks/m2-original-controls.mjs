@@ -66,14 +66,14 @@ try {
   await evaluate(`document.querySelector('.selection-strip button:first-child').click()`);
   assert.equal(await evaluate('document.querySelectorAll(".selection-strip button").length'),2);
   await key('s','KeyS');
-  await key(' ','Space');
+  await evaluate('document.querySelector("#pause").click()');
   await until(`(async()=>{const {createM3SaveStore}=await import('/src/game/m2/save.ts');const run=(await createM3SaveStore(()=>true,()=>true).read()).run;return run.structures.every(tower=>tower.focusTarget===undefined)})()`);
-  await key(' ','Space');
+  await evaluate('document.querySelector("#pause").click()');
   await key('a','KeyA');
   await evaluate(`(()=>{const marker=document.querySelector('.unit-marker.enemy'),r=marker.getBoundingClientRect();document.querySelector('#field').dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,clientX:r.left+r.width/2,clientY:r.top+r.height/2}))})()`);
-  await key(' ','Space');
+  await evaluate('document.querySelector("#pause").click()');
   await until(`(async()=>{const {createM3SaveStore}=await import('/src/game/m2/save.ts');const run=(await createM3SaveStore(()=>true,()=>true).read()).run;return run.structures.length===2 && run.structures.every(tower=>tower.focusTarget===3000)})()`);
-  await key(' ','Space');
+  await evaluate('document.querySelector("#pause").click()');
   await key('s','KeyS');
   await evaluate(`document.querySelector('.hero-shortcuts button:nth-child(2)').click();document.querySelector('.command-tools button:first-child').click();document.querySelector('.live-shop input').value='食人魔之斧';document.querySelector('.live-shop input').dispatchEvent(new Event('input'))`);
   await until('document.querySelector(".original-shop-buy")');
@@ -86,7 +86,7 @@ try {
   await evaluate(`document.querySelector('[data-command="回收"]').click()`);
   assert.ok(await evaluate('document.querySelector("#feedback").textContent.includes("再次点击")'));
   await evaluate(`document.querySelector('[data-command="回收"]').click()`);
-  await key(' ','Space');
+  await evaluate('document.querySelector("#pause").click()');
   await until('document.querySelectorAll(".hero-shortcuts button").length === 2');
   await evaluate(`document.querySelector('#pause').click()`);
   const snapshot=await evaluate(`(async()=>{const {createM3SaveStore}=await import('/src/game/m2/save.ts');return (await createM3SaveStore(()=>true,()=>true).read()).run})()`);

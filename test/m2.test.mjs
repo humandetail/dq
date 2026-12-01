@@ -223,7 +223,7 @@ function residual(count, withOutside = false) {
 
 test("ordinary and final-boss C01 use the first batch atomically, permit equality, and ignore the outside", () => {
   for (const wave of [waves[0], waves[54]]) {
-    for (const [count, failed] of [[99, false], [100, true]]) {
+    for (const [count, failed] of [[69, false], [70, true]]) {
       const state = newMatch("capacity", 47);
       state.openingChoicesUnlocked = true;
       // Fast-forward the phase fixture while losing no same-time priority at the actual check.
@@ -241,10 +241,10 @@ test("ordinary and final-boss C01 use the first batch atomically, permit equalit
   }
 
   const state = newMatch("same-wave", 47);
-  state.enemies = residual(99);
+  state.enemies = residual(69);
   advanceTo(state, waves[0].startUs + waves[0].intervalUs);
   assert.equal(state.phase, "running");
-  assert.equal(containmentPoints(state), 101);
+  assert.equal(containmentPoints(state), 71);
   advanceTo(state, waves[1].startUs);
   assert.equal(state.phase, "failed");
 });
@@ -1081,7 +1081,7 @@ test("season counters respond to real welfare, terminal, overdraft, draw, constr
     return state;
   };
   const welfare = seasonMatch();
-  for (const damage of [50_000, 700_000, 2_000_000]) {
+  for (const damage of [50_000, 700_000, 20_000_000]) {
     const expected = welfareGold(15, damage);
     const ahead = welfare.seasons.spring.counts;
     const big = ahead[5] ?? 0;

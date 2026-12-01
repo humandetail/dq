@@ -12,6 +12,7 @@ export type SimulationInput =
   | { type: "hold"; realMs: number; requestId: string };
 
 export type SimulationOutput =
+  | { type: "ready" }
   | { type: "observation"; run: Match; realMs: number; maxSliceMs?: number; overBudgetSlices?: OverBudgetSlice[]; nextRecordedInput?: number }
   | { type: "queued"; id: string; actionType: Action["type"]; dueUs: number }
   | { type: "rejected"; id: string; actionType: Action["type"]; atUs: number; terminal: boolean }

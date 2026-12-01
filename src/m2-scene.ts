@@ -24,24 +24,30 @@ const auraColors: Readonly<Record<string, string>> = {
 export type CameraView = { preset: "oblique" | "top" | "custom"; yaw: number; zoom: number };
 
 export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Point) => void,
-  previewChanged: (message: string) => void, viewChanged: (view: CameraView) => void) {
+  previewChanged: (message: string) => void, viewChanged: (view: CameraView) => void, initialState: Match | undefined) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   const models = new Map<ModelId, Awaited<ReturnType<typeof loadM2Model>>>();
   const requests = new Map<ModelId, Promise<void>>();
+  const failedModels = new Set<ModelId>();
   const bindingById = bindings as Record<string, { asset: ModelId; size: number }>;
   const groundItemAsset = groundItems.asset as ModelId;
   const groundItemBindings: Record<string, { original: string; size: number }> = groundItems.items;
   function requestModel(id: ModelId) {
     if (!requests.has(id)) {
       requests.set(id, loadM2Model(id, renderer.getContext()).then(model => { models.set(id, model); }).catch(error => {
-        console.error(error);
+        failedModels.add(id);
         canvas.dataset.assetError = String(error);
+        throw error;
       }));
     }
     return requests.get(id)!;
   }
-  const coreModels = Promise.all((["H021", "H029", "H038", "H044", "n001", "n006", "n021", "m001"] as const).map(requestModel));
-  void requestModel(bindingById.nsha.asset);
+  async function retryModels() {
+    const failed = [...failedModels];
+    for (const id of failed) { requests.delete(id); failedModels.delete(id); }
+    await Promise.all(failed.map(requestModel));
+    delete canvas.dataset.assetError;
+  }
   async function preloadMatch(state: Match) {
     const unitIds = new Set([
       appearanceChoice("worker", state.appearance?.worker)?.unitId ?? "w001",
@@ -70,7 +76,7 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
     const binding = bindingById[unitId];
     if (!binding) return;
     const model = models.get(binding.asset);
-    if (!model) { void requestModel(binding.asset); return; }
+    if (!model) { void requestModel(binding.asset).catch(() => {}); return; }
     return { model, size: binding.size };
   }
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
@@ -101,7 +107,7 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
   const sun = new THREE.DirectionalLight("#fff0c9", 1.35);
   sun.position.set(-8, 14, -6);
   scene.add(sun);
-  const [surface] = await Promise.all([addM2Terrain(scene), coreModels]);
+  const [surface] = await Promise.all([addM2Terrain(scene), initialState && preloadMatch(initialState)]);
   canvas.dataset.terrainGrid = `${surface.cellsX}x${surface.cellsY}`;
   canvas.dataset.terrainDoodads = `${surface.trees}+${surface.plants}`;
   const environment = "animate" in surface ? surface : undefined;
@@ -321,7 +327,7 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
   }, { passive: false });
 
   globalThis.addEventListener("keydown", event => {
-    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey ||
+    if (document.querySelector("dialog[open]") || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey ||
         (event.target instanceof HTMLElement && event.target.closest('input, select, textarea, [contenteditable="true"]')) ||
         document.querySelector('.command-backdrop:not([hidden])')) return;
     switch (event.key) {
@@ -664,7 +670,7 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
     ];
     const groundModel = models.get(groundItemAsset);
     const renderedGroundItems: number[] = [];
-    if (drops.length && !groundModel) void requestModel(groundItemAsset);
+    if (drops.length && !groundModel) void requestModel(groundItemAsset).catch(() => {});
     if (groundModel) for (const drop of drops) {
       groundModel(camera, toWorld(drop.point.x), toWorld(drop.point.y), .6, elapsed, "Stand", groundItemBindings[drop.itemId].size);
       renderedGroundItems.push(drop.id);
@@ -1121,7 +1127,7 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
     canvas.dataset.renderedEnemies = [...renderedEnemies].join(",");
     canvas.dataset.castingEnemies = [...castingEnemies].join(",");
   };
-  return Object.assign(render, { resetView, setView, rotateView, zoomView, pointAt, preloadMatch,
+  return Object.assign(render, { resetView, setView, rotateView, zoomView, pointAt, preloadMatch, retryModels,
     setOrbit(active: boolean) { orbit = active; canvas.dataset.orbit = String(active); },
     showAttackRange(point: Point | undefined, range: number) {
       rangeRing.visible = !!point && range > 0;

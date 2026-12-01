@@ -128,3 +128,5 @@ worker.onmessage = ({ data: input }) => {
   }
   schedule();
 };
+
+worker.postMessage({ type: "ready" });

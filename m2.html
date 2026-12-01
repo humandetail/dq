@@ -5,9 +5,31 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <link rel="icon" href="data:,">
     <title>TD3 · M3</title>
-    <script type="module" src="/src/m2.ts"></script>
+    <style>
+      #loading-screen { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: max(20px, env(safe-area-inset-top)) 20px; box-sizing: border-box; background: #101b16; color: #eee7ce; font: 15px/1.6 system-ui, sans-serif; }
+      #loading-screen[hidden], #asset-status[hidden], #loading-screen [hidden] { display: none; }
+      #loading-card { width: min(100%, 380px); box-sizing: border-box; padding: 26px; border: 1px solid #8b7a4f; background: #1b281f; }
+      #loading-title { margin: 0 0 14px; font-size: 22px; }
+      #loading-progress { width: 100%; height: 12px; accent-color: #d9ba73; }
+      #loading-detail { margin: 12px 0; color: #cbd1bf; overflow-wrap: anywhere; }
+      #loading-screen button, #asset-retry { min-height: 44px; padding: 8px 16px; border: 1px solid #9b8957; border-radius: 3px; background: #34432a; color: #f3e5b7; font: inherit; cursor: pointer; }
+      #asset-status { position: fixed; top: max(64px, env(safe-area-inset-top)); right: 8px; z-index: 45; max-width: min(360px, calc(100vw - 16px)); box-sizing: border-box; padding: 8px 12px; background: #162219f2; border: 1px solid #8b7a4f; color: #e5dcbd; font: 12px/1.5 system-ui, sans-serif; }
+      #asset-status button { margin-left: 8px; }
+    </style>
+    <script type="module" src="/src/m2-entry.ts" onerror="document.getElementById('loading-title').textContent='游戏程序加载失败'; document.getElementById('loading-retry').hidden=false;"></script>
   </head>
   <body>
+    <div id="loading-screen" role="status" aria-live="polite" aria-busy="true">
+      <div id="loading-card">
+        <h2 id="loading-title">正在下载游戏程序</h2>
+        <progress id="loading-progress" aria-label="游戏资源加载进度"></progress>
+        <p id="loading-detail">首次进入需要下载资源，请稍候。</p>
+        <button id="loading-retry" type="button" onclick="location.reload()">重新加载</button>
+        <button id="loading-cancel" type="button" hidden>取消等待</button>
+        <noscript>请启用 JavaScript 后重新加载。</noscript>
+      </div>
+    </div>
+    <div id="asset-status" role="status" hidden><span id="asset-detail"></span><button id="asset-retry" type="button" hidden>重试资源</button></div>
     <header>
       <div>
         <h1>TD3 · M3</h1>

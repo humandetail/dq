@@ -1,20 +1,19 @@
 import * as THREE from "three";
 import { decodeBLP, getBLPImageData, model as mdx, ModelRenderer, parseMDX } from "war3-model";
 import manifest from "./assets/m2/models.json" with { type: "json" };
+import { readAsset } from "./m2-loading.ts";
 
 export type ModelId = keyof typeof manifest;
 type Matrix = Parameters<ModelRenderer["render"]>[0];
 // Vite's development transform returns JavaScript at the raw MDX/BLP URL.
 const assets = import.meta.env.DEV
-  ? import.meta.glob<string>("./assets/m2/*/*.{mdx,blp}", { query: "?inline&url", import: "default" })
-  : import.meta.glob<string>("./assets/m2/*/*.{mdx,blp}", { query: "?url", import: "default" });
+  ? Promise.resolve(import.meta.glob<string>("./assets/m2/*/*.{mdx,blp}", { query: "?inline&url", import: "default" }))
+  : import("./m2-model-urls.ts").then(module => module.modelUrls);
 
 async function read(id: ModelId, file: string) {
-  const url = assets[`./assets/m2/${id}/${file}`];
+  const url = (await assets)[`./assets/m2/${id}/${file}`];
   if (!url) throw new Error(`M2 未登记素材：${id}/${file}`);
-  const response = await fetch(await url());
-  if (!response.ok) throw new Error(`M2 素材读取失败：${id}/${file}`);
-  return response.arrayBuffer();
+  return readAsset(typeof url === "string" ? url : await url(), `${id}/${file}`);
 }
 
 export async function loadM2ModelSource<T extends ModelId>(id: T) {

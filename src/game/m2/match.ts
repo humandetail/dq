@@ -25,7 +25,8 @@ import { enemyTemplateAbilities, waves, welfareTemplates } from "./waves.ts";
 
 type TalentCast = { type: "cast-talent"; towerId?: number };
 
-export type Action =
+export type Action = (
+  | { type: "unit-order"; unitId: number; order: "hold" | "attack-move" | "patrol" | "follow"; point?: Point; targetId?: number }
   | { type: "move-worker"; point: Point }
   | { type: "stop-worker" }
   | { type: "focus-target"; towerId: number; targetId?: number }
@@ -76,7 +77,7 @@ export type Action =
   | { type: "choose-appearance"; slot: AppearanceSlot; choice?: string }
   | { type: "toggle-flame-arrows"; towerId: number }
   | { type: "recycle-tower"; towerId: number }
-  | { type: "cancel-construction"; towerId: number };
+  | { type: "cancel-construction"; towerId: number }) & { queued?: boolean };
 
 type Command = { id: string; matchId: string; action: Action };
 type Result = { ok: true; createdId?: number; eventReward?: { currency: "fragments" | "score"; amount: number }; divineBook?: DivineForm | "ineligible" | "max-stars" | "failed" } |
@@ -626,6 +627,9 @@ export type Match = {
   movementAnchorUs?: number;
   ionShells?: Record<number, { towerId: number; timerId: number; amount: number; remaining: number; corpsePoint?: Point }>;
   witchCurses?: Record<number, { towerId: number; rate: number; targets: { id: number; hp: number }[] }>;
+  rulesMode?: "team-one" | "personal";
+  playerOrders?: Record<number, { active?: Command; waiting: Command[] }>;
+  unitStances?: Record<number, { kind: "hold" | "attack-move" | "patrol" | "follow"; point?: Point; origin: Point; targetId?: number; returning?: boolean }>;
   matchId: string;
   mapVersion?: string;
   seed: number;
@@ -752,7 +756,7 @@ export function newMatch(matchId: string, seed: number, seasons?: Seasons): Matc
   const state: Match = {
     matchId, mapVersion, seed: seed >>> 0, randomState: seed >>> 0, queue, worldNight: false,
     clock: { targetUs: 0, fractionUs: 0, speed: 1, paused: false },
-    phase: "running", vipGoldStarted: true, waveRewardSlots: [0, 0, 0, 0, 0], worker: { ...map.worker }, approach: null, wave: 0, batch: 0, totalArrivals: 0, bossArrivalUs: null, bossDeadlineUs: null, nextId: 1,
+    phase: "running", rulesMode: "team-one", vipGoldStarted: true, waveRewardSlots: [0, 0, 0, 0, 0], worker: { ...map.worker }, approach: null, wave: 0, batch: 0, totalArrivals: 0, bossArrivalUs: null, bossDeadlineUs: null, nextId: 1,
     openingCard: null, openingCandidates: [...openingChoices], openingChoicesUnlocked: false, cards: [], inventory: [], books: [], shopRestock: {}, ...openingResources,
     blackWeights: Object.fromEntries(configuration.cardPools.SR.map(id => [id, 100])), luckLevel: 0, population: 0,
     challengeShopOpen: false, qualificationShopOpen: false, mysteryShopOpen: false,
@@ -773,6 +777,8 @@ export function newMatch(matchId: string, seed: number, seasons?: Seasons): Matc
 export function spendableScore(state: Match) {
   return (state.startingScore ?? 0) + (state.seasonScore ?? 0) + (state.eventScore ?? 0) - (state.spentScore ?? 0);
 }
+
+export const containmentLimit = (state: Match) => state.rulesMode === "team-one" ? 70 : 100;
 
 export function containmentPoints(state: Match) {
   return state.enemies.reduce((sum, enemy) => sum + (!enemy.replica && contains(map.containment, enemy) ? enemy.points : 0), 0);
@@ -884,7 +890,7 @@ function startWave(state: Match, index: number) {
   // The first spawn and the C01 check are one callback, including at wave 55.
   spawnBatch(state, index);
   const points = containmentPoints(state);
-  if (points > 100) {
+  if (points > containmentLimit(state)) {
     state.phase = "failed";
     state.result = { reason: "capacity", points, atUs: state.queue.nowUs };
     commitKillScore(state);
@@ -10720,6 +10726,27 @@ function chooseSkin(state: Match, towerId: number, choice: string): Result {
 
 function execute(state: Match, action: Action): Result {
   switch (action.type) {
+    case "unit-order": {
+      const unit = action.unitId === -1 ? state.worker : firingUnit(state, action.unitId);
+      if (!unit) return { ok: false, reason: "missing" };
+      const mobile = action.unitId === -1 || !!firingUnit(state, action.unitId)?.summon?.independent;
+      if (action.order !== "hold" && !mobile) return { ok: false, reason: "missing" };
+      if (action.order === "follow" && action.targetId !== -1 && !firingUnit(state, action.targetId!)) return { ok: false, reason: "missing" };
+      if ((action.order === "patrol" || action.order === "attack-move") &&
+          (!action.point || !staticSweep(action.point, action.point, action.unitId === -1 ? 1 : firingUnit(state, action.unitId)!.radius,
+            action.unitId === -1 ? "fly" : "ground"))) return { ok: false, reason: "placement" };
+      (state.unitStances ??= {})[action.unitId] = { kind: action.order, origin: { x: unit.x, y: unit.y },
+        ...(action.point ? { point: action.point } : {}), ...(action.targetId !== undefined ? { targetId: action.targetId } : {}) };
+      if (action.unitId === -1) execute(state, { type: "stop-worker" });
+      else {
+        const tower = firingUnit(state, action.unitId)!;
+        delete tower.wolfOrder;
+        delete tower.focusTarget;
+        interruptWeapon(state, tower);
+        stopTowerCast(state, tower);
+      }
+      return { ok: true };
+    }
     case "move-worker": return staticSweep(action.point, action.point, 1, "fly") ? { ok: true } : { ok: false, reason: "placement" };
     case "stop-worker":
       if (state.approach) recordResult(state, state.approach.command, { ok: false, reason: "range" });
@@ -11271,6 +11298,89 @@ function recordResult(state: Match, command: Command, result: Result) {
   });
 }
 
+function orderOwner(state: Match, action: Action): number | undefined {
+  if (action.type === "transfer-item") return state.inventory?.find(item => item.id === action.itemId)?.towerId ?? -1;
+  if (action.type === "use-book" || action.type === "cast-talent") return -1;
+  if ("unitId" in action && typeof action.unitId === "number") return action.unitId;
+  if ("towerId" in action) return action.towerId ?? -1;
+  if (["move-worker", "stop-worker", "pick-up-item", "pick-up-card", "build-card", "build-worker-tower", "drop-card"].includes(action.type)) return -1;
+  if ("itemId" in action && typeof action.itemId === "number") return state.inventory?.find(item => item.id === action.itemId)?.towerId ?? -1;
+}
+
+function orderBusy(state: Match, id: number, command: Command) {
+  if (id === -1 && state.approach?.command.id === command.id) return true;
+  if (command.action.type === "cast-talent" && !state.commandResults[command.id] &&
+      (state.talent?.busyUntilUs ?? 0) > state.queue.nowUs) return true;
+  const result = state.commandResults[command.id];
+  if (!result?.ok) return false;
+  if (result.createdId !== undefined && state.structures.some(tower => tower.id === result.createdId && tower.pending)) return true;
+  const action = command.action;
+  const tower = id === -1 ? undefined : firingUnit(state, id);
+  if (tower?.pending || (tower?.heroCastUntilUs ?? 0) > state.queue.nowUs || state.lifeDrains?.[id] || tower?.upheavalId || tower?.illuminateCharge) return true;
+  if (action.type === "move-wolf") return tower?.wolfOrder?.type === "move";
+  if (action.type === "focus-target" || action.type === "attack-with-wolf") return state.enemies.some(enemy => enemy.id === action.targetId && enemy.hp > 0);
+  if (action.type === "unit-order") return !!state.unitStances?.[id];
+  return false;
+}
+
+function advancePlayerOrders(state: Match) {
+  for (const [key, orders] of Object.entries(state.playerOrders ?? {})) {
+    const id = Number(key);
+    if (orders.active && orderBusy(state, id, orders.active)) continue;
+    delete orders.active;
+    const next = orders.waiting.shift();
+    if (next) scheduleEvent(state.queue, 0, { type: "command", command: next });
+    else delete state.playerOrders![id];
+  }
+}
+
+function updateUnitStances(state: Match) {
+  for (const [key, stance] of Object.entries(state.unitStances ?? {})) {
+    const id = Number(key);
+    const tower = id === -1 ? undefined : firingUnit(state, id);
+    const unit = id === -1 ? state.worker : tower;
+    if (!unit) { delete state.unitStances![id]; continue; }
+    if (stance.kind === "hold") continue;
+    const follow = stance.kind === "follow" ? stance.targetId === -1 ? state.worker : firingUnit(state, stance.targetId!) : undefined;
+    if (stance.kind === "follow" && !follow) {
+      if (id === -1 && state.approach?.command.id.startsWith("stance:")) state.approach = null;
+      if (tower) delete tower.wolfOrder;
+      delete state.unitStances![id]; continue;
+    }
+    const goal = follow ?? (stance.returning ? stance.origin : stance.point!);
+    const distance = Math.hypot(unit.x - goal.x, unit.y - goal.y);
+    if (distance <= (follow ? 100 : 3)) {
+      if (follow) {
+        if (tower) delete tower.wolfOrder;
+        else if (state.approach?.command.id.startsWith("stance:")) state.approach = null;
+      }
+      if (stance.kind === "patrol") stance.returning = !stance.returning;
+      else if (stance.kind === "attack-move") delete state.unitStances![id];
+      continue;
+    }
+    if (tower) {
+      if (stance.kind !== "follow") {
+        const weapon = weapons[tower.templateId]?.[0];
+        const enemy = weapon && wolfTargets(state, id).find(enemy => Math.hypot(enemy.x - tower.x, enemy.y - tower.y) <= weapon.acquire);
+        if (enemy) {
+          if (tower.wolfOrder?.type !== "attack") tower.wolfOrder = { type: "attack", targetId: enemy.id, path: [] };
+          continue;
+        }
+      }
+      if (tower.wolfOrder?.type !== "move" || Math.hypot(tower.wolfOrder.point.x - goal.x, tower.wolfOrder.point.y - goal.y) > 32)
+        tower.wolfOrder = { type: "move", point: { x: goal.x, y: goal.y }, path: [] };
+    } else if (follow && state.approach?.command.id.startsWith("stance:")) {
+      if (Math.hypot(state.approach.point.x - goal.x, state.approach.point.y - goal.y) > 32) {
+        state.approach.point = { x: goal.x, y: goal.y }; state.approach.path = [];
+      }
+    } else if (!state.approach) {
+      const command: Command = { id: `stance:${state.queue.nextSequence}`, matchId: state.matchId,
+        action: { type: "move-worker", point: { x: goal.x, y: goal.y } } };
+      startApproach(state, command);
+    }
+  }
+}
+
 function startApproach(state: Match, command: Command) {
   const { action } = command;
   let target: Point | undefined;
@@ -11505,6 +11615,11 @@ function wolfOccupants(state: Match) {
 
 function moveWolf(state: Match, wolf: Construction) {
   delete wolf.walkDirection;
+  if (!wolf.wolfOrder && state.unitStances?.[wolf.id]?.kind !== "hold") {
+    const weapon = weapons[wolf.templateId]?.[0];
+    const enemy = weapon && wolfTargets(state, wolf.id).find(enemy => Math.hypot(enemy.x - wolf.x, enemy.y - wolf.y) <= weapon.acquire);
+    if (enemy) wolf.wolfOrder = { type: "attack", targetId: enemy.id, path: [] };
+  }
   const order = wolf.wolfOrder;
   if (!order || state.queue.nowUs < (wolf.stunnedUntilUs ?? 0)) return;
   const target = order.type === "attack" ? wolfTargets(state, wolf.id).find(enemy => enemy.id === order.targetId) : undefined;
@@ -11584,7 +11699,8 @@ function resumeEvent(state: Match, work: EventWork, shouldYield?: () => boolean)
 
 export function enqueue(state: Match, command: Command) {
   if (state.phase !== "running" || state.matchId !== command.matchId) return false;
-  if (Object.hasOwn(state.commandResults, command.id) || state.approach?.command.id === command.id || state.queue.pending.some(
+  if (Object.values(state.playerOrders ?? {}).some(orders => orders.waiting.some(pending => pending.id === command.id)) ||
+      Object.hasOwn(state.commandResults, command.id) || state.approach?.command.id === command.id || state.queue.pending.some(
     ({ payload }) => (payload.type === "command" || payload.type === "commit-talent") && payload.command.id === command.id,
   )) return false;
   // Inputs received during catch-up apply after all already credited time.
@@ -11704,6 +11820,8 @@ function* dispatchEvent(state: Match, event: MatchEvent, timerId: number): Gener
         break;
       }
       case "movement": {
+        updateUnitStances(state);
+        advancePlayerOrders(state);
         yield* moveWorker(state);
         reconcileEquipmentBurn(state);
         const shivasGuard = state.inventory?.some(item => item.itemId === "i155" && item.slot !== null && (item.towerId ?? 0) > 0);
@@ -12813,7 +12931,7 @@ function* dispatchEvent(state: Match, event: MatchEvent, timerId: number): Gener
       case "welfare-end":
         state.enemies = state.enemies.filter(enemy => !enemy.welfare);
         state.lastWelfareGold = welfareGold(waves[event.index ?? Math.max(0, state.wave - 1)].number,
-          (state.welfareDamage ?? 0) * (1 + 0.08 * (state.overdraftPoints ?? 0)));
+          (state.welfareDamage ?? 0) * (1 + 0.08 * (state.overdraftPoints ?? 0)), state.rulesMode ?? "personal");
         state.welfareResult = { wave: waves[event.index].number, atUs: state.queue.nowUs,
           damage: state.welfareDamage ?? 0, gold: state.lastWelfareGold };
         state.gold += state.lastWelfareGold;
@@ -12829,6 +12947,22 @@ function* dispatchEvent(state: Match, event: MatchEvent, timerId: number): Gener
         return false;
       case "command": {
         const { command } = event;
+        const owner = orderOwner(state, command.action);
+        if (owner !== undefined) {
+          const storedCommand: Command = { ...command, action: Object.fromEntries(Object.entries(command.action).filter(([, value]) => value !== undefined)) as Action };
+          const orders = (state.playerOrders ??= {})[owner] ??= { waiting: [] };
+          if (command.action.queued && orders.active && orderBusy(state, owner, orders.active)) {
+            if (orders.waiting.length >= 35) recordResult(state, command, { ok: false, reason: "closed" });
+            else orders.waiting.push(storedCommand);
+            break;
+          }
+          if (!command.action.queued) {
+            for (const pending of orders.waiting) recordResult(state, pending, { ok: false, reason: "closed" });
+            orders.waiting = [];
+          }
+          orders.active = storedCommand;
+          if (command.action.type !== "unit-order" && state.unitStances) delete state.unitStances[owner];
+        }
         if (command.action.type === "cast-talent") {
           const talent = state.talent;
           if (!talent || !talentRules.get(talent.id)?.cooldown || (talent.id === "W018" && !talentTarget(state, command.action))) {

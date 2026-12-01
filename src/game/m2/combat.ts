@@ -151,7 +151,14 @@ export function killExperience(unitId: string) {
   return amount;
 }
 
-export function welfareGold(wave: number, damage: number) {
+export function welfareGold(wave: number, damage: number, mode: "team-one" | "personal" = "team-one") {
+  if (mode === "team-one") {
+    const growth = (wave / 5 - 1) ** 2;
+    const large = 140000 + 260000 * growth;
+    const small = 2000 + 2000 * growth;
+    return damage > 0 ? Math.floor(((1 - large / (large + damage)) * wave * 2000 +
+      (1 - small / (small + damage)) * wave * 200) * 1.15) : 0;
+  }
   if (damage <= 0) return 0;
   const rate = [0.55, 0.50, 0.45, 0.40, 0.34, 0.28, 0.22, 0.16, 0.12, 0.08, 0.04][Math.min(10, Math.floor((wave - 1) / 5))];
   const scale = 1000 + 2000 * (wave / 5 - 1) ** 2;
