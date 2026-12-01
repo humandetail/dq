@@ -862,6 +862,9 @@ function writable() {
 
 function send(action: Action) {
   if (!writable() || !run || pendingTransaction) return;
+  if (action.type === "buy-item" || action.type === "buy-special") {
+    action = { ...action, towerId: action.towerId ?? commandUI.selectedBuyer() };
+  }
   tickClock();
   const id = crypto.randomUUID();
   if (action.type === "choose-opening" || action.type === "buy-event-box" || action.type === "exchange-hero" ||
@@ -1128,8 +1131,6 @@ function showControls() {
   const benefits = el("worker-benefits");
   benefits.replaceChildren();
   if (run) {
-    addButton(benefits, "领取福利", () => send({ type: "claim-worker-benefit" }),
-      locked || run.queue.nowUs < (run.workerBenefitReadyUs ?? 0));
     const share = addButton(benefits, run.workerSharing ? "关闭助手加成分享" : "开启助手加成分享",
       () => send({ type: "toggle-worker-sharing" }), locked);
     share.setAttribute("aria-pressed", String(Boolean(run.workerSharing)));

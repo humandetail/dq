@@ -44,6 +44,18 @@ function fixture() {
   return { state, tower, enemy, learn, cast };
 }
 
+test("automatic Alchemist casts Acid Spray before Chemical Rage when both are ready", () => {
+  const { state, tower, enemy, learn } = fixture();
+  learn("A108");
+  learn("A110");
+  state.enemies = [enemy(1, 300)];
+  tower.autoModes = {};
+  scheduleEvent(state.queue, 0, { type: "movement" });
+  advance(state, state.queue.nowUs);
+  assert.equal(tower.alchemistShape, undefined);
+  assert.equal(state.queue.pending.find(event => event.payload.type === "hero-spell")?.payload.skillId, "A108");
+});
+
 test("A110 enters all six original templates immediately and restores intact hero, HP and both weapons after twenty seconds", () => {
   for (const [rank, template] of alchemistForms.entries()) {
     const { state, tower, learn, cast } = fixture();

@@ -146,7 +146,6 @@ function run(seed) {
   }
   let drawAfterUs = state.queue.nowUs;
   while (state.phase === "running" && state.wave <= 25) {
-    if (state.queue.nowUs >= (state.workerBenefitReadyUs ?? 0)) send({ type: "claim-worker-benefit" });
     for (const hero of state.structures.filter(unit => unit.hero && !unit.pending)) {
       const skills = learnableSkills(hero.templateId);
       const priority = hero.templateId === "H010" ? "A036" : hero.templateId === "H018" ? "A058" : undefined;
