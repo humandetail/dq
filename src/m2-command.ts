@@ -125,6 +125,18 @@ export function createCommandUI(options: {
     cameraMenu.className = 'mobile-camera-menu';
     cameraMenu.setAttribute('aria-expanded', 'false');
     tools.append(cameraMenu);
+    const menuButton = button('菜单', () => {
+        const expanded = tools.classList.toggle('menu-expanded');
+        menuButton.setAttribute('aria-expanded', String(expanded));
+    });
+    menuButton.id = 'mobile-menu';
+    menuButton.setAttribute('aria-expanded', 'false');
+    tools.append(menuButton);
+    tools.addEventListener('click', event => {
+        if ((event.target as HTMLElement).closest('button') === menuButton) return;
+        tools.classList.remove('menu-expanded');
+        menuButton.setAttribute('aria-expanded', 'false');
+    });
     const battlefield = main.querySelector('.battlefield')!;
     const toolbar = document.createElement('div');
     toolbar.className = 'command-toolbar';
@@ -246,7 +258,29 @@ export function createCommandUI(options: {
     document.body.append(groupDialog);
     const groupButton = button('编队', () => groupDialog.showModal());
     mapButton.id = 'touch-map';
-    touchTools.append(orderButton, inventoryButton, moreButton, selectButton, queueButton, groupButton, mapButton);
+    const extraTools = document.createElement('div');
+    extraTools.className = 'extra-touch-tools';
+    extraTools.id = 'extra-touch-tools';
+    extraTools.hidden = true;
+    const extraButton = button('更多', () => {
+        extraTools.hidden = !extraTools.hidden;
+        extraButton.setAttribute('aria-expanded', String(!extraTools.hidden));
+    });
+    extraButton.id = 'touch-tools-menu';
+    extraButton.setAttribute('aria-controls', extraTools.id);
+    extraButton.setAttribute('aria-expanded', 'false');
+    moreButton.textContent = '技能操作';
+    moreButton.title = '自动施法与物品次级操作';
+    const statsButton = button('属性', () => {
+        const expanded = dock.classList.toggle('show-stats');
+        statsButton.setAttribute('aria-pressed', String(expanded));
+    });
+    extraTools.append(moreButton, selectButton, queueButton, groupButton, mapButton, statsButton);
+    extraTools.addEventListener('click', () => {
+        extraTools.hidden = true;
+        extraButton.setAttribute('aria-expanded', 'false');
+    });
+    touchTools.append(orderButton, inventoryButton, extraButton, extraTools);
     const heading = document.createElement('div');
     heading.className = 'dock-heading';
     const cameraHint = document.createElement('span');
@@ -260,12 +294,14 @@ export function createCommandUI(options: {
         dockBody.hidden = !dockBody.hidden;
         dock.classList.toggle('collapsed', dockBody.hidden);
         collapseDock.textContent = dockBody.hidden ? '展开指令' : '收起面板';
+        extraTools.hidden = true;
+        extraButton.setAttribute('aria-expanded', 'false');
         collapseDock.setAttribute('aria-expanded', String(!dockBody.hidden));
     });
     collapseDock.id = 'toggle-dock';
     collapseDock.setAttribute('aria-controls', dockBody.id);
     collapseDock.setAttribute('aria-expanded', 'true');
-    touchTools.append(collapseDock);
+    extraTools.append(collapseDock);
     heading.append(dock.querySelector('.selection-strip')!, cameraHint, touchTools);
     dock.prepend(heading);
     const skillTooltip = document.createElement('div');
@@ -1159,7 +1195,9 @@ export function createCommandUI(options: {
             shortcuts.replaceChildren();
             for (const id of [-1, ...heroShortcuts.map(tower => tower.id)]) {
                 const entry = unit(id);
-                const node = button(id === -1 ? '工人' : towerLevels.get(entry!.templateId)!.name, () => select(id));
+                const node = button(id === -1 ? '工人' : towerLevels.get(entry!.templateId)!.name.replace(/<[^>]+>/g, ''), () => select(id));
+                node.title = node.textContent!;
+                node.setAttribute('aria-label', node.textContent!);
                 node.onclick = event => select(id, event.shiftKey);
                 painted(node, id === -1 ? 'nsha' : entry!.templateId);
                 node.ondblclick = () => options.scene()?.focusAt(id === -1 ? options.match()!.worker : unit(id)!);

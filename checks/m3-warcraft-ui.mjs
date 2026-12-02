@@ -75,16 +75,44 @@ try {
   await until(`(async()=>{const {createM3SaveStore}=await import('/src/game/m2/save.ts');const row=await createM3SaveStore(()=>true,()=>true).read();return row?.run.unitStances?.[-1]?.kind==='hold'})()`);
   await evaluate('document.querySelector("#pause").click()');
   await capture('desktop.png');
-  for (const [width,height] of [[320,844],[390,844],[844,390]]) {
+  for (const [width,height] of [[320,568],[390,844],[430,932],[844,390]]) {
     await cmd('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
+    await cmd('Emulation.setTouchEmulationEnabled',{enabled:true});
     await until('document.querySelector(".touch-tools").getBoundingClientRect().height>0');
+    async function tap(selector) {
+      const point = await evaluate(`(() => {
+        const node = document.querySelector(${JSON.stringify(selector)}), r = node.getBoundingClientRect();
+        if (!r.width || !r.height || !node.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))) throw Error('Unreachable '+${JSON.stringify(selector)});
+        return {x:r.x+r.width/2,y:r.y+r.height/2,id:1};
+      })()`);
+      await cmd('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
+      await cmd('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    }
+    await capture(`mobile-battle-${width}.png`);
+    assert.ok(await evaluate(`document.querySelector('.extra-touch-tools').hidden`));
+    await tap('#touch-tools-menu');
+    await capture(`mobile-tools-${width}.png`);
+    assert.ok(await evaluate(`(() => {
+      const buttons=[...document.querySelectorAll('.extra-touch-tools button')];
+      return buttons.every(button => {const r=button.getBoundingClientRect();return r.width>=44&&r.height>=44&&r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight});
+    })()`));
+    const commandWidth = await evaluate(`document.querySelector('.twelve-slots button').getBoundingClientRect().width`);
+    await tap('#touch-map');
+    assert.equal(await evaluate(`document.querySelector('.twelve-slots button').getBoundingClientRect().width`), commandWidth, 'Minimap must not squeeze commands');
+    assert.ok(await evaluate(`document.querySelector('.extra-touch-tools').hidden`));
+    await tap('#mobile-menu');
+    await capture(`mobile-menu-${width}.png`);
+    await tap('.mobile-camera-menu');
+    await tap('#mobile-menu');
+    await tap('.mobile-camera-menu');
     const layout=await evaluate(`(()=>{const r=document.querySelector('#field').getBoundingClientRect();return {height:r.height,overflow:document.documentElement.scrollWidth>innerWidth}})()`);
     assert.equal(layout.overflow,false);assert.ok(layout.height>=150,JSON.stringify({width,height,...layout}));
-    await evaluate(`[...document.querySelectorAll('.touch-tools button')].find(button=>button.textContent==='连续').click();[...document.querySelectorAll('.touch-tools button')].find(button=>button.textContent==='多选').click();[...document.querySelectorAll('.touch-tools button')].find(button=>button.textContent==='地图').click()`);
+
     assert.ok(await evaluate('document.querySelector(".command-minimap").getBoundingClientRect().height>0'));
     assert.ok(await evaluate(`(()=>{const r=document.querySelector('.twelve-slots button').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight})()`), 'Commands must remain visible with the minimap expanded');
     await capture(`mobile-map-${width}.png`);
-    await evaluate(`document.querySelector('#touch-map').click()`);
+    await tap('#touch-tools-menu');
+    await tap('#touch-map');
   }
   // Install a genuine terminal snapshot after releasing the application's writer lock.
   await cmd('Page.navigate',{url:base+'/src/game/m2/save.ts'});await until('location.pathname.endsWith("save.ts") && document.readyState==="complete"');

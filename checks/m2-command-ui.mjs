@@ -291,6 +291,11 @@ async function checkMobile() {
     await cmd('Input.dispatchTouchEvent', {type, touchPoints: point ? [{...point, id:1}] : []});
   }
   async function center(selector) {
+    await evaluate(`(() => {
+      const node = document.querySelector(${JSON.stringify(selector)});
+      if (node?.closest('.extra-touch-tools')?.hidden) document.querySelector('#touch-tools-menu').click();
+      if (node?.closest('.command-tools') && !node.getBoundingClientRect().width) document.querySelector('#mobile-menu').click();
+    })()`);
     return evaluate(`(() => {
       const node = ${q(selector)};
       node.scrollIntoView({block:'nearest', inline:'nearest'});
@@ -430,6 +435,7 @@ async function checkMobile() {
     await assertLongLabelsFit();
     await center('.twelve-slots button:first-child');
     await center('.mobile-camera-menu');
+    await tap('#mobile-menu');
     if (width === 320 || width === 844) await capture('battle-'+width+'.png');
   }
   await cmd('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
