@@ -669,7 +669,12 @@ export function createCommandUI(options: {
         const state = options.match();
         const item = state?.inventory?.find(item => item.slot === slot && item.towerId === (current === -1 ? undefined : current));
         const book = current === -1 ? state?.books?.find(book=>book.slot===slot) : undefined;
-        if(book){aim({kind:'ally',label:prayerBooks.find(entry=>entry.id===book.bookId)!.name,action:(_point,id)=>({type:'use-book',itemId:book.id,towerId:id!})});return;}
+        const prayerBook = prayerBooks.find(entry => entry.id === (book?.bookId ?? item?.itemId));
+        if (prayerBook && current !== circleId) {
+            aim({ kind: 'ally', label: prayerBook.name,
+                action: (_point, id) => ({ type: 'use-book', itemId: book?.id ?? item!.id, towerId: id! }) });
+            return;
+        }
         if (!item || current === circleId) return;
         if (current === -1) {
             if (isBrokenSword(item.itemId))
@@ -789,9 +794,10 @@ export function createCommandUI(options: {
             ? document.activeElement.closest<HTMLElement>('[data-item-id]')?.dataset.tooltipKey : undefined;
         inventory.replaceChildren();
         for (let slot = 0; slot < 6; slot++) {
-            const item = state.inventory?.find(item => item.slot === slot && item.towerId === (current === -1 ? undefined : current));
-            const card = current === -1 ? state.cards.find(card => card.slot === slot) : undefined;
             const book = current === -1 ? state.books?.find(book=>book.slot===slot) : undefined;
+            const item = state.inventory?.find(item => item.slot === slot && item.towerId === (current === -1 ? undefined : current)) ??
+                (book && { ...book, itemId: book.bookId });
+            const card = current === -1 ? state.cards.find(card => card.slot === slot) : undefined;
             const name = book ? prayerBooks.find(entry=>entry.id===book.bookId)!.name : item ? (eventBoxes.get(item.itemId) ?? items.get(item.itemId))!.name : card ? cardTemplates.get(card.card)!.name : '';
             const node = button(name, () => card ? options.placeCard(card.id, card.card) : useItem(slot),
                 !name || !options.writable() || !!enemy || current === -2);
@@ -806,7 +812,8 @@ export function createCommandUI(options: {
                 const entry = items.get(item.itemId);
                 const active = isActiveTowerEquipment(item.itemId) || isTargetedEquipment(item.itemId) || isPointTargetedTowerEquipment(item.itemId);
                 let usage = '按物品效果使用';
-                if (active) usage = current === -1 ? '交给英雄后使用；可在英雄物品栏切换自动使用。' : '点击施放 · Alt＋右键切换自动使用';
+                if (prayerBooks.some(entry => entry.id === item.itemId)) usage = '左键选择目标使用 · 右键拿起交接或放置';
+                else if (active) usage = current === -1 ? '交给英雄后使用；可在英雄物品栏切换自动使用。' : '点击施放 · Alt＋右键切换自动使用';
                 else if (current === -1 && usableWorkerItem(item.itemId)) usage = '点击使用';
                 else if (entry?.kind === '制作书') usage = '集齐配方材料后自动合成';
                 else if (entry?.kind === '局内装备／组件') usage = '携带生效';
@@ -828,9 +835,9 @@ export function createCommandUI(options: {
             node.append(key);
             if (item) {
                 const movable = canMoveItem(item.itemId);
-                const usable = current === -1 ? usableWorkerItem(item.itemId) :
+                const usable = prayerBooks.some(entry => entry.id === item.itemId) || (current === -1 ? usableWorkerItem(item.itemId) :
                     !!tower && (isTargetedEquipment(item.itemId) || isPointTargetedTowerEquipment(item.itemId) ||
-                        isActiveTowerEquipment(item.itemId) || item.itemId === 'i235');
+                        isActiveTowerEquipment(item.itemId) || item.itemId === 'i235'));
                 const transfer = () => {
                     setTouchMode(undefined);
                     options.cancel();
@@ -1176,6 +1183,9 @@ export function createCommandUI(options: {
             if (bounds && event.clientX >= bounds.left && event.clientX <= bounds.right &&
                 event.clientY >= bounds.top && event.clientY <= bounds.bottom) return object;
         }
+        const groundId = current === -1 && !target && carrying === undefined ? scene.groundItemAt(point) : undefined;
+        if (groundId !== undefined) return candidates.find(object =>
+            (object.kind === 'item' || object.kind === 'card') && object.id === groundId);
         return candidates.map(object => ({ ...object, screen: scene.screenAt(object.point) })).filter(object => Math.hypot(object.screen.x - point.x, object.screen.y - point.y) < 30).sort((a, b) => Math.hypot(a.screen.x - point.x, a.screen.y - point.y) - Math.hypot(b.screen.x - point.x, b.screen.y - point.y))[0];
     }
     canvas.addEventListener('click', event => {
@@ -1463,9 +1473,11 @@ export function createCommandUI(options: {
                 showInventory(true);
             }
             if (modal === '商店') showPawn(state, ordinaryGoods.get(selectedGood)!.shop);
-            const held = carrying === undefined ? undefined : state.inventory?.find(item => item.id === carrying);
+            const carriedBook = state.books?.find(book => book.id === carrying);
+            const held = carrying === undefined ? undefined : state.inventory?.find(item => item.id === carrying) ??
+                (carriedBook && { itemId: carriedBook.bookId });
             const prompt = target ? target.label + ' · 选择目标' : held ?
-                (isBrokenSword(held.itemId) ? '选择能量圈吸魂' : '选择接收物品的单位') + ' · 点击空地放到脚下' :
+                (isBrokenSword(held.itemId) ? '选择能量圈吸魂' : '选择接收物品的单位') + ' · 点击空地放置' :
                 touchMode === 'order' ? '点按地面、掉落物或敌人下令' :
                 touchMode === 'more' ? '点按高亮技能或切换物品栏' : touchMode === 'item' ? '物品操作' : learning ? '选择要学习的技能' : '';
             if (touchPrompt.textContent !== prompt) touchPrompt.textContent = prompt;

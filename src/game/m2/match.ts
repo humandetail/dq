@@ -981,6 +981,7 @@ function energyCircle(tower: Construction) {
 
 function equipmentAllowed(state: Match, itemId: string, tower: Construction) {
   if (energyCircle(tower)) return itemId !== "i256" && itemId !== "i278";
+  if (prayerBooks.some(book => book.id === itemId)) return true;
   const level = itemFields.get(itemId)?.Level ?? 0;
   if (tower.bear && itemId === "i310") return true;
   return !workerOnlyItems.has(itemId) && level <= 10 && (level <= 3 || qualified(state, tower.summon?.ownerId ?? tower.id));
@@ -999,6 +1000,14 @@ function itemOwner(state: Match, towerId: number | undefined) {
 
 export function canMoveItem(itemId: string) {
   return itemId !== "i330" && itemFields.get(itemId)?.droppable === 1;
+}
+
+function carriedItem(state: Match, id: number): Item | undefined {
+  const item = state.inventory?.find(item => item.id === id && item.slot !== null);
+  if (item) return item;
+  const book = state.books?.find(book => book.id === id);
+  return book && { id: book.id, itemId: book.bookId, slot: book.slot, charges: book.charges,
+    point: { ...state.worker }, hp: itemInitialLife };
 }
 
 const pawnShops = new Set([...ordinaryGoods.values()].map(good => good.shop));
@@ -10812,19 +10821,24 @@ function execute(state: Match, action: Action): Result {
       return item ? useWorkerItem(state, item, action.targetId) : { ok: false, reason: "missing" };
     }
     case "drop-item": {
-      const item = state.inventory?.find(item => item.id === action.itemId && item.slot !== null);
+      const item = carriedItem(state, action.itemId);
       if (!item || !canMoveItem(item.itemId)) return { ok: false, reason: "missing" };
       if (action.point) {
         if (!contains(map.bounds, action.point)) return { ok: false, reason: "placement" };
         const owner = itemOwner(state, item.towerId) ?? state.worker;
         if (Math.hypot(owner.x - action.point.x, owner.y - action.point.y) > 1000) return { ok: false, reason: "range" };
       }
+      const bookIndex = state.books?.findIndex(book => book.id === item.id) ?? -1;
+      if (bookIndex >= 0) {
+        state.books!.splice(bookIndex, 1);
+        (state.inventory ??= []).push(item);
+      }
       dropItem(state, item);
       if (action.point) item.point = { ...action.point };
       return { ok: true };
     }
     case "transfer-item": {
-      const item = state.inventory?.find(item => item.id === action.itemId && item.slot !== null);
+      const item = carriedItem(state, action.itemId);
       const tower = itemOwner(state, action.towerId);
       if (!item || !canMoveItem(item.itemId) || (action.towerId !== undefined && !tower) || tower?.pending ||
           itemOwner(state, item.towerId)?.pending || item.towerId === action.towerId) {
@@ -10843,6 +10857,11 @@ function execute(state: Match, action: Action): Result {
         dropItem(state, item);
         refreshEquippedResources(state, previousTower, item.itemId);
         return { ok: false, reason: "equipment" };
+      }
+      const bookIndex = state.books?.findIndex(book => book.id === item.id) ?? -1;
+      if (bookIndex >= 0) {
+        state.books!.splice(bookIndex, 1);
+        (state.inventory ??= []).push(item);
       }
       item.slot = slot;
       delete item.towerId;
@@ -10912,6 +10931,14 @@ function execute(state: Match, action: Action): Result {
       if (!book) {
         const item = state.inventory?.find(entry => entry.id === action.itemId && entry.slot !== null);
         if (!item) return { ok: false, reason: "missing" };
+        const prayer = prayerBooks.find(book => book.id === item.itemId);
+        if (prayer) {
+          if (item.charges < 1 || itemOwner(state, item.towerId)?.pending) return { ok: false, reason: "missing" };
+          item.charges--;
+          grantHeroExperience(state, tower.id, bookExperience(prayer.id, tower.hero.level));
+          if (item.charges === 0) removeItem(state, item);
+          return { ok: true };
+        }
         if (isDivineBook(item.itemId)) return useDivineBook(state, item, tower);
         if (!isKnowledgeBook(item.itemId)) return { ok: false, reason: "missing" };
         const owner = itemOwner(state, item.towerId);
@@ -11300,7 +11327,8 @@ function recordResult(state: Match, command: Command, result: Result) {
 
 function orderOwner(state: Match, action: Action): number | undefined {
   if (action.type === "transfer-item") return state.inventory?.find(item => item.id === action.itemId)?.towerId ?? -1;
-  if (action.type === "use-book" || action.type === "cast-talent") return -1;
+  if (action.type === "use-book") return state.inventory?.find(item => item.id === action.itemId)?.towerId ?? -1;
+  if (action.type === "cast-talent") return -1;
   if ("unitId" in action && typeof action.unitId === "number") return action.unitId;
   if ("towerId" in action) return action.towerId ?? -1;
   if (["move-worker", "stop-worker", "pick-up-item", "pick-up-card", "build-card", "build-worker-tower", "drop-card"].includes(action.type)) return -1;
@@ -11398,13 +11426,15 @@ function startApproach(state: Match, command: Command) {
     target = state.inventory?.find(item => item.id === action.itemId && item.slot === null)?.point;
     range = 400;
   } else if (action.type === "drop-item" && action.point && contains(map.bounds, action.point)) {
-    const item = state.inventory?.find(item => item.id === action.itemId && item.slot !== null && item.towerId === undefined && canMoveItem(item.itemId));
-    if (item) target = action.point;
+    const item = carriedItem(state, action.itemId);
+    if (item && item.towerId === undefined && canMoveItem(item.itemId)) target = action.point;
     range = 1000;
   } else if (action.type === "transfer-item") {
-    const item = state.inventory?.find(item => item.id === action.itemId && item.slot !== null && canMoveItem(item.itemId));
-    if (item?.towerId === undefined && item && action.towerId !== undefined) target = itemOwner(state, action.towerId);
-    else if (item?.towerId !== undefined && action.towerId === undefined) target = itemOwner(state, item.towerId);
+    const item = carriedItem(state, action.itemId);
+    if (item && canMoveItem(item.itemId)) {
+      if (item.towerId === undefined && action.towerId !== undefined) target = itemOwner(state, action.towerId);
+      else if (item.towerId !== undefined && action.towerId === undefined) target = itemOwner(state, item.towerId);
+    }
     range = 1000;
   }
   if (!target) return false;

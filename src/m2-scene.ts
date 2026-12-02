@@ -32,6 +32,8 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
   const bindingById = bindings as Record<string, { asset: ModelId; size: number }>;
   const groundItemAsset = groundItems.asset as ModelId;
   const groundItemBindings: Record<string, { original: string; size: number }> = groundItems.items;
+  const groundHitBoxes = new Map<number, { left: number; right: number; top: number; bottom: number }>();
+  const groundCorner = new THREE.Vector3();
   function requestModel(id: ModelId) {
     if (!requests.has(id)) {
       requests.set(id, loadM2Model(id, renderer.getContext()).then(model => { models.set(id, model); }).catch(error => {
@@ -660,6 +662,7 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
     environment?.animate(camera, (state?.queue.nowUs ?? 0) / 1_000_000);
     renderer.resetState();
     renderer.render(scene, camera);
+    groundHitBoxes.clear();
     if (!state) return;
     // The MDX renderer shares this context but does not manage Three's instanced VAOs.
     renderer.resetState();
@@ -672,7 +675,22 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
     const renderedGroundItems: number[] = [];
     if (drops.length && !groundModel) void requestModel(groundItemAsset).catch(() => {});
     if (groundModel) for (const drop of drops) {
-      groundModel(camera, toWorld(drop.point.x), toWorld(drop.point.y), .6, elapsed, "Stand", groundItemBindings[drop.itemId].size);
+      const { bounds, matrix } = groundModel(camera, toWorld(drop.point.x), toWorld(drop.point.y), .6, elapsed, "Stand", groundItemBindings[drop.itemId].size);
+      const box = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity };
+      let visible = false;
+      for (const x of [bounds.MinimumExtent[0], bounds.MaximumExtent[0]])
+        for (const y of [bounds.MinimumExtent[1], bounds.MaximumExtent[1]])
+          for (const z of [bounds.MinimumExtent[2], bounds.MaximumExtent[2]]) {
+            groundCorner.set(x, y, z).applyMatrix4(matrix).project(camera);
+            visible ||= groundCorner.z >= -1 && groundCorner.z <= 1;
+            const screenX = (groundCorner.x + 1) * size.x / 2;
+            const screenY = (1 - groundCorner.y) * size.y / 2;
+            box.left = Math.min(box.left, screenX);
+            box.right = Math.max(box.right, screenX);
+            box.top = Math.min(box.top, screenY);
+            box.bottom = Math.max(box.bottom, screenY);
+          }
+      if (visible) groundHitBoxes.set(drop.id, box);
       renderedGroundItems.push(drop.id);
     }
     canvas.dataset.groundItemModels = renderedGroundItems.join(",");
@@ -1128,6 +1146,16 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
     canvas.dataset.castingEnemies = [...castingEnemies].join(",");
   };
   return Object.assign(render, { resetView, setView, rotateView, zoomView, pointAt, preloadMatch, retryModels,
+    groundItemAt(point: { x: number; y: number }) {
+      let nearest: number | undefined;
+      let distance = Infinity;
+      for (const [id, box] of groundHitBoxes) {
+        if (point.x < box.left - 4 || point.x > box.right + 4 || point.y < box.top - 4 || point.y > box.bottom + 4) continue;
+        const next = Math.hypot(point.x - (box.left + box.right) / 2, point.y - (box.top + box.bottom) / 2);
+        if (next < distance) { nearest = id; distance = next; }
+      }
+      return nearest;
+    },
     setOrbit(active: boolean) { orbit = active; canvas.dataset.orbit = String(active); },
     showAttackRange(point: Point | undefined, range: number) {
       rangeRing.visible = !!point && range > 0;

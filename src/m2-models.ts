@@ -118,6 +118,6 @@ export async function loadM2Model(id: ModelId, gl: WebGL2RenderingContext | WebG
     renderer.setFrame(frame);
     renderer.update(0);
     renderer.render(view.elements as unknown as Matrix, camera.projectionMatrix.elements as unknown as Matrix, {});
-    return { frame: renderer.getFrame(), substitute, progress };
+    return { frame: renderer.getFrame(), substitute, progress, bounds: model.Info, matrix: rotation };
   };
 }

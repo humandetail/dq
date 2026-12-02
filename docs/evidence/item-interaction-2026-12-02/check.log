@@ -1,0 +1,1545 @@
+
+> check
+> npm run typecheck && npm test && npm run build
+
+
+> typecheck
+> tsc --noEmit
+
+
+> test
+> node --conditions=td3-legacy-battlefield --test && node --test test/m3-original-battlefield.test.mjs
+
+✔ Vite serves the application page and its TypeScript entry (1134.78792ms)
+✔ economy commits in sequence and each operation handles retry and restore (94.047064ms)
+✔ last shop stock and shared recipe materials can be committed only once (1.047837ms)
+✔ C01 accepts equality, applies upgrades before attacks, and stops before attacks on overrun (5.984098ms)
+✔ later batches permit temporary overrun and later clears wait for the progress prefix (1.393225ms)
+✔ a later first batch checks residual enemies and counts only in-bounds containment points (5.614995ms)
+✔ real content clears mainline, continues past endless wave five and restores deterministically (1773.609155ms)
+✔ clock replay matches at 1×, 4× and after paused or chunked recovery (185.10954ms)
+✔ official batches spawn without overlap and avoid collisions while moving (12.055523ms)
+✔ M1 content has valid placement, versions, and wave references (13.219002ms)
+✔ opening gold and first-wave rewards fund all five economy actions for either draw (9.615283ms)
+✔ every M1 unit ships a linked MDX, a BLP1 texture, and a moving attack clip (110.262884ms)
+✔ same-time callbacks keep enqueue order, including cancellation and zero delay (20.884159ms)
+✔ periodic timers keep their cadence and identity across sliced snapshot recovery (3.265328ms)
+✔ terminal dispatch stops catch-up at the event before another same-time callback (0.711812ms)
+✔ a suspended dispatch claims its event once and leaves later same-time work queued (0.678814ms)
+✔ all active items, cards and event boxes have registered ground models (3.842746ms)
+✔ M2-03 tower and mainline samples match catalog files and decode every material texture and required sequence (25188.529832ms)
+✔ command auto modes survive snapshot and default on in a new match (35.950707ms)
+✔ worker move uses approach path and stop cancels it (12.519372ms)
+✔ fixed tower focus accepts only reachable enemies and releases invalid targets (6.146573ms)
+✔ ground drop uses the requested point and fixed towers cannot drop beyond the original 1000 range (34.963627ms)
+✔ selected buyer receives purchases even with a full worker inventory, including after restore (13.506939ms)
+✔ Historical M2 content and the active pools resolve their qualification providers, skills, worker chains and recipes (16.906387ms)
+✔ M2 opening, construction, cancellation and refund are ordered and survive a snapshot (70.565913ms)
+✔ all 13 M2 qualification chains consume five cards at the exchange and require completed Max construction (144.392796ms)
+✔ M2 bounded queue drains equivalently at 1×, 4×, paused and restored in slices (280.845693ms)
+✔ the M2 scheduler executes 2300 regular arrivals and cancels the tied last batch before timeout (3778.908326ms)
+✔ ordinary and final-boss C01 use the first batch atomically, permit equality, and ignore the outside (13748.137075ms)
+✔ M2 placement respects disk boundaries and route sweeps avoid crossing occupied disks (1.436396ms)
+✔ A02 head-on traffic replans and passes on the same layer without overlap (13.493857ms)
+✔ A02 detours static terrain, waits when boxed in, and resumes after removal (9.464791ms)
+✔ A02 following units keep their spacing and complete multiple laps (74.350372ms)
+✔ A02 actual waves keep live residual enemies, save the route, and obey next-wave C01 (9618.7453ms)
+✔ A02 far build approaches without spending, then commits after snapshot recovery (2.668847ms)
+✔ A02 placement rejects an unaffordable or over-capacity build without partial state (3.084528ms)
+✔ reference layout has usable building plots, keeps roads clear, and connects all rings (3.878827ms)
+✔ horizontal connectors match the vertical outer-middle-inner chains and stop before the centre (0.750755ms)
+✔ M2 hero learning spends one point, requires the next rank level, and resumes without replay (2.82244ms)
+✔ M2 last prerequisite recycle immediately removes qualification and the next level strips to twenty (2.040476ms)
+✔ M2 recycling a completed level-two arrow tower pays object points only once (0.810472ms)
+✔ M2 prayer books share six worker slots, stack on an open slot purchase and grant XP only once (2.742807ms)
+✔ starter gifts keep item order, defer the choice until use and survive retry (1.423746ms)
+✔ chest use consumes the oldest slotted matching box and one key before reward delivery (0.968866ms)
+✔ worker auto-craft uses separate copies, re-enters on pickup and cannot consume twice (0.656831ms)
+✔ normal shop materials craft a real recipe at the source prices (0.375294ms)
+✔ worker talent book is one-time and wave milestones preserve the active cooldown across resume (1.148829ms)
+✔ talent card transactions use exact slots and eligible pools, and relocation keeps instance identity (1.667334ms)
+✔ equipment transfer preserves the instance and enforces new admission after qualification is lost (3.238376ms)
+✔ the displayed attack range matches acquisition and equipment, with a separate windup buffer (9.974884ms)
+✔ W013 applies only to heroes and W019 grows on an actual level or promotion (0.751203ms)
+✔ mystery stock uses seven draws, caps duplicates, refreshes only once manually and survives failed buys (1.134994ms)
+✔ 24 challenge stages retain source templates and grant stage rewards once after actual death callbacks (5.411082ms)
+✔ m523 reward book purchases once, crafts i265 and wave 54 removes both living and pending challenge units (0.569394ms)
+✔ ordinary attacks and immolation earn repeatable bounty and XP on a real wave (816.801703ms)
+✔ full worker inventory can buy immediate lumber, and wave reward retries keep one instance (0.515596ms)
+✔ stage-45 charm uses the no-killer death route once, including a live Boss (0.495423ms)
+✔ overdraft applies to subsequent mainline spawn at closure and preserves its welfare multiplier points (0.364046ms)
+✔ each circle sword converts at 1400 only after an attributed monster death (0.714258ms)
+✔ a real tower weapon commits the fatal Boss hit and stops scheduled events (1.578367ms)
+✔ Shadow Shaman casts eight independent wards with attacks and expiry surviving a snapshot (202.189535ms)
+✔ season points credit restored tasks and cross each original reward node once (3.76882ms)
+✔ Q22 applies absent solo support on restore without crediting the same reward twice (0.460238ms)
+✔ all 13 M2 season tasks honor thresholds, eligible nodes and refresh without reissuing rewards (0.542096ms)
+✔ season counters respond to real welfare, terminal, overdraft, draw, construction and challenge callbacks (3.522ms)
+✔ A18 fixture distinguishes the forged sword and chest paths for all three items (14.444089ms)
+✔ i256 uses a live selected target, rewards the worker without a kill and recovers its cooldown (0.81648ms)
+✔ N116 commits the target at effect time, clears positive effects and restores staged movement (3.870445ms)
+✔ N116 skips an immune target at selection and never replaces an invalidated target at effect time (1.3982ms)
+✔ N001 and N002 keep their ordinary projectile and lock the armed bonus before windup (1.505915ms)
+✔ N041 through N044 summon two independent wolves with tiered Feedback and finite duration (8.137214ms)
+✔ a single wolf takes a routed move, an explicit attack and a stop across a saved order (32.986747ms)
+✔ A18 real death dispatch drops the four-tier chest or key once at the death point (1.28975ms)
+✔ N045 through N047 retain a fixed field, stage 120 arrows, and resume deterministically (69.145956ms)
+✔ sword rain hits enemy structures and unit debris without destroying terrain or hitting air (0.852634ms)
+✔ Q20 transforms a real Tiny tower in place and persists the skill slots and equipment transaction (1.540897ms)
+✔ Max Necromancy uses live gear and mana, shares the cooldown and expires its two registered entities (1.133277ms)
+✔ Q46 growth attack survives qualification downgrade, restore and form change (2.968617ms)
+✔ manual self-buff settles without a target and shares automatic cooldown after restore (2.455228ms)
+✔ mana restoration settles charges and independent Soul Ring debt across a snapshot (1.264972ms)
+✔ H005 actual casts settle every rank and A021 multiplies their nonlethal magic hits (7.4022ms)
+✔ H012 ranks drive arrow costs, Strafe duration and Devour's independent timed attack contribution (4.741296ms)
+✔ H012 manual orb uses its 1300 range and charges only after a valid windup (0.870379ms)
+✔ H012 automatic flame yields to eligible corrosion while a manually aimed arrow uses only its own orb (1.30433ms)
+✔ N001 manual flame runs one equipment spell effect at release and its auto toggle produces none (1.227259ms)
+✔ T03 gear changes preserve elapsed weapon work across windup, cooldown and saved backswing (1.31168ms)
+✔ T03 a rate change ordered before a due windup preserves its timer and uses the new rate for recovery (0.567448ms)
+✔ T03 i304 changes only the remaining fraction of a running cooldown (0.558285ms)
+✔ T03 restores a b106 cooldown that finishes before its windup without launching twice (1.966481ms)
+✔ N061–N063 frenzy uses the bound spell cost, preserves its rank through an upgrade, and replaces on recast (2.138407ms)
+✔ N088 has a closed aura radius, does not stack equal sources, and updates movement and running attack timing (2.275584ms)
+✔ N517 chills the melee striker's active recovery and cooldown, then restores its rate after a saved tick (1.084593ms)
+✔ A067 avalanche uses a distinct same-clock source and interrupts only eligible ground targets (1.328867ms)
+✔ N003 applies physical bash to magic-immune ground and adds damage without stunning structures (0.819737ms)
+✔ N006 stomp damages structures but filters immune units before applying stun (0.679313ms)
+✔ N007 selects visible side targets by creation ID and keeps one shared raw weapon amount (0.817831ms)
+✔ N020–N022 manual fire uses closed weapon range, fixed flight and splash without attacking nearby items (2.34773ms)
+✔ N020–N022 a targeted ground item and same-time pickup keep their queue order across restore (1.731417ms)
+✔ N020 removes a destroyed ground card and finishes the worker's obsolete pickup order (0.581477ms)
+✔ B03 entry zero skips reactions while N533 zero still consumes an existing N526 shield (0.675489ms)
+✔ ordinary weapons reject protected targets before acquisition and before hit rolls (0.81152ms)
+✔ i204 assigns one actual q007 source to the volley and retains its owning tower (2.023517ms)
+✔ q007 queues one capped volley, keeps captured attack, and rechecks its primary after a saved handoff (2.312699ms)
+✔ N068 reads unclamped attack speed and zeros the parent after its separate range damage (1.361133ms)
+✔ the two infernal checks and Q36/Q37 each roll on attack damage without a matching ability (0.352283ms)
+✔ N017 T038 hits at sweep contact, preserves its q001 after retirement, and survives reload past the caster lifetime (1.172816ms)
+✔ N054 commits its closed-area child packets in creation order before the original hit (0.539992ms)
+✔ Q45 applies a cold-arrow slot without overwriting equipped frost and leaves immune targets slowed by neither arrow (1.038271ms)
+✔ N058 submits a separate T039 chain in range order with one actual source and only a primary shield check (1.080982ms)
+✔ Alit presents the ordinary lizard attack after its visual delay independently of T039 (0.580634ms)
+✔ i322 reads the owner's current raw attack speed when the sweep hits (0.556238ms)
+✔ a serpent ward arrow survives natural expiry and resolves with no attribution after its owner leaves (0.486137ms)
+✔ N525 checks the owner position only for actual temporary sources and skips the absent owner (0.620867ms)
+✔ a naturally expired ward preserves green and blue contracts on an already committed arrow after reload (0.699699ms)
+✔ B03 i263 executes its divine child before committing the unchanged parent amount (0.326273ms)
+✔ q025 respects the first N521 protection and bypasses an existing grave and T202 (0.812217ms)
+✔ N582–N584 reanimate in place on strict overkill without registering a death (1.37512ms)
+✔ N536 dispels frost above ten percent, while an independent BPSE survives the purge (0.602265ms)
+✔ dispelling or killing one A093 target ends its channel without releasing a different target (1.736422ms)
+✔ N709 reads the previous resistance for a magic packet and updates at the current life threshold (0.54616ms)
+✔ Demonflame toggles in its original slot and restores the next self-damage tick (2.201055ms)
+✔ A069 applies the template multiplier at the time of each real learning event (0.545079ms)
+✔ i310 grants A154 only at pickup, gives its initial cooldown and revokes it on transfer (2.577589ms)
+✔ i312–i314 grant their own experience values and keep independent 180 second cooldowns (1.404507ms)
+✔ N518 hides after its fade and i206 reveals it only while an equipped source is in range (1.598867ms)
+✔ N519 chooses the first nearby tower, survives a cast snapshot, and reduces its next weapon shot (1.287454ms)
+✔ N511 taunts only towers that can accept an ordinary attack order (0.810277ms)
+✔ N576 uses one independent egg and resolves surviving and destroyed snapshots differently (2.063846ms)
+✔ N706–N708 apply two-second attack slows once per active mark (1.375028ms)
+✔ N710–N712 spend mana at effect and apply their distinct low-life or summon behavior (1.3704ms)
+✔ i235 rejects an out-of-range site and preserves a placed detector after its caster is recycled (1.052419ms)
+✔ P000 learning installs P200 and the divine book reads the saved form independently of the rank (1.818188ms)
+✔ divine crystal failure consumes its charge and a max-star gem refunds via ordinary delivery (1.047013ms)
+✔ a ground rune bypasses a full bag and a no-killer charm records the Boss death (1.722063ms)
+✔ manual spell targets distinguish empty ground from a missing unit and survive the windup snapshot (1.256089ms)
+✔ A092 reserves the first slot for the shielded primary target and orders eligible fork links by creation (1.322386ms)
+✔ i310 changes the learned ward slot at pickup and existing A095 wards outlive the item transfer (1.776995ms)
+✔ i200 and i265 compose their documented magic-resistance penetration in the live damage path (0.479161ms)
+✔ i276 seals life directly and returns eighty percent of the amount after a saved six-second window (0.816054ms)
+✔ i276 accounts for N532 regeneration before sealing and before returning life (1.050945ms)
+✔ i276 automatic order saves the exact item and does not spend after an earlier same-clock transfer (1.371512ms)
+✔ i281 starts the shared lock on launch and waits for actual missile contact after restore (1.342456ms)
+✔ i325 completes only the elapsed whole seconds when stopped after restoring the channel (1.29193ms)
+✔ i325 queues the selected ground point at 800 outside weapon range and rechecks the exact item (0.933827ms)
+✔ i325 applies i327 then P222 to the remaining cooldown when a saved channel ends early (0.567463ms)
+✔ Q18 J006 pays at 5 and 120 battle seconds without granting manual J001 income (0.374558ms)
+✔ serpent contracts run inside B03, skip an entry-zero parent, and resolve green before blue (0.893424ms)
+✔ T044 pulses without damage and T045 casts a targetless shell only when its caster can act (0.997219ms)
+✔ T049 interrupts the windup, overrides movement and leaves its delayed physical packet independent of hex (1.745881ms)
+✔ i279 consumes two eligible casts and keeps its own flame source after recycling and restoration (1.299957ms)
+✔ P217 runs before the ash hood on an eligible instant cast and expires after restoring (1.389929ms)
+✔ ash hood saves charges without a center and rechecks current health between magic and divine waves (1.541231ms)
+✔ A151 scepter arrow takes the first same-time shield or restores its own life debit after reload (2.87088ms)
+✔ A151 a saved partial homing step uses the elapsed flight when its target moves (0.967498ms)
+✔ A020 scepter can select the same still-living unit for two separately sourced bolts (0.741617ms)
+✔ restored spell windup cancels before effect without mana, cooldown or item callbacks (0.848389ms)
+✔ A093 stopping the primary link leaves the independently sourced link running after reload (1.258641ms)
+✔ A171 queues each discovered target once and its launched hammer can hit after the caster is recycled (1.452728ms)
+✔ A172 keeps separate zone casters and resolves touching circles after its owner leaves (1.173734ms)
+✔ m052 death marks nearby actual units; its weakened owner does not halve a distant ward arrow (0.662085ms)
+✔ i327 grows maximum mana without healing, then reads actual cooldown at ENDCAST before P222 (0.686086ms)
+✔ i722 copies weapon inputs once and keeps the illusion's own prior critical instances (1.381364ms)
+✔ automatic Alchemist casts Acid Spray before Chemical Rage when both are ready (50.725871ms)
+✔ A110 enters all six original templates immediately and restores intact hero, HP and both weapons after twenty seconds (77.548056ms)
+✔ A108 divides captured gold by the two actual alchemists, then applies the independent armor zone around six fixed pulses (23.134541ms)
+✔ A109 rewards first learning and live credited kills with a dynamic transformation cap, then expires only its own streak (9.876622ms)
+✔ A158 independently caps mana drain and excludes the real Scepter bonus from A159 (109.06117ms)
+✔ A159 scalar grants expire independently after changing skin, losing ranks and reading a save (5.972887ms)
+✔ A159 halves the real illusion grant and leaves the source's full mana drain (5.296898ms)
+✔ A160 refills first and resolves the closed range independently of its later N535-blocked projectile (23.784012ms)
+✔ A160 manually controls zero-deficit targets, and real Scepter doubles only the scripted damage (4.767241ms)
+✔ A160 automatic selection is only the current attack target strictly below half mana (20.642939ms)
+✔ Berserker's Call stuns immediately and tracks ten independent damage ticks after refresh (97.617989ms)
+✔ Counter Helix's active does not silence attack-triggered Helix during its cooldown (14.059143ms)
+✔ Culling Blade preserves failed Scepter attempts, then halves the live cooldown on success (22.36426ms)
+✔ DPS aggregates same-time packets, counts actual HP loss, expires at one second and survives restore (94.657341ms)
+✔ welfare spawns both gold units, records effective damage and settles exactly once after 20 seconds (7.88094ms)
+✔ independent summon packets aggregate under their owning tower without depending on floating hit history (26.675911ms)
+✔ A214 samples both actual axes independently at .03s and rereads a scepter on return at 1.92s (120.006206ms)
+✔ A215 grants actual paired templates, detector and persistent birth haste; groups coexist for two seconds (9.269599ms)
+✔ hawk weapon damage becomes a real lightning chain while boar venom applies only to main impacts (35.787841ms)
+✔ A043 uses native ground targeting for five pulses and keeps the carrier after owner recycling (101.287494ms)
+✔ A045 moves its proxy instead of the hero, changes packet with a live scepter and resumes without repeating the first hit (13.935928ms)
+✔ A044 native hit rolls full 20% and 2.3× once, separate from the slash (23.976262ms)
+✔ i127 transfers, restores and returns without use; only use-book grants experience (29.674527ms)
+✔ i128 transfers, restores and returns without use; only use-book grants experience (2.070098ms)
+✔ a dropped prayer book preserves its identity and charges through pickup and reload (1.547518ms)
+✔ rejected prayer-book transfers and drops leave the carried book intact (6.611869ms)
+✔ distant prayer-book handoff and drop approach before converting, including after restore (37.716316ms)
+✔ a tower uses its held book without joining the worker movement queue (7.615996ms)
+✔ Shadow Wind resolves its closed stomp, independent nonstacking aura and all six Scepter-marked rebounds across restore (107.017285ms)
+✔ Tracking armor and visibility obey the native shield while the script marker pays the mark owner's live rank (32.647928ms)
+✔ Tracking starts in manual mode and its own native toggle can start a chosen long-range target without an attack (3.454945ms)
+✔ A089 gives the earlier T090 packet its own N535 check before the zero-damage outer stun (1.475677ms)
+✔ Shadow Wind leaves the exact route boundary between movement frames (78.906901ms)
+✔ A181 writes T203 at the closed radius and N535 protects only against the tracked T204 slow (71.078845ms)
+✔ A181 caps each caster, selects the shared encoded armor stage and expires it on any source timer (5.543652ms)
+✔ A181 automated self cast checks 450 and precedes the ordinary quill order (14.664078ms)
+✔ A182 samples its closed circle in engine order and only positive physical packets write independent layers (21.352023ms)
+✔ A183 executes the fifth, seventh, tenth and repeating twelfth layers in order with live attributes (10.643113ms)
+✔ rank-five execution is a q025 packet below the threshold and the capped eleventh cast does not retrigger (43.249078ms)
+✔ A016 keeps a fixed center, replays seven ordered waves and separate frost shards without combat random draws (102.337603ms)
+✔ interrupting A016 ends later damage pulses but leaves its independent slow through the natural deadline (6.874861ms)
+✔ A017 commits B116 before its own closed-circle pulse and applies no spell shield check (6.174702ms)
+✔ A016 Scepter uses the cast rank for T063 without learning A017 and consumes the target shield on the child only (7.70732ms)
+✔ A018 applies both native ranks and stronger nearby choices without adding them together (7.443843ms)
+✔ S082 retains learned crystal skills, cooldown and the A018 state after G039 restore (3.788296ms)
+✔ A070 uses 3 mana only at committed flight and applies target-specific frost on arrival (82.406524ms)
+✔ A071 and A072 survive forms and reload without replaying paid gains (33.132159ms)
+✔ A201 freezes the target list, consumes N535 only for T228 and hits at 0.52 after 25 exact positions (95.201928ms)
+✔ A201 a forced second commit abandons the previous timer without its finishing damage (38.534369ms)
+✔ A202 commits a live scepter amount, follows the receiver and executes all 50 real shield-free pulses (41.512757ms)
+✔ A202 replaces by actual receiver and retains an independently timed corpse point after native summon death (3.525423ms)
+✔ A203 creates clean individual receivers from the source template and ignores replicas for capacity and unowned expiry rewards (11.702337ms)
+✔ A203's replica is independently killed by an actual A201 and awards a normal player kill before natural expiry (10.552425ms)
+✔ Carrion Swarm expands continuously and does not consume a target's spell shield (110.813685ms)
+✔ Spirit Siphon creates separate shielded links with captured intervals and retracts its exact temporary intelligence (14.70408ms)
+✔ Exorcism uses each live flying spirit to attack, submits a separate magic hit and returns mana (60.672906ms)
+✔ Exorcism captures count once, samples each birth's skin and Scepter, then retires and removes at fifteen/sixteen seconds (19.1971ms)
+✔ Exorcism control returns only spirits beyond 900, and surviving idle spirits receive an Atwa roam (19.667326ms)
+✔ Devour's pending reward survives round-trip; Steal has a separate slot and digest lock (67.869302ms)
+✔ Scorched Earth pulses immediately, samples dynamic ranks, and includes the exact radius (3.376567ms)
+✔ Doom consumes a spell shield before the curse and its tenth tick clears only its own state (14.811229ms)
+✔ Borrowing replaces the prior actionable slot and Sacrifice restores mana from target maximum life (2.894077ms)
+✔ Stomp's hit and strength-scaled auxiliary stun stay within the exact 1200 radius (1.680574ms)
+✔ Mystic Snake carries only the actual extracted mana through both hops and the restored return flight (25.331894ms)
+✔ Chaos Bolt holds its launch stun after Steal changes and skips the late rank-based damage (1.38347ms)
+✔ Tidal Surge keeps two independent projectiles through one shield and applies the later armor window (1.469409ms)
+✔ Battle shout locks ground movement independently and loads its poison only after the carrier windup (1.340966ms)
+✔ Frost Shield observes its recipient's later position and has no effect before the first scheduled pulse (1.851138ms)
+✔ Life Drain keeps an immutable pulse amount while crediting only the currently borrowed rank (7.726197ms)
+✔ Borrowed wolves use their exact template, count and contract before normal expiry (2.948218ms)
+✔ Borrowed native crit respects the exact 10% threshold and Force deals the actual wielder's maximum-life splash (5.76655ms)
+✔ Borrowed Dragon Blood grows maximum life only, and Track rewards its actual marked owner and current rank (2.585281ms)
+✔ Borrowed Fury and ordinary Bloodlust have their distinct lifetimes and can overlap (2.475933ms)
+✔ Infernal Blade reads each pulse's health and live rank, with a separately shielded stun (2.803283ms)
+✔ Weave only reduces armor inside its closed radius and holds its own expiry (14.906374ms)
+✔ Overwhelming Odds weights each mapped boss fivefold and excludes a target just outside 400 (2.498343ms)
+✔ The strongest closed-radius spell aura wins, and damage updates when the emitter leaves (0.811768ms)
+✔ Borrowed Overpower shares the carrier and rate, and Totem releases on the first accepted hit (32.982595ms)
+✔ Slithereen Crush stuns for the specified duration and Whirlwind reads health before the first packet (1.350123ms)
+✔ Doom's skin preserves the stolen slot and Blink uses its selected rank, windup and delayed relocation (3.234573ms)
+✔ both dragon abilities learn and enter every actual ranked template, then return the same hero and inventory (118.199845ms)
+✔ lance removal and transformation restore range at exact times, with independent scepter cooldown and bloodline max life (17.390322ms)
+✔ scepter with Octarine Core shortens the cooldown but cannot refresh an occupied dragon shape (2.48122ms)
+✔ breath creates two fixed centers using bloodline lifetime, and neither same-time expiry nor reload adds a pulse (29.88108ms)
+✔ a real green-dragon projectile keeps poison through return and a blue dragon chills splash without consuming spell shields (29.518898ms)
+✔ Nether Blast captures its dose and uses form-specific .8/.2 second commits on a closed 500 radius (57.043576ms)
+✔ Decrepify has independent shield checks and gives exact half weapon and one-and-a-half magic until expiry (16.794495ms)
+✔ Life Drain applies sixteen timed life and mana packets and preserves its ordinary rank across reload (18.803957ms)
+✔ A Scepter auxiliary owns one target, converts only with live B100 and stops on actual stop command (28.431779ms)
+✔ A shield prevents the whole main channel and leaving 1000 cancels pending packets (2.346228ms)
+✔ A178 snapshots the first four members, shields only control, and keeps ticking moved targets at live rank (88.76781ms)
+✔ A179 follows the live tower and advances exactly 15 independent pulses through a reload (14.650864ms)
+✔ A180 holds a real attack queue, advances each listed enemy and restores the saved position after the last target (33.706227ms)
+✔ A195 fires exactly 30 independent contacts, while N535 remains untouched and JSON restores the repeating timer (129.47305ms)
+✔ A195 a blank interval skips the draw and never delays the next voluntary firing opportunity (5.60716ms)
+✔ A196 starts instantly and emits 1600-speed side rockets through the actual closed 1000 radius (26.124001ms)
+✔ A196 automatically spends its first allowance and cancelling that windup does not refund it (2.222337ms)
+✔ A196 late secondary keeps the gear's physical multiplier but does not roll its T217 special (24.544626ms)
+✔ A196 a base-form rocket already in flight reads live T217 and i132 after S402 (10.78144ms)
+✔ A196 the last reserved round still launches, then the next start clears the marker without a fourth rocket (7.822756ms)
+✔ A197 separates area from individual shield/slow, uses live second rank and preserves saved S402 effects (4.203681ms)
+✔ A197 replaces only unfired impacts and keeps the first impact's prior slow (51.220678ms)
+✔ i546 checks score and material before delivering and binding the i506 fallback exactly once (32.674106ms)
+✔ i549 uses real opening SR once and shares the wave 41 cap without ordinary score debit (4.736946ms)
+✔ actual H034 weapon damage costs one percent before learning and keeps each spear's six ticks independent (70.430599ms)
+✔ a low-life attack starts one eight-tick recovery and no self cost before the first tick (6.473296ms)
+✔ A116 preserves one periodic timestamp across level changes and writes the live HP tier after a reload (2.677858ms)
+✔ A117's shielded cast still pays current life and damages, while Roche's fraction halves (35.964574ms)
+✔ L05 pawns a bought instance once at the real vendor without changing other resources or stock (38.470237ms)
+✔ L05 settles current charges and instance permission at commit time (1.071559ms)
+✔ Soul Ring is bought as ordinary materials, crafted, and repaid after transfer and snapshot (60.274841ms)
+✔ Dragon Lance retains both copies of its repeated recipe material and expands artillery range (14.53586ms)
+✔ Black King Bar pays mana once, blocks hostile control, and expires after a saved handoff (37.180074ms)
+✔ Force Staff uses bought materials, replaces an invalid cast's item, then teleports after a snapshot (50.230162ms)
+✔ Boots of Travel replaces the same tower's queued Force Staff cast and has its own cooldown (2.398804ms)
+✔ Bloodthorn shares Orchid cooldown and settles exactly one final-damage window after handoff (12.530841ms)
+✔ Mirror items snapshot their count, output, independent lifetime and common cooldown (50.861484ms)
+✔ Red summon contract replaces the parent with separate armor-ignoring child packets (45.580503ms)
+✔ Boundless Strike hits at contact, then activates Jingu without changing the activating hit (56.80116ms)
+✔ Monkey formation creates independent two-ring members, current skin and current scepter (19.748841ms)
+✔ Jingu counts ordinary attack start and applies live sure-hit to the primary (25.032328ms)
+✔ Monkey hits count once, apply the native hero modifier only, and survive owner removal (5.270802ms)
+✔ A189 holds the committed point and Q76 continuous amount, including real staff transfer and exact blind lifetime (147.138441ms)
+✔ A189 zero release writes only a legal blind, safe with shield and immunity, and windup cancellation produces no wave (7.966533ms)
+✔ A191 late launch reads live rank, aim, and staff, while staff contact reads live natural INT and independently ordered blind (8.0337ms)
+✔ A190 ordinary Chakra uses only a pre-commit token, consumes it on ENDCAST, and preserves its new self grant (5.006358ms)
+✔ A190 staff restores target max-mana fraction and seven-second haste does not stack with i327 (10.865342ms)
+✔ ordinary Spirit Form reads but does not refresh the real blind left by Illuminate (2.280115ms)
+✔ Torrent damages at the closed radius and restores its shield-independent two-second lift (44.446205ms)
+✔ Tidebringer spends only its own raw attack bonus on impact and restores the new learned rank across S102 (11.346439ms)
+✔ Ghost Fleet retains three captured scepter waves without counting repeats as fresh aura collisions (32.125278ms)
+✔ Tidebringer uses the stronger equipped cleave first and keeps its own closed-circle damage (8.891411ms)
+✔ A132 counts living Player 11 heroes as five and applies one synchronous physical snapshot (74.891669ms)
+✔ A133 purges a target before rank comparison and preserves the strongest seven-second buff on save (3.818672ms)
+✔ A134 rejects ordinary units, observes a shielded Boss killed by another source, and keeps the capped gain through skin (9.210204ms)
+✔ A134 locks only movement for five seconds without charging mana or reducing failed cooldown (2.894676ms)
+✔ Dark Ritual uses normal kill ownership and restores the skill's mana gain, excluding map bosses (164.920279ms)
+✔ Frost Armor submits its first and four future damage packets while the slow independently checks N535 (76.186138ms)
+✔ Chain Frost has ten real ordered contacts, revisits candidates, and stuns only its first target (52.517805ms)
+✔ A real Scepter widens each Chain Frost contact to a 300-area packet (5.122413ms)
+✔ Dark Ritual and stolen Dark Ritual exclude the real welfare unit identities from manual and automatic targeting (5.742925ms)
+✔ A236 uses six fixed circles, hits once, and owns an independent 80-step pause (77.302117ms)
+✔ A237 creates each T406 carrier, sets native form and independently reevaluates the tail radius (18.759243ms)
+✔ A237 latest BOhx owns expiry and an empty casting circle still issues the tail (14.959229ms)
+✔ A238 rewrites the actual q059 parent using rank-one max HP and rank-two current HP (10.591605ms)
+✔ A238 scepter candidates and N535 are per carrier, with live kill stacks and permanent cap (9.051053ms)
+✔ A238 grants no stack until the original q059 packet gets past actual death protection (3.312627ms)
+✔ concurrent readers share one download and later reads use HTTP cache without double counting (490.548677ms)
+✔ only production hashed URLs force HTTP cache; development files revalidate normally (29.390698ms)
+✔ a cacheable HTTP failure remains visible and retries bypass cache before recovering (15.599482ms)
+✔ a cached 404 is checked once against the network and can succeed after a page reload (6.886435ms)
+✔ persistent 503 errors stop after one cache revalidation instead of retrying forever (28.70962ms)
+✔ a stalled response header aborts after 30 seconds and direct read retries it (16.619484ms)
+✔ body progress resets the timeout, but a stalled stream fails without marking completion (13.255299ms)
+✔ A052 launches at most three 500-radius hops with the firing rank preserved across reload (85.683366ms)
+✔ A053 contributes the strongest flat blessing once, without replacing other spell rules (7.871944ms)
+✔ A054 ends before tick ten, restores nine pulses and uses a separate zero-damage T120 (23.641161ms)
+✔ A169 uses all six native weapons and one life rebase, then returns the original hero after exactly 18 seconds (108.589208ms)
+✔ A167 snapshots only its true summoner's A168, then replaces that owner's old group and preserves rank on reload (17.860541ms)
+✔ A169 ENDCAST clamps both cooldown reductions and a released ranked weapon preserves its crit after return (55.777623ms)
+✔ A168 increases both actual self weapon submissions and leaves an adjacent ally's weapon unchanged (69.453477ms)
+✔ A186 actual wave reaches the expanded disk at the analytical instant, then moves 40 on impact and three more times (42.370536ms)
+✔ A186 effective i310 commits T205's staff rank and keeps doubled wave after removal (18.910559ms)
+✔ A187 timed strength is only upgraded or refreshed by an equal/higher rank and cleaves from actual melee damage (13.970009ms)
+✔ A187 gives the same attack channel to a real ranged tower without adding melee cleave (18.921838ms)
+✔ A188 preserves dynamic nearest-anchor shifts and cancels prior A186 displacement before the no-owner stomp (6.129859ms)
+✔ A188 staff's closed 1400 growth cap affects relocation independently of the actual stomp circle (2.198402ms)
+✔ A187 automatic issue reuses its last living ally and falls back to self when the ally is recycled (3.220678ms)
+✔ A006 grants its independent T002 rank, and the two engineering forms preserve the split-arrow slot without resetting locks (24.462284ms)
+✔ A098/A100 add exactly two fixed attack without split-arrow learning or percentage amplification (56.338986ms)
+✔ A005 fires two ordered secondary arrows at 1200, includes the 1300 edge and starts one two-second lock (11.950027ms)
+✔ A007 exact probability and shared pause survive replay, and an old end releases a later record (82.173589ms)
+✔ A007 table membership doubles the actual T302 projectile, independently of Shell's early pause release (20.157718ms)
+✔ A223 does not displace the tower, launches the q057 wave, and executes the equipment and physical child before its magic mother (99.200173ms)
+✔ A224 stamps stun at release but uses live attributes, rank and boss-only life scale at arrival (20.405593ms)
+✔ A225 applies paid ranks, reverses a running shift, rebases S352 growth, and stops at one donor point (17.345727ms)
+✔ A225 enforces strict life and mana gates and does not retain T299 after level gains (6.016007ms)
+✔ A225 mirror-copy protection gives each actual i272 image the full temporary health and leaves the original intact (22.793138ms)
+✔ A224 then A223 are considered in native auto-cast order from an actual attack step (5.220555ms)
+✔ transverse contact solves along and lateral motion within the same movement interval (6.088211ms)
+✔ a target traveling along the transverse plane contacts when its lateral displacement fits (0.860819ms)
+✔ a moving disk contact retains both crossing roots and detects closed tangency (4.240857ms)
+✔ a separate teleport discontinuity has endpoints with no interpolated contact (0.521645ms)
+✔ stationary intervals and exact terminal boundaries use the same B05 microsecond rounding (2.827723ms)
+✔ published movement yields exact longitudinal/lateral wave contacts and survives JSON mid-flight (42.515521ms)
+✔ interposed N006 stun commits earlier travel and cancels a now-impossible lateral hit (16.556287ms)
+✔ a planned waypoint consumes its route draw only when the unit actually enters (7.533461ms)
+✔ synchronously crossing circular trajectories cannot reserve the same path (0.909093ms)
+✔ two transverse waves crossing on the same microsecond keep creation order after replanning (2.359502ms)
+✔ a solid ground blocker prevents a predicted premature crossing (1.930632ms)
+✔ N105–107 updates armor before its own hit and the latest source can weaken BIcb (61.36379ms)
+✔ BIcb remains distinct from equipment B032, persists after source removal and expires (7.673979ms)
+✔ corrosion isn't applied by secondary shots or to ethereal targets (1.665549ms)
+✔ A046 uses 640-speed missiles, current intelligence, strict carrier range and independent shields (120.822623ms)
+✔ A047 maintains one timer per source, reads the current stats and reaches a closed boundary (3.725221ms)
+✔ A048 keeps half credit through skin and reload, respects the cap and only adds earned integers (18.948749ms)
+✔ A046 uses the skin projectile and doubles at the true effective-scepter branch (2.9575ms)
+✔ A192 day deals one physical packet before its saved zero-delay carrier command (105.302789ms)
+✔ A192 still attempts slow if its damage kills and pays for a shielded slow on a living target (7.575433ms)
+✔ A193 natural B05 edges and saved marker state implement Q43 and skip absent or dead units (2.915366ms)
+✔ A194 refresh replaces its timer, keeps skin identity and colors separate from natural night (7.777173ms)
+✔ A192 night hits the closed circle in B04 order and reevaluates separate live slow targets (4.302811ms)
+✔ N089–92 share latest Bloodlust, start after real windup, consume mana once and expire (45.640253ms)
+✔ native Bloodlust chooses the nearest active ally before the caster, ignores a nearer idle ally and can be disabled (2.437ms)
+✔ A058 multicast reads the live rank for additional T053, uses its own source and survives reload (21.155224ms)
+✔ A059 main selection is hero-only, multicast can add an ordinary ally at the closed 600 boundary (2.050643ms)
+✔ A155 uses live physical HP formula per target, shares stacks across two legitimate casters, and refreshes exactly five seconds (117.527732ms)
+✔ A156 expires independently, blocks mitigable magic without changing movement or preventing native control, and boosts physical (10.369702ms)
+✔ A157 removes B100 before the next purge's independent shield, then measures net health and the living 425 radius (36.871275ms)
+✔ A157 preserves a genuinely dead marked receiver until expiry and uses the current tower's live scepter for the 500 radius (11.534297ms)
+✔ A155 live scepter extends the normal cap while an actual shop boss stays at one stack (27.714303ms)
+✔ A156 uses its distinct 25% physical welfare bonus without creating HP damage (1.974558ms)
+✔ A157 a forced successful recast settles only the source's previous promise before taking the next HP baseline (2.749686ms)
+﹣ 6.25 battlefield uses the original terrain vertices, slot-zero starts and ordered route triggers (8.709285ms) # SKIP
+﹣ 6.25 pathing reproduces every WPM point and rejects footprints crossing blocked cells (1.230432ms) # SKIP
+﹣ 6.25 live mainline builds near the original worker and advances to the original route (0.353816ms) # SKIP
+✔ Arcane Orb pays on its actual weapon commit and only that homing shot gains intelligence after restore (81.452805ms)
+✔ Essence Aura changes current and maximum mana once per learning and uses fallback and exact 30/31 across the boundary (21.221824ms)
+✔ Sanity's Eclipse counts shield and immune targets for separate Scepter gains, reads the gained intelligence, and expires each cast independently (15.66718ms)
+✔ Arcane Orb with a live Scepter delivers one 285-circle packet before its sole Essence recovery draw (12.222914ms)
+✔ A025 learns one real T008 auxiliary, keeps it after the parent rank is removed and preserves it on S152 (80.152023ms)
+✔ A026 restores the matching positive armor fraction on the amount and leaves the target's armor intact (16.927945ms)
+✔ A027 six native multipliers use 10% exactly and remain independent from the later q025 roll (16.025213ms)
+✔ A027 crit cannot bypass evasion while I215 can, and adds I185's fixed +1 after the highest multiplier (2.642002ms)
+✔ A027 q025 succeeds without a crit, retains its timed source and renders the active form's effects (98.988345ms)
+✔ q025 consumes first N521, then bypasses only the already present grave fallback (18.06794ms)
+✔ A027 still consumes the 0–1000 roll on the protected gold target (8.72743ms)
+✔ a real i274 illusion keeps its A027 snapshot and independent kill threshold after the source learns (7.47825ms)
+✔ Spear's three captured contacts can revisit the first target, and its replicas survive loading with separate lifetimes (72.445415ms)
+✔ The paid spear can be shielded, while a lethal unshielded hit still produces a replica at its corpse position (13.494502ms)
+✔ Juxtapose reserves one available place across simultaneous successful attacks and uses A124's inclusive bonus (15.481496ms)
+✔ Real Manta illusions each take a fresh agility snapshot and deal divine damage from that actual snapshot (4.636815ms)
+✔ The first spear image applies the exact A124 2/3 threshold for its own spell-origin attacks (11.783081ms)
+✔ A233 schedules six fixed damage waves while T403 shares one refreshed two-second burn per real target (110.220512ms)
+✔ A234 submits damage first, then separate short nets run through the eighth pulse (4.330212ms)
+✔ A235 rewards nearby living towers without the killing blow and only each temporary amount expires (4.224424ms)
+✔ A049 and A130 replace only the active treant formation and keep birth stats after reloading (66.507023ms)
+✔ A050 relocates at +.1 after commit, and an in-flight teleport is not replayed (3.123491ms)
+✔ A051 applies N535 only to the primary and captures a distinct increasing random chain (12.828194ms)
+✔ A051 scepter creates its own temporary treants on hits, with live rank and separate expiry (14.557709ms)
+✔ A06 concurrent exchanges consume five actual card instances once and preserve other slots (34.324445ms)
+✔ A06 failed upgrade debits neither resource, and two simultaneous upgrades debit only once (19.154102ms)
+✔ A07 a carried provider card and a provider under construction or at zero life grant no qualification (1.69782ms)
+✔ A07 a zero-life hero has no B015, while restoring the holder preserves its assignment and RNG (3.252381ms)
+✔ A204 uses four independent shell visits, legal edge 1120 and a captured live weapon field through restore (124.606386ms)
+✔ A205 collects five live-rank beats, keeps independent stopped channels, preserves empty recast and expires the exact S18 bonus (13.45544ms)
+✔ A206 lands after native travel, only strips the selected target, and keeps the final projectile past carrier expiry (39.757501ms)
+✔ A206 captures staff cadence, retains cooldown floor, and A204 uses live B210 equipment entry without an extra weapon packet (12.458284ms)
+✔ A001 cancellation before effect costs nothing; twenty fixed rays keep traveling after follow-through stops (88.570661ms)
+✔ the independent q014 carrier retains native damage after ownership is removed (7.896408ms)
+✔ A001's eastbound ray meets a continuously approaching enemy between anchors (54.434779ms)
+✔ A002 resolves ordinary versus map boss awards, caps each grant, respects actual Scepter and retains gains on S162 (9.670351ms)
+✔ A003 picks the strongest aura at the closed radius and leaves magic-immune targets untouched (11.104945ms)
+✔ N076–78 separates native autocast, permits mechanical targets and respects spell shield at commit (49.511784ms)
+✔ single boulders hit only at impact with the proper hero stun (24.541341ms)
+✔ N082–85 snapshot center and launch distinct q001 carriers retaining targets after owner recycle (17.767507ms)
+✔ N087 preserves ground-only circular geometry and applies separate two-channel slow after damage (1.618674ms)
+✔ N086 uses actual source current maximum life, damage circle centered on target, and retains parent attack (5.852613ms)
+✔ R04 ledger accepts the five restored tasks at their exact goals and each chain closes at 300 once (6.158731ms)
+✔ R04 Spring 2 is awarded only on the actual A112 tick that grants 1680 (46.60118ms)
+✔ N108 uses true point aim, timed contact, and ground/air geometry (54.455753ms)
+✔ N109 uses true point aim, timed contact, and ground/air geometry (3.24103ms)
+✔ N110 uses true point aim, timed contact, and ground/air geometry (2.640692ms)
+✔ I230 begins on completed upgrade, uses a closed radius and removes only its own group (20.241625ms)
+✔ N096–102 use the checked 20% cutoff and each native level's multiplier (36.384441ms)
+✔ A034 is boss-only, launches after .5 s, and restores its delayed marker and actual-source amplification (30.638198ms)
+✔ A034 spell shield intercepts the mark only on projectile contact, including the G046 form (2.301256ms)
+✔ A035 and the independent A036 rating use separate rolls and child damage precedes the main packet (3.35004ms)
+✔ S112 keeps the actual hero and all learned skeleton ranks across G046 transformation and restore (3.103815ms)
+✔ A031 hits the closed 800 radius and separates the magic control mask from physical damage (40.835544ms)
+✔ A032 adds flat damage after its ordinary critical roll and applies no shield or stun to mechanical targets (19.311396ms)
+✔ A033 and item B008 use the strongest slot while I269 contributes a separate 50 armor reduction (2.611747ms)
+✔ I269 grant and revocation use the actual A033 rank at Scepter transfer (9.896618ms)
+✔ S202 changes H009 to G044 without resetting its learned armor aura or actual auxiliary grant (2.713038ms)
+✔ A037 is instant and persists eleven independently sampled closed-radius pulses (55.562881ms)
+✔ A038 heals and expires one independent layer, and A039 reads the layer in the same weapon event (22.975694ms)
+✔ disease clouds independently infect eligible ground units and restore tick order (40.302842ms)
+✔ disease caps at two life before event modifiers and recycling immediately removes its infections (5.867094ms)
+✔ N133 buffs actual physical damage at 500 once, even with two sources, and stops when they leave (5.258478ms)
+✔ N093/N095 refresh and stack their damage but not attack slow, preserving phases through restore (7.46668ms)
+✔ N093/N095 never poison secondary, ethereal or dead targets, and drop on source recycle (4.87254ms)
+✔ N135 buffs actual divine direct damage and ignores temporary sources and physical packets (5.013978ms)
+✔ Desolate rechecks isolation at the closed 150 radius and keeps a separate 0.5s source lock (21.296149ms)
+✔ Refraction saves pre-lethal committed damage and resolves the 900 boundary once (16.52162ms)
+✔ Haunt creates one full-output image per qualifying boss and images can feed an existing Refraction (9.156279ms)
+✔ A125 learns without replacing the bearer, then transfers original items and preserves engine timers across a reload (35.743627ms)
+✔ Q70 withdraws only the matching birth instance, and frenzy waits on the captured bear (4.776356ms)
+✔ form keeps stable IDs and absolute mana, and Q59 roar restrains movement without stunning (5.906711ms)
+✔ a real birth tick applies and removes the owner's scepter without copying bearer equipment (2.861849ms)
+✔ N136 comes from the bear's real melee hit and holds a separate movement lock (82.519507ms)
+✔ automatic Sven casts God's Strength before Storm Hammer when both are ready (24.959665ms)
+✔ A061 commits to a closed point and each hammer can survive independent dispel and restore (24.014315ms)
+✔ S013 remaps three skill slots and cooldown while S014 remaps only Storm Hammer (5.428428ms)
+✔ A062 uses the primary event and max radius, and A063 only amplifies during its twelve-second window (63.153524ms)
+✔ A217 primary twin projectiles follow independent shields and the truncated side wave keeps attribution (54.9309ms)
+✔ Physical i310 swaps the active slot and keeps paid rank and cooldown while its full wave rereads rank (16.96554ms)
+✔ A111 scepter grants and withdrawal swap the same wave slot (2.59747ms)
+✔ A221 hits magic-immune targets at the physical radius and A222 separates lift and native injury (13.916377ms)
+✔ H057 base night regeneration begins at exact dusk and retains strength regeneration in daylight (1.848782ms)
+✔ A073 makes a path first and a blocked segment keeps later independently admitted laser targets (57.581314ms)
+✔ A074 emits exactly 144 independent robots across 24 tracks with restored absolute birth cadence (12.875031ms)
+✔ A074 detonates at contact time with independent ground and closed area checks (3.217263ms)
+✔ A075 cancels independently before and after effect and only natural completion clears the three live cooldowns (34.64824ms)
+✔ A028 uses native ground targeting, a .7 second commit and closed radius without consuming N535 (44.085826ms)
+✔ A029 visits no more than six distinct targets at rank one and gates the whole chain on the first shield (16.241994ms)
+✔ A030 learns one renewing timer and restores live scepter thresholds without duplicate pulses (6.555879ms)
+✔ five active N cards carry the source upgrade routes and terminal aura bindings (2.204449ms)
+✔ N016/N103/N104 affect live melee and ranged weapon bases with closed range and no duplicate bonus (49.836036ms)
+✔ A022 rolls exact level thresholds and keeps T007's shorter lifetime independent (35.205237ms)
+✔ A022 consumes the closed-gate roll, refreshes with actual Scepter and keeps a rejected carrier (8.355472ms)
+✔ A023 accumulates the gain from each recorded release rank and reuses one timer at the cap (3.752098ms)
+✔ a real Mirror Image copies A022's rank but leaves A023 growth and B005 behind (13.287288ms)
+✔ A024 is instant and reads this attack's current rank, life and armor in a separate packet (11.281265ms)
+✔ A024 true Scepter casts N015 from the paid q001 and preserves N535 (4.532829ms)
+✔ new matches use team one-player capacity and the source team welfare curve (6.923063ms)
+✔ shift moves execute in order after a JSON snapshot, and a normal stop clears the queue (18.953836ms)
+✔ patrol survives a snapshot, changes direction, and hold cancels movement (4.0651ms)
+✔ following a removed ally terminates without moving to a stale target (3.105073ms)
+✔ the 35-order limit rejects overflow and replacement cancels every pending command (2.768576ms)
+✔ mainline bear movement stays locked while hold remains available (2.230436ms)
+✔ Fatal Bonds forwards each overlap at the same 25% through the latest actual q039 and expires groups independently (44.012267ms)
+✔ Upheaval stops growing on command, keeps its independent aura for five seconds, and uses the G070 presentation (4.585318ms)
+✔ Rain of Chaos lands as two independent T189 orders at one second, and each unit pulses until its own expiry (8.734065ms)
+✔ Infernal rolls use inclusive 25 and 10, with the second effect reading life after the first, and precede ordinary attack draws (4.164531ms)
+✔ water bounce rank 1 propagates after lethal main hit, with independent contact times and 15% raw falloff (36.392289ms)
+✔ water bounce rank 2 propagates after lethal main hit, with independent contact times and 15% raw falloff (5.379445ms)
+✔ water bounce rank 3 propagates after lethal main hit, with independent contact times and 15% raw falloff (2.966375ms)
+✔ an invalidated next target stops the chain instead of choosing a replacement (1.373868ms)
+✔ recycling the real source cancels an in-flight bounce (9.191087ms)
+✔ N134 boosts nearby actual magical sources once without borrowing aura from another owner (3.123589ms)
+✔ A019 contacts at the calculated time, in ID order, including a closed terminal tangent (49.231656ms)
+✔ A152 uses its own carrier after the owner is removed and preserves the exact queue time on restore (3.432558ms)
+✔ A170 fire and ice have separate wave times and only ice consumes spell shields (3.178782ms)
+✔ i279 expands from its source to a closed 600-unit terminal plane (1.574612ms)
+✔ A019 updates contact when a prior event relocates a live target (2.581016ms)
+✔ A019 cancels an already launched cast when the actual source is removed (1.409521ms)
+✔ ordinary shockwaves spend the last partial budget in contact and creation order (1.797447ms)
+✔ A161 links a selected ally as a waypoint without harming it and delivers separate native carrier stuns (41.927114ms)
+✔ A161 preserves the non-wrapping strict angle test near the western seam (1.841724ms)
+✔ A162 uses the closed transverse wave, live fields and capped raw attack rate for each successive hit (8.412538ms)
+✔ A163 accepted alternate cast unwinds the preparatory windup, rejected command does not, and S332 uses H120 (11.038576ms)
+✔ A163 original cooldown table retains a forced stale callback, restores one C decrement, and keeps B060 separate (2.77726ms)
+✔ A163 uses actual live i310 qualification at impact and applies its separate +5 R and −0.2 C (14.434413ms)
+✔ A163 continues auto selection and a subsequent accepted A162 replaces its uncommitted command (1.861822ms)
+✔ A162 lands at its analytical contact when a flying target enters the width between movement events (4.76764ms)
+✔ A163 magic immunity blocks T171 without undoing committed resource, cycle reduction or restoration (1.416706ms)
+✔ wisp links use a delayed commit, live scepter, segmented stat contribution and exact cutoff (26.339653ms)
+✔ wisp skin swaps the paid slot, keeps old overload until shutoff, and restores allied relocation (5.570139ms)
+✔ A207 reuses prior enemies, reads live rank and adds exactly two jumps with a real equipped scepter (34.463689ms)
+✔ A207 consumes N535 at T231 contact and stops without choosing a different bounce (2.362633ms)
+✔ A207 a carrier whose caster lost the learned spell retains only its ordinary 100-point native packet (1.732018ms)
+✔ A208 snapshots only the original closed circle and includes the first pulse in the second loss calculation (2.171669ms)
+✔ A209 captures its scepter aura at birth, uses live INT for each guard arrow and keeps damage centered on the victim (11.584235ms)
+✔ A207 a forced second throw maintains an independent chain alongside the first (4.175149ms)
+✔ A209 forced replacement removes an existing guard and its arrows, and recycling later leaves the replacement alive (14.659485ms)
+✔ Zeus applies Static Field before Arc Lightning and only the primary consumes N535 (30.305545ms)
+✔ Zeus scepter only grants Cloud on pickup, and restored overlapping clouds run every pulse (9.73351ms)
+✔ Thundergod's Wrath uses distinct boss centers and applies a delayed cooldown even with overlap (1.635152ms)
+✔ restoring an older complete snapshot upgrades its content version and rejects malformed records (11.11669ms)
+ℹ tests 521
+ℹ suites 0
+ℹ pass 518
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 3
+ℹ todo 0
+ℹ duration_ms 31911.130772
+✔ 6.25 battlefield uses the original terrain vertices, slot-zero starts and ordered route triggers (6.051752ms)
+✔ 6.25 pathing reproduces every WPM point and rejects footprints crossing blocked cells (69.297425ms)
+✔ 6.25 live mainline builds near the original worker and advances to the original route (396.598141ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 855.570369
+
+> build
+> vite build
+
+vite v8.3.8 building client environment for production...
+transforming...
+✓ 1115 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/assets/texture-1-v29-s1ZQ.blp                          0.98 kB
+dist/assets/texture-0-C6HyEeLa.blp                          1.35 kB
+dist/assets/texture-1-Defdhoi9.blp                          1.35 kB
+dist/assets/texture-3-ltbXs9t8.blp                          1.35 kB
+dist/assets/texture-3-BHTPTnjZ.blp                          1.36 kB
+dist/assets/model-Da4hKG8s.mdx                              1.51 kB
+dist/assets/model-bDDYXkGR.mdx                              1.80 kB
+dist/assets/texture-2-CcCM7QYJ.blp                          1.86 kB
+dist/assets/YDGQ_1-CIVZP4wr.png                             1.91 kB
+dist/assets/SXQ2-D87PeAUC.png                               2.23 kB
+dist/assets/texture-2-BpGhXn_s.blp                          2.23 kB
+dist/assets/model-uxV8pzw9.mdx                              2.52 kB
+dist/assets/FANYE-C_WWfZZd.png                              2.53 kB
+dist/assets/model-ucarMTwa.mdx                              2.55 kB
+dist/assets/YDCZ_1-4aNXseoK.png                             2.76 kB
+dist/assets/model-zWWQS2Nd.mdx                              2.77 kB
+dist/assets/texture-1-CVum5xhK.blp                          2.78 kB
+dist/assets/YDZD_1-DmoFevM-.png                             2.81 kB
+dist/assets/texture-1-Dy-fHkDG.blp                          2.84 kB
+dist/assets/xingxing-DR7asE7N.png                           2.88 kB
+dist/assets/model-CLdW3IhE.mdx                              2.89 kB
+dist/assets/model-D_CFglvf.mdx                              2.94 kB
+dist/assets/model-B-zvRpSK.mdx                              2.99 kB
+dist/assets/model-BVe2eHzk.mdx                              2.99 kB
+dist/assets/model-BZFeAdra.mdx                              2.99 kB
+dist/assets/texture-1-DDa0ukUG.blp                          3.01 kB
+dist/assets/chuchumaolu-CsDBVAHc.png                        3.09 kB
+dist/assets/G463-CFGZHW_P.png                               3.12 kB
+dist/assets/texture-2-D34BXzu8.blp                          3.14 kB
+dist/index.html                                             3.14 kB │ gzip:   1.18 kB
+dist/assets/gtma-8FJlY5zd.png                               3.15 kB
+dist/assets/texture-1-C6zc3DA-.blp                          3.33 kB
+dist/assets/Art_XCKL-CmWSAxkH.png                           3.35 kB
+dist/assets/texture-0-UZ02vd3M.blp                          3.39 kB
+dist/assets/texture-2-DCR4S3i_.blp                          3.40 kB
+dist/assets/qixichenghao-D8PkYpRr.png                       3.41 kB
+dist/assets/SaiJiChengHao-BWNulC4M.png                      3.44 kB
+dist/assets/GH_JZ-BOVB3O9-.png                              3.45 kB
+dist/assets/P208-CWW-MeB0.png                               3.60 kB
+dist/assets/model-BE25h-2H.mdx                              3.61 kB
+dist/assets/texture-1-CJl523KA.blp                          3.62 kB
+dist/assets/ZQGR-oUGDd-EA.png                               3.62 kB
+dist/assets/dqyzn-BiWQDZhr.png                              3.67 kB
+dist/assets/SaiJiChengHao_2-BgmMvpIO.png                    3.72 kB
+dist/assets/HuanXinZhiRen-91T5pL52.png                      3.74 kB
+dist/assets/ART_CH_SYT-Dm3a1-rs.png                         3.78 kB
+dist/assets/ZQTD-DpR-keuJ.png                               3.82 kB
+dist/assets/ZQDJ-BvpCa5h3.png                               3.83 kB
+dist/assets/texture-1-C72quTkw.blp                          3.91 kB
+dist/assets/texture-1-Dvkvkrzj.blp                          3.91 kB
+dist/assets/texture-1-KDANTRcu.blp                          3.91 kB
+dist/assets/texture-2-CwLND8Pf.blp                          3.91 kB
+dist/assets/texture-2-DEsNvyyH.blp                          4.02 kB
+dist/assets/model-D1H65Qoh.mdx                              4.04 kB
+dist/assets/texture-1-Dx7xO2Sf.blp                          4.06 kB
+dist/assets/texture-1--piiXbDP.blp                          4.09 kB
+dist/assets/texture-5-BmItRiuJ.blp                          4.14 kB
+dist/assets/texture-4-QYPq0m3u.blp                          4.16 kB
+dist/assets/model-DV5FykcY.mdx                              4.18 kB
+dist/assets/Worker_Ability_6_icon-B0BIgKhS.png              4.18 kB
+dist/assets/NengLiangQuan1-Bod3yLls.png                     4.28 kB
+dist/assets/P205-D_jHbvvb.png                               4.33 kB
+dist/assets/btnhire-Bg_IJQkE.png                            4.36 kB
+dist/assets/yinfu-C3HHOptG.png                              4.49 kB
+dist/assets/texture-2-C52NrY7l.blp                          4.49 kB
+dist/assets/MLQ-CCzOm-ef.png                                4.53 kB
+dist/assets/model-OonAdYDV.mdx                              4.54 kB
+dist/assets/GuoQingGuangHuan-Ccdz1Urh.png                   4.61 kB
+dist/assets/GRFL-D9y12mtM.png                               4.61 kB
+dist/assets/SNJJ-mMItdQqZ.png                               4.70 kB
+dist/assets/model-BGvxk2O_.mdx                              4.73 kB
+dist/assets/Worker_Ability_8_icon-CH5YC_re.png              4.80 kB
+dist/assets/model-BVsnYzhk.mdx                              4.82 kB
+dist/assets/texture-2-CVVekr4I.blp                          4.83 kB
+dist/assets/YDZD_2-CfdLCfEI.png                             4.89 kB
+dist/assets/CLZC-lux1EoW8.png                               4.90 kB
+dist/assets/texture-3-fAxH4i3o.blp                          4.95 kB
+dist/assets/texture-3-B_vSchyv.blp                          4.97 kB
+dist/assets/xjbchibangtu-57pA7_zK.png                       4.99 kB
+dist/assets/texture-6-mtoe6CS1.blp                          5.00 kB
+dist/assets/texture-3-BBoMzBHW.blp                          5.01 kB
+dist/assets/Art_Worker_Lock-DOHbRiXw.png                    5.05 kB
+dist/assets/YDCZ_2-DYZOY0c5.png                             5.09 kB
+dist/assets/P207-Bgc3jfY7.png                               5.12 kB
+dist/assets/texture-0-BUTC7Aa_.blp                          5.12 kB
+dist/assets/GuoQingXinShi-1gZg2XLS.png                      5.17 kB
+dist/assets/AYFS-BEnBv9fu.png                               5.18 kB
+dist/assets/model-5JOFgEsE.mdx                              5.21 kB
+dist/assets/SaiJiAura6-0oEM6Utq.png                         5.23 kB
+dist/assets/P201-DIKVJjRW.png                               5.26 kB
+dist/assets/DaJian-BZtWhKkE.png                             5.28 kB
+dist/assets/RuYiBangFa-ByIwaoo9.png                         5.30 kB
+dist/assets/LuSheng2-BlpzbPRz.png                           5.33 kB
+dist/assets/texture-2-DePEOUFI.blp                          5.34 kB
+dist/assets/P214-DlGe4pHq.png                               5.37 kB
+dist/assets/KLW_1-BUzgp4fZ.png                              5.42 kB
+dist/assets/ChaoFanRuSheng-BpYLZPbQ.png                     5.43 kB
+dist/assets/P212-DwC70uTl.png                               5.44 kB
+dist/assets/bblh-DmpDNuFA.png                               5.45 kB
+dist/assets/TouZhiDianOff-B4pZtr2Q.png                      5.45 kB
+dist/assets/P215-BUHP2fHj.png                               5.46 kB
+dist/assets/P213-Cu04YQ1_.png                               5.46 kB
+dist/assets/texture-11-BpsYX4bV.blp                         5.49 kB
+dist/assets/texture-3-DzK5cxmL.blp                          5.55 kB
+dist/assets/model-B0_aIEOY.mdx                              5.60 kB
+dist/assets/P204-jRg_f68v.png                               5.61 kB
+dist/assets/P211-BGHiqgl8.png                               5.61 kB
+dist/assets/Art_HSF-Cm0wiDR5.png                            5.64 kB
+dist/assets/RouShan_2-CVMX7hzP.png                          5.66 kB
+dist/assets/JJZY-D0-8y7hC.png                               5.69 kB
+dist/assets/MED_3-BraulXSb.png                              5.69 kB
+dist/assets/JingQiGuangHuan-U_jkljAX.png                    5.71 kB
+dist/assets/Art_WGH-ppf_Rkuv.png                            5.72 kB
+dist/assets/P219-Tj4pc-Z8.png                               5.72 kB
+dist/assets/Worker_Ability_6-DfH3ilcX.png                   5.74 kB
+dist/assets/P216-ClRH7rTd.png                               5.74 kB
+dist/assets/fxtx-zLM1SrlF.png                               5.74 kB
+dist/assets/P203-BbiiXwF_.png                               5.78 kB
+dist/assets/P218-DUqeWzNf.png                               5.82 kB
+dist/assets/XueJing-Rmh6eigv.png                            5.82 kB
+dist/assets/Art_Worker_UnLock-CUUTGSQO.png                  5.83 kB
+dist/assets/YeCha-DO2IAN0L.png                              5.86 kB
+dist/assets/Worker_CB3-CN7xJ9ua.png                         5.86 kB
+dist/assets/texture-2-CieX8lkJ.blp                          5.88 kB
+dist/assets/P210-D8EpicGQ.png                               5.88 kB
+dist/assets/Worker_Ability_8-BxsItPXA.png                   5.92 kB
+dist/assets/GuanJueYiShi-CFoIo-Kq.png                       5.93 kB
+dist/assets/ChunLeiZhenZhen-BmxjMNPm.png                    5.97 kB
+dist/assets/HuanYingBiShou-XfNowh-k.png                     6.02 kB
+dist/assets/texture-0-D1nyElhL.blp                          6.07 kB
+dist/assets/texture-4-DaRvaUwR.blp                          6.08 kB
+dist/assets/P200-DRsGnEvN.png                               6.10 kB
+dist/assets/P209-BBFcCuPP.png                               6.12 kB
+dist/assets/Worker_Ability_4_icon-hxP9RgmW.png              6.13 kB
+dist/assets/P206-BoN6hpAq.png                               6.14 kB
+dist/assets/texture-1-CDAZigrW.blp                          6.15 kB
+dist/assets/JinGuBang-DBRVHcx6.png                          6.16 kB
+dist/assets/AYLY-Uy0evg_N.png                               6.18 kB
+dist/assets/DengJiChengHao-CpwFTiRE.png                     6.20 kB
+dist/assets/SaiJiAura2-cYqvJ5No.png                         6.23 kB
+dist/assets/texture-6-BqgIk84y.blp                          6.23 kB
+dist/assets/KongMingZhang-ChU6bA8Z.png                      6.25 kB
+dist/assets/texture-1-CGDnh5oR.blp                          6.25 kB
+dist/assets/LuSheng2Study-BqFyUHkr.png                      6.28 kB
+dist/assets/Art_WCB-COMs6Pom.png                            6.29 kB
+dist/assets/xhtx-CyDEyUdk.png                               6.30 kB
+dist/assets/P222-Bfm6xP6S.png                               6.30 kB
+dist/assets/NL_1-DqTcsieI.png                               6.30 kB
+dist/assets/P217-DlRXwDxZ.png                               6.31 kB
+dist/assets/jieyiRed-CXgf1w7G.png                           6.31 kB
+dist/assets/DuoChongShiFa-BJ_UKWA_.png                      6.32 kB
+dist/assets/dapao-CuPY0Q3A.png                              6.34 kB
+dist/assets/YDGQ_2-Bf7aH-up.png                             6.37 kB
+dist/assets/CKZR-xVnM-wdr.png                               6.37 kB
+dist/assets/Art_WLZY-BmTp_obb.png                           6.37 kB
+dist/assets/FZS-DltZmYU6.png                                6.39 kB
+dist/assets/P202-S6GDd-D2.png                               6.39 kB
+dist/assets/Worker_Ability_1-COzyYFCs.png                   6.41 kB
+dist/assets/texture-6-DGB4Necm.blp                          6.41 kB
+dist/assets/btncripplingfearbd-B1BcaEyf.png                 6.42 kB
+dist/assets/texture-0-CKZ1_xov.blp                          6.43 kB
+dist/assets/ShenZhiZhiShi-Dil_ViYb.png                      6.45 kB
+dist/assets/TianXuanZhiRen-Bnbi4C3H.png                     6.47 kB
+dist/assets/texture-1-CbK6OQ6V.blp                          6.49 kB
+dist/assets/FZMS-Du_qDkd3.png                               6.50 kB
+dist/assets/Worker_Ability_2_icon-Cv8BO0eS.png              6.50 kB
+dist/assets/ShenYuanChengHao-CzD2usRp.png                   6.51 kB
+dist/assets/texture-3-CuC0Od9S.blp                          6.54 kB
+dist/assets/KLW_1_Study-judlNhoI.png                        6.62 kB
+dist/assets/GBLSS-UvnWtfVn.png                              6.65 kB
+dist/assets/YRLJ-Db286zih.png                               6.66 kB
+dist/assets/texture-2-B0nX5UP2.blp                          6.68 kB
+dist/assets/YQ_3_Study-QP6VpubS.png                         6.69 kB
+dist/assets/texture-3-BjtzeuoA.blp                          6.72 kB
+dist/assets/jieyiGreen-CWUASGhR.png                         6.73 kB
+dist/assets/CARD_3-sLfCbKDP.png                             6.80 kB
+dist/assets/FengDun-4x5RTUeG.png                            6.81 kB
+dist/assets/AMLY-DW407gEk.png                               6.81 kB
+dist/assets/texture-3-CJNNgEpD.blp                          6.81 kB
+dist/assets/TSYY-qRhVEDxH.png                               6.84 kB
+dist/assets/GW_LXBJ-CaafF1lS.png                            6.85 kB
+dist/assets/XELD-Buz47w19.png                               6.86 kB
+dist/assets/Art_FW_2-D4uPtU3-.png                           6.88 kB
+dist/assets/Worker_Ability-Wta4jGyV.png                     6.89 kB
+dist/assets/liujinfengyi-CWLzGt4v.png                       6.90 kB
+dist/assets/QiongMeiBai-EgKSeojb.png                        6.93 kB
+dist/assets/LZXZ-CS_AlCvD.png                               6.95 kB
+dist/assets/MED_3_Study-xPO7_Hw-.png                        6.96 kB
+dist/assets/TTB-Bg7oAd0f.png                                6.98 kB
+dist/assets/XD_TD-OxGdmErV.png                              6.98 kB
+dist/assets/DYR_3_study-D1GBu3Lp.png                        7.00 kB
+dist/assets/pa_3-CteXMFk2.png                               7.01 kB
+dist/assets/texture-4-DZZQ88qp.blp                          7.03 kB
+dist/assets/model-BsDLsSCN.mdx                              7.03 kB
+dist/assets/Art_HPJP-C57NfGK5.png                           7.04 kB
+dist/assets/Art_DP_1-CQO4aYGM.png                           7.05 kB
+dist/assets/BiaoJi-CxfNE3re.png                             7.06 kB
+dist/assets/CARD_4-DMmi3h1a.png                             7.08 kB
+dist/assets/DaAnMie-DkI72zFh.png                            7.09 kB
+dist/assets/GuiChan-Bd0Nc7ds.png                            7.09 kB
+dist/assets/xjbguanghuantu-CrDJVM_8.png                     7.10 kB
+dist/assets/MHZZ-DEtEo4EY.png                               7.12 kB
+dist/assets/FeiXie-QNeUznU-.png                             7.13 kB
+dist/assets/DZ_Worker_1-CqaxgTrD.png                        7.14 kB
+dist/assets/HeiAnJiaoTu-DsCWV8Fi.png                        7.15 kB
+dist/assets/texture-3-C6V4-D5m.blp                          7.15 kB
+dist/assets/SNBS-euZrXjA9.png                               7.15 kB
+dist/assets/BTXW-gkN-O5NY.png                               7.16 kB
+dist/assets/TouZhiFeiBiao-DOGKrkSG.png                      7.16 kB
+dist/assets/JieGeng-CePV3flS.png                            7.21 kB
+dist/assets/bingnv-D0gCnMMc.png                             7.22 kB
+dist/assets/Worker_Ability_3-BAmyaFrA.png                   7.28 kB
+dist/assets/DP_2-BxC06V38.png                               7.29 kB
+dist/assets/XNFZ-odQmiqTW.png                               7.29 kB
+dist/assets/DGZSL-CbBrJCPQ.png                              7.30 kB
+dist/assets/model-rdInj2JK.mdx                              7.30 kB
+dist/assets/HuiYao-jrBVMksr.png                             7.30 kB
+dist/assets/Abyss_Box-O6pEQxY9.png                          7.35 kB
+dist/assets/MoShiJiJia-DF29buCh.png                         7.38 kB
+dist/assets/TouZhiDian-S32bvXBe.png                         7.39 kB
+dist/assets/XK1-B7HZZP-L.png                                7.39 kB
+dist/assets/SS_SLFS-DTlTs1jh.png                            7.39 kB
+dist/assets/hero_icon_sf-BY2xsbef.png                       7.40 kB
+dist/assets/QYC-og_Lmuej.png                                7.43 kB
+dist/assets/texture-1-BQeP4C6j.blp                          7.43 kB
+dist/assets/texture-2-nmiNb5zj.blp                          7.44 kB
+dist/assets/CARD_2-Br5zlPUh.png                             7.45 kB
+dist/assets/maoerjiang-7ccCQqvS.png                         7.46 kB
+dist/assets/texture-5-Dj0YMl18.blp                          7.48 kB
+dist/assets/LongXin-DItr15NA.png                            7.50 kB
+dist/assets/SHYR-DeIdRbrV.png                               7.53 kB
+dist/assets/Worker_Ability_4-tv28JGSj.png                   7.53 kB
+dist/assets/btnjuxtapose-BJWroD4X.png                       7.54 kB
+dist/assets/DJS-CjuxpuVN.png                                7.54 kB
+dist/assets/TERZF-DA_k6Qlf.png                              7.54 kB
+dist/assets/jugg_3-CUfU-N7I.png                             7.54 kB
+dist/assets/XueJi-abhp8URI.png                              7.54 kB
+dist/assets/SNZS-D2Bvknvi.png                               7.55 kB
+dist/assets/Worker_Ability_7-BlAtE4Sa.png                   7.58 kB
+dist/assets/XueXiDCSF-BXZ3TnZB.png                          7.58 kB
+dist/assets/DLH-DvlQyCIB.png                                7.59 kB
+dist/assets/MHJJ-Dlb0ju0s.png                               7.59 kB
+dist/assets/XSLB-B4ts5EJG.png                               7.60 kB
+dist/assets/CARD_1-rmVdVZWx.png                             7.61 kB
+dist/assets/KuanZhanFu-GalpEYq3.png                         7.62 kB
+dist/assets/HuiGuang-CUP7Xpvn.png                           7.64 kB
+dist/assets/CoCo-DsANsANx.png                               7.65 kB
+dist/assets/texture-3-CPgBkaPq.blp                          7.66 kB
+dist/assets/TERZF_G-DmuEfcz4.png                            7.69 kB
+dist/assets/HuDie-BQxvtNUB.png                              7.71 kB
+dist/assets/LSWL-CpGV-LGl.png                               7.73 kB
+dist/assets/texture-5-cSQE_6Ws.blp                          7.74 kB
+dist/assets/TERZF_B-DYLbBht5.png                            7.76 kB
+dist/assets/Art_QBQQZ-DQNP0oVP.png                          7.78 kB
+dist/assets/Art_Worker_4-DkOg_jnO.png                       7.79 kB
+dist/assets/M157-wVZVkCIl.png                               7.80 kB
+dist/assets/DAKZ-CvxTHlKP.png                               7.85 kB
+dist/assets/JSBS-yDJj4ygO.png                               7.85 kB
+dist/assets/YSW-CZtC9JRp.png                                7.89 kB
+dist/assets/texture-2-OYpXLWgo.blp                          7.90 kB
+dist/assets/JiPin-BIZIKeQ9.png                              7.91 kB
+dist/assets/TERZF_R-BEjCBmSj.png                            7.93 kB
+dist/assets/MFLA-DnCXCvta.png                               7.95 kB
+dist/assets/Art_SB1-De0mSW3K.png                            7.96 kB
+dist/assets/texture-2-C985mBZm.blp                          7.96 kB
+dist/assets/DK6-DmgSYxqM.png                                7.98 kB
+dist/assets/NuLiangLuSheng-BnzWMN66.png                     7.98 kB
+dist/assets/texture-3-BjxARqkd.blp                          8.00 kB
+dist/assets/CLBS-AMYuWbFA.png                               8.03 kB
+dist/assets/ELQS-vZ3bdHJq.png                               8.06 kB
+dist/assets/LoLiTa-BSEZJMxm.png                             8.06 kB
+dist/assets/SSZY-COzNhbNN.png                               8.06 kB
+dist/assets/Worker_Ability_2-CzYw63D8.png                   8.07 kB
+dist/assets/Art_Worker_CH-CkN7EZPR.png                      8.08 kB
+dist/assets/sylz-DmwfuIxy.png                               8.08 kB
+dist/assets/texture-0-BHJno7mK.blp                          8.10 kB
+dist/assets/YJG-BvdhpnBT.png                                8.12 kB
+dist/assets/Model_Art-CShUgy_s.png                          8.12 kB
+dist/assets/SunWuKong-CSE55kYP.png                          8.12 kB
+dist/assets/pa_3_study-D83wz8GN.png                         8.13 kB
+dist/assets/texture-1-DkQsXs_g.blp                          8.14 kB
+dist/assets/texture-1-BRqKPDDz.blp                          8.15 kB
+dist/assets/BingYan-CfTxcz-N.png                            8.15 kB
+dist/assets/ShengMingJiQu-BJACCClq.png                      8.18 kB
+dist/assets/SanYeDuiJian-CnGy6_H1.png                       8.22 kB
+dist/assets/texture-1-DShSgphU.blp                          8.23 kB
+dist/m2.html                                                8.28 kB │ gzip:   2.88 kB
+dist/assets/btntinkerlaser-CJm2usjE.png                     8.30 kB
+dist/assets/Art_FW_1-B3ojUEEV.png                           8.35 kB
+dist/assets/YYZJ-ewNfYrMh.png                               8.36 kB
+dist/assets/zhuangshi-DZAm_BH8.png                          8.37 kB
+dist/assets/FuChouGuangHuan-D8gps4s5.png                    8.37 kB
+dist/assets/buyDown-Djb8nntJ.png                            8.38 kB
+dist/assets/buy-Bbk-8Wlu.png                                8.38 kB
+dist/assets/DZ_Worker_2-DF8f4m7j.png                        8.41 kB
+dist/assets/QiTianDaSheng-B-E5ULn3.png                      8.42 kB
+dist/assets/texture-6-B4JhLwRH.blp                          8.44 kB
+dist/assets/XYR_3-DZbEBkSB.png                              8.46 kB
+dist/assets/JS_KLD-DAjUMznf.png                             8.48 kB
+dist/assets/Art_Worker_2-CVRnoLmL.png                       8.48 kB
+dist/assets/BinShuangMoDun-Da-biICV.png                     8.49 kB
+dist/assets/XWDSH-5HuIUg3P.png                              8.51 kB
+dist/assets/SaiJiAura3-CVZD31rs.png                         8.51 kB
+dist/assets/BJSN-Bjn_HXdy.png                               8.55 kB
+dist/assets/GeRenWuJinEff-C5bJSIi9.png                      8.57 kB
+dist/assets/SaiJiAura4-DrgdqGPf.png                         8.58 kB
+dist/assets/glow-C7zNds0-.png                               8.58 kB
+dist/assets/XiXueGuiBoJue-Q35V5GDJ.png                      8.60 kB
+dist/assets/texture-2-DHRuMf4D.blp                          8.60 kB
+dist/assets/HLWS-CxAl0EuP.png                               8.63 kB
+dist/assets/Worker_Ability_5-DjRG_EnD.png                   8.63 kB
+dist/assets/btncripplingfeartb-D1mLM6hQ.png                 8.64 kB
+dist/assets/JS_YTL-YPUAzxxi.png                             8.65 kB
+dist/assets/AnMie-C6XXYTft.png                              8.67 kB
+dist/assets/wuyaoPFtu-BMDvKvmN.png                          8.67 kB
+dist/assets/yueqipf-tbTzh7Xe.png                            8.68 kB
+dist/assets/Art_LYXC-BggE7UJm.png                           8.69 kB
+dist/assets/LiuLangDaoKe-BTqSOon2.png                       8.72 kB
+dist/assets/youguiPF-DKeTlQi7.png                           8.72 kB
+dist/assets/Art_Near-DyqDUGEV.png                           8.82 kB
+dist/assets/DFSZJ-BesKaQMD.png                              8.88 kB
+dist/assets/yexingqushi-DzJqprbv.png                        8.89 kB
+dist/assets/SaiJiAura-Boqdo4LQ.png                          8.89 kB
+dist/assets/SheShouTianFu-DjvbJlk_.png                      8.92 kB
+dist/assets/MoFaZhongJieZhe-fufIZFQr.png                    8.96 kB
+dist/assets/Art_AYZ-DRqN5seO.png                            9.02 kB
+dist/assets/DKlieyan-Cy95mPaW.png                           9.06 kB
+dist/assets/SanHua-Cknhok6N.png                             9.11 kB
+dist/assets/Art_Worker_3-BoX6akve.png                       9.12 kB
+dist/assets/Art_SV_1-Bmwq4zTv.png                           9.12 kB
+dist/assets/BTNSpell_Shadow_Haunting-C_k9kBs6.png           9.12 kB
+dist/assets/BHZ-JcpL174O.png                                9.14 kB
+dist/assets/FW_2-C2BJEzjJ.png                               9.15 kB
+dist/assets/Art_Worker_1-Em-1bOU2.png                       9.20 kB
+dist/assets/Art_YSN-DmNwYCwo.png                            9.22 kB
+dist/assets/TanLan-BLj2iKEp.png                             9.30 kB
+dist/assets/BTNNullField-BUoKmdMk.png                       9.30 kB
+dist/assets/Art_ZG1-DSRjfzOv.png                            9.32 kB
+dist/assets/BTNSpell_Shadow_Teleport-NTx15u9m.png           9.33 kB
+dist/assets/YanMieFaShi-Ci1jmwiN.png                        9.39 kB
+dist/assets/BTNPhantomEdge-DSFdZwwf.png                     9.42 kB
+dist/assets/HuanYingFu-Bzv2ZpMA.png                         9.43 kB
+dist/assets/btnwallrep-Blqh1Xc0.png                         9.43 kB
+dist/assets/texture-5-Rs12eOPc.blp                          9.43 kB
+dist/assets/QiangXi-D8OOANYi.png                            9.44 kB
+dist/assets/Art_ZS-BRr5R8gj.png                             9.45 kB
+dist/assets/texture-3-dOJtrziK.blp                          9.46 kB
+dist/assets/ShanDianZhiLian-Dc7Zpeql.png                    9.46 kB
+dist/assets/Art_SB1_Study-CtHOGkX3.png                      9.50 kB
+dist/assets/ZZSW-CqDCvaRO.png                               9.58 kB
+dist/assets/Art_TXJJ-BLXgNFSr.png                           9.61 kB
+dist/assets/BTNBreathOfFireNew-P2DVok38.png                 9.63 kB
+dist/assets/ShuiDao-BS7zRosr.png                            9.64 kB
+dist/assets/texture-3-CntjQuig.blp                          9.74 kB
+dist/assets/texture-0-5ULsd4v0.blp                          9.76 kB
+dist/assets/BTNMysticSnakeNew-COXieSwq.png                  9.79 kB
+dist/assets/ShouWeiJiangLin-CxfTJDq2.png                    9.80 kB
+dist/assets/texture-4-B1F7YEUI.blp                          9.80 kB
+dist/assets/texture-0-4xo9sVWj.blp                          9.83 kB
+dist/assets/texture-1-DflULX5J.blp                          9.87 kB
+dist/assets/btncalldown-CXMESxsJ.png                        9.89 kB
+dist/assets/Art_AJSW-At7XAegK.png                           9.89 kB
+dist/assets/JingZhunGuangHuan-C4uTmFhX.png                  9.91 kB
+dist/assets/YQ_2-CH8LvdGP.png                               9.91 kB
+dist/assets/btnhaunt-uaNH1l9I.png                           9.96 kB
+dist/assets/BTNBristleGoo-B1r2Ix02.png                      9.97 kB
+dist/assets/FW_1-BfrGHsej.png                              10.01 kB
+dist/assets/BTNChaosBolt-CuA4Jjvw.png                      10.03 kB
+dist/assets/btnflameguard-D306yjue.png                     10.06 kB
+dist/assets/QiangLiJi-B3t_-hWU.png                         10.12 kB
+dist/assets/BTNEnchantedBears-C8uTArq5.png                 10.14 kB
+dist/assets/LeiYun-DzWZwkFT.png                            10.14 kB
+dist/assets/texture-1-BE2zYr3D.blp                         10.15 kB
+dist/assets/texture-4-D6DlfrBa.blp                         10.15 kB
+dist/assets/texture-1-bDyeFUY3.blp                         10.15 kB
+dist/assets/BTNSimpleBow-CW-D06fB.png                      10.17 kB
+dist/assets/HouZiHouSun-BtxuLbWT.png                       10.17 kB
+dist/assets/AYSM_1-BT_v-lWy.png                            10.18 kB
+dist/assets/btnfatalbonds-1angvIT_.png                     10.23 kB
+dist/assets/BTNReversePolarity-CR0I-FvT.png                10.25 kB
+dist/assets/BTNSearingChains-DkdRMiaX.png                  10.26 kB
+dist/assets/texture-5-DY87rd1u.blp                         10.27 kB
+dist/assets/BTNWhirlingDeath-5reDos9n.png                  10.36 kB
+dist/assets/NEC_3-92tD13XY.png                             10.36 kB
+dist/assets/YanRen-DWT12r4U.png                            10.36 kB
+dist/assets/HongPaoXianZhe-DovxryZC.png                    10.41 kB
+dist/assets/BTNAbility_Warrior_SavageBlow-CYs-7Gil.png     10.43 kB
+dist/assets/JingDianChang-YRi6-Q2z.png                     10.47 kB
+dist/assets/HongLiu-Dt8ift2L.png                           10.50 kB
+dist/assets/paipai1-p08fH5ie.png                           10.50 kB
+dist/assets/paipai2-CCO37BN3.png                           10.51 kB
+dist/assets/texture-4-D7BESEfF.blp                         10.53 kB
+dist/assets/btnhellscream-X_ZsMfqW.png                     10.53 kB
+dist/assets/BangJiDaDi-Dz-6WlDi.png                        10.56 kB
+dist/assets/BTNhuanyue-NINE1Djj.png                        10.57 kB
+dist/assets/Art_XX_1-C_5ex2tl.png                          10.58 kB
+dist/assets/texture-0-BVwdCpop.blp                         10.60 kB
+dist/assets/texture-4-CYR3GQcU.blp                         10.61 kB
+dist/assets/btndeathward-tOtT3U-c.png                      10.67 kB
+dist/assets/SuFuJi-BiDXiFm0.png                            10.70 kB
+dist/assets/btnanchorsmash-B7ltDSBJ.png                    10.77 kB
+dist/assets/TKJiQiRen-DwtpJXYK.png                         10.79 kB
+dist/assets/texture-0-lxlG-t3L.blp                         10.79 kB
+dist/assets/XiErWaNaSi-CRKpF3IV.png                        10.81 kB
+dist/assets/PA_WSMY-bsVcqfRT.png                           10.82 kB
+dist/assets/Art_SF1-BzgI3rxA.png                           10.88 kB
+dist/assets/JiZhongHuoLi-DqQ3HmW6.png                      10.89 kB
+dist/assets/lianhua-DEwS74Pw.png                           10.89 kB
+dist/assets/gugong_2-BUoFPxh8.png                          10.91 kB
+dist/assets/texture-1-QPtEnteV.blp                         10.91 kB
+dist/assets/btnflamingfists-BATX4uSL.png                   10.95 kB
+dist/assets/texture-0-BrpqGT2Q.blp                         10.96 kB
+dist/assets/btnwindsarrows-B1q0BQ1n.png                    10.97 kB
+dist/assets/texture-4-DoR6S8Mk.blp                         11.00 kB
+dist/assets/texture-4-DyAWsudS.blp                         11.03 kB
+dist/assets/BTNPurifyingFlames-Cj70ETD9.png                11.09 kB
+dist/assets/btnsleightoffist-WLPtd2Oj.png                  11.10 kB
+dist/assets/texture-4-Arlu7mYE.blp                         11.12 kB
+dist/assets/BTNEmpower-zksKuJ3A.png                        11.12 kB
+dist/assets/btngrave-BM2BBNbs.png                          11.13 kB
+dist/assets/DP_3-CaSJuX_5.png                              11.23 kB
+dist/assets/ShiXueKeWang-Cxfy-7QX.png                      11.25 kB
+dist/assets/tuzi-C1fmYAV4.png                              11.28 kB
+dist/assets/KuangZhanShiZX-CmZoWREw.png                    11.28 kB
+dist/assets/LM-DhChgrCH.png                                11.35 kB
+dist/assets/btnrazorchain-DdP6c47P.png                     11.41 kB
+dist/assets/btnlion-DZEe25QK.png                           11.42 kB
+dist/assets/HYYLZ--M-878ct.png                             11.47 kB
+dist/assets/FaLiXuKong-BTxN3nFw.png                        11.50 kB
+dist/assets/btnplasmafield-C2yZ-XJp.png                    11.54 kB
+dist/assets/texture-0-pbz0h8Te.blp                         11.54 kB
+dist/assets/BTNFatesEdict-CvBjAs9-.png                     11.62 kB
+dist/assets/XiSheng-BM_iataZ.png                           11.64 kB
+dist/assets/YeManPaoXiao-ByWlrWGe.png                      11.66 kB
+dist/assets/SaiJiAura5-B-aQXFxR.png                        11.69 kB
+dist/assets/MD_flj-BSOROqoZ.png                            11.69 kB
+dist/assets/Model_Med-CBwsci1N.png                         11.70 kB
+dist/assets/LieYanShuangRen-C_n9JzlT.png                   11.72 kB
+dist/assets/FW_3-CZCdXqdg.png                              11.78 kB
+dist/assets/texture-4-BZXUssOW.blp                         11.82 kB
+dist/assets/QiangGong-CoiER9fv.png                         11.84 kB
+dist/assets/BianZhi-B_YTW5SJ.png                           11.85 kB
+dist/assets/NEC_1-DznDd0GJ.png                             11.88 kB
+dist/assets/GuoZai-BLLOKrAU.png                            11.88 kB
+dist/assets/BTNFalsePromise-BZAX9q4H.png                   11.93 kB
+dist/assets/btnsvengs-jSUzKnHe.png                         11.96 kB
+dist/assets/texture-4-C8jvJo7H.blp                         11.99 kB
+dist/assets/BTNBurningThrone-lezRlsLD.png                  12.03 kB
+dist/assets/texture-0-D3u4xdWf.blp                         12.07 kB
+dist/assets/texture-0-BEIX7lh-.blp                         12.10 kB
+dist/assets/texture-1-DB1TLjRh.blp                         12.10 kB
+dist/assets/texture-1-DRhwbzc_.blp                         12.10 kB
+dist/assets/texture-1-NYKyBvLq.blp                         12.10 kB
+dist/assets/texture-2-B0qKu7ch.blp                         12.10 kB
+dist/assets/texture-2-CXt4g0UP.blp                         12.10 kB
+dist/assets/texture-2-DM0dJ4JD.blp                         12.10 kB
+dist/assets/texture-2-VoMM-A5B.blp                         12.10 kB
+dist/assets/texture-3-GzUUqTZP.blp                         12.10 kB
+dist/assets/NEC_2-DlOpny1n.png                             12.11 kB
+dist/assets/JueDou-CuK7uQW0.png                            12.14 kB
+dist/assets/texture-0-BHeP58hI.blp                         12.19 kB
+dist/assets/btndualbreath-CfTbskCt.png                     12.20 kB
+dist/assets/texture-3-xoPX06ug.blp                         12.27 kB
+dist/assets/LeiShenZhiNu-BD9KF-h8.png                      12.32 kB
+dist/assets/texture-1-SalqlgrG.blp                         12.52 kB
+dist/assets/texture-3-BEFXtqVZ.blp                         12.59 kB
+dist/assets/model-DrgLBjRi.mdx                             12.62 kB
+dist/assets/texture-1-CngwnqUx.blp                         12.67 kB
+dist/assets/texture-0-BIsBpw8M.blp                         12.72 kB
+dist/assets/texture-3-BFcQFu53.blp                         12.86 kB
+dist/assets/texture-4-CCyz40rM.blp                         12.94 kB
+dist/assets/texture-1-BAnPx-TF.blp                         13.17 kB
+dist/assets/texture-7-CoeJ3Mff.blp                         13.32 kB
+dist/assets/texture-5-DAa-s8A_.blp                         13.85 kB
+dist/assets/texture-0-DpeijtoL.blp                         14.07 kB
+dist/assets/texture-1-B_s5eZu9.blp                         14.52 kB
+dist/assets/texture-2-DjGUIFBH.blp                         15.01 kB
+dist/assets/texture-6-DAKakcbC.blp                         15.17 kB
+dist/assets/texture-2-ef7afkEk.blp                         15.35 kB
+dist/assets/texture-6-DhJAkkmR.blp                         15.48 kB
+dist/assets/texture-1-Dz86hKpG.blp                         15.77 kB
+dist/assets/texture-5-ChXZZcAa.blp                         16.15 kB
+dist/assets/texture-0-Bw73mSB4.blp                         16.39 kB
+dist/assets/leaves-DYlnydJD.png                            16.43 kB
+dist/assets/texture-1-BjHOgMKH.blp                         16.43 kB
+dist/assets/model-sIWad0Qf.mdx                             16.78 kB
+dist/assets/texture-0-IExzNLhM.blp                         16.82 kB
+dist/assets/texture-2-DX50Vznd.blp                         17.02 kB
+dist/assets/texture-1-gMZ8u5yG.blp                         17.19 kB
+dist/assets/model-B3-V2tRW.mdx                             17.21 kB
+dist/assets/texture-0-BS6f2cvP.blp                         17.59 kB
+dist/assets/texture-4-G6_cv9yv.blp                         17.63 kB
+dist/assets/texture-3-go5ww6Qp.blp                         17.87 kB
+dist/assets/model-WWZFAAEN.mdx                             17.89 kB
+dist/assets/texture-4-CYRTGMtZ.blp                         18.72 kB
+dist/assets/texture-1-CLwCSvsi.blp                         18.95 kB
+dist/assets/texture-3-CPIUod-7.blp                         18.99 kB
+dist/assets/texture-5-Ces7deLg.blp                         19.18 kB
+dist/assets/model-D3E-c5MD.mdx                             19.47 kB
+dist/assets/texture-3-B1cwPDe-.blp                         19.57 kB
+dist/assets/texture-3-Geuto8j5.blp                         20.21 kB
+dist/assets/texture-2-C_PUR8r3.blp                         20.21 kB
+dist/assets/texture-1-BCfuUukm.blp                         20.50 kB
+dist/assets/texture-1-C5bcCunN.blp                         20.59 kB
+dist/assets/texture-1-JbnaFVX-.blp                         20.64 kB
+dist/assets/texture-1-C8KpwTqR.blp                         20.66 kB
+dist/assets/texture-3-C7jdlqza.blp                         20.97 kB
+dist/assets/texture-2-D-r5ip4t.blp                         21.07 kB
+dist/assets/texture-1-BjMH-8m8.blp                         21.27 kB
+dist/assets/texture-3-DWsN6BCp.blp                         21.93 kB
+dist/assets/model-BI7f0LcJ.mdx                             22.17 kB
+dist/assets/model-BII5BZyh.mdx                             22.22 kB
+dist/assets/texture-0-Ddy7vTZt.blp                         22.71 kB
+dist/assets/texture-1-Bp-OO-yG.blp                         22.72 kB
+dist/assets/texture-3-CIO0XOWe.blp                         22.89 kB
+dist/assets/texture-1-CnpToCdN.blp                         22.96 kB
+dist/assets/texture-1-LeeYHIk4.blp                         23.02 kB
+dist/assets/texture-4-DX19cP4M.blp                         23.12 kB
+dist/assets/texture-2-Bcaff3nN.blp                         23.61 kB
+dist/assets/texture-3-Bdvh6XvV.blp                         23.95 kB
+dist/assets/texture-4-DHHhhm29.blp                         24.18 kB
+dist/assets/texture-0-CeKFJxiy.blp                         24.36 kB
+dist/assets/texture-1-DovbOOLd.blp                         25.06 kB
+dist/assets/texture-2-CwNiYXYJ.blp                         25.21 kB
+dist/assets/texture-1-f4WLctgw.blp                         25.22 kB
+dist/assets/texture-5-BRJ1F8lQ.blp                         25.26 kB
+dist/assets/texture-1-CEhq295X.blp                         25.44 kB
+dist/assets/texture-3-CKWMKQ0I.blp                         25.98 kB
+dist/assets/texture-5-C8PR7ykO.blp                         26.31 kB
+dist/assets/texture-1-DOxxxQoC.blp                         26.60 kB
+dist/assets/texture-6-lHjWLRjo.blp                         26.67 kB
+dist/assets/texture-5-9cgxhshF.blp                         27.42 kB
+dist/assets/texture-3-DqeL1VjE.blp                         27.52 kB
+dist/assets/texture-0-BVxJLZY1.blp                         27.62 kB
+dist/assets/texture-3-CrjtLvaQ.blp                         27.87 kB
+dist/assets/texture-2-Bvb4JpZg.blp                         28.42 kB
+dist/assets/model-CR7YG7yR.mdx                             28.62 kB
+dist/assets/texture-0-D5ByFfm2.blp                         28.87 kB
+dist/assets/texture-5-mcI7gr60.blp                         29.76 kB
+dist/assets/model-nTfGgccS.mdx                             30.03 kB
+dist/assets/texture-0-DXr399Zf.blp                         30.23 kB
+dist/assets/texture-1-CoacQL44.blp                         30.33 kB
+dist/assets/texture-3-Dyx10uqo.blp                         30.76 kB
+dist/assets/texture-4-Cvz3hgjW.blp                         32.08 kB
+dist/assets/texture-1-DFgPjV8G.blp                         32.60 kB
+dist/assets/texture-7-xH4XiYlG.blp                         32.78 kB
+dist/assets/texture-0-BmYi7-69.blp                         32.86 kB
+dist/assets/texture-1-D-wSncGz.blp                         33.34 kB
+dist/assets/texture-3-C7gPM8G0.blp                         34.06 kB
+dist/assets/texture-3-BkJ5ufXm.blp                         34.93 kB
+dist/assets/texture-0-f0HPWPc4.blp                         35.34 kB
+dist/assets/texture-4-QRz5PruU.blp                         35.51 kB
+dist/assets/texture-4-D3p4pcRT.blp                         35.64 kB
+dist/assets/texture-2-BZHyBfUn.blp                         36.23 kB
+dist/assets/texture-0-Ci3iiCXE.blp                         36.28 kB
+dist/assets/texture-2-B3D5ayFM.blp                         36.58 kB
+dist/assets/texture-2-B80y6F8n.blp                         36.65 kB
+dist/assets/model-L9a-b30T.mdx                             36.97 kB
+dist/assets/model-RdV0of0a.mdx                             37.48 kB
+dist/assets/texture-0-CQU1uPHV.blp                         37.67 kB
+dist/assets/texture-1-B-UyAwbr.blp                         37.71 kB
+dist/assets/model-BMD_jNvw.mdx                             38.11 kB
+dist/assets/texture-3-CBGLBbyz.blp                         38.65 kB
+dist/assets/texture-0-CxODg8eK.blp                         38.94 kB
+dist/assets/texture-0-DIt3_w8i.blp                         40.02 kB
+dist/assets/texture-1-B-8xeSZ9.blp                         40.90 kB
+dist/assets/texture-2-BOiczDi-.blp                         40.96 kB
+dist/assets/model-B7DhC0Mh.mdx                             41.24 kB
+dist/assets/texture-1-Csr-5ARn.blp                         41.46 kB
+dist/assets/texture-5-Dot_-7Ad.blp                         42.14 kB
+dist/assets/texture-4-KJxlC9OD.blp                         42.58 kB
+dist/assets/texture-0-DKMpAGxi.blp                         42.60 kB
+dist/assets/model-DHBkXMBx.mdx                             43.34 kB
+dist/assets/texture-2-ZzUvnXBJ.blp                         43.53 kB
+dist/assets/texture-0-B5oeQmbo.blp                         43.84 kB
+dist/assets/texture-1-xY7FPKPv.blp                         43.85 kB
+dist/assets/texture-3-Hm1QR0pP.blp                         44.14 kB
+dist/assets/model-BhjUWEZa.mdx                             44.36 kB
+dist/assets/texture-0-B0bp6d9I.blp                         44.87 kB
+dist/assets/texture-0-BGIVNh5d.blp                         44.87 kB
+dist/assets/texture-0-BQE0p89f.blp                         44.87 kB
+dist/assets/texture-0-BRVajQ7C.blp                         44.87 kB
+dist/assets/texture-0-BmtA_31Q.blp                         44.87 kB
+dist/assets/texture-0-CAeWMoOs.blp                         44.87 kB
+dist/assets/texture-0-DQe57Hiz.blp                         44.87 kB
+dist/assets/texture-0-aVCOUwkL.blp                         44.87 kB
+dist/assets/texture-0-huREouOz.blp                         44.87 kB
+dist/assets/texture-1-Bn1bwUyq.blp                         44.87 kB
+dist/assets/texture-1-CNkxBgbU.blp                         44.87 kB
+dist/assets/texture-1-vM16mzvp.blp                         44.87 kB
+dist/assets/texture-2-B2MxLyWK.blp                         44.87 kB
+dist/assets/texture-3-uJhPYid9.blp                         44.87 kB
+dist/assets/texture-2-CSsuzkFP.blp                         45.14 kB
+dist/assets/texture-1-xE-Owdfp.blp                         45.95 kB
+dist/assets/texture-2-DOvaHS1J.blp                         46.01 kB
+dist/assets/texture-5-C1J2otNa.blp                         46.68 kB
+dist/assets/model-GztmxfEN.mdx                             46.91 kB
+dist/assets/texture-1-BisYW1vm.blp                         47.37 kB
+dist/assets/texture-4-UyLVrLPn.blp                         47.47 kB
+dist/assets/texture-3-PLYg7Czf.blp                         47.98 kB
+dist/assets/texture-8-CeAzaEvA.blp                         48.26 kB
+dist/assets/model-Cnt3b3pc.mdx                             48.27 kB
+dist/assets/model-CtFhSvUf.mdx                             50.95 kB
+dist/assets/texture-0-Dq9YbyJw.blp                         51.75 kB
+dist/assets/texture-1-3lAlI7bJ.blp                         54.05 kB
+dist/assets/texture-0-C5HUwE4k.blp                         54.17 kB
+dist/assets/texture-1-Dx3dmWTz.blp                         54.39 kB
+dist/assets/model-CixtnF3V.mdx                             55.22 kB
+dist/assets/texture-0-Dex249G5.blp                         56.26 kB
+dist/assets/texture-0-BeZaQhPF.blp                         56.53 kB
+dist/assets/texture-0-DIoBLoXL.blp                         56.59 kB
+dist/assets/texture-8-DRcEQHAm.blp                         56.79 kB
+dist/assets/texture-2-BygSH6e4.blp                         57.08 kB
+dist/assets/model-DLwGQ_li.mdx                             57.61 kB
+dist/assets/texture-1-BRdGUfS3.blp                         57.64 kB
+dist/assets/model-rNjJ2kuh.mdx                             58.29 kB
+dist/assets/texture-0-Dhw3KJrF.blp                         58.38 kB
+dist/assets/texture-2-JWpd2drz.blp                         58.73 kB
+dist/assets/model-Db-3JVOb.mdx                             59.14 kB
+dist/assets/texture-0-CelHxRjK.blp                         59.83 kB
+dist/assets/texture-2-DqZ7c-Os.blp                         60.40 kB
+dist/assets/texture-0-Cg-92_6z.blp                         60.89 kB
+dist/assets/texture-3-DeLPe-gA.blp                         61.38 kB
+dist/assets/texture-0-C8VMPCIn.blp                         62.62 kB
+dist/assets/model-CVtApLy6.mdx                             62.77 kB
+dist/assets/texture-0-D6KFZ9Pv.blp                         62.82 kB
+dist/assets/texture-0-DOj9Vb8y.blp                         62.85 kB
+dist/assets/texture-0-jTzHLkhQ.blp                         63.00 kB
+dist/assets/texture-6-BnIh4rcJ.blp                         64.43 kB
+dist/assets/texture-1-BN-k5dLT.blp                         64.47 kB
+dist/assets/model-BTMF-LzW.mdx                             64.65 kB
+dist/assets/texture-0-BsqV05_0.blp                         65.79 kB
+dist/assets/texture-0-UBsQHvst.blp                         66.14 kB
+dist/assets/texture-0-C_w5nlzd.blp                         66.87 kB
+dist/assets/texture-0-DfghWR6a.blp                         68.10 kB
+dist/assets/texture-9-B7unpVBo.blp                         68.82 kB
+dist/assets/texture-0-DO509HSa.blp                         69.12 kB
+dist/assets/texture-2-DH9sGVEQ.blp                         69.29 kB
+dist/assets/texture-1-BZwwphTQ.blp                         69.46 kB
+dist/assets/texture-4-BZlHuMFb.blp                         70.60 kB
+dist/assets/texture-3-DI-hlj8d.blp                         70.74 kB
+dist/assets/texture-0-oYpqMT2X.blp                         71.10 kB
+dist/assets/texture-2-ayYCvlvx.blp                         71.15 kB
+dist/assets/texture-0-BimSV8as.blp                         71.40 kB
+dist/assets/texture-0-CSaoV6wg.blp                         72.71 kB
+dist/assets/texture-2-BA84j58L.blp                         73.80 kB
+dist/assets/texture-0-C8mXi1xI.blp                         74.23 kB
+dist/assets/texture-1-CNmWPTaJ.blp                         74.78 kB
+dist/assets/model-Cb4JNk_P.mdx                             75.89 kB
+dist/assets/texture-1-C0wYT2Ix.blp                         75.90 kB
+dist/assets/texture-3-BYve52ZA.blp                         75.90 kB
+dist/assets/texture-2-nWuOt5uP.blp                         76.31 kB
+dist/assets/texture-3-BW927NZH.blp                         76.37 kB
+dist/assets/model-BMn-vfYK.mdx                             76.39 kB
+dist/assets/texture-0-DKkVHKRt.blp                         76.94 kB
+dist/assets/texture-0-BunMP0v9.blp                         77.02 kB
+dist/assets/texture-4-BRuazXsT.blp                         77.46 kB
+dist/assets/model-Dre0WG8Y.mdx                             78.85 kB
+dist/assets/texture-1-xPdsB8r0.blp                         79.69 kB
+dist/assets/texture-0-Him732zt.blp                         80.53 kB
+dist/assets/texture-0-BeJ17tkC.blp                         80.90 kB
+dist/assets/texture-0-BSJ4oBhm.blp                         81.88 kB
+dist/assets/texture-0-DhQWGgaW.blp                         81.88 kB
+dist/assets/texture-0-DmxxFJui.blp                         82.42 kB
+dist/assets/opening-DU__UWQb.png                           82.45 kB
+dist/assets/texture-2-FkMDeX_M.blp                         82.76 kB
+dist/assets/texture-2-cDo-nmGX.blp                         82.97 kB
+dist/assets/model-ChNrEL9d.mdx                             82.99 kB
+dist/assets/texture-1-Bx8omln0.blp                         83.17 kB
+dist/assets/texture-0-CvAnRVJo.blp                         84.09 kB
+dist/assets/texture-3-VLdPseKm.blp                         84.52 kB
+dist/assets/texture-0-BmRo-uN1.blp                         84.80 kB
+dist/assets/texture-0-C09X368W.blp                         84.94 kB
+dist/assets/texture-0-jRrEOmwP.blp                         85.73 kB
+dist/assets/texture-6-82C6JDWg.blp                         85.76 kB
+dist/assets/texture-0-u3TyfVpG.blp                         85.90 kB
+dist/assets/model-BqF1jWsV.mdx                             86.15 kB
+dist/assets/texture-0-C-QFqLgz.blp                         86.18 kB
+dist/assets/texture-1-B1rSCZ8f.blp                         87.22 kB
+dist/assets/texture-1-CtxA_J93.blp                         87.29 kB
+dist/assets/texture-1-5ABJoOPO.blp                         88.00 kB
+dist/assets/texture-0-CXP-vcON.blp                         88.72 kB
+dist/assets/texture-0-DYsaFSri.blp                         89.31 kB
+dist/assets/texture-0-BW7z2A1q.blp                         89.31 kB
+dist/assets/texture-0-CcwFznOp.blp                         89.46 kB
+dist/assets/texture-0-BXW6bvv7.blp                         90.47 kB
+dist/assets/texture-0-IsHzgYRo.blp                         90.83 kB
+dist/assets/texture-0-DHR2r5m3.blp                         91.29 kB
+dist/assets/texture-1-Ccf6eyqh.blp                         92.32 kB
+dist/assets/texture-1-CUOfdyiL.blp                         93.61 kB
+dist/assets/texture-1-BLR3_BuZ.blp                         93.78 kB
+dist/assets/texture-0-C57_tKoy.blp                         95.40 kB
+dist/assets/texture-2-B3M2TjGb.blp                        100.24 kB
+dist/assets/texture-1-BnQ944he.blp                        102.79 kB
+dist/assets/model-DDbAzS-d.mdx                            104.06 kB
+dist/assets/texture-1-CCvqsNuq.blp                        107.20 kB
+dist/assets/texture-0-B-S0vqa2.blp                        107.98 kB
+dist/assets/model-BX960hX3.mdx                            109.61 kB
+dist/assets/model-fkqxJbMQ.mdx                            109.61 kB
+dist/assets/texture-0-DY5uWvuB.blp                        109.75 kB
+dist/assets/texture-0-HKNoGzhM.blp                        110.03 kB
+dist/assets/texture-1-DTXnsydY.blp                        112.16 kB
+dist/assets/texture-0-CwKc0AXC.blp                        112.79 kB
+dist/assets/texture-0-DtQByoLK.blp                        113.55 kB
+dist/assets/texture-0-BkHlrL1G.blp                        114.59 kB
+dist/assets/texture-9-B4YKlWKr.blp                        114.97 kB
+dist/assets/model-BFkiwuAl.mdx                            115.97 kB
+dist/assets/model-BteFBdbN.mdx                            116.27 kB
+dist/assets/war3mapMap-bvAerWI3.png                       116.58 kB
+dist/assets/texture-2-Nrow9f48.blp                        117.05 kB
+dist/assets/model-YYsqrX-s.mdx                            118.30 kB
+dist/assets/model-DaDjDxxU.mdx                            118.31 kB
+dist/assets/model-CafgRUrG.mdx                            118.38 kB
+dist/assets/model-DnNIta69.mdx                            118.81 kB
+dist/assets/texture-0-1Qc0vEP4.blp                        119.16 kB
+dist/assets/texture-2-CT2zY7KC.blp                        120.60 kB
+dist/assets/texture-10-C76cl7z6.blp                       120.83 kB
+dist/assets/texture-2-BWlkssaP.blp                        123.13 kB
+dist/assets/model-D0w7z4-d.mdx                            124.22 kB
+dist/assets/model-C9Wxto9c.mdx                            125.78 kB
+dist/assets/texture-0-BC0-TLVZ.blp                        126.29 kB
+dist/assets/texture-1-D6s33PFW.blp                        129.29 kB
+dist/assets/war3mapPreview-BtRs7WIL.png                   129.95 kB
+dist/assets/texture-2-CNTE9F0O.blp                        130.32 kB
+dist/assets/texture-0-DXZThJf7.blp                        130.95 kB
+dist/assets/texture-0-DEuRHwzF.blp                        132.95 kB
+dist/assets/model-TmyDbbp7.mdx                            136.70 kB
+dist/assets/texture-0-BsVMe_R_.blp                        137.05 kB
+dist/assets/texture-0-DuhyVfVR.blp                        140.42 kB
+dist/assets/texture-0-riahvcXS.blp                        140.57 kB
+dist/assets/texture-0-B-jsItyD.blp                        141.31 kB
+dist/assets/texture-3-rqoxSfJ8.blp                        142.55 kB
+dist/assets/texture-0-DHi3l4EU.blp                        143.58 kB
+dist/assets/texture-1-BmA96RcJ.blp                        144.48 kB
+dist/assets/texture-0-BqZKhCwz.blp                        144.51 kB
+dist/assets/texture-0-C0gljJkO.blp                        146.94 kB
+dist/assets/texture-1-3_PevNZ7.blp                        147.08 kB
+dist/assets/texture-1-C3Gok4qx.blp                        147.21 kB
+dist/assets/texture-1-CPTkr4kQ.blp                        147.64 kB
+dist/assets/texture-1-BqworgI6.blp                        148.79 kB
+dist/assets/texture-1-DvpOYt2A.blp                        151.68 kB
+dist/assets/texture-0-B0lUI4zd.blp                        151.69 kB
+dist/assets/model-Cg1a8q4I.mdx                            151.71 kB
+dist/assets/texture-1-BxEdWCuk.blp                        152.28 kB
+dist/assets/model-CcCMGgCM.mdx                            152.40 kB
+dist/assets/texture-3-Dw1qIJvW.blp                        154.68 kB
+dist/assets/texture-4-D1RpD88f.blp                        156.30 kB
+dist/assets/texture-4-Bt50MjHl.blp                        156.92 kB
+dist/assets/texture-0-DP-ExOG2.blp                        157.30 kB
+dist/assets/texture-1-BY1wbnit.blp                        158.60 kB
+dist/assets/texture-0-DGuLlD7J.blp                        158.80 kB
+dist/assets/texture-0-BZfGrD2I.blp                        159.44 kB
+dist/assets/texture-1-DxxNi40x.blp                        162.58 kB
+dist/assets/model-DMJ29kg6.mdx                            164.36 kB
+dist/assets/texture-0-DzxUtBm6.blp                        164.64 kB
+dist/assets/model-BWBJ-Vjn.mdx                            165.72 kB
+dist/assets/texture-0-DgJwOobB.blp                        166.29 kB
+dist/assets/texture-1-q6YVJj4s.blp                        166.69 kB
+dist/assets/texture-0-DBNGXtAE.blp                        167.37 kB
+dist/assets/model-D2Ds-j1M.mdx                            167.73 kB
+dist/assets/texture-2-BrJMcAM1.blp                        172.81 kB
+dist/assets/texture-0-CQYV_Xzi.blp                        174.53 kB
+dist/assets/texture-0-DP5lztDF.blp                        175.94 kB
+dist/assets/texture-0-DwuNfyLG.blp                        175.94 kB
+dist/assets/texture-1-B31IQxLA.blp                        175.94 kB
+dist/assets/texture-1-FlgJZj0Z.blp                        175.94 kB
+dist/assets/texture-2-qAScNNwb.blp                        175.94 kB
+dist/assets/texture-3-CX8MuSV2.blp                        175.94 kB
+dist/assets/texture-2-BZ_OhR_I.blp                        175.96 kB
+dist/assets/model-BqeGB_zQ.mdx                            175.99 kB
+dist/assets/texture-0-BH4QTS10.blp                        176.12 kB
+dist/assets/texture-2-D0HQBzPn.blp                        177.83 kB
+dist/assets/texture-1-DuV9weUM.blp                        178.47 kB
+dist/assets/texture-1-CnxS99K1.blp                        178.82 kB
+dist/assets/texture-2-DpZ98ixD.blp                        179.70 kB
+dist/assets/model-DGc1IDqX.mdx                            180.95 kB
+dist/assets/texture-0-BbN8Ob6r.blp                        181.08 kB
+dist/assets/texture-5-BnwWnvAt.blp                        185.69 kB
+dist/assets/texture-1-D2Fmqrt0.blp                        185.83 kB
+dist/assets/texture-0-DEZtXMzZ.blp                        186.49 kB
+dist/assets/texture-0-BrRaIAKL.blp                        186.69 kB
+dist/assets/texture-0-Buig7xRj.blp                        187.26 kB
+dist/assets/texture-1-Df77wlYU.blp                        187.81 kB
+dist/assets/texture-1-ihjxR8Vf.blp                        188.54 kB
+dist/assets/texture-0-DWyygO0A.blp                        190.61 kB
+dist/assets/model-DJhWr7Rg.mdx                            192.43 kB
+dist/assets/model-Dxfldem8.mdx                            192.76 kB
+dist/assets/texture-0-CrAmlyQe.blp                        194.97 kB
+dist/assets/texture-0-QdYRizpw.blp                        200.26 kB
+dist/assets/texture-0-Du4UYtVW.blp                        200.54 kB
+dist/assets/rock-DrHsj7nd.png                             205.24 kB
+dist/assets/texture-1-CipkH5d_.blp                        206.95 kB
+dist/assets/texture-0-CPLGezeo.blp                        209.47 kB
+dist/assets/texture-0-DiIL0abx.blp                        209.82 kB
+dist/assets/model-DqAOqJDt.mdx                            216.13 kB
+dist/assets/model-4Gm-AnPW.mdx                            216.35 kB
+dist/assets/texture-0-bB_moZqg.blp                        216.60 kB
+dist/assets/texture-3-C3GYcYRE.blp                        217.48 kB
+dist/assets/texture-0-BRMuHnvp.blp                        218.02 kB
+dist/assets/texture-0-BoPvv8Jj.blp                        220.36 kB
+dist/assets/texture-2-BkQzGV3J.blp                        220.45 kB
+dist/assets/panel-BD2GsRI8.png                            221.57 kB
+dist/assets/texture-2-BmRoY31c.blp                        223.71 kB
+dist/assets/texture-3-DG4uShkE.blp                        224.78 kB
+dist/assets/texture-4-BiQDxLh0.blp                        229.21 kB
+dist/assets/model-Bxuigzye.mdx                            230.08 kB
+dist/assets/model-UdDoxNDJ.mdx                            230.08 kB
+dist/assets/texture-2-C-z6h0Ef.blp                        230.56 kB
+dist/assets/texture-1-D4iyNNCA.blp                        231.32 kB
+dist/assets/texture-1-DL_nraiD.blp                        234.11 kB
+dist/assets/texture-6-iNJJ_8YZ.blp                        239.80 kB
+dist/assets/texture-3-CI4mkgq2.blp                        242.11 kB
+dist/assets/model-D0FxkP59.mdx                            244.11 kB
+dist/assets/texture-1-CTNxNwlg.blp                        244.70 kB
+dist/assets/model-CGOr7uGx.mdx                            245.06 kB
+dist/assets/texture-0-hnkc2_s5.blp                        250.41 kB
+dist/assets/model-9Qk2oUxw.mdx                            252.77 kB
+dist/assets/texture-2-D0khEQ3z.blp                        255.69 kB
+dist/assets/model-DO3KsSMv.mdx                            256.89 kB
+dist/assets/model-B4-4l4mo.mdx                            257.17 kB
+dist/assets/model-CoOEbwVF.mdx                            257.17 kB
+dist/assets/model-D7UCONbE.mdx                            260.60 kB
+dist/assets/texture-2-DmnYYxwK.blp                        261.62 kB
+dist/assets/texture-1-BDo9MJJS.blp                        267.32 kB
+dist/assets/model-D6OJoZMB.mdx                            270.73 kB
+dist/assets/texture-7-BSyhJurn.blp                        276.41 kB
+dist/assets/model-SJsXgLbI.mdx                            276.45 kB
+dist/assets/model-DKIs4KA3.mdx                            281.71 kB
+dist/assets/texture-1-BisqB3zP.blp                        284.28 kB
+dist/assets/texture-0-aVKrefz7.blp                        284.53 kB
+dist/assets/model-8ReZbHkC.mdx                            285.70 kB
+dist/assets/texture-0-BlZE3wfc.blp                        290.15 kB
+dist/assets/model-BLRvZfyM.mdx                            296.85 kB
+dist/assets/model-D_3ImA_g.mdx                            306.88 kB
+dist/assets/texture-0-CsnD4H9d.blp                        308.12 kB
+dist/assets/texture-4-IggMvpZP.blp                        308.61 kB
+dist/assets/texture-0-D9v5CE3h.blp                        311.91 kB
+dist/assets/texture-2-By2Tg_fO.blp                        313.20 kB
+dist/assets/model-BlNE3Jx6.mdx                            314.54 kB
+dist/assets/model-IAUbE6fw.mdx                            317.79 kB
+dist/assets/model-D6dkR_X_.mdx                            320.00 kB
+dist/assets/texture-3-BjvYEv_T.blp                        325.38 kB
+dist/assets/model-BP-tNPUm.mdx                            325.72 kB
+dist/assets/model-F9ZTVLKW.mdx                            328.33 kB
+dist/assets/model-C-xsq9rB.mdx                            330.93 kB
+dist/assets/model-DMxsgEVi.mdx                            339.83 kB
+dist/assets/texture-3-QWgdnkaw.blp                        340.52 kB
+dist/assets/model-BOhyDxp1.mdx                            344.14 kB
+dist/assets/grass-Bi9uBENv.png                            344.88 kB
+dist/assets/texture-0-CtunKIkt.blp                        352.83 kB
+dist/assets/model-DVGKtPV5.mdx                            362.16 kB
+dist/assets/model-DqKPfjN8.mdx                            365.63 kB
+dist/assets/texture-0-DYI3ScG-.blp                        370.69 kB
+dist/assets/texture-2-BOOSosua.blp                        374.63 kB
+dist/assets/model-DY1jY4xr.mdx                            382.19 kB
+dist/assets/texture-1-DCKpHsTc.blp                        393.03 kB
+dist/assets/model-BeLcWMe9.mdx                            397.29 kB
+dist/assets/model-OxXYSfjY.mdx                            397.51 kB
+dist/assets/model-BVAVk60k.mdx                            397.68 kB
+dist/assets/model-CqEc0Mxp.mdx                            402.10 kB
+dist/assets/model-SDr0Z36k.mdx                            403.08 kB
+dist/assets/texture-0-C8Eo_RFj.blp                        403.26 kB
+dist/assets/model-RWl02H3t.mdx                            408.90 kB
+dist/assets/model-DqeT0Ycj.mdx                            413.63 kB
+dist/assets/texture-7-wxkNApd4.blp                        418.83 kB
+dist/assets/model-CYsItZQa.mdx                            422.59 kB
+dist/assets/texture-8-BlFr297A.blp                        425.49 kB
+dist/assets/model-BBwUuyRK.mdx                            428.33 kB
+dist/assets/texture-7-CerZBm0t.blp                        431.22 kB
+dist/assets/texture-0-DvITNxr4.blp                        431.39 kB
+dist/assets/model-D_H06OZX.mdx                            433.19 kB
+dist/assets/model-Z52pmj0d.mdx                            441.06 kB
+dist/assets/texture-4-Bpba3L3O.blp                        442.81 kB
+dist/assets/texture-1-B0wH0vJ1.blp                        446.61 kB
+dist/assets/model-D_3azwFU.mdx                            447.10 kB
+dist/assets/marble-C309PVyk.png                           454.11 kB
+dist/assets/model-BWYj57Zh.mdx                            459.46 kB
+dist/assets/model-Du2gt-u9.mdx                            473.31 kB
+dist/assets/model-DZk0UKPA.mdx                            480.08 kB
+dist/assets/model-Ce5TlzAo.mdx                            491.31 kB
+dist/assets/model-DecR6w6z.mdx                            500.51 kB
+dist/assets/texture-2-caTbCY-W.blp                        500.83 kB
+dist/assets/texture-0-Bt841oyu.blp                        501.19 kB
+dist/assets/model-kjzyMpZe.mdx                            508.21 kB
+dist/assets/model-CfG4LP-Y.mdx                            511.72 kB
+dist/assets/texture-4-PqVoNNop.blp                        512.37 kB
+dist/assets/model-DLK7Xp_0.mdx                            523.19 kB
+dist/assets/model-BSBI8XNz.mdx                            531.65 kB
+dist/assets/texture-1-BCSDlK7o.blp                        537.88 kB
+dist/assets/model-DyTNBJE6.mdx                            546.07 kB
+dist/assets/texture-6-DDDBrzn6.blp                        549.30 kB
+dist/assets/model-cQU6izGO.mdx                            557.78 kB
+dist/assets/texture-0-B1iIWCzm.blp                        567.87 kB
+dist/assets/model-D4eWvrJ_.mdx                            571.65 kB
+dist/assets/model-C5k6xjgi.mdx                            572.21 kB
+dist/assets/texture-0-Dl5ud6Q1.blp                        574.15 kB
+dist/assets/model-CWM2LVby.mdx                            576.76 kB
+dist/assets/texture-2-BMFvR8zB.blp                        579.22 kB
+dist/assets/model-BQDUrho4.mdx                            584.12 kB
+dist/assets/command-icons-mmxrIivc.jpg                    586.97 kB
+dist/assets/model-BHfZnNmL.mdx                            587.54 kB
+dist/assets/texture-0-D_ZT7-T3.blp                        587.66 kB
+dist/assets/texture-0-Do12Lq5v.blp                        592.90 kB
+dist/assets/texture-1-DF0Ju6RA.blp                        608.44 kB
+dist/assets/model-DoLup48f.mdx                            614.22 kB
+dist/assets/model-MJkp043K.mdx                            614.22 kB
+dist/assets/model-tlrRaIV2.mdx                            614.22 kB
+dist/assets/texture-5-B05oUlTE.blp                        616.05 kB
+dist/assets/model-tmd7Ya4g.mdx                            621.24 kB
+dist/assets/texture-0-BeHHsB0_.blp                        625.83 kB
+dist/assets/model-DP2rO7tQ.mdx                            656.04 kB
+dist/assets/model-Cuv0Uj4Z.mdx                            664.64 kB
+dist/assets/texture-0-CgB6Sbfk.blp                        666.02 kB
+dist/assets/texture-0-CJd5y-TR.blp                        700.23 kB
+dist/assets/texture-0-D5AwI9jQ.blp                        700.23 kB
+dist/assets/texture-2-BnyDyh63.blp                        700.23 kB
+dist/assets/texture-3-secBm68g.blp                        700.23 kB
+dist/assets/texture-4-f3clziFO.blp                        700.23 kB
+dist/assets/model-CUvwQBfc.mdx                            711.58 kB
+dist/assets/model-Cz07UJMy.mdx                            712.48 kB
+dist/assets/texture-0-wE_aqGve.blp                        743.55 kB
+dist/assets/model-BplWy3fG.mdx                            752.97 kB
+dist/assets/model-C-qNtu6B.mdx                            775.61 kB
+dist/assets/model-C65ESDO_.mdx                            776.68 kB
+dist/assets/model-B9GMLz8Q.mdx                            787.33 kB
+dist/assets/model-BpFh8qzP.mdx                            790.54 kB
+dist/assets/texture-1-Bb8VaTXB.blp                        866.12 kB
+dist/assets/model-M517YNLX.mdx                            878.03 kB
+dist/assets/model-CWKl-T1_.mdx                            930.54 kB
+dist/assets/texture-5-CE-ZE-Tm.blp                        931.73 kB
+dist/assets/model-Bc_Nul9y.mdx                          1,004.33 kB
+dist/assets/model-yBNIuJha.mdx                          1,080.91 kB
+dist/assets/model-nOu2mGvD.mdx                          1,086.34 kB
+dist/assets/model-T5y6mbQO.mdx                          1,100.41 kB
+dist/assets/texture-0-CaCTaTMD.blp                      1,122.23 kB
+dist/assets/texture-0-DB4sdjUb.blp                      1,139.47 kB
+dist/assets/model-9kwwIhg3.mdx                          1,148.14 kB
+dist/assets/texture-0-DeiAB1FT.blp                      1,180.75 kB
+dist/assets/model-DZCliOi0.mdx                          1,218.59 kB
+dist/assets/texture-0-CQnVKMJn.blp                      1,261.41 kB
+dist/assets/texture-0-DERjPKCk.blp                      1,311.33 kB
+dist/assets/texture-0-Wb0O37He.blp                      1,318.48 kB
+dist/assets/model-Oz7qSD_2.mdx                          1,322.76 kB
+dist/assets/texture-0-BY9u2Y5R.blp                      1,329.33 kB
+dist/assets/texture-0-NgSMhFBo.blp                      1,335.09 kB
+dist/assets/texture-0-Bi5O3wWn.blp                      1,352.32 kB
+dist/assets/texture-0-DZsSEKbD.blp                      1,355.29 kB
+dist/assets/model-Dqy4zwjk.mdx                          1,391.28 kB
+dist/assets/model-DoIIdrJ7.mdx                          1,459.32 kB
+dist/assets/texture-0-9V8Bv-p-.blp                      1,480.87 kB
+dist/assets/texture-0-BeCvAAgc.blp                      1,562.41 kB
+dist/assets/texture-0-DS_S3Ids.blp                      1,614.45 kB
+dist/assets/model-DSdb10EN.mdx                          1,690.65 kB
+dist/assets/model-DkK6Bv-H.mdx                          1,713.29 kB
+dist/assets/model-DEN7DNs7.mdx                          1,786.52 kB
+dist/assets/model-D4UvJCAR.mdx                          1,963.23 kB
+dist/assets/model-B4pOstov.mdx                          2,076.87 kB
+dist/assets/model-BpEHo9eY.mdx                          2,132.79 kB
+dist/assets/model-Xxz6IaTc.mdx                          2,177.21 kB
+dist/assets/model-CVYZBgxG.mdx                          2,253.68 kB
+dist/assets/BG_1-BB56hI6M.mp3                           2,691.70 kB
+dist/assets/model-C7gnRd97.mdx                          2,710.74 kB
+dist/assets/model-DI60nVrr.mdx                          2,741.63 kB
+dist/assets/model-3AWyNfym.mdx                          2,744.01 kB
+dist/assets/texture-0-oSjMCUjB.blp                      2,770.91 kB
+dist/assets/model-BuZxSklM.mdx                          2,836.71 kB
+dist/assets/model-CK7FSqHA.mdx                          2,880.47 kB
+dist/assets/model-BwLfF3yV.mdx                          2,918.22 kB
+dist/assets/m2-simulation-worker-DXegoVFL.js            5,342.80 kB
+dist/assets/index-Da9WCTQG.css                              3.22 kB │ gzip:   1.37 kB
+dist/assets/m2-BBkH_Zbz.css                                50.24 kB │ gzip:  20.01 kB
+dist/assets/modulepreload-polyfill-P2Xu9kJm.js              0.67 kB │ gzip:   0.38 kB
+dist/assets/m2-BFqedpdA.js                                  2.41 kB │ gzip:   1.28 kB
+dist/assets/m2-model-urls-BypYz7B0.js                      76.48 kB │ gzip:  12.71 kB
+dist/assets/index-BEFr6wfH.js                              79.06 kB │ gzip:  18.20 kB
+dist/assets/war3-model-CpyfLpKx.js                        728.27 kB │ gzip: 170.37 kB
+dist/assets/m2-BueGMXEi.js                              5,963.72 kB │ gzip: 819.20 kB
+
+✓ built in 2.67s
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
