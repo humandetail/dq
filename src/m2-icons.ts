@@ -40,6 +40,8 @@ const paths = {
     move: 'M19 10c0 4-7 10-7 10S5 14 5 10a7 7 0 1 1 14 0zM14 10a2 2 0 1 1-4 0 2 2 0 0 1 4 0z',
     attack: 'M19 12a7 7 0 1 1-14 0 7 7 0 0 1 14 0zM12 2v6m0 8v6M2 12h6m8 0h6',
     stop: 'M6 6h12v12H6z',
+    hold: 'M6 4h12v16H6z',
+    patrol: 'M4 8h16m-4-4 4 4-4 4M20 16H4m4-4-4 4 4 4',
     retry: 'M20 10a8 8 0 1 0-2 8m2-14v6h-6',
     build: 'm3 5 2-2 7 7-2 2zM12 8l4-4 4 4-4 4m-6-2 8 8-2 2-8-8',
     combine: 'M4 5h3l5 7h8M4 19h3l5-7m5-3 3 3-3 3',
@@ -49,8 +51,19 @@ const paths = {
 } as const;
 
 type CommandIcon = keyof typeof paths;
+const originalCommands: Partial<Record<CommandIcon, string>> = {
+    move: new URL('./assets/original-map/ui/command-move.png', import.meta.url).href,
+    attack: new URL('./assets/original-map/ui/command-attack.png', import.meta.url).href,
+    stop: new URL('./assets/original-map/ui/command-stop.png', import.meta.url).href,
+    hold: new URL('./assets/original-map/ui/command-hold.png', import.meta.url).href,
+    patrol: new URL('./assets/original-map/ui/command-patrol.png', import.meta.url).href,
+    build: new URL('./assets/original-map/ui/command-build.png', import.meta.url).href,
+};
 
 export function setCommandIcon(button: HTMLElement, icon: CommandIcon, label?: string) {
+    const original = originalCommands[icon];
+    button.classList.toggle('original-command', !!original);
+    if (original) button.style.setProperty('--original-command', `url("${original}")`);
     if (button.dataset.commandIcon !== icon) {
         const fill = icon === 'stop' ? 'currentColor' : 'none';
         const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="${fill}" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[icon]}"/></svg>`;

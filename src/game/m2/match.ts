@@ -22,6 +22,7 @@ import { heroExchangeOffers, mallHeroLimit } from "./hero-exchange.ts";
 import { eventBoxCost, eventBoxOffers, eventBoxes } from "./event-boxes.ts";
 import doomRules from "../../../docs/rules/doom-devour-borrowed-skills.json" with { type: "json" };
 import { enemyTemplateAbilities, waves, welfareTemplates } from "./waves.ts";
+import { heroSweepGeometry, stormHammerRadius, pointSpellRadii, pointSpellRadius, zoneGeometry, monkeyFormation, serpentWardRadius, marchGeometry, wildAxesGeometry, ghostFleetGeometry, calldownSlowRadius } from "./spell-geometry.ts";
 
 type TalentCast = { type: "cast-talent"; towerId?: number };
 
@@ -1481,7 +1482,7 @@ export function talentMonsterKillGold(state: Match) {
   return state.talent?.id === "W015" ? talentRules.get("W015")!.goldPerMonsterKill![state.talent.rank - 1] : 0;
 }
 
-function relocation(state: Match, tower: Construction, request: Point = state.worker, terrainFallback = true, combatMovement = false) {
+export function relocationDestination(state: Match, tower: Construction, request: Point = state.worker, terrainFallback = true, combatMovement = false) {
   if (terrainFallback && !terrainAllowsConstruction(request)) {
     const fallback = Array.from({ length: 13 }, (_, index) => {
       const angle = index * Math.PI / 6;
@@ -1513,6 +1514,12 @@ function relocation(state: Match, tower: Construction, request: Point = state.wo
       if (destination) break;
     }
   }
+  return destination;
+}
+
+function relocation(state: Match, tower: Construction, request: Point = state.worker, terrainFallback = true, combatMovement = false) {
+  const destination = relocationDestination(state, tower, request, terrainFallback, combatMovement);
+  if (destination === false) return false;
   if (destination) {
     const origin = { x: tower.x, y: tower.y };
     Object.assign(tower, destination);
@@ -2367,7 +2374,7 @@ function pulseAcidCloud(state: Match, cloud: NonNullable<Match["acidClouds"]>[nu
   const tower = firingUnit(state, cloud.towerId);
   if (!tower) return;
   const { point, amount } = cloud;
-  const victims = state.enemies.filter(enemy => (enemy.x - point.x) ** 2 + (enemy.y - point.y) ** 2 <= 500 ** 2)
+  const victims = state.enemies.filter(enemy => (enemy.x - point.x) ** 2 + (enemy.y - point.y) ** 2 <= pointSpellRadii.A108 ** 2)
     .sort((a, b) => a.id - b.id);
   for (const enemy of victims) {
     if (state.phase !== "running") break;
@@ -3642,7 +3649,7 @@ function pulseRazorPlasma(state: Match, event: Extract<MatchEvent, { type: "razo
 }
 
 function beginRazorStatic(state: Match, tower: Construction, point: Point) {
-  const targets = state.enemies.filter(enemy => enemy.hp > 0 && (enemy.x - point.x) ** 2 + (enemy.y - point.y) ** 2 <= 400 ** 2)
+  const targets = state.enemies.filter(enemy => enemy.hp > 0 && (enemy.x - point.x) ** 2 + (enemy.y - point.y) ** 2 <= pointSpellRadii.A205 ** 2)
     .sort((left, right) => left.id - right.id);
   if (!targets.length) return;
   const id = state.nextId++;
@@ -3748,7 +3755,7 @@ function launchLightWave(state: Match, tower: Construction, point: Point, name: 
   const end = { x: tower.x + direction.dx * 1500, y: tower.y + direction.dy * 1500 };
   recordBattleAnimation(state, tower, name === "A189" ? "T207" : "T408", "model-effect", end);
   scheduleEvent(state.queue, 0, { type: "spell-sweep", sweep: { x: tower.x, y: tower.y, ...direction,
-    towerId: tower.id, sourceId: state.nextId++, name, speed: 1500, range: 1500, radiusStart: 400, radiusEnd: 400,
+    towerId: tower.id, sourceId: state.nextId++, name, speed: 1500, ...heroSweepGeometry(name, 1)!,
     amount, traveled: 0, hit: [], budget: 999_999, lightCarrier } });
 }
 
@@ -3892,8 +3899,8 @@ function finishHeroSpell(state: Match, event: Extract<MatchEvent, { type: "hero-
     const art = tower.hero.ranks.A239 ? "A008G077" : "A008";
     recordBattleAnimation(state, tower, art, "model-effect", { x: tower.x + direction.dx * 600, y: tower.y + direction.dy * 600 });
     scheduleEvent(state.queue, 0, { type: "spell-sweep", sweep: { x: tower.x, y: tower.y, ...direction,
-      towerId: tower.id, sourceId: state.nextId++, name: skillId, speed, range: 600, radiusStart: rank === 2 ? 120 : 125,
-      radiusEnd: 600, amount: spec.damage[rank - 1], traveled: 0, hit: [], budget: 9_999_999 } });
+      towerId: tower.id, sourceId: state.nextId++, name: skillId, speed, ...heroSweepGeometry(skillId, rank)!,
+      amount: spec.damage[rank - 1], traveled: 0, hit: [], budget: 9_999_999 } });
     scheduleEvent(state.queue, 0, { type: "hero-spell-end", towerId: tower.id, skillId });
     return;
   }
@@ -3960,7 +3967,7 @@ function finishHeroSpell(state: Match, event: Extract<MatchEvent, { type: "hero-
     recordBattleAnimation(state, tower, visual, "model-effect", finish).durationUs = us(.78);
     recordBattleAnimation(state, finish, tower.templateId === "G075" ? "blackhole" : "NagaDeath", "model-effect", undefined, us(.72));
     scheduleEvent(state.queue, 0, { type: "spell-sweep", sweep: { x: tower.x, y: tower.y, ...spellDirection(tower, point),
-      towerId: tower.id, sourceId: state.nextId++, name: skillId, speed: 1100, range: 1000, radiusStart: 225, radiusEnd: 100,
+      towerId: tower.id, sourceId: state.nextId++, name: skillId, speed: 1100, ...heroSweepGeometry(skillId, rank)!,
       amount, traveled: 0, hit: [], budget: 999_999 } });
     return;
   }
@@ -4028,7 +4035,7 @@ function finishHeroSpell(state: Match, event: Extract<MatchEvent, { type: "hero-
     scheduleEvent(state.queue, us(1), { type: "magnus-carrier-expire", towerId: tower.id,
       sourceId, skillId: "T205", rank: rank + (staff ? 6 : 0) });
     scheduleEvent(state.queue, 0, { type: "spell-sweep", sweep: { x: tower.x, y: tower.y, ...direction,
-      name: skillId, towerId: tower.id, sourceId, speed: 1200, range: 1000, radiusStart: 300, radiusEnd: 500,
+      name: skillId, towerId: tower.id, sourceId, speed: 1200, ...heroSweepGeometry(skillId, rank)!,
       amount: amount * (staff ? 2 : 1), traveled: 0, hit: [], budget: 999_999 } });
     return;
   }
@@ -4116,7 +4123,7 @@ function finishHeroSpell(state: Match, event: Extract<MatchEvent, { type: "hero-
     scheduleEvent(state.queue, us(1), { type: "focus-carrier-expire", towerId: tower.id, sourceId, skillId: art, rank: 1,
       mana: 1000, point: { x: tower.x, y: tower.y } });
     scheduleEvent(state.queue, 0, { type: "spell-sweep", sweep: { ...direction, x: tower.x, y: tower.y,
-      towerId: tower.id, sourceId, name: skillId, speed: 3000, range: 2000, radiusStart: 200, radiusEnd: 200,
+      towerId: tower.id, sourceId, name: skillId, speed: 3000, ...heroSweepGeometry(skillId, rank)!,
       amount: 100, traveled: 0, hit: [], budget: 99_999_999 } });
     return;
   }
@@ -4190,7 +4197,7 @@ function finishHeroSpell(state: Match, event: Extract<MatchEvent, { type: "hero-
   }
   if (skillId === "A208") {
     const targets = state.enemies.filter(enemy => enemy.hp > 0 &&
-      (enemy.x - point.x) ** 2 + (enemy.y - point.y) ** 2 <= 400 ** 2).sort((left, right) => left.id - right.id);
+      (enemy.x - point.x) ** 2 + (enemy.y - point.y) ** 2 <= pointSpellRadii.A208 ** 2).sort((left, right) => left.id - right.id);
     const curseId = state.nextId++;
     const samples = targets.map(enemy => {
       syncEnemyHealth(state, enemy);
@@ -4233,7 +4240,7 @@ function finishHeroSpell(state: Match, event: Extract<MatchEvent, { type: "hero-
   }
   if (skillId === "A132") {
     const victims = state.enemies.filter(enemy => enemy.hp > 0 &&
-      (enemy.x - point.x) ** 2 + (enemy.y - point.y) ** 2 <= 500 ** 2).sort((a, b) => a.id - b.id);
+      (enemy.x - point.x) ** 2 + (enemy.y - point.y) ** 2 <= pointSpellRadii.A132 ** 2).sort((a, b) => a.id - b.id);
     const weight = victims.reduce((sum, enemy) => sum + (mapBoss(enemy) || enemy.welfare ? 5 : 1), 0);
     const fields = weaponFields(state, tower, weapons[tower.templateId][0], towerGear(state, tower));
     const raw = (Math.fround(fields.attack) + Math.fround(fields.bonus)) * weight * rank * .5;
@@ -4378,7 +4385,7 @@ function finishHeroSpell(state: Match, event: Extract<MatchEvent, { type: "hero-
     return;
   }
   if (skillId === "A028") {
-    const radius = [300, 350, 400, 450, 500, 600][rank - 1];
+    const radius = pointSpellRadius("A028", rank)!;
     const carrier = { ...point, id: state.nextId++ };
     recordBattleAnimation(state, carrier, tower.templateId, "stomp-impact");
     const victims = state.enemies.filter(enemy => organicWaveTarget(state, enemy, ["ground"]) &&
@@ -4478,7 +4485,7 @@ function finishHeroSpell(state: Match, event: Extract<MatchEvent, { type: "hero-
   }
   if (skillId === "T313") {
     for (const enemy of state.enemies) {
-      if (enemy.hp > 0 && (enemy.x - point.x) ** 2 + (enemy.y - point.y) ** 2 <= 500 ** 2) {
+      if (enemy.hp > 0 && (enemy.x - point.x) ** 2 + (enemy.y - point.y) ** 2 <= pointSpellRadii.T313 ** 2) {
         enemy.doomWeave = { amount: [20, 30, 40, 60][rank - 1], untilUs: now + us(5) };
       }
     }
@@ -4493,7 +4500,7 @@ function finishHeroSpell(state: Match, event: Extract<MatchEvent, { type: "hero-
   }
   if (skillId === "T315") {
     const victims = state.enemies.filter(enemy => enemy.hp > 0 &&
-      (enemy.x - point.x) ** 2 + (enemy.y - point.y) ** 2 <= 400 ** 2).sort((left, right) => left.id - right.id);
+      (enemy.x - point.x) ** 2 + (enemy.y - point.y) ** 2 <= pointSpellRadii.T315 ** 2).sort((left, right) => left.id - right.id);
     const weight = victims.reduce((sum, enemy) => sum + (mapBoss(enemy) ? 5 : 1), 0);
     const slots = weapons[tower.templateId][0];
     const fields = weaponFields(state, tower, slots, towerGear(state, tower));
@@ -4546,7 +4553,7 @@ function finishHeroSpell(state: Match, event: Extract<MatchEvent, { type: "hero-
   }
   if (skillId === "A080") {
     const inTorrent = (enemy: Enemy) => enemy.hp > 0 &&
-      (enemy.x - point.x) ** 2 + (enemy.y - point.y) ** 2 <= 350 ** 2;
+      (enemy.x - point.x) ** 2 + (enemy.y - point.y) ** 2 <= pointSpellRadii.A080 ** 2;
     for (const enemy of state.enemies.filter(inTorrent).sort((a, b) => a.id - b.id)) {
       if (state.phase !== "running") return;
       damageEnemy(state, tower, tower.templateId, enemy, amount * .8, "magic", skillId);
@@ -4611,7 +4618,7 @@ function finishHeroSpell(state: Match, event: Extract<MatchEvent, { type: "hero-
   }
   if (skillId === "A102") {
     const targets = state.enemies.filter(enemy => ogreBlastTarget(state, enemy) &&
-      (enemy.x - point.x) ** 2 + (enemy.y - point.y) ** 2 <= 300 ** 2).sort((a, b) => a.id - b.id);
+      (enemy.x - point.x) ** 2 + (enemy.y - point.y) ** 2 <= pointSpellRadii.A102 ** 2).sort((a, b) => a.id - b.id);
     for (const enemy of targets) {
       if (consumeEnemySpellShield(state, enemy)) continue;
       const untilUs = now + us(5);
@@ -4627,7 +4634,7 @@ function finishHeroSpell(state: Match, event: Extract<MatchEvent, { type: "hero-
   }
   if (skillId === "A085") {
     const targets = state.enemies.filter(enemy => enemy.hp > 0 &&
-      (enemy.x - point.x) ** 2 + (enemy.y - point.y) ** 2 <= 550 ** 2).sort((a, b) => a.id - b.id);
+      (enemy.x - point.x) ** 2 + (enemy.y - point.y) ** 2 <= pointSpellRadii.A085 ** 2).sort((a, b) => a.id - b.id);
     const intelligence = (tower.hero.ranks.A083 ?? 0) * targets.length;
     if (intelligence && hasScepter(state, tower)) {
       changeAstralIntelligence(state, tower, intelligence);
@@ -4645,8 +4652,7 @@ function finishHeroSpell(state: Match, event: Extract<MatchEvent, { type: "hero-
     const facing = priorAim && (priorAim.x !== tower.x || priorAim.y !== tower.y) ? priorAim : tower.lastAttackTarget;
     const direction = spellDirection(tower, point.x === tower.x && point.y === tower.y && facing ? facing : point);
     scheduleEvent(state.queue, 0, { type: "spell-sweep", sweep: {
-      x: tower.x, y: tower.y, ...direction, towerId: tower.id, name: skillId, speed: 1100, range: 1000,
-      radiusStart: 300, radiusEnd: 500, amount, traveled: 0, hit: [], budget: 999_999, targets: ["ground", "air", "mechanical"],
+      x: tower.x, y: tower.y, ...direction, towerId: tower.id, name: skillId, speed: 1100, ...heroSweepGeometry(skillId, rank)!, amount, traveled: 0, hit: [], budget: 999_999, targets: ["ground", "air", "mechanical"],
     } });
     recordBattleAnimation(state, tower, "A064", "model-effect", { x: tower.x + direction.dx * 1000, y: tower.y + direction.dy * 1000 });
     return;
@@ -4664,7 +4670,7 @@ function finishHeroSpell(state: Match, event: Extract<MatchEvent, { type: "hero-
   }
   if (skillId === "A065" || skillId === "T323") {
     const targets = state.enemies.filter(enemy => enemy.hp > 0 &&
-      (enemy.x - point.x) ** 2 + (enemy.y - point.y) ** 2 <= 300 ** 2).sort((left, right) => left.id - right.id);
+      (enemy.x - point.x) ** 2 + (enemy.y - point.y) ** 2 <= pointSpellRadii.A065 ** 2).sort((left, right) => left.id - right.id);
     if (!targets.length) return;
     clearDoomDrain(tower);
     const untilUs = now + us(8);
@@ -4802,6 +4808,7 @@ function finishHeroSpell(state: Match, event: Extract<MatchEvent, { type: "hero-
     if (tower[field]) cancelEvent(state.queue, tower[field]!.timerId);
     const timerId = scheduleEvent(state.queue, us(1), { type: "pit-pulse", towerId: tower.id, skillId }, us(1));
     tower[field] = { ...point, timerId, remaining: skillId === "A233" ? 6 : 8 };
+    if (skillId === "A234") recordBattleAnimation(state, point, "A234", "model-effect").durationUs = us(7);
     pulsePitSpell(state, tower, skillId, timerId);
     return;
   }
@@ -4882,8 +4889,8 @@ function finishHeroSpell(state: Match, event: Extract<MatchEvent, { type: "hero-
     const facing = priorAim && (priorAim.x !== origin.x || priorAim.y !== origin.y) ? priorAim : tower.lastAttackTarget;
     const aim = point.x === origin.x && point.y === origin.y && facing ? facing : point;
     scheduleEvent(state.queue, 0, { type: "spell-sweep", sweep: { ...origin, ...spellDirection(origin, aim),
-      towerId: tower.id, sourceId: state.nextId++, name: skillId, speed: 3000, range: 1500,
-      radiusStart: 500, radiusEnd: 500, amount, traveled: 0, hit: [],
+      towerId: tower.id, sourceId: state.nextId++, name: skillId, speed: 3000, ...heroSweepGeometry(skillId, rank)!,
+      amount, traveled: 0, hit: [],
       budget: 9_999_999, targets: ["ground", "structure"] } });
     return;
   }
@@ -4913,7 +4920,7 @@ function finishHeroSpell(state: Match, event: Extract<MatchEvent, { type: "hero-
   const ahead = (d: number) => ({ x: origin.x + dx * d, y: origin.y + dy * d });
   if (skillId === "A019") {
     scheduleEvent(state.queue, 0, { type: "spell-sweep", sweep: { ...origin, ...direction, towerId: tower.id, name: skillId,
-      speed: 2000, range: 1500, radiusStart: 200 + (rank - 1) * 50, radiusEnd: 200, amount, traveled: 0, hit: [],
+      speed: 2000, ...heroSweepGeometry(skillId, rank)!, amount, traveled: 0, hit: [],
       budget: 9_999_999, targets: ["ground", "structure"] } });
     return;
   }
@@ -4935,8 +4942,7 @@ function finishHeroSpell(state: Match, event: Extract<MatchEvent, { type: "hero-
     return;
   }
   if (skillId === "A171" || skillId === "A172") {
-    const centers = (skillId === "A171" ? [220, 440, 660, 880, 1100, 1320, 1540] :
-      [300, 600, 900, 1200, 1500]).map(ahead);
+    const centers = zoneGeometry[skillId].distances.map(ahead);
     const token = state.queue.nextSequence;
     if (skillId === "A171") tower.icePathToken = token;
     scheduleEvent(state.queue, us(.5), { type: "spell-zones", skillId, towerId: tower.id, token,
@@ -4945,7 +4951,7 @@ function finishHeroSpell(state: Match, event: Extract<MatchEvent, { type: "hero-
     return;
   }
   const sweep: SpellSweep = { ...origin, ...direction, towerId: tower.id, name: skillId, sourceId: state.nextId++, speed: skillId === "A170" ? 1050 : 2000,
-    range: 700, radiusStart: skillId === "A170" ? 200 : 300, radiusEnd: skillId === "A170" ? 400 : 300,
+    ...(skillId === "A170" ? heroSweepGeometry(skillId, rank)! : { range: 700, radiusStart: 300, radiusEnd: 300 }),
     amount, traveled: 0, hit: [], budget: 9_999_999 };
   scheduleEvent(state.queue, 0, { type: "spell-sweep", sweep });
   if (skillId === "A170") {
@@ -4956,12 +4962,12 @@ function finishHeroSpell(state: Match, event: Extract<MatchEvent, { type: "hero-
       amount: 100, budget: 999_999, slow: .20 + rank * .05, aim: point } });
   }
   if (skillId === "A152") {
-    const centers = [300, 600, 900].map(ahead);
+    const centers = zoneGeometry.A152.distances.map(ahead);
     for (const enemy of state.enemies) {
       if (!targetable(enemy, ["ground", "air"], now) || magicImmune(enemy) ||
           enemy.abilities?.some(id => id === "Aloc" || id === "Avul") ||
           unitBalance.get(enemy.unitId)?.type?.split(",").includes("mechanical") ||
-          !centers.some(center => (enemy.x - center.x) ** 2 + (enemy.y - center.y) ** 2 <= 300 ** 2)) continue;
+          !centers.some(center => (enemy.x - center.x) ** 2 + (enemy.y - center.y) ** 2 <= zoneGeometry.A152.radius ** 2)) continue;
       enemy.waveArmor = { amount: rank * 10, expiresUs: now + us(6) };
     }
   }
@@ -5068,7 +5074,7 @@ function stepTorrent(state: Match, event: Extract<MatchEvent, { type: "torrent-s
 function beginGhostFleet(state: Match, tower: Construction, point: Point, amount: number, priorAim?: Point) {
   const aim = point.x === tower.x && point.y === tower.y ? priorAim ?? tower.lastAttackTarget ?? point : point;
   const { dx, dy } = spellDirection(tower, aim);
-  const source = nearestSpawn({ x: point.x - 1800 * dx, y: point.y - 1800 * dy }, 0, "ground");
+  const source = nearestSpawn({ x: point.x - ghostFleetGeometry.startDistance * dx, y: point.y - ghostFleetGeometry.startDistance * dy }, 0, "ground");
   const id = state.nextId++;
   (state.ghostFleets ??= {})[id] = { towerId: tower.id, source, point, amount,
     visual: tower.templateId === "G042" ? "T080" : "T079", seen: [] };
@@ -5091,11 +5097,11 @@ function releaseGhostWave(state: Match, fleetId: number) {
   const direction = spellDirection(fleet.source, fleet.point);
   scheduleEvent(state.queue, 0, { type: "spell-sweep", sweep: {
     ...fleet.source, ...direction, sourceId: fleetId, towerId: fleet.towerId, name: "A082",
-    speed: 800, range: 1400, radiusStart: 425, radiusEnd: 425, amount: fleet.amount, traveled: 0, hit: [],
+    speed: 800, range: ghostFleetGeometry.range, radiusStart: ghostFleetGeometry.radius, radiusEnd: ghostFleetGeometry.radius, amount: fleet.amount, traveled: 0, hit: [],
     targets: ["ground", "air", "structure", "mechanical", "ward"], budget: 9_999_999,
   } });
   recordBattleAnimation(state, fleet.source, fleet.visual, "model-effect",
-    { x: fleet.source.x + 1400 * direction.dx, y: fleet.source.y + 1400 * direction.dy });
+    { x: fleet.source.x + ghostFleetGeometry.range * direction.dx, y: fleet.source.y + ghostFleetGeometry.range * direction.dy });
 }
 
 function ghostWaveHit(state: Match, tower: Construction, target: Enemy, fleetId: number) {
@@ -5292,7 +5298,7 @@ function tickZeusCloud(state: Match, event: Extract<MatchEvent, { type: "zeus-cl
   if (tower) {
     const targets = state.enemies.filter(enemy => targetable(enemy, ["ground", "air"], now) &&
       !magicImmune(enemy) && !enemy.abilities?.some(id => id === "Avul" || id === "Aloc") &&
-      (enemy.x - event.point.x) ** 2 + (enemy.y - event.point.y) ** 2 <= 500 ** 2).sort((left, right) => left.id - right.id);
+      (enemy.x - event.point.x) ** 2 + (enemy.y - event.point.y) ** 2 <= pointSpellRadii.A106 ** 2).sort((left, right) => left.id - right.id);
     for (const target of targets) {
       if (state.phase !== "running") return;
       if (!state.enemies.includes(target) || consumeEnemySpellShield(state, target)) continue;
@@ -5551,7 +5557,7 @@ function pulsePitSpell(state: Match, tower: Construction, skillId: "A233" | "A23
   const now = state.queue.nowUs;
   const point = { x: area.x, y: area.y };
   const rank = tower.hero?.ranks[skillId] ?? 0;
-  const targets = state.enemies.filter(enemy => enemy.hp > 0 && (enemy.x - point.x) ** 2 + (enemy.y - point.y) ** 2 <= 600 ** 2)
+  const targets = state.enemies.filter(enemy => enemy.hp > 0 && (enemy.x - point.x) ** 2 + (enemy.y - point.y) ** 2 <= pointSpellRadii.A233 ** 2)
     .sort((left, right) => left.id - right.id);
   if (skillId === "A233") {
     const { attack, bonus } = weaponFields(state, tower, weapons[tower.templateId][0], towerGear(state, tower));
@@ -5564,7 +5570,6 @@ function pulsePitSpell(state: Match, tower: Construction, skillId: "A233" | "A23
         position: point, expiresUs: now + us(2), travelUs: 0, rank }, enemy);
     }
   } else {
-    recordBattleAnimation(state, point, "A234", "model-effect");
     for (const enemy of targets) {
       if (state.phase !== "running") break;
       damageEnemy(state, tower, tower.templateId, enemy, rank * 160, "magic", "A234");
@@ -5601,7 +5606,7 @@ function hitFirestormProjectile(state: Match, event: FirestormProjectile) {
 
 function beginSleight(state: Match, tower: Construction, point: Point, rank: number) {
   if (tower.sleight) return;
-  const radius = [250, 300, 350, 400, 450, 500][rank - 1];
+  const radius = pointSpellRadius("A180", rank)!;
   const targets = state.enemies.filter(enemy => enemy.hp > 0 && (enemy.x - point.x) ** 2 + (enemy.y - point.y) ** 2 <= radius ** 2)
     .sort((left, right) => left.id - right.id).map(enemy => enemy.id);
   if (!targets.length) return;
@@ -5707,7 +5712,7 @@ function createMonkeyFormation(state: Match, tower: Construction, point: Point, 
   const fields = weaponFields(state, tower, weapon, gear);
   const attack = weaponFieldInt((fields.attack + fields.bonus) * (.4 + .1 * rank)) - weapons[templateId][0].base;
   const behavior = { ownerId: tower.id, attack, speed: scepter ? .25 : 0, green: 0, blue: 0, skillId: "A079" };
-  for (const [count, radius] of [[5, 400], [9, 800]]) {
+  for (const [count, radius] of monkeyFormation) {
     for (let index = 1; index <= count; index++) {
       const angle = 2 * Math.PI * index / count;
       const requested = { x: point.x + Math.cos(angle) * radius, y: point.y + Math.sin(angle) * radius };
@@ -5844,10 +5849,10 @@ function createFeralSpiritGroup(state: Match, tower: Construction, rank: number,
 
 function launchWildAxes(state: Match, tower: Construction, point: Point) {
   const direction = spellDirection(tower, point);
-  const crossing = { x: tower.x + direction.dx * 1200, y: tower.y + direction.dy * 1200 };
+  const crossing = { x: tower.x + direction.dx * wildAxesGeometry.range, y: tower.y + direction.dy * wildAxesGeometry.range };
   const turns: [Point, Point] = [
-    { x: tower.x + direction.dx * 400 + direction.dy * 150, y: tower.y + direction.dy * 400 - direction.dx * 150 },
-    { x: tower.x + direction.dx * 400 - direction.dy * 150, y: tower.y + direction.dy * 400 + direction.dx * 150 },
+    { x: tower.x + direction.dx * wildAxesGeometry.turnDistance + direction.dy * wildAxesGeometry.turnOffset, y: tower.y + direction.dy * wildAxesGeometry.turnDistance - direction.dx * wildAxesGeometry.turnOffset },
+    { x: tower.x + direction.dx * wildAxesGeometry.turnDistance - direction.dy * wildAxesGeometry.turnOffset, y: tower.y + direction.dy * wildAxesGeometry.turnDistance + direction.dx * wildAxesGeometry.turnOffset },
   ];
   const castId = state.nextId++;
   (state.wildAxes ??= {})[castId] = { towerId: tower.id, step: 0, crossing, turns,
@@ -5875,7 +5880,7 @@ function moveWildAxes(state: Match, castId: number) {
   }
   for (const axe of cast.axes) {
     const targets = state.enemies.filter(enemy => enemy.hp > 0 && !enemy.abilities?.includes("Aloc") && !axe.hit.includes(enemy.id) &&
-      (enemy.x - axe.x) ** 2 + (enemy.y - axe.y) ** 2 <= 200 ** 2).sort((left, right) => left.id - right.id);
+      (enemy.x - axe.x) ** 2 + (enemy.y - axe.y) ** 2 <= wildAxesGeometry.radius ** 2).sort((left, right) => left.id - right.id);
     for (const enemy of targets) {
       if (state.phase !== "running") return;
       if (enemy.hp <= 0) continue;
@@ -6878,17 +6883,17 @@ function createSerpentWards(state: Match, tower: Construction, point: Point, ran
     ...(upgraded ? { projectileGroup: { extra: 3, range: 700, speed: 900 } } : {}) };
   const sites = Array.from({ length: 8 }, (_, index) => {
     const angle = index * Math.PI / 4;
-    return { x: point.x + 300 * Math.cos(angle), y: point.y + 300 * Math.sin(angle) };
+    return { x: point.x + serpentWardRadius * Math.cos(angle), y: point.y + serpentWardRadius * Math.sin(angle) };
   });
   const occupied = sites.filter(candidate => contains(map.bounds, candidate));
   for (const ideal of sites) {
     let site = ideal;
     if (!contains(map.bounds, ideal)) {
       let bestDistance = Infinity;
-      for (let y = Math.max(map.bounds.minY, Math.ceil((point.y - 300) / gridSize) * gridSize); y <= Math.min(map.bounds.maxY, point.y + 300); y += gridSize) {
-        for (let x = Math.max(map.bounds.minX, Math.ceil((point.x - 300) / gridSize) * gridSize); x <= Math.min(map.bounds.maxX, point.x + 300); x += gridSize) {
+      for (let y = Math.max(map.bounds.minY, Math.ceil((point.y - serpentWardRadius) / gridSize) * gridSize); y <= Math.min(map.bounds.maxY, point.y + serpentWardRadius); y += gridSize) {
+        for (let x = Math.max(map.bounds.minX, Math.ceil((point.x - serpentWardRadius) / gridSize) * gridSize); x <= Math.min(map.bounds.maxX, point.x + serpentWardRadius); x += gridSize) {
           const distance = (x - ideal.x) ** 2 + (y - ideal.y) ** 2;
-          if (distance >= bestDistance || (x - point.x) ** 2 + (y - point.y) ** 2 > 300 ** 2 ||
+          if (distance >= bestDistance || (x - point.x) ** 2 + (y - point.y) ** 2 > serpentWardRadius ** 2 ||
               occupied.some(cell => cell.x === x && cell.y === y)) continue;
           bestDistance = distance;
           site = { x, y };
@@ -7061,10 +7066,10 @@ function resolveTideProjectile(state: Match, event: TideProjectile) {
 function castImpale(state: Match, tower: Construction, aim: Point, amount: number) {
   const { dx, dy } = spellDirection(tower, aim);
   const hit = new Set<number>();
-  for (let distance = 200; distance <= 1200; distance += 200) {
+  for (const distance of zoneGeometry.A236.distances) {
     const point = { x: tower.x + distance * dx, y: tower.y + distance * dy };
     recordBattleAnimation(state, point, "ImpaleMissTarget", "model-effect").durationUs = us(2);
-    const inCircle = (enemy: Enemy) => (enemy.x - point.x) ** 2 + (enemy.y - point.y) ** 2 <= 200 ** 2;
+    const inCircle = (enemy: Enemy) => (enemy.x - point.x) ** 2 + (enemy.y - point.y) ** 2 <= zoneGeometry.A236.radius ** 2;
     for (const enemy of state.enemies.filter(inCircle).sort((left, right) => left.id - right.id)) {
       if (state.phase !== "running") return;
       if (hit.has(enemy.id) || !state.enemies.includes(enemy) || !physicalAreaTarget(state, enemy) || magicImmune(enemy) ||
@@ -7088,7 +7093,7 @@ const hexCritters = ["npig", "nsea", "ncrb", "nhmc", "nrat", "nfro", "necr", "nr
 
 function castLionHex(state: Match, tower: Construction, point: Point) {
   const targets = state.enemies.filter(enemy => enemy.hp > 0 &&
-    (enemy.x - point.x) ** 2 + (enemy.y - point.y) ** 2 <= 600 ** 2).sort((left, right) => left.id - right.id);
+    (enemy.x - point.x) ** 2 + (enemy.y - point.y) ** 2 <= pointSpellRadii.A237 ** 2).sort((left, right) => left.id - right.id);
   for (const enemy of targets) {
     const sourceId = state.nextId++;
     scheduleEvent(state.queue, us(1), { type: "lion-carrier-expire", towerId: tower.id,
@@ -7383,7 +7388,7 @@ function infernalLand(state: Match, { towerId, rank, source }: Extract<MatchEven
   const now = state.queue.nowUs;
   const targets = state.enemies.filter(enemy => targetable(enemy, ["ground", "structure", "debris"], now) &&
     !magicImmune(enemy) && !enemy.abilities?.some(id => id === "Avul" || id === "Aloc") &&
-    (enemy.x - source.x) ** 2 + (enemy.y - source.y) ** 2 <= 500 ** 2).sort((a, b) => a.id - b.id);
+    (enemy.x - source.x) ** 2 + (enemy.y - source.y) ** 2 <= pointSpellRadii.A175 ** 2).sort((a, b) => a.id - b.id);
   for (const enemy of targets) {
     if (state.phase !== "running") return;
     stunEnemy(state, enemy, us(1));
@@ -7455,7 +7460,7 @@ function refreshUpheavalSlows(state: Match, enemies = state.enemies) {
   const sources = Object.values(state.upheavalAuras);
   for (const enemy of enemies) {
     const slow = !shadowWindEligible(enemy) ? 0 : sources.reduce((max, aura) =>
-      (aura.x - enemy.x) ** 2 + (aura.y - enemy.y) ** 2 <= 500 ** 2 ?
+      (aura.x - enemy.x) ** 2 + (aura.y - enemy.y) ** 2 <= pointSpellRadii.A174 ** 2 ?
         Math.max(max, upheavalStages[aura.rank - 1][aura.stage]) : max, 0);
     if (slow) enemy.upheavalSlow = 1 - slow;
     else delete enemy.upheavalSlow;
@@ -7591,7 +7596,7 @@ function beginMagnusPush(state: Match, tower: Construction, enemy: Enemy) {
 
 function beginVacuum(state: Match, tower: Construction, point: Point, rank: number) {
   if (tower.vacuum) cancelEvent(state.queue, tower.vacuum.timerId);
-  const radius = 390 + 10 * rank;
+  const radius = pointSpellRadius("A201", rank)!;
   const targets = state.enemies.filter(enemy => enemy.hp > 0 &&
     (enemy.x - point.x) ** 2 + (enemy.y - point.y) ** 2 <= radius ** 2).sort((left, right) => left.id - right.id);
   tower.vacuum = { point, targets: targets.map(enemy => enemy.id), step: 1,
@@ -7665,7 +7670,7 @@ function pulseIonShell(state: Match, targetId: number, timerId: number) {
 }
 
 function replicateEnemies(state: Match, point: Point, rank: number) {
-  const radius = 400 + 20 * rank;
+  const radius = pointSpellRadius("A203", rank)!;
   const targets = state.enemies.filter(enemy => enemy.hp > 0 && (enemy.x - point.x) ** 2 + (enemy.y - point.y) ** 2 <= radius ** 2 &&
     !mapBoss(enemy) && !/^m(?:BOS|99[89]|5[0-7][1-3])$/.test(enemy.unitId) &&
     !enemy.abilities?.some(id => id === "Aloc" || id === "Avul")).sort((left, right) => left.id - right.id);
@@ -7799,11 +7804,11 @@ function resolveCalldown(state: Match, event: Extract<MatchEvent, { type: "calld
   }
   recordBattleAnimation(state, point, "VolcanoMissile", "model-effect");
   const victims = state.enemies.filter(enemy => enemy.hp > 0 &&
-    (enemy.x - point.x) ** 2 + (enemy.y - point.y) ** 2 <= 600 ** 2).sort((a, b) => a.id - b.id);
+    (enemy.x - point.x) ** 2 + (enemy.y - point.y) ** 2 <= pointSpellRadii.A197 ** 2).sort((a, b) => a.id - b.id);
   const untilUs = now + us(first ? 2 : 5);
   for (const enemy of victims) {
     const sourceId = state.nextId++;
-    const legal = ogreBlastTarget(state, enemy) && (enemy.x - point.x) ** 2 + (enemy.y - point.y) ** 2 <= 500 ** 2;
+    const legal = ogreBlastTarget(state, enemy) && (enemy.x - point.x) ** 2 + (enemy.y - point.y) ** 2 <= calldownSlowRadius ** 2;
     scheduleEvent(state.queue, us(2), { type: "calldown-carrier-expire", sourceId, towerId: tower.id,
       skillId: first ? "T218" : "T219", targetId: enemy.id, mana: legal ? 999 : 1000 });
     if (!legal || consumeEnemySpellShield(state, enemy)) continue;
@@ -7817,7 +7822,7 @@ function commitCalldownDamage(state: Match, event: Extract<MatchEvent, { type: "
   for (const enemy of [...state.enemies].sort((a, b) => a.id - b.id)) {
     if (state.phase !== "running") return;
     if (!state.enemies.includes(enemy) || !targetable(enemy, ["ground", "air", "mechanical", "structure"], state.queue.nowUs) ||
-        (enemy.x - event.point.x) ** 2 + (enemy.y - event.point.y) ** 2 > 600 ** 2) continue;
+        (enemy.x - event.point.x) ** 2 + (enemy.y - event.point.y) ** 2 > pointSpellRadii.A197 ** 2) continue;
     damageEnemy(state, owner, event.sourceTemplate, enemy, event.amount * .8, "magic", "A197", owner ?? event.source);
   }
 }
@@ -7826,7 +7831,7 @@ function releaseStormHammers(state: Match, tower: Construction, point: Point, sk
   const visual = skillId === "A119" ? "T129" : skillId === "A128" ? "T148" : "T055";
   const now = state.queue.nowUs;
   const targets = state.enemies.filter(enemy => enemy.hp > 0 &&
-    (enemy.x - point.x) ** 2 + (enemy.y - point.y) ** 2 <= 400 ** 2).sort((a, b) => a.id - b.id);
+    (enemy.x - point.x) ** 2 + (enemy.y - point.y) ** 2 <= stormHammerRadius ** 2).sort((a, b) => a.id - b.id);
   for (const enemy of targets) {
     if (!organicWaveTarget(state, enemy) || !canSeeEnemy(state, enemy)) continue;
     const sourceId = state.nextId++;
@@ -8272,11 +8277,11 @@ function* advanceSpellSweep(state: Match, sweep: SpellSweep, order: number): Gen
 
 function launchMarchRobot(state: Match, event: Extract<MatchEvent, { type: "march-robot-launch" }>) {
   const { point, direction, index, amount, towerId, sourceId } = event;
-  const offset = -450 + 900 * (index % 24) / 23;
+  const offset = -marchGeometry.halfWidth + marchGeometry.range * (index % 24) / 23;
   const { x: dx, y: dy } = direction;
-  const origin = { x: point.x - dx * 450 - dy * offset, y: point.y - dy * 450 + dx * offset };
+  const origin = { x: point.x - dx * marchGeometry.halfWidth - dy * offset, y: point.y - dy * marchGeometry.halfWidth + dx * offset };
   scheduleEvent(state.queue, 0, { type: "spell-sweep", sweep: { ...origin, dx, dy, towerId, sourceId, name: "A074",
-    speed: 700, range: 900, radiusStart: 50, radiusEnd: 50, amount, traveled: 0, hit: [], targets: ["ground", "structure"] } });
+    speed: 700, range: marchGeometry.range, radiusStart: marchGeometry.radius, radiusEnd: marchGeometry.radius, amount, traveled: 0, hit: [], targets: ["ground", "structure"] } });
   if (index < 143) scheduleEvent(state.queue, us((index + 1) / 24) - us(index / 24), { ...event, index: index + 1 });
 }
 
@@ -8320,7 +8325,7 @@ function resolveSpellZones(state: Match, event: Extract<MatchEvent, { type: "spe
     for (const [index, center] of event.centers.entries()) {
       const targets = state.enemies.filter(enemy => targetable(enemy, ["ground", "air", "structure"], now) &&
         !magicImmune(enemy) && !enemy.abilities?.some(id => id === "Aloc" || id === "Avul") &&
-        (enemy.x - center.x) ** 2 + (enemy.y - center.y) ** 2 <= 150 ** 2).sort((left, right) => left.id - right.id);
+        (enemy.x - center.x) ** 2 + (enemy.y - center.y) ** 2 <= zoneGeometry.A172.radius ** 2).sort((left, right) => left.id - right.id);
       const amount = Math.min(damage, 999_999 / targets.length);
       for (const enemy of targets) {
         if (state.phase !== "running") return;
@@ -8334,7 +8339,7 @@ function resolveSpellZones(state: Match, event: Extract<MatchEvent, { type: "spe
   for (const center of event.centers) for (const enemy of candidates) {
     if (state.phase !== "running") return;
     if (!targetable(enemy, ["ground", "air"], now) ||
-        (enemy.x - center.x) ** 2 + (enemy.y - center.y) ** 2 > 200 ** 2 || event.hit.includes(enemy.id)) continue;
+        (enemy.x - center.x) ** 2 + (enemy.y - center.y) ** 2 > zoneGeometry.A171.radius ** 2 || event.hit.includes(enemy.id)) continue;
     event.hit.push(enemy.id);
     const source = { x: enemy.x, y: enemy.y, id: state.nextId++ };
     if (magicImmune(enemy) || enemy.abilities?.some(id => id === "Aloc" || id === "Avul")) continue;
@@ -9646,7 +9651,14 @@ function commitEnemyDamage(state: Match, tower: Construction | undefined, source
 function recordBattleAnimation(state: Match, point: Point, unitId: string,
   kind: NonNullable<Match["battleAnimations"]>[number]["kind"], target?: Point, delayUs = 0) {
   const effects = state.battleAnimations ??= [];
-  if (effects.length >= 64) effects.shift();
+  // A burst of deaths must not evict a still-active timed effect such as the
+  // seven-second pit ring. Keep the existing budget for short event history.
+  for (let index = effects.length - 1; index >= 0; index--) {
+    const prior = effects[index];
+    if (prior.durationUs !== undefined && prior.atUs + prior.durationUs < state.queue.nowUs) effects.splice(index, 1);
+  }
+  if (effects.filter(effect => effect.durationUs === undefined).length >= 64)
+    effects.splice(effects.findIndex(effect => effect.durationUs === undefined), 1);
   const effect: typeof effects[number] = { x: point.x, y: point.y, unitId, kind, atUs: state.queue.nowUs + delayUs,
     ...(target ? { target: { x: target.x, y: target.y } } : {}) };
   effects.push(effect);
@@ -11988,7 +12000,7 @@ function* dispatchEvent(state: Match, event: MatchEvent, timerId: number): Gener
         recordBattleAnimation(state, event.point, event.visual, "model-effect");
         const targets = state.enemies.filter(enemy =>
           targetable(enemy, ["ground", "air", "structure", "mechanical", "ward"], state.queue.nowUs) &&
-          (enemy.x - event.point.x) ** 2 + (enemy.y - event.point.y) ** 2 <= 500 ** 2).sort((a, b) => a.id - b.id);
+          (enemy.x - event.point.x) ** 2 + (enemy.y - event.point.y) ** 2 <= pointSpellRadii.A101 ** 2).sort((a, b) => a.id - b.id);
         for (const enemy of targets) {
           if (state.phase !== "running") break;
           damageEnemy(state, tower, tower.templateId, enemy, event.damage * .8, "magic", "A101");

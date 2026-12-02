@@ -1,0 +1,626 @@
+{
+  "date": "2026-12-02",
+  "sourceCommit": "8e7ced8dae90fbf90c3dca7e5678b07ade0e6a70",
+  "scope": "classic client running original map 6.25; excludes all audio",
+  "client": {
+    "directory": "~/Downloads/Warcraft III",
+    "archives": [
+      {
+        "file": "war3.mpq",
+        "bytes": 451831950,
+        "sha256": "0516a94a2b31ddbf63a305ee59c95e602eee817c1e7f4eb6d1968f522c74799c"
+      },
+      {
+        "file": "War3x.mpq",
+        "bytes": 356761476,
+        "sha256": "511889af46359e9c01dd421c1d61818f0d5ea320f016cd281ef22e68d8bbd5da"
+      },
+      {
+        "file": "War3xLocal.mpq",
+        "bytes": 100480115,
+        "sha256": "973f32a69d4f4587eb386b85cf4a672be2e86e78e06307a4023b9d695094f86e"
+      },
+      {
+        "file": "War3Patch.mpq",
+        "bytes": 55646795,
+        "sha256": "873825f51ea7213e6a62a40f52967036d6f980411d1f7d76172febe12723b53f"
+      }
+    ],
+    "executables": [
+      {
+        "file": "Game.dll",
+        "sha256": "e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a",
+        "fileVersion": "1.27.0.52240",
+        "evidence": "PE VS_FIXEDFILEINFO, not a running process"
+      },
+      {
+        "file": "War3.exe",
+        "sha256": "ea8f5192efede23f84bc60140c2d4a0085ea68b86f430c1d60c354a555922def",
+        "fileVersion": "1.27.0.52240",
+        "evidence": "PE VS_FIXEDFILEINFO, not a running process"
+      },
+      {
+        "file": "Warcraft III.exe",
+        "sha256": "a620fa5b266c91e08dcdb858d17d5be39de1b0a81936d00cae0bfca6b1d7a62a",
+        "fileVersion": "1.0.0.1",
+        "evidence": "PE VS_FIXEDFILEINFO, not a running process"
+      },
+      {
+        "file": "Frozen Throne.exe",
+        "sha256": "56798cfd2a4b4155bd3c40d6d2fd1819e832b18d5071734bbb73eeed122b25f3",
+        "fileVersion": "1.5.0.0",
+        "evidence": "PE VS_FIXEDFILEINFO, not a running process"
+      }
+    ],
+    "runningVersion": null,
+    "runtimeVerification": "pending",
+    "runtimeEvidence": "docs/offline-map.md explicitly records Windows launch and actual map entry unverified; no successful runtime capture found",
+    "displaySettings": null,
+    "camera": null,
+    "playerPosition": null,
+    "cameraSource": {
+      "clientDefaults": {
+        "source": "reference/warcraft-client/files/ui/miscdata.txt:60",
+        "angleOfAttackDegrees": [
+          304,
+          311,
+          318,
+          325,
+          332,
+          339
+        ],
+        "fieldOfViewDegrees": [
+          70,
+          70,
+          70,
+          70,
+          70,
+          70
+        ],
+        "rotationDegrees": [
+          90,
+          90,
+          90,
+          90,
+          90,
+          90,
+          20,
+          20,
+          20,
+          20,
+          20,
+          20,
+          160,
+          160,
+          160,
+          160,
+          160,
+          160
+        ],
+        "distance": [
+          1650,
+          1600,
+          1500,
+          1400,
+          1275,
+          1100
+        ],
+        "farZ": 5000,
+        "nearZ": 100,
+        "height": 0
+      },
+      "mapOverrides": {
+        "source": "reference/map-6.25/main.disasm:201128",
+        "field": "CAMERA_FIELD_ZOFFSET",
+        "startupValue": 250,
+        "transitionSeconds": 0,
+        "mapMiscCameraOverride": false,
+        "heightUpStep": 100,
+        "heightUpMaximum": 800
+      },
+      "hashes": {
+        "reference/warcraft-client/files/ui/miscdata.txt": "d097d3cbb4a03719a97591900b45ab42fdb847385819c3d5e7dd7b47d7d9b516",
+        "reference/map-6.25/war3mapMisc.txt": "f13e268c2da3ad776b39f230cb55a8eb5721df2bcf1e62c78202236b3f5d3743",
+        "reference/map-6.25/main.disasm": "090c15a71b8311a3ab8cfcbf2a7e66ac656b98bad1d7276d5ce0e80add8bd7e1"
+      },
+      "status": "source-recorded-runtime-calibration-pending",
+      "remaining": "实际客户端视口、水平/垂直FOV换算、默认滚轮档位和UI占用区域未对照；不把Web现有视角称为已标定。"
+    }
+  },
+  "map": {
+    "filename": "刀圈TD 正式版.w3x",
+    "bytes": 109492886,
+    "sha256": "835745bd1d65bfff759a715deb59fee8bed3eff341de66403e8ddb44ff0f438a",
+    "verifiedAgainstLocalFile": true,
+    "offlineTestMap": "Different platform adapters; assets and terrain preserved, see docs/offline-map.md; runtime still unverified"
+  },
+  "resources": {
+    "modelBindings": 974,
+    "importedBindings": 907,
+    "uniqueImportedAssets": 366,
+    "pendingBindings": [
+      {
+        "id": "n164",
+        "original": "buildings/undead/ziggurat/ziggurat.mdx",
+        "status": "含独立模型依赖",
+        "detail": "buildings\\Undead\\Ziggurat\\UBirth.MDL"
+      },
+      {
+        "id": "n165",
+        "original": "buildings/undead/ziggurat/ziggurat.mdx",
+        "status": "含独立模型依赖",
+        "detail": "buildings\\Undead\\Ziggurat\\UBirth.MDL"
+      },
+      {
+        "id": "n166",
+        "original": "buildings/undead/ziggurat/ziggurat.mdx",
+        "status": "含独立模型依赖",
+        "detail": "buildings\\Undead\\Ziggurat\\UBirth.MDL"
+      },
+      {
+        "id": "n167",
+        "original": "buildings/undead/ziggurat/ziggurat.mdx",
+        "status": "含独立模型依赖",
+        "detail": "buildings\\Undead\\Ziggurat\\UBirth.MDL"
+      },
+      {
+        "id": "n159",
+        "original": "buildings/nightelf/ancientprotector/ancientprotector.mdx",
+        "status": "含独立模型依赖",
+        "detail": "SharedModels\\NEBirth.MDL"
+      },
+      {
+        "id": "n160",
+        "original": "buildings/nightelf/ancientprotector/ancientprotector.mdx",
+        "status": "含独立模型依赖",
+        "detail": "SharedModels\\NEBirth.MDL"
+      },
+      {
+        "id": "n161",
+        "original": "buildings/nightelf/ancientprotector/ancientprotector.mdx",
+        "status": "含独立模型依赖",
+        "detail": "SharedModels\\NEBirth.MDL"
+      },
+      {
+        "id": "n162",
+        "original": "buildings/nightelf/ancientprotector/ancientprotector.mdx",
+        "status": "含独立模型依赖",
+        "detail": "SharedModels\\NEBirth.MDL"
+      },
+      {
+        "id": "n163",
+        "original": "buildings/nightelf/ancientprotector/ancientprotector.mdx",
+        "status": "含独立模型依赖",
+        "detail": "SharedModels\\NEBirth.MDL"
+      },
+      {
+        "id": "H044",
+        "original": "units/nightelf/chimaera/chimaera.mdx",
+        "status": "含独立模型依赖",
+        "detail": "SharedModels\\FeatherPurple1.MDL | SharedModels\\Bones1.MDL | SharedModels\\Gutz1.MDL | SharedModels\\FeatherPurple2.MDL"
+      },
+      {
+        "id": "n006",
+        "original": "buildings/undead/ziggurat/ziggurat.mdx",
+        "status": "含独立模型依赖",
+        "detail": "buildings\\Undead\\Ziggurat\\UBirth.MDL"
+      },
+      {
+        "id": "n007",
+        "original": "buildings/undead/ziggurat/ziggurat.mdx",
+        "status": "含独立模型依赖",
+        "detail": "buildings\\Undead\\Ziggurat\\UBirth.MDL"
+      },
+      {
+        "id": "n008",
+        "original": "buildings/undead/ziggurat/ziggurat.mdx",
+        "status": "含独立模型依赖",
+        "detail": "buildings\\Undead\\Ziggurat\\UBirth.MDL"
+      },
+      {
+        "id": "n009",
+        "original": "buildings/undead/ziggurat/ziggurat.mdx",
+        "status": "含独立模型依赖",
+        "detail": "buildings\\Undead\\Ziggurat\\UBirth.MDL"
+      },
+      {
+        "id": "n010",
+        "original": "buildings/undead/ziggurat/ziggurat.mdx",
+        "status": "含独立模型依赖",
+        "detail": "buildings\\Undead\\Ziggurat\\UBirth.MDL"
+      },
+      {
+        "id": "w001",
+        "original": "w001",
+        "status": "原包未找到该路径"
+      },
+      {
+        "id": "m008",
+        "original": "units/undead/gargoyle/gargoyle.mdx",
+        "status": "含独立模型依赖",
+        "detail": "SharedModels\\Bones1.MDL | SharedModels\\Gutz1.MDL"
+      },
+      {
+        "id": "m011",
+        "original": "units/orc/battroll/battroll.mdx",
+        "status": "含独立模型依赖",
+        "detail": "SharedModels\\Bones1.MDL | SharedModels\\Gutz1.MDL"
+      },
+      {
+        "id": "m023",
+        "original": "units/nightelf/chimaera/chimaera.mdx",
+        "status": "含独立模型依赖",
+        "detail": "SharedModels\\FeatherPurple1.MDL | SharedModels\\Bones1.MDL | SharedModels\\Gutz1.MDL | SharedModels\\FeatherPurple2.MDL"
+      },
+      {
+        "id": "m034",
+        "original": "units/creeps/medivh/medivh.mdx",
+        "status": "含独立模型依赖",
+        "detail": "SharedModels\\FeatherPurple1.MDL | SharedModels\\FeatherPurple.MDL"
+      },
+      {
+        "id": "g016",
+        "original": "Model_Worker12.mdx",
+        "status": "原包未找到该路径"
+      },
+      {
+        "id": "b143",
+        "original": "units/creeps/wareagle/wareagle.mdx",
+        "status": "含独立模型依赖",
+        "detail": "SharedModels\\Feather2.MDL | SharedModels\\Feather1.MDL"
+      },
+      {
+        "id": "n228",
+        "original": "units/nightelf/ent/ent.mdx",
+        "status": "含独立模型依赖",
+        "detail": "SharedModels\\leaves.mdl"
+      },
+      {
+        "id": "n229",
+        "original": "units/nightelf/ent/ent.mdx",
+        "status": "含独立模型依赖",
+        "detail": "SharedModels\\leaves.mdl"
+      },
+      {
+        "id": "n230",
+        "original": "units/nightelf/ent/ent.mdx",
+        "status": "含独立模型依赖",
+        "detail": "SharedModels\\leaves.mdl"
+      },
+      {
+        "id": "n234",
+        "original": "units/nightelf/druidofthetalon/druidofthetalon.mdx",
+        "status": "含独立模型依赖",
+        "detail": "SharedModels\\FeatherPurple1.MDL | SharedModels\\FeatherPurple.MDL"
+      },
+      {
+        "id": "n235",
+        "original": "units/nightelf/druidofthetalon/druidofthetalon.mdx",
+        "status": "含独立模型依赖",
+        "detail": "SharedModels\\FeatherPurple1.MDL | SharedModels\\FeatherPurple.MDL"
+      },
+      {
+        "id": "n236",
+        "original": "units/nightelf/druidofthetalon/druidofthetalon.mdx",
+        "status": "含独立模型依赖",
+        "detail": "SharedModels\\FeatherPurple1.MDL | SharedModels\\FeatherPurple.MDL"
+      },
+      {
+        "id": "G057",
+        "original": "jieyilabaiG.mdx",
+        "status": "解码失败",
+        "detail": "Error: Not a blp image"
+      },
+      {
+        "id": "G058",
+        "original": "jieyilabai.mdx",
+        "status": "解码失败",
+        "detail": "Error: Not a blp image"
+      },
+      {
+        "id": "G051",
+        "original": "Goblingun.mdx",
+        "status": "含独立模型依赖",
+        "detail": "THIS MODEL WAS RIPPED BY INICO. PM? (http://wc3wowforum.superforo.net/u1)"
+      },
+      {
+        "id": "Disenchant",
+        "original": "Disenchant.mdl",
+        "status": "原包未找到该路径"
+      },
+      {
+        "id": "H001",
+        "original": "sf.mdl",
+        "status": "解码失败",
+        "detail": "TypeError: Cannot read properties of undefined (reading 'length')"
+      },
+      {
+        "id": "b100",
+        "original": "units/nightelf/ent/ent.mdx",
+        "status": "含独立模型依赖",
+        "detail": "SharedModels\\leaves.mdl"
+      },
+      {
+        "id": "b101",
+        "original": "units/nightelf/ent/ent.mdx",
+        "status": "含独立模型依赖",
+        "detail": "SharedModels\\leaves.mdl"
+      },
+      {
+        "id": "b102",
+        "original": "units/nightelf/ent/ent.mdx",
+        "status": "含独立模型依赖",
+        "detail": "SharedModels\\leaves.mdl"
+      },
+      {
+        "id": "b119",
+        "original": "units/nightelf/ent/ent.mdx",
+        "status": "含独立模型依赖",
+        "detail": "SharedModels\\leaves.mdl"
+      },
+      {
+        "id": "b120",
+        "original": "units/nightelf/ent/ent.mdx",
+        "status": "含独立模型依赖",
+        "detail": "SharedModels\\leaves.mdl"
+      },
+      {
+        "id": "b121",
+        "original": "units/nightelf/ent/ent.mdx",
+        "status": "含独立模型依赖",
+        "detail": "SharedModels\\leaves.mdl"
+      },
+      {
+        "id": "q011",
+        "original": "abilities/spells/undead/possession/possessionmissile.mdx",
+        "status": "动作或网格待适配",
+        "detail": "attack"
+      },
+      {
+        "id": "q012",
+        "original": "PossessionMissile.mdx",
+        "status": "动作或网格待适配",
+        "detail": "attack"
+      },
+      {
+        "id": "H026",
+        "original": "units/undead/obsidianstatue/obsidianstatue.mdx",
+        "status": "含独立模型依赖",
+        "detail": "SharedModels\\ObsidianFeather.MDL | SharedModels\\rocks1.MDL"
+      },
+      {
+        "id": "G069",
+        "original": "HeiYuHuiMieZhe.mdx",
+        "status": "含独立模型依赖",
+        "detail": "THIS MODEL WAS RIPPED BY INICO. PM? (http://wowinwc3.forumcircle.com/profile.php?mode=viewprofile&u=798)"
+      },
+      {
+        "id": "calldown_4",
+        "original": "calldown_4.mdx",
+        "status": "动作或网格待适配",
+        "detail": ""
+      },
+      {
+        "id": "E001",
+        "original": "units/creeps/greendragon/greendragon.mdx",
+        "status": "含独立模型依赖",
+        "detail": "SharedModels\\Bones1.MDL | SharedModels\\Gutz1.MDL"
+      },
+      {
+        "id": "E002",
+        "original": "units/creeps/greendragon/greendragon.mdx",
+        "status": "含独立模型依赖",
+        "detail": "SharedModels\\Bones1.MDL | SharedModels\\Gutz1.MDL"
+      },
+      {
+        "id": "E003",
+        "original": "units/creeps/reddragon/reddragon.mdx",
+        "status": "含独立模型依赖",
+        "detail": "SharedModels\\Bones1.MDL | SharedModels\\Gutz1.MDL"
+      },
+      {
+        "id": "E004",
+        "original": "units/creeps/reddragon/reddragon.mdx",
+        "status": "含独立模型依赖",
+        "detail": "SharedModels\\Bones1.MDL | SharedModels\\Gutz1.MDL"
+      },
+      {
+        "id": "E005",
+        "original": "units/creeps/azuredragon/azuredragon.mdx",
+        "status": "含独立模型依赖",
+        "detail": "SharedModels\\Bones1.MDL | SharedModels\\Gutz1.MDL"
+      },
+      {
+        "id": "E006",
+        "original": "units/creeps/azuredragon/azuredragon.mdx",
+        "status": "含独立模型依赖",
+        "detail": "SharedModels\\Bones1.MDL | SharedModels\\Gutz1.MDL"
+      },
+      {
+        "id": "T003",
+        "original": "A008 stationary ground imprint",
+        "status": "原包未找到该路径"
+      },
+      {
+        "id": "X003",
+        "original": "AUau/X003",
+        "status": "原包未找到该路径"
+      },
+      {
+        "id": "T102",
+        "original": "AcidBomb cloud",
+        "status": "原包未找到该路径"
+      },
+      {
+        "id": "T188",
+        "original": "T188 tracking mark",
+        "status": "原包未找到该路径"
+      },
+      {
+        "id": "A178G065",
+        "original": "AZ_heroEmber_C1.mdx / AZ_heroEmber_C2.mdx",
+        "status": "原包未找到该路径"
+      },
+      {
+        "id": "AZ_diangun01_F_fx2",
+        "original": "AZ_diangun01_F_fx2.mdx",
+        "status": "含独立模型依赖",
+        "detail": "war3mapImported\\AZ_diangun01_FBlue.mdl"
+      },
+      {
+        "id": "b162",
+        "original": "units/creeps/wareagle/wareagle.mdx",
+        "status": "含独立模型依赖",
+        "detail": "SharedModels\\Feather2.MDL | SharedModels\\Feather1.MDL"
+      },
+      {
+        "id": "b163",
+        "original": "units/creeps/wareagle/wareagle.mdx",
+        "status": "含独立模型依赖",
+        "detail": "SharedModels\\Feather2.MDL | SharedModels\\Feather1.MDL"
+      },
+      {
+        "id": "b164",
+        "original": "units/creeps/wareagle/wareagle.mdx",
+        "status": "含独立模型依赖",
+        "detail": "SharedModels\\Feather2.MDL | SharedModels\\Feather1.MDL"
+      },
+      {
+        "id": "b165",
+        "original": "units/creeps/wareagle/wareagle.mdx",
+        "status": "含独立模型依赖",
+        "detail": "SharedModels\\Feather2.MDL | SharedModels\\Feather1.MDL"
+      },
+      {
+        "id": "b166",
+        "original": "units/creeps/wareagle/wareagle.mdx",
+        "status": "含独立模型依赖",
+        "detail": "SharedModels\\Feather2.MDL | SharedModels\\Feather1.MDL"
+      },
+      {
+        "id": "b167",
+        "original": "units/creeps/wareagle/wareagle.mdx",
+        "status": "含独立模型依赖",
+        "detail": "SharedModels\\Feather2.MDL | SharedModels\\Feather1.MDL"
+      },
+      {
+        "id": "A233G078",
+        "original": "Abyss Lord skin Firestorm",
+        "status": "原包未找到该路径"
+      },
+      {
+        "id": "T403",
+        "original": "T403 acid attack",
+        "status": "原包未找到该路径"
+      },
+      {
+        "id": "A234",
+        "original": "PitOfMalice.mdl",
+        "status": "原包未找到该路径"
+      },
+      {
+        "id": "A235",
+        "original": "B217",
+        "status": "原包未找到该路径"
+      },
+      {
+        "id": "LightningBoltMissile",
+        "original": "abilities/spells/orc/lightningbolt/lightningboltmissile.mdx",
+        "status": "含独立模型依赖",
+        "detail": "SharedModels\\Lightning2.MDL"
+      }
+    ],
+    "pendingDistinctStrings": 35,
+    "iconImportedFields": 4431,
+    "iconEmptyFields": 277,
+    "iconNonemptyMissingFields": [
+      {
+        "id": "A226",
+        "kind": "default",
+        "original": "BTNSR_L_M1",
+        "status": "missing"
+      },
+      {
+        "id": "A227",
+        "kind": "default",
+        "original": "BTNSR_L_M",
+        "status": "missing"
+      },
+      {
+        "id": "A228",
+        "kind": "default",
+        "original": "BTNSR_M_L2",
+        "status": "missing"
+      },
+      {
+        "id": "A229",
+        "kind": "default",
+        "original": "BTNSR_M_L",
+        "status": "missing"
+      },
+      {
+        "id": "N732",
+        "kind": "default",
+        "original": "BTNScout",
+        "status": "missing"
+      },
+      {
+        "id": "S516",
+        "kind": "default",
+        "original": "QiongMei.blp",
+        "status": "missing"
+      },
+      {
+        "id": "T280",
+        "kind": "default",
+        "original": "QuillSprayOff",
+        "status": "missing"
+      },
+      {
+        "id": "T281",
+        "kind": "default",
+        "original": "QuillSprayOff",
+        "status": "missing"
+      },
+      {
+        "id": "T282",
+        "kind": "default",
+        "original": "QuillSprayOff",
+        "status": "missing"
+      },
+      {
+        "id": "T283",
+        "kind": "default",
+        "original": "QuillSprayOff",
+        "status": "missing"
+      },
+      {
+        "id": "T284",
+        "kind": "default",
+        "original": "QuillSprayOff",
+        "status": "missing"
+      },
+      {
+        "id": "T285",
+        "kind": "default",
+        "original": "QuillSprayOff",
+        "status": "missing"
+      }
+    ]
+  },
+  "acceptance": {
+    "staticInputs": "verified",
+    "clientComparison": "pending",
+    "webScreenshots": "pending for new implementation",
+    "iOSSafariPhysicalDevice": "pending",
+    "androidChromePhysicalDevice": "pending"
+  },
+  "baselineFiles": {
+    "src/assets/m2/models.json": "e63136a88e8255abf0ea2d9cd4f7fc41f7a5151034b0e947b1cb74a3d02ef203",
+    "src/assets/m2/bindings.json": "a8b8f4891ca9fd1141be4677fc69f0d50607730a5e534d4258678240e3bc02f9",
+    "src/assets/original-icons/index.json": "32bf5152e6c40bc47688087dfd99990f647ff206b6d81d8e8bc7905cb8c89216",
+    "src/m2-models.ts": "ee5b17bb4643411901d57fe02cecc291e73f0bbe8b6da5cfeb6fba45ca17874a",
+    "src/m2-terrain.ts": "d1b4d14d5088654c3f3dc68d25730f247fce688f5c0be9432d467828bd32ecba",
+    "src/m2-command.ts": "03448cfdef1fba2bfc8256257ab3a64b1b60029063faac8ef4e6eea35ccdcf13"
+  }
+}

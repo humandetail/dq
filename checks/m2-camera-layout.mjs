@@ -58,8 +58,12 @@ try {
       await cmd('Input.dispatchMouseEvent',{type:'mouseWheel',x:600,y:250,deltaX,deltaY,modifiers});
     };
     await wheel(80,40);
+    await until(`document.querySelector('#field').dataset.cameraZoom !== ${JSON.stringify(initial.zoom)}`);
+    assert.equal((await fieldState()).focus, initial.focus, 'The current command controls use wheel zoom without moving the focus');
+    await cmd('Input.dispatchMouseEvent',{type:'mousePressed',x:600,y:250,button:'middle',buttons:4,clickCount:1});
+    await cmd('Input.dispatchMouseEvent',{type:'mouseMoved',x:640,y:270,button:'middle',buttons:4});
+    await cmd('Input.dispatchMouseEvent',{type:'mouseReleased',x:640,y:270,button:'middle',clickCount:1});
     await until(`document.querySelector('#field').dataset.cameraFocus !== ${JSON.stringify(initial.focus)}`);
-    assert.equal((await fieldState()).zoom, initial.zoom, 'Scrolling should pan without zooming');
     const beforePinch = await fieldState();
     await wheel(0,-20,2);
     await until(`document.querySelector('#field').dataset.cameraZoom !== ${JSON.stringify(beforePinch.zoom)}`);
@@ -104,6 +108,6 @@ try {
     await until('!window.cameraCheckBeforeReload && document.querySelector("#field")?.dataset.ready === "true" && !document.querySelector("#pause").disabled && document.querySelector("#pause").textContent === "继续"');
     assert.equal(await evaluate(`document.querySelector('#pause').textContent`),'继续','Paused save restored');
     assert.deepEqual(errors,[]);
-    console.log('PASS: scroll pan, pinch/Shift zoom, keyboard, collapse, notebook/mobile layout, dialog isolation and reload');
+    console.log('PASS: wheel zoom, middle-button pan, pinch/Shift zoom, keyboard, collapse, notebook/mobile layout, dialog isolation and reload');
   }
 } finally { await browser.stop(ws); }

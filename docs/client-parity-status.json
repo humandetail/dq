@@ -1,0 +1,266 @@
+{
+  "date": "2026-12-02",
+  "scope": "不含音效、语音、音乐",
+  "approvedPlan": "client-parity-plan.md",
+  "baseline": "client-parity-baseline.json",
+  "overall": "in-progress",
+  "tasks": [
+    {
+      "id": "P0",
+      "task": "静态基准",
+      "implementation": "complete",
+      "automatedValidation": "verified",
+      "manualValidation": "client-pending",
+      "evidenceOrNext": "docs/client-parity-baseline.json"
+    },
+    {
+      "id": "P1/C1",
+      "task": "单位与重叠命中",
+      "implementation": "implemented",
+      "automatedValidation": "functional-batch-pass",
+      "manualValidation": "client-pending",
+      "evidenceOrNext": "模型本体/血条、重叠优先级、缩放旋转命中"
+    },
+    {
+      "id": "P1/C2",
+      "task": "光标与真实建造预览",
+      "implementation": "implemented-awaiting-batch",
+      "automatedValidation": "functional-batch-pass",
+      "manualValidation": "client-pending",
+      "evidenceOrNext": "真实候选/施法距离、固定圆/扫掠/多段区域、部署位置与移塔落点，A029首目标入口已修正"
+    },
+    {
+      "id": "P1/C3",
+      "task": "镜头客户端参数校准",
+      "implementation": "pending",
+      "automatedValidation": "existing-regressions",
+      "manualValidation": "client-pending",
+      "evidenceOrNext": "需要同场景客户端镜头设置与画面"
+    },
+    {
+      "id": "P1/C4",
+      "task": "快捷键与命令队列",
+      "implementation": "implemented",
+      "automatedValidation": "in-progress",
+      "manualValidation": "client-pending",
+      "evidenceOrNext": "test/m3-warcraft-controls.test.mjs"
+    },
+    {
+      "id": "P2/M1",
+      "task": "连续播放与实例隔离",
+      "implementation": "implemented-awaiting-batch",
+      "automatedValidation": "functional-batch-pass",
+      "manualValidation": "client-pending",
+      "evidenceOrNext": "连续播放与实例隔离；新增长时间不可见后末尾生命周期窗口采样修正，尚未执行新回归"
+    },
+    {
+      "id": "P2/M2",
+      "task": "资源分类与依赖",
+      "implementation": "implemented-with-missing-originals",
+      "automatedValidation": "functional-batch-pass",
+      "manualValidation": "client-pending",
+      "evidenceOrNext": "977绑定及递归依赖已接，g016原模型和5个自定义图标仍缺原文件"
+    },
+    {
+      "id": "P2/M3",
+      "task": "原动作与形态",
+      "implementation": "implemented-awaiting-batch",
+      "automatedValidation": "functional-batch-pass",
+      "manualValidation": "client-pending",
+      "evidenceOrNext": "原动作、形态、石化、透明、Birth/Death生命周期"
+    },
+    {
+      "id": "P2/M4",
+      "task": "比例材质挂点",
+      "implementation": "implemented-awaiting-batch",
+      "automatedValidation": "functional-batch-pass",
+      "manualValidation": "client-pending",
+      "evidenceOrNext": "源比例/离地高度/挂点、零范围与纯粒子比例修正"
+    },
+    {
+      "id": "P3/U1",
+      "task": "面板与单位信息",
+      "implementation": "implemented-awaiting-batch",
+      "automatedValidation": "functional-batch-pass",
+      "manualValidation": "client-pending",
+      "evidenceOrNext": "原图标、中文名、血蓝、多选、源Buff与脚本状态显示；原客户端面板比例仍待对照"
+    },
+    {
+      "id": "P3/U2",
+      "task": "图标冷却充能",
+      "implementation": "implemented-awaiting-batch",
+      "automatedValidation": "functional-batch-pass",
+      "manualValidation": "client-pending",
+      "evidenceOrNext": "原基础命令图标、冷却充能、禁用与自动施法"
+    },
+    {
+      "id": "P3/U3",
+      "task": "动态头像",
+      "implementation": "implemented-awaiting-batch",
+      "automatedValidation": "functional-batch-pass",
+      "manualValidation": "client-pending",
+      "evidenceOrNext": "244专用头像、124本体相机、13静态原图标；隐藏停更、切换释放"
+    },
+    {
+      "id": "P3/U4",
+      "task": "小地图地表与视框",
+      "implementation": "implemented-awaiting-batch",
+      "automatedValidation": "functional-batch-pass",
+      "manualValidation": "client-pending",
+      "evidenceOrNext": "原地表底图、实体、地图/视锥交集视框及拖动定位"
+    },
+    {
+      "id": "P3/U5",
+      "task": "全流程窗口",
+      "implementation": "implemented-awaiting-batch",
+      "automatedValidation": "functional-batch-pass",
+      "manualValidation": "client-pending",
+      "evidenceOrNext": "既有全流程入口、焦点约束与返回关闭，完整矩阵待整批执行"
+    },
+    {
+      "id": "P4/T1",
+      "task": "源布局保持",
+      "implementation": "complete",
+      "automatedValidation": "source-verified",
+      "manualValidation": "client-pending",
+      "evidenceOrNext": "97×97顶点、384×384寻路、302处装饰未重排"
+    },
+    {
+      "id": "P4/T2",
+      "task": "地表精度与蒙层",
+      "implementation": "implemented-awaiting-batch",
+      "automatedValidation": "functional-batch-pass",
+      "manualValidation": "client-pending",
+      "evidenceOrNext": "原64/128px图集采样、边界复制与mipmap；建造WPM覆盖层独立且默认关闭"
+    },
+    {
+      "id": "P4/T3",
+      "task": "装饰完整材质与原效果",
+      "implementation": "implemented-awaiting-batch",
+      "automatedValidation": "functional-batch-pass",
+      "manualValidation": "client-pending",
+      "evidenceOrNext": "全部材质层、原D006/D007与302装饰坐标"
+    },
+    {
+      "id": "P4/T4",
+      "task": "光照与阴影",
+      "implementation": "implemented-awaiting-batch",
+      "automatedValidation": "functional-batch-pass",
+      "manualValidation": "client-pending",
+      "evidenceOrNext": "源Terrain/Unit DNC、SD骨骼法线及Unshaded、原单位阴影和D007光照"
+    },
+    {
+      "id": "P5",
+      "task": "手机真机与浏览器适配",
+      "implementation": "partial",
+      "automatedValidation": "in-progress",
+      "manualValidation": "device-pending",
+      "evidenceOrNext": "用户确认可配合Windows和手机，设备信息待补"
+    },
+    {
+      "id": "P6/V1",
+      "task": "配置与完整CI",
+      "implementation": "implemented",
+      "automatedValidation": "functional-batch-pass",
+      "manualValidation": "not-applicable",
+      "evidenceOrNext": "本轮完整npm run check与Pages准备通过；531+3原地图测试通过，3项条件跳过"
+    },
+    {
+      "id": "P6/V2",
+      "task": "持续与峰值性能",
+      "implementation": "performance-rework",
+      "automatedValidation": "fail",
+      "manualValidation": "candidate-pending",
+      "evidenceOrNext": "当前原图PF01/PF02各三次20秒帧率与帧间隔未过；正常轨迹W3结束，无法提供10分钟负载。见client-parity-batch-results.json"
+    },
+    {
+      "id": "P6/V3",
+      "task": "资源释放与恢复",
+      "implementation": "implemented-awaiting-batch",
+      "automatedValidation": "functional-batch-pass",
+      "manualValidation": "device-pending",
+      "evidenceOrNext": "批量修复后GPU恢复像素一致、零新增网络请求、无GL错误；生命周期与显存释放通过"
+    },
+    {
+      "id": "P6/V4",
+      "task": "候选与发布准备",
+      "implementation": "pending",
+      "automatedValidation": "pending",
+      "manualValidation": "candidate-pending",
+      "evidenceOrNext": "不提交完整客户端库；不发布未验收候选"
+    }
+  ],
+  "acceptanceCases": [
+    {
+      "id": "CP01",
+      "status": "partial-browser-pass-client-pending"
+    },
+    {
+      "id": "CP02",
+      "status": "partial-browser-pass-client-pending"
+    },
+    {
+      "id": "CP03",
+      "status": "partial-browser-pass-client-pending"
+    },
+    {
+      "id": "CP04",
+      "status": "partial-browser-pass-client-pending"
+    },
+    {
+      "id": "CP05",
+      "status": "partial-browser-pass-client-pending"
+    },
+    {
+      "id": "CP06",
+      "status": "partial-browser-pass-client-pending"
+    },
+    {
+      "id": "CP07",
+      "status": "partial-browser-pass-client-pending"
+    },
+    {
+      "id": "CP08",
+      "status": "partial-browser-pass-client-pending"
+    },
+    {
+      "id": "CP09",
+      "status": "partial-browser-pass-client-pending"
+    },
+    {
+      "id": "CP10",
+      "status": "partial-browser-pass-client-pending"
+    },
+    {
+      "id": "CP11",
+      "status": "partial-browser-pass-client-pending"
+    },
+    {
+      "id": "CP12",
+      "status": "device-pending"
+    },
+    {
+      "id": "CP13",
+      "status": "partial-browser-pass-client-pending"
+    },
+    {
+      "id": "CP14",
+      "status": "performance-failed-release-pending"
+    }
+  ],
+  "phase": "VERIFICATION",
+  "workflow": {
+    "decision": "用户要求先写完计划内内容，再固定同一版本整批校验",
+    "implementation": "current-code-batch-written",
+    "validation": "functional-batch-pass-performance-failed",
+    "currentChangesValidated": true,
+    "historicalEvidence": "先前检查仅保留历史，不作为后续修改后的整体验收"
+  },
+  "nextAction": "当前内容实现批已写完并整批校验；继续修复PF01/PF02性能未过项，建立有效持续负载后完成PF03/持续/冻结。Windows镜头与画面、手机真机仍待外部环境。用户已授权提交推送；公开版本仍未验收。",
+  "implementationReport": "client-parity-implementation.md",
+  "batchResults": "client-parity-batch-results.json",
+  "delivery": {
+    "commitAndPush": "authorized-by-user-2026-12-02",
+    "releaseAcceptance": "pending"
+  }
+}

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { inflateSync } from "node:zlib";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { decodeBLP, getBLPImageData, parseMDX } from "war3-model";
@@ -9,8 +10,35 @@ import { waves } from "../src/game/m2/waves.ts";
 import { challengeTemplates } from "../src/game/m2/shops.ts";
 import manifest from "../src/assets/m2/models.json" with { type: "json" };
 import groundItems from "../src/assets/m2/ground-items.json" with { type: "json" };
+import portraits from "../src/assets/m2/portraits.json" with { type: "json" };
+import unitVisuals from "../src/assets/m2/unit-visuals.json" with { type: "json" };
 import { items, cardTemplates } from "../src/game/m2/content.ts";
 import { eventBoxes } from "../src/game/m2/event-boxes.ts";
+
+test("client portraits reference real cameras and original unit scales exclude substitutions", async () => {
+  const inspected = new Map();
+  for (const [id, portrait] of Object.entries(portraits)) {
+    assert.ok(bindings[id], id);
+    assert.ok(manifest[portrait.asset], id);
+    if (portrait.source === "static-icon") {
+      assert.ok(portrait.reason, `${id}: record missing original camera`);
+      continue;
+    }
+    if (!inspected.has(portrait.asset)) {
+      const bytes = await readFile(new URL(`../src/assets/m2/${portrait.asset}/model.mdx`, import.meta.url));
+      inspected.set(portrait.asset, parseMDX(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)));
+    }
+    assert.ok(inspected.get(portrait.asset).Cameras.length > 0, `${id}: native portrait camera`);
+    if (portrait.source === "dedicated") assert.match(manifest[portrait.asset].original, /_portrait\.mdx$/i);
+  }
+  assert.equal(unitVisuals.w001.modelScale, 1);
+  assert.deepEqual(unitVisuals.w001.shadow, { type: "Shadow", width: 120, height: 120, x: 50, y: 50 });
+  assert.equal(unitVisuals.g016.modelScale, undefined, "Do not apply missing Worker12 scale to its replacement");
+  for (const [id, entry] of Object.entries(unitVisuals)) {
+    assert.ok(portraits[id], `${id}: selectable unit scope`);
+    if (entry.modelScale !== undefined) assert.ok(manifest[bindings[id].asset].original, `${id}: actual original model`);
+  }
+});
 
 test("all active items, cards and event boxes have registered ground models", () => {
   assert.equal(manifest[groundItems.asset].libraryName, "dragonsoulchest");
@@ -48,7 +76,8 @@ test("M2-03 tower and mainline samples match catalog files and decode every mate
       return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
     }
     const model = parseMDX(await read("model.mdx", entry.mdxSha256));
-    assert.ok((model.Geosets.length > 0 || entry.particlesOnly && (model.ParticleEmitters2.length || model.RibbonEmitters.length)) && (entry.static || model.Bones.length > 0), id);
+    assert.ok((model.Geosets.length > 0 || entry.particlesOnly && (model.ParticleEmitters2.length || model.RibbonEmitters.length) ||
+      entry.attachmentsOnly && model.Attachments.some(node => entry.dependencies?.[node.Path])) && (entry.static || model.Bones.length > 0), id);
     for (const mesh of model.Geosets) {
       for (const group of new Set(mesh.VertexGroup)) {
         assert.ok(mesh.Groups[group]?.length && mesh.Groups[group].every(node => model.Nodes[node]), `${id}: matrix group ${group}`);
@@ -65,7 +94,27 @@ test("M2-03 tower and mainline samples match catalog files and decode every mate
     const namedTextures = model.Textures.filter(texture => texture.Image || ![1, 2].includes(texture.ReplaceableId));
     for (const name of new Set(namedTextures.map(texture => texture.Image))) {
       const { file, sha256 } = entry.textures[name];
-      const image = getBLPImageData(decodeBLP(await read(file, sha256)), 0);
+      const bytes = await read(file, sha256);
+      let image;
+      if (file.endsWith(".png")) {
+        const png = Buffer.from(bytes);
+        assert.deepEqual([...png.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
+        const width = png.readUInt32BE(16), height = png.readUInt32BE(20);
+        assert.equal(png[24], 8);
+        assert.equal(png[25], 6);
+        const chunks = [];
+        for (let offset = 8; offset < png.length;) {
+          const length = png.readUInt32BE(offset);
+          if (png.toString("ascii", offset + 4, offset + 8) === "IDAT") chunks.push(png.subarray(offset + 8, offset + 8 + length));
+          offset += 12 + length;
+        }
+        const scanlines = inflateSync(Buffer.concat(chunks)), data = new Uint8Array(width * height * 4);
+        for (let row = 0; row < height; row++) {
+          assert.equal(scanlines[row * (width * 4 + 1)], 0, "Importer writes lossless unfiltered RGBA rows");
+          data.set(scanlines.subarray(row * (width * 4 + 1) + 1, (row + 1) * (width * 4 + 1)), row * width * 4);
+        }
+        image = { width, height, data };
+      } else image = getBLPImageData(decodeBLP(bytes), 0);
       assert.equal(image.data.length, 4 * image.width * image.height);
       assert.ok(image.data.some((value, index) => index % 4 === 3 && value > 0), `${id}: ${name} texture alpha`);
     }

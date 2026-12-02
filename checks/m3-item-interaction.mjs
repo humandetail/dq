@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {createServer} from 'vite';
 import {createChrome} from '/Users/laihanbin/.agents/skills/oil-ui/scripts/chrome.mjs';
-const server=await createServer({server:{host:'127.0.0.1',port:0,watch:null}});await server.listen();
-const base=server.resolvedUrls.local[0].replace(/\/$/,'');
+const server=process.env.M2_ORIGIN?undefined:await createServer({server:{host:'127.0.0.1',port:0,watch:null}});await server?.listen();
+const base=(process.env.M2_ORIGIN??server.resolvedUrls.local[0]).replace(/\/$/,'');
 const browser=createChrome({prefix:'td3-item-interaction-'}),ws=new WebSocket(await browser.launch());
 await new Promise(r=>ws.addEventListener('open',r,{once:true}));
 let serial=0;const pending=new Map(),errors=[];
@@ -22,7 +22,8 @@ async function setup(groundItemId = 'i109'){
  await cmd('Page.navigate',{url:base+'/src/game/m2/save.ts'});await until('document.readyState==="complete" && location.pathname.endsWith("save.ts")');
  await cmd('Storage.clearDataForOrigin',{origin:base,storageTypes:'indexeddb'});
  await evaluate(`(async()=>{const {newMatch}=await import('/src/game/m2/match.ts'),{newHero}=await import('/src/game/m2/hero.ts'),{createM3SaveStore}=await import('/src/game/m2/save.ts');const s=newMatch('item-click-test',42);s.openingCard='i558';s.clock.paused=true;s.inventory=[{id:901,itemId:'i006',slot:0,charges:1,point:{...s.worker}},{id:902,itemId:'${groundItemId}',slot:null,charges:0,point:{x:s.worker.x-220,y:s.worker.y}}];s.structures=[{id:900,templateId:'H021',hero:newHero('H021'),x:s.worker.x+230,y:s.worker.y,radius:72,population:20,pending:null,qualification:null}];s.books=[{id:903,bookId:'i127',slot:1,charges:2}];s.population=20;s.nextId=1000;await createM3SaveStore(()=>true,()=>true).withWriter(w=>w.commit(undefined,{score:0,claims:[]},s,{source:'none'}));})()`);
- await cmd('Page.navigate',{url:base+'/m2.html'});await until('document.querySelector("#field")?.dataset.ready==="true" && document.querySelector("#field").dataset.groundItemModels==="902" && document.querySelector("[data-item-id=i006]")');
+ // Vite transforms the expanded asset graph on first load; interaction deadlines below remain unchanged.
+ await cmd('Page.navigate',{url:base+'/m2.html'});await until('document.querySelector("#field")?.dataset.ready==="true" && document.querySelector("#field").dataset.groundItemModels==="902" && document.querySelector("[data-item-id=i006]")',60000);
  await evaluate(`(()=>{if(!document.querySelector('.command-backdrop').hidden)document.querySelector('.command-window>nav button:last-child').click();document.querySelector('.hero-shortcuts button:first-child').dispatchEvent(new MouseEvent('dblclick',{bubbles:true}));for(let i=0;i<8;i++)document.querySelector('#zoom-in').click()})()`);
  await until('document.querySelector("#field").dataset.cameraZoom==="4"');
  await evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');
@@ -56,7 +57,7 @@ try{
    if(!aimingFirst){
      await evaluate('globalThis.__itemBeforeReload=true');
      await cmd('Page.reload');
-     await until('!globalThis.__itemBeforeReload && document.querySelector("#field")?.dataset.ready==="true" && document.querySelector("#field").dataset.simulationReady==="true"');
+     await until('!globalThis.__itemBeforeReload && document.querySelector("#field")?.dataset.ready==="true" && document.querySelector("#field").dataset.simulationReady==="true"',60000);
      const resumed=await run();
      const resumedBook=resumed.inventory.find(item=>item.id===903);
      assert.equal(resumed.matchId,bookAfter.matchId);
@@ -147,4 +148,8 @@ try{
  await capture('consumable-dropped');
  console.log(JSON.stringify({results,errors},null,2));await writeFile('/tmp/td3-item-interaction/results.json',JSON.stringify({results,errors},null,2));
  assert.ok(results.every(r=>r.pass),'Ground model hit and requested inventory interactions must work');assert.deepEqual(errors,[]);
-}finally{await browser.stop(ws);await server.close();}
+}catch(error){
+ console.log(await evaluate(`({field:{...document.querySelector('#field')?.dataset},loading:document.querySelector('#loading-screen')?.textContent,save:document.querySelector('#save')?.textContent,feedback:document.querySelector('#feedback')?.textContent,errors:${JSON.stringify(errors)}})`));
+ await capture('failure');
+ throw error;
+}finally{await browser.stop(ws);await server?.close();}

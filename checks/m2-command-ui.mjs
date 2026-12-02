@@ -8,6 +8,7 @@ const buttonAudit = process.env.M2_BUTTON_AUDIT === '1';
 const m3 = process.env.M3_VERIFY === '1';
 // These saved fixtures use the previous battlefield's exact coordinates.
 const server = process.env.M2_ORIGIN ? undefined : await createServer({
+  cacheDir:'node_modules/.vite-command-ui',
   server:{host:'127.0.0.1',port:0,watch:null},
   resolve:{conditions:['td3-legacy-battlefield','module','browser','development|production']},
 });
@@ -527,11 +528,15 @@ await evaluate('document.querySelector("[data-skill=A067]").click()');await eval
 await evaluate('document.querySelector(".command-tools button").click()');
 assert.equal(await evaluate('document.querySelector(".command-backdrop").hidden'),false);
 await evaluate('document.querySelector(".live-shop input").value="欢欣之刃";document.querySelector(".live-shop input").dispatchEvent(new Event("input"));document.querySelector(".live-goods article").click()');
+const expectedItemIcons = await evaluate(`(async()=>{
+  const {items}=await import('/src/game/m2/content.ts');const {originalIconUrl}=await import('/src/m2-icons.ts');
+  return Object.fromEntries(['欢欣之刃','狂战斧'].map(name=>[name,originalIconUrl([...items.values()].find(item=>item.name===name).id)]));
+})()`);
 assert.deepEqual(await evaluate(`Promise.all([...document.querySelectorAll('.live-goods .goods-art, .goods-detail .goods-art')].map(async element => {
   const icon = new Image();
   icon.src = element.style.getPropertyValue('--original-icon').slice(5, -2);
   await icon.decode();
-  return [new URL(icon.src).pathname.endsWith('/HuanXinZhiRen.png'), icon.naturalWidth];
+  return [icon.src === ${JSON.stringify(expectedItemIcons['欢欣之刃'])}, icon.naturalWidth];
 }))`), [[true, 64], [true, 64]]);
 const paused=await evaluate('document.querySelector("#pause").textContent');await evaluate('document.querySelector("#pause").click()');await until('document.querySelector("#pause").textContent !== '+JSON.stringify(paused));await evaluate('document.querySelector("#pause").click()');
 await evaluate('document.querySelector(".live-shop input").value="艺人面罩";document.querySelector(".live-shop input").dispatchEvent(new Event("input"))');
@@ -546,15 +551,15 @@ await evaluate('document.querySelector(".live-goods article").click();document.q
 })()`);await evaluate('document.querySelector("#pause").click()');
 const recipeCount = m3 ? await evaluate('import("/src/game/m2/content.ts").then(({recipes}) => recipes.size)') : 72;
 await evaluate('document.querySelectorAll(".command-window>nav button")[1].click()');assert.equal(await evaluate('document.querySelectorAll(".recipe-entry").length'),recipeCount);
-assert.ok(await evaluate(`document.querySelector('.recipe-entry img[src*="/KuanZhanFu.png"]') !== null`));
+assert.ok(await evaluate(`[...document.querySelectorAll('.recipe-entry img')].some(image=>image.src===${JSON.stringify(expectedItemIcons['狂战斧'])})`));
 await evaluate('document.querySelectorAll(".command-window>nav button")[2].click()');assert.ok(await evaluate('document.querySelectorAll(".live-codex article").length')>202);
-assert.ok(await evaluate(`document.querySelector('.live-codex img[src*="/HuanXinZhiRen.png"]') !== null`));
+assert.ok(await evaluate(`[...document.querySelectorAll('.live-codex img')].some(image=>image.src===${JSON.stringify(expectedItemIcons['欢欣之刃'])})`));
 await evaluate('document.querySelectorAll(".command-window>nav button")[3].click();document.querySelector(".original-map-reference").open = true');
 assert.deepEqual(await evaluate('Promise.all([...document.querySelectorAll(".original-map-images img")].map(async image => { await image.decode(); return image.naturalWidth; }))'), [256, 256]);
 await key('Escape','Escape');assert.equal(await evaluate('document.querySelector(".command-backdrop").hidden'),true);
 await evaluate('document.querySelectorAll(".hero-shortcuts button")[1].click()');
 await until(`[...document.querySelectorAll('.six-slots .original-icon-tile')].some(slot =>
-  slot.textContent.includes('欢欣之刃') && getComputedStyle(slot).backgroundImage.includes('HuanXinZhiRen.png'))`);
+  slot.textContent.includes('欢欣之刃') && getComputedStyle(slot).backgroundImage.includes(${JSON.stringify(expectedItemIcons['欢欣之刃'])}))`);
 await evaluate('document.querySelectorAll(".hero-shortcuts button")[1].click()');
 await until('document.querySelector(".unit-info h2").textContent.includes("小小")');
 // Desktop command loop: submenus stay on the battlefield and cancel keeps selection.

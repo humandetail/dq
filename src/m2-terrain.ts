@@ -1,12 +1,15 @@
 import * as THREE from "three";
+import { ModelRenderer, model as mdx } from "war3-model";
 import { gridSize, map, pathing, roadEdges, roadWidth, terrain, type Point, type Rect } from "./game/m2/map.ts";
-import { loadM2ModelSource } from "./m2-models.ts";
+import { loadM2ModelSource, type ModelId } from "./m2-models.ts";
 import { readAsset } from "./m2-loading.ts";
+import { createModelPlayback } from "./m2-model-playback.ts";
+import { disposeM2Renderer } from "./m2-model-dispose.ts";
+import { installM2ModelLighting, sampleM2Lighting } from "./m2-lighting.ts";
+import bindings from "./assets/m2/bindings.json" with { type: "json" };
 import grassAtlas from "./assets/original-map/terrain/grass.png";
 import rockAtlas from "./assets/original-map/terrain/rock.png";
 import marbleAtlas from "./assets/original-map/terrain/marble.png";
-import leafArt from "./assets/original-map/terrain/leaves.png";
-import glowArt from "./assets/original-map/terrain/glow.png";
 
 const world = (value: number) => value / 100;
 
@@ -45,26 +48,36 @@ async function addDoodads(scene: THREE.Scene, id: "terrain-tree" | "terrain-plan
     geometry.setIndex(new THREE.BufferAttribute(part.Faces, 1));
     geometry.rotateX(-Math.PI / 2);
 
-    const layer = model.Materials[part.MaterialID].Layers[0];
-    const texture = maps.get(model.Textures[layer.TextureID as number].Image)!;
-    // Trees share opaque cutouts across instances. The vegetation model is a flat blended ground decal.
-    const material = id === "terrain-tree"
-      ? new THREE.MeshBasicMaterial({ map: texture, alphaTest: .23, side: THREE.DoubleSide })
-      : new THREE.MeshStandardMaterial({ map: texture, transparent: true, depthWrite: false, side: THREE.DoubleSide });
-    const instances = new THREE.InstancedMesh(geometry, material, placements.length);
-    for (const [index, point] of placements.entries()) {
-      transform.position.set(world(point.x), point.elevation, world(point.y));
-      transform.rotation.y = point.angle;
-      if (typeof point.scale === "number") transform.scale.setScalar(point.scale * entry.scale);
-      else transform.scale.set(world(point.scale[0]), world(point.scale[2]), world(point.scale[1]));
-      transform.updateMatrix();
-      instances.setMatrixAt(index, transform.matrix);
+    // Neither source model has animated nodes, geosets or texture tracks.
+    // Keep instancing, including the tree's second blended edge layer.
+    for (const layer of model.Materials[part.MaterialID].Layers) {
+      const texture = maps.get(model.Textures[layer.TextureID as number].Image)!;
+      const properties = {
+        map: texture,
+        alphaTest: layer.FilterMode === mdx.FilterMode.Transparent ? .75 : 0,
+        transparent: layer.FilterMode === mdx.FilterMode.Blend,
+        depthWrite: layer.FilterMode !== mdx.FilterMode.Blend && !(layer.Shading! & mdx.LayerShading.NoDepthSet),
+        depthTest: !(layer.Shading! & mdx.LayerShading.NoDepthTest),
+        side: layer.Shading! & mdx.LayerShading.TwoSided ? THREE.DoubleSide : THREE.FrontSide,
+        opacity: layer.Alpha as number,
+      };
+      const material = layer.Shading! & mdx.LayerShading.Unshaded
+        ? new THREE.MeshBasicMaterial(properties) : new THREE.MeshStandardMaterial({ ...properties, roughness: 1 });
+      const instances = new THREE.InstancedMesh(geometry, material, placements.length);
+      for (const [index, point] of placements.entries()) {
+        transform.position.set(world(point.x), point.elevation, world(point.y));
+        transform.rotation.y = point.angle;
+        if (typeof point.scale === "number") transform.scale.setScalar(point.scale * entry.scale!);
+        else transform.scale.set(world(point.scale[0]), world(point.scale[2]), world(point.scale[1]));
+        transform.updateMatrix();
+        instances.setMatrixAt(index, transform.matrix);
+      }
+      scene.add(instances);
     }
-    scene.add(instances);
   }
 }
 
-async function addOriginalTerrain(scene: THREE.Scene, source: NonNullable<typeof terrain>) {
+async function addOriginalTerrain(scene: THREE.Scene, source: NonNullable<typeof terrain>, gl: WebGLRenderingContext | WebGL2RenderingContext) {
   const { columns, rows } = source;
   const samples = atob(source.ground);
   const variations = atob(source.groundVariation);
@@ -76,20 +89,34 @@ async function addOriginalTerrain(scene: THREE.Scene, source: NonNullable<typeof
   const leaves = placements("D006"), lights = placements("D007");
   // Fetch independent terrain art together; do not serialize foliage behind the ground atlas.
   const scenery = Promise.all([
-    terrainImage(leafArt, "落叶贴图"), terrainImage(glowArt, "光效贴图"),
     addDoodads(scene, "terrain-tree", trees), addDoodads(scene, "terrain-plant", plants),
   ]);
-  const [atlases, [leafImage, glowImage]] = await Promise.all([
+  const [atlases, , effects] = await Promise.all([
     Promise.all([terrainImage(grassAtlas, "草地贴图"), terrainImage(rockAtlas, "岩石贴图"), terrainImage(marbleAtlas, "石板贴图")]),
     scenery,
+    Promise.all((["terrain-leaves", "terrain-glow"] as const).map(async (id, group) => {
+      const { model, textures, entry, bounds } = await loadM2ModelSource(bindings[id].asset as ModelId);
+      const renderer = new ModelRenderer(model);
+      const lighting = installM2ModelLighting(renderer, gl);
+      renderer.initGL(gl);
+      for (const [name, pixels] of textures) renderer.setTextureImageData(name, [pixels]);
+      const sequence = model.Sequences.findIndex(sequence => sequence.Name.trim() === entry.loop);
+      return { renderer, model, textures, bounds, sequence, lighting, points: group === 0 ? leaves : lights,
+        playback: createModelPlayback(renderer, model) };
+    })),
   ]);
-  const pixelsPerTile = 16;
+  // The main view samples the original atlases directly. The small canvas is
+  // only the minimap; it no longer limits ground detail or allocates a giant
+  // stitched texture to preserve the 64/128 px source tiles.
+  const pixelsPerTile = 4;
   const width = (columns - 1) * pixelsPerTile, height = (rows - 1) * pixelsPerTile;
   const ground = document.createElement("canvas");
   ground.width = width;
   ground.height = height;
   const paint = ground.getContext("2d")!;
-  const pixelsPerUnit = width / (map.bounds.maxX - map.bounds.minX);
+  const groundLayers = atlases.map(() => [false, true].map(overlay => ({
+    overlay, positions: [] as number[], uvs: [] as number[], indices: [] as number[],
+  })));
   for (let y = 0; y < rows - 1; y++) for (let x = 0; x < columns - 1; x++) {
     const corner = y * columns + x;
     const corners = [corner + columns + 1, corner + columns, corner + 1, corner];
@@ -107,64 +134,160 @@ async function addOriginalTerrain(scene: THREE.Scene, source: NonNullable<typeof
       const column = (tile & 3) + (tile >= 16 ? 4 : 0);
       paint.drawImage(atlas, column * size, ((tile >> 2) & 3) * size, size, size,
         x * pixelsPerTile, y * pixelsPerTile, pixelsPerTile, pixelsPerTile);
+      const layer = groundLayers[material][material === base ? 0 : 1];
+      const vertex = layer.positions.length / 3;
+      const left = world(map.bounds.minX + x * 128), right = left + world(128);
+      const bottom = world(map.bounds.minY + y * 128), top = bottom + world(128);
+      layer.positions.push(left, -.012, bottom, left, -.012, top, right, -.012, top, right, -.012, bottom);
+      // The GPU atlas has a half-tile border around every original tile so
+      // mipmaps can smooth distant ground without mixing adjacent masks.
+      const u0 = (column * size * 2 + size / 2 + .5) / (atlas.naturalWidth * 2);
+      const u1 = u0 + (size - 1) / (atlas.naturalWidth * 2);
+      const v0 = 1 - (((tile >> 2) & 3) * size * 2 + size / 2 + .5) / (atlas.naturalHeight * 2);
+      const v1 = v0 - (size - 1) / (atlas.naturalHeight * 2);
+      layer.uvs.push(u0, v0, u0, v1, u1, v1, u1, v0);
+      layer.indices.push(vertex, vertex + 1, vertex + 2, vertex, vertex + 2, vertex + 3);
+    }
+  }
+  for (const [index, layers] of groundLayers.entries()) {
+    const atlas = atlases[index];
+    const tileSize = atlas.naturalHeight / 4, border = tileSize / 2;
+    const padded = document.createElement("canvas");
+    padded.width = atlas.naturalWidth * 2;
+    padded.height = atlas.naturalHeight * 2;
+    const pad = padded.getContext("2d")!;
+    pad.imageSmoothingEnabled = false;
+    // Replicate edge texels, including alpha, without stretching tile content.
+    const bands = [{ offset: 0, length: 1, target: 0, size: border },
+      { offset: 0, length: tileSize, target: border, size: tileSize },
+      { offset: tileSize - 1, length: 1, target: border + tileSize, size: border }];
+    for (let row = 0; row < 4; row++) for (let column = 0; column < atlas.naturalWidth / tileSize; column++) {
+      for (const horizontal of bands) for (const vertical of bands) pad.drawImage(atlas,
+        column * tileSize + horizontal.offset, row * tileSize + vertical.offset, horizontal.length, vertical.length,
+        column * tileSize * 2 + horizontal.target, row * tileSize * 2 + vertical.target, horizontal.size, vertical.size);
+    }
+    const texture = new THREE.CanvasTexture(padded);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.userData.sourceSize = [atlas.naturalWidth, atlas.naturalHeight];
+    texture.anisotropy = 4;
+    for (const layer of layers) {
+      if (!layer.positions.length) continue;
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute("position", new THREE.Float32BufferAttribute(layer.positions, 3));
+      geometry.setAttribute("uv", new THREE.Float32BufferAttribute(layer.uvs, 2));
+      geometry.setIndex(layer.indices);
+      geometry.computeVertexNormals();
+      const material = new THREE.MeshStandardMaterial({ map: texture, roughness: 1,
+        transparent: layer.overlay, depthWrite: !layer.overlay,
+        polygonOffset: layer.overlay, polygonOffsetFactor: -index, polygonOffsetUnits: -index });
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.name = `source-ground-${index}-${layer.overlay ? "transition" : "base"}`;
+      mesh.renderOrder = index;
+      scene.add(mesh);
     }
   }
 
+  const overlay = document.createElement("canvas");
+  overlay.width = overlay.height = 384;
+  const overlayPaint = overlay.getContext("2d")!;
+  const pixelsPerUnit = overlay.width / (map.bounds.maxX - map.bounds.minX);
   const allowed = new Path2D();
-  allowed.rect(0, 0, width, height);
+  allowed.rect(0, 0, overlay.width, overlay.height);
   for (const area of pathing!.build) {
     allowed.rect((area.minX - map.bounds.minX) * pixelsPerUnit, (area.minY - map.bounds.minY) * pixelsPerUnit,
       (area.maxX - area.minX) * pixelsPerUnit, (area.maxY - area.minY) * pixelsPerUnit);
   }
-  paint.fillStyle = "rgba(161, 208, 107, .16)";
-  paint.fill(allowed, "evenodd");
-
-  const texture = new THREE.CanvasTexture(ground);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
-  const geometry = new THREE.PlaneGeometry(world(map.bounds.maxX - map.bounds.minX),
-    world(map.bounds.maxY - map.bounds.minY), columns - 1, rows - 1);
-  geometry.rotateX(-Math.PI / 2);
-  const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ map: texture, roughness: 1 }));
-  mesh.position.set(world((map.bounds.minX + map.bounds.maxX) / 2), world(source.height) - .012,
+  overlayPaint.fillStyle = "rgba(161, 208, 107, .24)";
+  overlayPaint.fill(allowed, "evenodd");
+  const overlayTexture = new THREE.CanvasTexture(overlay);
+  overlayTexture.colorSpace = THREE.SRGBColorSpace;
+  overlayTexture.magFilter = overlayTexture.minFilter = THREE.NearestFilter;
+  const overlayGeometry = new THREE.PlaneGeometry(world(map.bounds.maxX - map.bounds.minX),
+    world(map.bounds.maxY - map.bounds.minY));
+  overlayGeometry.rotateX(-Math.PI / 2);
+  const buildOverlay = new THREE.Mesh(overlayGeometry,
+    new THREE.MeshBasicMaterial({ map: overlayTexture, transparent: true, depthWrite: false }));
+  buildOverlay.name = "source-build-overlay";
+  buildOverlay.position.set(world((map.bounds.minX + map.bounds.maxX) / 2), .002,
     world((map.bounds.minY + map.bounds.maxY) / 2));
-  scene.add(mesh);
+  buildOverlay.visible = false;
+  buildOverlay.renderOrder = 3;
+  scene.add(buildOverlay);
 
-  const transform = new THREE.Object3D();
-  const effects = ([{ points: leaves, image: leafImage, leaf: true }, { points: lights, image: glowImage, leaf: false }]).map(({ points, image, leaf }) => {
-    const texture = new THREE.Texture(image);
-    texture.needsUpdate = true;
-    texture.colorSpace = THREE.SRGBColorSpace;
-    const effect = new THREE.InstancedMesh(new THREE.PlaneGeometry(), new THREE.MeshBasicMaterial({
-      map: texture, transparent: true, depthWrite: false, opacity: leaf ? .55 : .26,
-      blending: leaf ? THREE.NormalBlending : THREE.AdditiveBlending,
-    }), points.length);
-    effect.frustumCulled = false;
-    effect.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    scene.add(effect);
-    return { points, effect, leaf };
-  });
+  // The command map starts at maxY, whereas the source atlas starts at minY.
+  const minimapCanvas = document.createElement("canvas");
+  minimapCanvas.width = minimapCanvas.height = 384;
+  const minimapPaint = minimapCanvas.getContext("2d")!;
+  minimapPaint.translate(0, 384);
+  minimapPaint.scale(1, -1);
+  minimapPaint.drawImage(ground, 0, 0, 384, 384);
+
+  const nativeUp = new THREE.Matrix4().makeRotationX(-Math.PI / 2);
+  const transform = new THREE.Matrix4();
+  const inverse = new THREE.Matrix4();
+  const view = new THREE.Matrix4();
+  const normal = new THREE.Matrix3();
+  const frustum = new THREE.Frustum();
+  const viewProjection = new THREE.Matrix4();
+  const boundsBox = new THREE.Box3();
+  const modelScale = new THREE.Vector3();
+  const position = new THREE.Vector3();
+  const orientation = new THREE.Quaternion();
+  const cameraPosition: [number, number, number] = [0, 0, 0];
+  const cameraRotation: [number, number, number, number] = [0, 0, 0, 1];
   return { cellsX: columns - 1, cellsY: rows - 1, trees: trees.length, plants: plants.length, leaves: leaves.length, lights: lights.length,
-    animate(camera: THREE.Camera, seconds: number) {
-      for (const { points, effect, leaf } of effects) {
-        for (const [index, point] of points.entries()) {
-          const phase = seconds * (leaf ? .45 : .75) + index * 2.4;
-          const scale = point.scale[0];
-          transform.position.set(world(point.x) + (leaf ? Math.sin(phase) * .5 : 0),
-            point.elevation + (leaf ? .3 + (1 + Math.cos(phase)) * .45 : .4), world(point.y));
-          transform.quaternion.copy(camera.quaternion);
-          if (leaf) transform.rotateZ(phase);
-          transform.scale.setScalar(scale * (leaf ? .58 : 1.15 + .17 * Math.sin(phase)));
-          transform.updateMatrix();
-          effect.setMatrixAt(index, transform.matrix);
-        }
-        effect.instanceMatrix.needsUpdate = true;
+    minimapCanvas,
+    setBuildOverlay(visible: boolean) { buildOverlay.visible = visible; },
+    restoreNativeModels() {
+      // The old context owns the invalid handles. Recreate only GPU state,
+      // retaining the parsed source and texture pixels already in this scene.
+      for (const effect of effects) {
+        const history = effect.playback.snapshot();
+        effect.renderer = new ModelRenderer(effect.model);
+        effect.lighting = installM2ModelLighting(effect.renderer, gl);
+        effect.renderer.initGL(gl);
+        for (const [name, pixels] of effect.textures) effect.renderer.setTextureImageData(name, [pixels]);
+        effect.playback = createModelPlayback(effect.renderer, effect.model);
+        effect.playback.restore(history);
       }
-    } };
+    },
+    renderModels(camera: THREE.Camera, timeMs: number) {
+      frustum.setFromProjectionMatrix(viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+      for (const { points, renderer, model, bounds, sequence, playback, lighting } of effects) {
+        playback.beginFrame();
+        for (const [index, point] of points.entries()) {
+          const scale = point.scale as number[];
+          modelScale.set(world(scale[0]), world(scale[1]), world(scale[2]));
+          transform.makeRotationY(point.angle).multiply(nativeUp).scale(modelScale)
+            .setPosition(world(point.x), point.elevation, world(point.y));
+          inverse.copy(transform).invert();
+          position.copy(camera.position).applyMatrix4(inverse).toArray(cameraPosition);
+          transform.decompose(position, orientation, modelScale);
+          orientation.invert().multiply(camera.quaternion).toArray(cameraRotation);
+          renderer.setCamera(cameraPosition, cameraRotation);
+          playback.update(index, timeMs, sequence, timeMs, transform, model.Sequences[sequence].NonLooping);
+          lighting(sampleM2Lighting(timeMs).terrain, normal.getNormalMatrix(transform).elements);
+          view.multiplyMatrices(camera.matrixWorldInverse, transform);
+          const hasHistory = model.ParticleEmitters.length || model.ParticleEmitters2.length || model.RibbonEmitters.length;
+          boundsBox.min.fromArray(bounds.MinimumExtent);
+          boundsBox.max.fromArray(bounds.MaximumExtent);
+          if (hasHistory || frustum.intersectsBox(boundsBox.applyMatrix4(transform)))
+            renderer.render(view.elements as never, camera.projectionMatrix.elements as never, {});
+        }
+        playback.endFrame();
+      }
+    },
+    dispose() {
+      for (const effect of effects) {
+        effect.playback.reset();
+        disposeM2Renderer(effect.renderer, gl);
+      }
+    },
+  };
 }
 
-export async function addM2Terrain(scene: THREE.Scene) {
-  if (terrain) return addOriginalTerrain(scene, terrain);
+export async function addM2Terrain(scene: THREE.Scene, gl: WebGLRenderingContext | WebGL2RenderingContext) {
+  if (terrain) return addOriginalTerrain(scene, terrain, gl);
   let state = 0x3a7e26;
   function random() {
     state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
@@ -337,5 +460,11 @@ export async function addM2Terrain(scene: THREE.Scene) {
     }
   }
   await Promise.all([addDoodads(scene, "terrain-tree", trees), addDoodads(scene, "terrain-plant", plants)]);
-  return { cellsX, cellsY, trees: trees.length, plants: plants.length };
+  const minimapCanvas = document.createElement("canvas");
+  minimapCanvas.width = minimapCanvas.height = 384;
+  const minimapPaint = minimapCanvas.getContext("2d")!;
+  minimapPaint.translate(0, 384);
+  minimapPaint.scale(1, -1);
+  minimapPaint.drawImage(ground, 0, 0, 384, 384);
+  return { cellsX, cellsY, trees: trees.length, plants: plants.length, minimapCanvas };
 }

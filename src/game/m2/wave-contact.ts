@@ -1,17 +1,14 @@
 import { secondsToMicroseconds as us } from "../event-queue.ts";
 import type { SpellSweep } from "./hero-spells.ts";
 import type { Point } from "./map.ts";
-
-function transverse(sweep: SpellSweep) {
-  return sweep.name === "i279" || sweep.name === "A170" || sweep.name === "A001" || sweep.name === "A008" || sweep.name === "A162";
-}
+import { transverseSpellWave } from "./spell-geometry.ts";
 
 export function waveContact(sweep: SpellSweep, target: Point): [number, number] | undefined {
   const x = target.x - sweep.x, y = target.y - sweep.y;
   const along = x * sweep.dx + y * sweep.dy;
   const across = x * sweep.dy - y * sweep.dx;
   const slope = (sweep.radiusEnd - sweep.radiusStart) / sweep.range;
-  if (transverse(sweep)) {
+  if (transverseSpellWave(sweep.name)) {
     // Transverse wavefronts have no damage beyond either end.
     const tolerance = Number.EPSILON * Math.max(1, sweep.range) * 4;
     if (along < -tolerance || along > sweep.range + tolerance ||
@@ -75,7 +72,7 @@ export function movingWaveContacts(sweep: SpellSweep, segment: MotionSegment): C
     if (enter <= exit) result.push([start + us(enter), start + us(exit)]);
   };
 
-  if (transverse(sweep)) {
+  if (transverseSpellWave(sweep.name)) {
     if (alongSpeed !== 0) {
       const crossing = -alongOffset / alongSpeed;
       const side = Math.abs(across + acrossSpeed * crossing);

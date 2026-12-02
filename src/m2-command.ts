@@ -1,24 +1,32 @@
 import itemDescriptions from "./game/m2/item-descriptions.json" with { type: "json" };
 import skillDescriptions from "./game/m2/skill-descriptions.json" with { type: "json" };
 import originalHotkeys from "./game/m2/original-hotkeys.json" with { type: "json" };
+import originalUnitNames from "./game/m2/original-unit-names.json" with { type: "json" };
+import originalBuffLabels from "./game/m2/original-buff-labels.json" with { type: "json" };
 import { eventBoxes } from "./game/m2/event-boxes.ts";
 import { cardTemplates, items, ordinaryGoods, prayerBooks, qualificationChains, recipes, summonCards, towerLevels } from './game/m2/content.ts';
 import { waves } from './game/m2/waves.ts';
+import { nearestSpawn } from './game/m2/pathfinding.ts';
 import { effectiveAttributes, welfareGold } from './game/m2/combat.ts';
 import { learnableSkills, learningLevel } from './game/m2/hero.ts';
-import { pointTowerSpell, towerSpells } from './game/m2/tower-spells.ts';
+import { pointTowerSpell, pointTowerSpellRange, towerSpells } from './game/m2/tower-spells.ts';
+import { heroSweepGeometry, stormHammerRadius, transverseSpellWave, pointSpellRadius, zoneGeometry, monkeyFormation, serpentWardRadius, marchGeometry, wildAxesGeometry, ghostFleetGeometry, calldownSlowRadius } from './game/m2/spell-geometry.ts';
 import { heroAutoCastOrder, heroSpellTargetMode, isCastableHeroSkill, heroSpells } from './game/m2/hero-spells.ts';
-import { towerDps, activeHeroSkill, attackOrb, attackRange, bearAbilities, canChooseOpening, canMoveItem, canSeeEnemy, circleId, doomAbilities, isActiveTowerEquipment, isBrokenSword, isPointTargetedTowerEquipment, isTargetedEquipment, itemSaleQuote, qualified, usableWorkerItem, type Action, type Match } from './game/m2/match.ts';
-import type { createM2Scene } from './m2-scene.ts';
-import { map, type Point } from './game/m2/map.ts';
+import { towerDps, activeHeroSkill, attackOrb, attackRange, bearAbilities, bloodlustTargets, canChooseOpening, canMoveItem, canSeeEnemy, circleId, controlEquipmentTargets, doomAbilities, flameArrowTargets, heroAllySpellTargets, heroSpellTargets, isActiveTowerEquipment, isBrokenSword, isPointTargetedTowerEquipment, isTargetedEquipment, itemSaleQuote, qualified, relocationDestination, towerSpellTargets, transmuteTargets, usableWorkerItem, type Action, type Match } from './game/m2/match.ts';
+import type { createM2Scene, M2TargetPreview, M2TargetShape } from './m2-scene.ts';
+import { contains, map, terrainAllowsConstruction, type Point } from './game/m2/map.ts';
 import './m2-command.css';
 import { originalIconUrl, prependOriginalIcon, setCommandIcon } from './m2-icons.ts';
+import { createM2Portrait } from './m2-portrait.ts';
+import { appearanceChoice } from './game/m2/appearance.ts';
 type Scene = Awaited<ReturnType<typeof createM2Scene>>;
 type Unit = Match['structures'][number];
 type Target = {
     action: (point: Point, id?: number) => Action | Action[];
     kind: 'point' | 'enemy' | 'ally';
     label: string;
+    eligibleIds?: (state: Match) => readonly number[];
+    preview?: (state: Match, point?: Point) => M2TargetPreview | undefined;
     command?: string;
 };
 const commandKeys: Record<string, string> = { '攻击': 'a', '停止': 's', '升级': 'u', '回收': 't', '学习技能': 'o', '建造': 'b', '塔卡': 'c', '抽卡': 'd', '天赋': 'f', '移动': 'm', '驻守': 'h', '巡逻': 'p', '能量圈': 'v' };
@@ -54,6 +62,8 @@ export function createCommandUI(options: {
     let workerMenu: 'build' | 'cards' | undefined;
     let cardPage = 0;
     let target: Target | undefined;
+    let targetIds: Set<number> | undefined;
+    let targetIdsAt = -Infinity;
     let carrying: number | undefined;
     let modal = '';
     let touchMode: 'order' | 'more' | 'item' | undefined;
@@ -155,6 +165,16 @@ export function createCommandUI(options: {
     toolbar.append(shortcuts, cameraTools, tools);
     const dock = document.createElement('section');
     dock.className = 'command-dock';
+    const portrait = document.createElement('div');
+    portrait.className = 'unit-portrait';
+    const portraitView = createM2Portrait(portrait, asset => options.scene()?.modelSource(asset));
+    const unitBuffs = document.createElement('div');
+    unitBuffs.className = 'unit-buffs';
+    const buffDetails = document.createElement('div');
+    buffDetails.className = 'unit-buff-details';
+    buffDetails.hidden = true;
+    let inspectedBuff: string | undefined;
+    let buffOwner = '';
     dock.addEventListener('click', event => {
         if ((event.target as HTMLElement).closest('button')?.dataset.command !== '回收') recycleConfirmation = undefined;
     }, true);
@@ -167,8 +187,8 @@ export function createCommandUI(options: {
     dock.querySelector('.dock-body')!.prepend(minimap);
     const minimapPoint = (event: MouseEvent): Point => {
         const rect = minimap.getBoundingClientRect();
-        return { x: map.bounds.minX + (event.clientX - rect.left) / rect.width * (map.bounds.maxX - map.bounds.minX),
-            y: map.bounds.maxY - (event.clientY - rect.top) / rect.height * (map.bounds.maxY - map.bounds.minY) };
+        return { x: map.bounds.minX + Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)) * (map.bounds.maxX - map.bounds.minX),
+            y: map.bounds.maxY - Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height)) * (map.bounds.maxY - map.bounds.minY) };
     };
     minimap.onclick = event => {
         const point = minimapPoint(event);
@@ -191,6 +211,20 @@ export function createCommandUI(options: {
         const hit = options.match() && objects(options.match()!).find(object => Math.hypot(object.point.x - point.x, object.point.y - point.y) < 90);
         issueOrder(hit, point);
     };
+    let minimapDrag = false;
+    minimap.addEventListener('pointerdown', event => {
+        if (event.button !== 0 || target || touchMode === 'order') return;
+        minimapDrag = true;
+        minimap.setPointerCapture(event.pointerId);
+        options.scene()?.focusAt(minimapPoint(event));
+    });
+    minimap.addEventListener('pointermove', event => {
+        if (minimapDrag) options.scene()?.focusAt(minimapPoint(event));
+    });
+    minimap.addEventListener('pointerup', () => { minimapDrag = false; });
+    minimap.addEventListener('pointercancel', () => { minimapDrag = false; });
+    minimap.addEventListener('lostpointercapture', () => { minimapDrag = false; });
+    globalThis.addEventListener('blur', () => { minimapDrag = false; });
     let minimapAt = -1;
     function drawMinimap(state: Match) {
         if (performance.now() - minimapAt < 150) return;
@@ -199,15 +233,21 @@ export function createCommandUI(options: {
         const x = (value: number) => (value - map.bounds.minX) / (map.bounds.maxX - map.bounds.minX) * 192;
         const y = (value: number) => (map.bounds.maxY - value) / (map.bounds.maxY - map.bounds.minY) * 192;
         ctx.fillStyle = '#14251a'; ctx.fillRect(0, 0, 192, 192);
-        ctx.strokeStyle = '#66734a'; ctx.lineWidth = 3;
-        for (const point of map.waypoints) for (const next of point.next) {
-            const end = map.waypoints[next];
-            ctx.beginPath(); ctx.moveTo(x(point.x), y(point.y)); ctx.lineTo(x(end.x), y(end.y)); ctx.stroke();
-        }
+        const terrain = options.scene()?.minimapTerrain();
+        if (terrain) ctx.drawImage(terrain, 0, 0, 192, 192);
         for (const object of objects(state)) {
             ctx.fillStyle = object.kind === 'enemy' ? '#f06e53' : object.kind === 'ally' ? selection.includes(object.id) ? '#fff1aa' : '#8bce74' : '#e9bb54';
             ctx.fillRect(x(object.point.x) - 2, y(object.point.y) - 2, 4, 4);
         }
+        const footprint = options.scene()?.viewFootprint() ?? [];
+        if (footprint.length) {
+            ctx.strokeStyle = '#fff7ce'; ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            footprint.forEach((point, index) => index === 0 ? ctx.moveTo(x(point.x), y(point.y)) : ctx.lineTo(x(point.x), y(point.y)));
+            ctx.closePath(); ctx.stroke();
+        }
+        minimap.dataset.terrain = String(!!terrain);
+        minimap.dataset.viewFootprint = JSON.stringify(footprint);
     }
     const touchTools = document.createElement('div');
     touchTools.className = 'touch-tools';
@@ -319,7 +359,8 @@ export function createCommandUI(options: {
             ? dock.querySelector<HTMLElement>(`[data-tooltip-key="${tooltipKey}"]`)
             : hovered?.closest<HTMLElement>('[data-tooltip-key]')) ??
             (focused instanceof HTMLElement && focused.closest<HTMLElement>('[data-tooltip-key]'))) || undefined;
-        if (!node || modal || dockBody.hidden || target || carrying !== undefined || touchMode || options.placing()) {
+        if (!node || modal || dockBody.hidden || target || carrying !== undefined || touchMode || options.placing() ||
+            node.dataset.buff !== undefined && node.dataset.buff === inspectedBuff) {
             skillTooltip.hidden = true;
             return;
         }
@@ -526,8 +567,10 @@ export function createCommandUI(options: {
         const state = options.match();
         return !!state && canChooseOpening(state);
     }
+    let windowOpener: HTMLElement | undefined;
     function open(name: string) {
         if (openingRequired() && name !== openingPanel) return;
+        if (!modal && document.activeElement instanceof HTMLElement) windowOpener = document.activeElement;
         recycleConfirmation = undefined;
         lastRender = '';
         skillTooltip.hidden = true;
@@ -615,7 +658,9 @@ export function createCommandUI(options: {
         modal = '';
         backdrop.hidden = true;
         status.prepend(get('feedback'));
-        canvas.focus();
+        if (windowOpener?.isConnected && windowOpener.getClientRects().length && !windowOpener.matches(':disabled')) windowOpener.focus();
+        else canvas.focus();
+        windowOpener = undefined;
     }
     backdrop.onclick = event => { if (event.target === backdrop)
         close(); };
@@ -685,11 +730,91 @@ export function createCommandUI(options: {
     }
     function aim(value: Target) {
         target = value;
+        targetIdsAt = -Infinity;
         options.cancel();
         hoverPoint = undefined;
         skillTooltip.hidden = true;
         canvas.focus();
         announce('');
+    }
+    function heroTargetPreview(towerId: number, skillId: keyof typeof heroSpells): NonNullable<Target['preview']> {
+        return (state, point) => {
+            const caster = state.structures.find(entry => entry.id === towerId);
+            if (!caster) return;
+            const slot = skillId === 'A218' ? 'A217' : skillId;
+            const rank = caster.hero?.ranks[slot] ?? doomAbilities(caster).find(ability => ability.id === skillId)?.rank ?? 1;
+            const range = skillId === 'T312' ? [500, 1500, 2000, 2500][rank - 1] :
+                skillId === 'A197' ? Infinity : heroSpells[skillId].range;
+            const shapes: M2TargetShape[] = [];
+            const relocating = skillId === 'T312' || skillId === 'A113' || skillId === 'A050';
+            if (point) {
+                const distance = Math.hypot(point.x - caster.x, point.y - caster.y);
+                const dx = distance ? (point.x - caster.x) / distance : 1;
+                const dy = distance ? (point.y - caster.y) / distance : 0;
+                const along = (forward: number, side = 0): Point => ({
+                    x: caster.x + dx * forward - dy * side, y: caster.y + dy * forward + dx * side,
+                });
+                const sweep = heroSweepGeometry(skillId, rank);
+                const radius = pointSpellRadius(skillId, rank);
+                if (sweep) shapes.push({ type: 'sweep', from: caster, to: point,
+                    ...sweep, transverse: transverseSpellWave(skillId) });
+                if (radius !== undefined) shapes.push({ type: 'circle', center: point, radius });
+                if (skillId === 'A061' || skillId === 'A119' || skillId === 'A128')
+                    shapes.push({ type: 'circle', center: point, radius: stormHammerRadius });
+                if (skillId in zoneGeometry) {
+                    const zone = zoneGeometry[skillId as keyof typeof zoneGeometry];
+                    for (const offset of zone.distances)
+                        shapes.push({ type: 'circle', center: along(offset), radius: zone.radius });
+                }
+                if (skillId === 'A152') shapes.push({ type: 'sweep', from: caster, to: point,
+                    range: 700, radiusStart: 300, radiusEnd: 300 });
+                if (skillId === 'A197') shapes.push({ type: 'circle', center: point, radius: calldownSlowRadius });
+                if (skillId === 'A074') {
+                    for (let index = 0; index < 24; index++) {
+                        const side = -marchGeometry.halfWidth + marchGeometry.range * index / 23;
+                        const from = { x: point.x - dx * marchGeometry.halfWidth - dy * side,
+                            y: point.y - dy * marchGeometry.halfWidth + dx * side };
+                        shapes.push({ type: 'sweep', from, to: { x: from.x + dx, y: from.y + dy },
+                            range: marchGeometry.range, radiusStart: marchGeometry.radius, radiusEnd: marchGeometry.radius });
+                    }
+                }
+                if (skillId === 'A214') {
+                    const cross = along(wildAxesGeometry.range);
+                    for (const side of [-wildAxesGeometry.turnOffset, wildAxesGeometry.turnOffset]) {
+                        const turn = along(wildAxesGeometry.turnDistance, side);
+                        for (const [from, to] of [[caster, turn], [turn, cross]]) shapes.push({
+                            type: 'sweep', from, to, range: Math.hypot(to.x - from.x, to.y - from.y),
+                            radiusStart: wildAxesGeometry.radius, radiusEnd: wildAxesGeometry.radius,
+                        });
+                    }
+                }
+                if (skillId === 'A079') for (const [count, ring] of monkeyFormation) {
+                    for (let index = 1; index <= count; index++) {
+                        const angle = 2 * Math.PI * index / count;
+                        const ideal = { x: point.x + Math.cos(angle) * ring, y: point.y + Math.sin(angle) * ring };
+                        const center = nearestSpawn(ideal, 1, 'ground');
+                        shapes.push({ type: 'circle', center, radius: 20 });
+                    }
+                }
+                if (skillId === 'A094') shapes.push({ type: 'circle', center: point, radius: serpentWardRadius });
+                if (skillId === 'A082') {
+                    const from = nearestSpawn({ x: point.x - dx * ghostFleetGeometry.startDistance, y: point.y - dy * ghostFleetGeometry.startDistance }, 0, 'ground');
+                    shapes.push({ type: 'sweep', from, to: point, range: ghostFleetGeometry.range, radiusStart: ghostFleetGeometry.radius, radiusEnd: ghostFleetGeometry.radius });
+                }
+                if (relocating) {
+                    const destination = skillId === 'A113' && !terrainAllowsConstruction(point) ? false :
+                        relocationDestination(state, caster, point, skillId !== 'A113');
+                    if (destination) shapes.push({ type: 'circle', center: destination, radius: caster.radius });
+                }
+                if (!shapes.length) shapes.push({ type: 'line', from: caster, to: point });
+            }
+            return { castRange: Number.isFinite(range) ? { center: caster, radius: range } : undefined,
+                shape: shapes.length === 1 ? shapes[0] : { type: 'group', shapes }, buildOverlay: relocating,
+                valid: !point || contains(map.bounds, point) && Math.hypot(point.x - caster.x, point.y - caster.y) <= range &&
+                    (!relocating || (skillId !== 'A113' || terrainAllowsConstruction(point)) &&
+                        !!relocationDestination(state, caster, point, skillId !== 'A113')) };
+
+        };
     }
     function stopSelection() {
         for (const id of orderSelection()) {
@@ -716,21 +841,250 @@ export function createCommandUI(options: {
             if (isBrokenSword(item.itemId))
                 announce('放入能量圈吸魂');
             else if (item.itemId === 'i256')
-                aim({ kind: 'enemy', label: '点金', action: (_point, id) => ({ type: 'use-item', itemId: item.id, targetId: id }) });
+                aim({ kind: 'enemy', label: '点金', eligibleIds: state => transmuteTargets(state).map(enemy => enemy.id),
+                    action: (_point, id) => ({ type: 'use-item', itemId: item.id, targetId: id }) });
             else if (isPointTargetedTowerEquipment(item.itemId))
                 announce('需要交接给可施法的塔');
             else
                 sendCommand({ type: 'use-item', itemId: item.id });
             return;
         }
-        if (isTargetedEquipment(item.itemId))
-            aim({ kind: 'enemy', label: items.get(item.itemId)!.name, action: (_point, id) => ({ type: 'cast-equipment', itemId: item.id, towerId: current, targetId: id }) });
+        if (isTargetedEquipment(item.itemId)) {
+            const equipmentId = item.itemId;
+            aim({ kind: 'enemy', label: items.get(equipmentId)!.name,
+                eligibleIds: state => controlEquipmentTargets(state, current, equipmentId).map(enemy => enemy.id),
+                action: (_point, id) => ({ type: 'cast-equipment', itemId: item.id, towerId: current, targetId: id }) });
+        }
         else if (isPointTargetedTowerEquipment(item.itemId) || item.itemId === 'i235')
             aim({ kind: 'point', label: items.get(item.itemId)!.name, action: point => item.itemId === 'i235' ? ({ type: 'place-scout-ward', itemId: item.id, towerId: current, point }) : ({ type: 'cast-equipment', itemId: item.id, towerId: current, point }) });
         else if (isActiveTowerEquipment(item.itemId))
             sendCommand({ type: 'cast-equipment', itemId: item.id, towerId: current });
         else
             announce('被动装备');
+    }
+    let statusAt = -Infinity;
+    function updateDockStatus(state: Match) {
+        if (performance.now() - statusAt < 100) return;
+        statusAt = performance.now();
+        const tower = unit();
+        const enemy = state.enemies.find(entry => entry.id === enemyId);
+        const owner = `${current}/${enemyId}`;
+        if (owner !== buffOwner) { buffOwner = owner; inspectedBuff = undefined; }
+        // Native buff art and labels come from units_commonabilitystrings.txt.
+        // Durations are the simulator's current state; no inferred native effects are added.
+        const timerEnd = (timerId: number | undefined) => timerId === undefined ? 0 :
+            state.queue.pending.find(event => event.timerId === timerId)?.dueUs ?? 0;
+        const statuses: { id: string; until: number; description: string; name?: string }[] = [
+            { id: 'BPSE' as const, until: enemy?.stunUntilUs ?? tower?.stunnedUntilUs ?? 0, description: '受到眩晕控制。' },
+            { id: 'Bblo' as const, until: tower?.bloodlust?.untilUs ?? (enemy?.speedBuff === 1.5 ? enemy.speedBuffUntilUs : 0) ?? 0,
+                description: enemy ? '移动速度提高。' : '攻击速度提高。' },
+            { id: 'B080' as const, until: tower?.spellImmunity?.untilUs ?? 0, description: '处于魔法免疫状态。' },
+            { id: 'Bfro' as const, until: Math.max(enemy?.frost?.expiresUs ?? 0, enemy?.coldArrow?.expiresUs ?? 0, enemy?.dragonFrost?.expiresUs ?? 0), description: '受到冰霜减速。' },
+            { id: tower?.godsStrength?.variant === 'A118' ? 'B129' : 'B046', until: tower?.godsStrength?.untilUs ?? 0, description: '攻击力提高。' },
+            { id: 'B003', until: tower?.overpower?.untilUs ?? 0, description: '攻击速度提高。' },
+            { id: 'B067', until: tower?.doomBloodlust?.untilUs ?? 0, description: '攻击速度提高。' },
+            // The three accuracy variants share the original icon and label; recipient state does not store their source.
+            { id: 'B057', until: Math.max(tower?.accuracySelfUntilUs ?? 0, tower?.accuracy?.untilUs ?? 0), description: '受到精准光环影响，攻击力提高。' },
+            { id: 'B014', until: tower?.frenzyUntilUs ?? 0, description: '攻击速度提高。' },
+            { id: enemy?.soulBurn?.itemId === 'i226' ? 'B050' : 'B049', until: enemy?.soulBurn?.untilUs ?? 0, description: '被沉默，承受灵魂燃烧效果。' },
+            { id: 'B151', until: enemy?.doomCurse?.untilUs ?? 0, description: '受到末日影响，无法使用被封禁的技能。' },
+            { id: 'B032', until: enemy?.corrosion?.untilUs ?? 0, description: '护甲降低。' },
+            { id: 'BIcb', until: enemy?.nativeCorrosion?.untilUs ?? 0, description: '护甲降低。' },
+            // Aven's Bpoi/Bpsd are the same visible poison state, with identical art and labels.
+            { id: 'Bpoi', until: Math.max(enemy?.arcanePoisonUntilUs ?? 0, ...Object.values(enemy?.poison ?? {}).map(poison => poison.expiresUs),
+                ...Object.values(enemy?.boarVenom ?? {}).map(venom => venom.untilUs)), description: '受到毒攻击效果。' },
+            { id: 'BNht', until: enemy?.howlArmor?.expiresUs ?? 0, description: '护甲降低。' },
+            { id: 'B103', until: enemy?.waveArmor?.expiresUs ?? 0, description: '护甲降低。' },
+            { id: 'B005', until: tower?.enrageUntilUs ?? 0, description: '普通攻击附加伤害。' },
+            { id: 'B052', until: tower?.runeBuffs?.i719 ?? 0, description: '物理伤害提高。' },
+            { id: 'B053', until: tower?.runeBuffs?.i720 ?? 0, description: '法术伤害提高。' },
+            { id: 'B051', until: tower?.runeBuffs?.i721 ?? 0, description: '攻击速度提高。' },
+            { id: tower?.wispOverload?.buff === 'A142' ? 'B142' : tower?.wispOverload?.buff === 'A143' ? 'B143' : 'B113', until: tower?.wispOverload ? Infinity : 0, description: '过载已开启。' },
+            { id: 'B060', until: tower?.focusFire?.untilUs ?? 0, description: '集中火力生效。' },
+            { id: 'B163', until: timerEnd(tower?.empower?.timerId), description: '攻击力和分裂攻击得到强化。' },
+            { id: 'B127', until: enemy?.lifeBreakSlowUs ?? 0, description: '移动速度降低。' },
+            { id: 'B176', until: enemy?.doomTrack?.untilUs ?? 0, description: '被追踪。' },
+            { id: 'B090', until: enemy?.bountyArmor?.untilUs ?? 0, description: '被追踪，护甲降低。' },
+            { id: 'B100', until: enemy?.decrepifyUntilUs ?? 0, description: '处于衰老状态。' },
+            { id: 'B173', until: enemy?.doomFrostUntilUs ?? 0, description: '受到冰霜减速。' },
+            { id: 'B043', until: Object.keys(enemy?.doomPoison ?? {}).length ? Infinity : enemy?.axeBleed?.untilUs ?? 0, description: '持续受到伤害。' },
+            { id: 'B149', until: enemy?.bristleGooSlow?.untilUs ?? 0, description: '移动速度降低。' },
+            { id: 'B159', until: enemy?.searingChainsUntilUs ?? 0, description: '被炽热锁链束缚。' },
+            { id: 'B216', until: enemy?.pitNetUntilUs ?? 0, description: '被怨念深渊束缚。' },
+            { id: 'B215', until: enemy?.firestormBurn?.untilUs ?? 0, description: '持续受到火焰风暴伤害。' },
+            { id: 'B136', until: enemy?.bearRootUntilUs ?? 0, description: '被缠绕，无法移动。' },
+            { id: 'B138', until: enemy?.bearRoarUntilUs ?? 0, description: '受到野蛮咆哮控制。' },
+            { id: 'B042', until: enemy?.doomRoarUntilUs ?? 0, description: '受到怒吼控制。' },
+            { id: 'B116', until: enemy?.iceBindingUntilUs ?? 0, description: '被冰封。' },
+            { id: 'B178', until: Math.max(enemy?.tideCorrosion?.untilUs ?? 0, enemy?.doomWave?.untilUs ?? 0), description: '受到巨浪影响，护甲和移动速度降低。' },
+            { id: 'B132', until: enemy?.phantomSlow?.untilUs ?? 0, description: '移动和攻击速度降低。' },
+            { id: 'B169', until: enemy?.calldownSlow?.untilUs ?? 0, description: '移动速度降低。' },
+            { id: 'B174', until: enemy?.lichChainSlow?.untilUs ?? 0, description: '移动和攻击速度降低。' },
+            { id: 'B218', until: enemy?.illuminateBlindUntilUs ?? 0, description: '受到致盲之光影响。' },
+            { id: 'B168', until: enemy?.voidSlowUntilUs ?? 0, description: '移动速度降低。' },
+            { id: 'Bslo', until: enemy?.nativeSlow?.untilUs ?? 0, description: '移动和攻击速度降低。' },
+            { id: 'BCtc', until: enemy?.clapSlow?.untilUs ?? 0, description: '受到雷霆一击减速。' },
+            { id: 'BOhx', until: enemy?.hexUntilUs ?? 0, description: '被妖术变形。' },
+            { id: 'BUfa', until: enemy?.armorBuff?.value === 40 ? enemy.armorBuff.untilUs : 0, description: '护甲提高。' },
+            { id: 'B020', until: enemy?.sprintUntilUs ?? 0, description: '移动速度提高。' },
+            { id: 'B093', until: enemy?.evasionUntilUs ?? 0, description: '获得风行效果。' },
+            { id: 'B028', until: enemy?.barrier?.hits !== undefined ? enemy.barrier.untilUs : 0, description: `折光护盾剩余 ${enemy?.barrier?.hits ?? 0} 次。` },
+            { id: 'B095', until: enemy?.barrier?.damage !== undefined ? enemy.barrier.untilUs : 0, description: `护盾剩余 ${Math.ceil(enemy?.barrier?.damage ?? 0)}。` },
+            { id: 'BOwk', until: enemy?.windwalk?.speed === 1.1 ? enemy.windwalk.endUs : 0, description: '处于疾步风状态。' },
+            { id: 'BEme', until: enemy?.form ? Infinity : 0, description: '处于变身状态。' },
+            { id: 'B023', until: tower?.weakAttackUntilUs ?? (current === -1 ? state.workerWeakUntilUs : current === circleId ? state.circleWeakUntilUs : 0) ?? 0, description: '处于虚弱状态。' },
+            { id: 'B009', until: enemy?.wraithMarkUntilUs ?? 0, description: '受到冥火控制。' },
+            { id: 'B001', until: enemy?.freezingFieldSlow ? Infinity : 0, description: '受到极寒领域减速。' },
+            { id: 'B089', until: enemy?.shadowWindSlow ? Infinity : 0, description: '移动速度降低。' },
+            { id: 'B161', until: enemy?.upheavalSlow !== undefined ? Infinity : 0, description: '受到剧变减速。' },
+            { id: 'B013', until: tower?.strafeUntilUs ?? 0, description: '攻击速度提高。' },
+            { id: 'B135', until: tower?.untouchable?.untilUs ?? 0, description: '攻击速度降低。' },
+            { id: 'B182', until: tower?.thunderClap?.untilUs ?? 0, description: '受到重生减速。' },
+            { id: 'B210', until: tower?.razorStormUntilUs ?? 0, description: '风暴之眼生效。' },
+            { id: 'B172', until: tower?.fleetAura?.untilUs ?? 0, description: '受到朗姆酒影响。' },
+            { id: 'B177', until: tower?.doomTotem?.untilUs ?? 0, description: '攻击得到强化。' },
+            { id: 'B164', until: tower?.chakraToken?.untilUs ?? 0, description: '下一次技能获得查克拉魔法效果。' },
+            { id: 'B167', until: tower?.chakraHasteUntilUs ?? 0, description: '查克拉魔法强化生效。' },
+            { id: 'B144', until: enemy?.stormHammerMarkUntilUs ?? 0, description: '被风暴之锤标记。' },
+            { id: 'B181', until: enemy?.doomUntilUs ?? 0, description: '受到冥火诅咒控制。' },
+            { id: 'Bapl', until: Math.max(0, ...Object.values(enemy?.diseaseClouds ?? {}).map(cloud => cloud.expiresUs)), description: '持续受到疾病伤害。' },
+            { id: 'Bprg', until: enemy?.purge?.endUs ?? 0, description: '受到净化减速。' },
+            { id: 'Bmlt', until: enemy?.leashes?.length ? Infinity : 0, description: '被枷锁束缚。' },
+            { id: 'B134', until: enemy?.duelLockUntilUs ?? tower?.duel?.untilUs ?? 0, description: '处于决斗。' },
+            { id: 'BIrm', until: tower?.manaPotionUntilUs ?? 0, description: '持续恢复魔法。' },
+            { id: 'B220', until: tower?.axeBloodlustUntilUs ?? 0, description: '攻击速度提高。' },
+            { id: 'B137', until: tower?.bearFrenzyBonus ? Infinity : timerEnd(tower?.bearFrenzy?.timerId), description: '狂猛效果生效。' },
+            { id: 'B048', until: tower?.treeGrab?.cleaveUntilUs ?? 0, description: '普通攻击获得额外分裂效果。' },
+            { id: 'B031', until: timerEnd(tower?.dragonShape?.timerId), description: '处于古龙形态。' },
+            { id: 'B102', until: timerEnd(tower?.alchemistShape?.timerId), description: '处于化学狂暴状态。' },
+            { id: 'B154', until: timerEnd(tower?.lycanShape?.timerId), description: '处于狼人变身状态。' },
+            // Script effects without a native BuffID remain text; no substitute buff art is invented.
+            { id: 'flameGuard', name: '火焰壁垒', until: tower?.flameGuard ? Infinity : 0, description: '火焰壁垒持续生效。' },
+            { id: 'pressTheAttack', name: '强攻', until: tower?.pressTheAttack?.untilUs ?? 0, description: '强攻效果生效。' },
+            { id: 'divineEffects', name: '神书强化', until: Math.max(0, ...Object.values(tower?.divineEffects ?? {}).map(effect => effect.untilUs)), description: '神书触发的强化效果生效。' },
+            { id: 'oracleEdict', name: '命运敕令', until: timerEnd(enemy?.oracleEdict?.timerId), description: '命运敕令生效。' },
+            { id: 'doomWeave', name: '护甲削弱', until: enemy?.doomWeave?.untilUs ?? 0, description: '护甲降低。' },
+            { id: 'bountyMark', name: '赏金标记', until: timerEnd(enemy?.bountyMark?.timerId), description: '被赏金标记。' },
+            { id: 'bristleGooArmor', name: '鼻液减甲', until: enemy?.bristleGooArmor ? Infinity : 0, description: '粘稠鼻液降低护甲。' },
+            { id: 'armorBuff', name: '护甲强化', until: enemy?.armorBuff?.value === 9999 ? enemy.armorBuff.untilUs : 0, description: '护甲提高。' },
+            { id: 'windwalk', name: '隐形加速', until: enemy?.windwalk?.speed === 3 ? enemy.windwalk.endUs : 0, description: '处于隐形加速状态。' },
+            { id: 'seal', name: '生命封印', until: enemy?.seal?.untilUs ?? 0, description: '部分生命被暂时封印。' },
+            { id: 'spectreRefraction', name: '折射', until: tower?.spectreRefraction?.untilUs ?? 0, description: '折射效果生效。' },
+            { id: 'lift', name: '被击飞', until: enemy?.torrentLift || enemy?.ravageLift || enemy?.impaleLift ? Infinity : 0, description: '无法移动。' },
+            { id: 'nightHunter', name: '暗夜强化', until: tower?.nightHunter?.marks.length ? Infinity : 0, description: '暗夜状态强化生效。' },
+            { id: 'oracleFlame', name: '涤罪之焰', until: timerEnd(enemy?.oracleFlame?.timerId), description: `涤罪之焰 ${enemy?.oracleFlame?.stacks ?? 0} 层。` },
+            { id: 'quills', name: '刺针叠层', until: Object.keys(enemy?.quills ?? {}).length ? Infinity : 0, description: '受到刺针扫射叠层影响。' },
+            { id: 'grave', name: '薄葬', until: enemy?.graveUntilUs ?? 0, description: '薄葬效果生效。' },
+            { id: 'oraclePause', name: '无法行动', until: enemy?.oraclePauseUntilUs ?? 0, description: '受到控制，无法行动。' },
+            { id: 'wispLink', name: '羁绊', until: tower?.wispLink || tower?.wispLinked ? Infinity : 0, description: '与精灵建立羁绊。' },
+            { id: 'furySwipes', name: '怒意狂击', until: tower?.furySwipes?.untilUs ?? 0, description: `怒意狂击 ${tower?.furySwipes?.count ?? 0} 层。` },
+            { id: 'razorStatic', name: '静电连接', until: tower?.razorStatic?.untilUs ?? 0, description: '静电连接效果生效。' },
+            { id: 'doomDrain', name: '吸取强化', until: tower?.doomDrain?.untilUs ?? 0, description: '吸取带来的强化效果生效。' },
+            { id: 'stoneGaze', name: '石化', until: enemy?.stoneGaze?.paused ? Infinity : 0, description: '被石化，无法行动。' },
+            { id: 'innerVitality', name: '活血术', until: tower?.innerVitality ? Infinity : 0, description: '持续恢复生命。' },
+        ];
+        const effects = statuses.filter(effect => effect.until > state.queue.nowUs).map(effect => ({ ...effect,
+            name: effect.name ?? (originalBuffLabels as Record<string, { Bufftip: string }>)[effect.id].Bufftip }));
+        for (const child of [...unitBuffs.children]) {
+            if (!effects.some(effect => effect.id === (child as HTMLElement).dataset.buff)) child.remove();
+        }
+        for (const effect of effects) {
+            let node = unitBuffs.querySelector<HTMLButtonElement>(`[data-buff="${effect.id}"]`);
+            if (!node) {
+                node = button(effect.name, () => {
+                    inspectedBuff = inspectedBuff === effect.id ? undefined : effect.id;
+                    statusAt = -Infinity;
+                    refreshSkillTooltip();
+                });
+                node.dataset.buff = effect.id;
+                node.dataset.tooltipKey = `buff-${effect.id}`;
+                if (originalIconUrl(effect.id)) painted(node, effect.id);
+                else node.classList.add('text-buff');
+                const duration = document.createElement('span');
+                duration.className = 'buff-duration';
+                node.append(duration);
+                unitBuffs.append(node);
+            }
+            const remaining = Math.ceil((effect.until - state.queue.nowUs) / 1_000_000);
+            const duration = Number.isFinite(remaining) ? `剩余 ${remaining} 秒` : '持续生效';
+            node.dataset.tooltip = `${effect.name} · ${duration}\n\n${effect.description}`;
+            node.setAttribute('aria-label', `${effect.name}，${duration}`);
+            node.setAttribute('aria-expanded', String(inspectedBuff === effect.id));
+            node.querySelector('.buff-duration')!.textContent = String(remaining);
+            (node.querySelector('.buff-duration') as HTMLElement).hidden = !Number.isFinite(remaining);
+        }
+        const inspected = unitBuffs.querySelector<HTMLElement>(`[data-buff="${inspectedBuff}"]`);
+        buffDetails.hidden = !inspected;
+        if (inspected) buffDetails.textContent = inspected.dataset.tooltip!;
+        for (const node of dock.querySelectorAll<HTMLElement>('[data-selection-id]')) {
+            const entry = unit(Number(node.dataset.selectionId));
+            for (const kind of ['health', 'mana'] as const) {
+                const bar = node.querySelector<HTMLElement>('.selection-vital.' + kind)!;
+                const value = kind === 'health' ? entry?.life?.hp : entry?.mana;
+                const maximum = kind === 'health' ? entry?.life?.maximum : entry?.manaMaximum;
+                bar.hidden = value === undefined || !maximum;
+                if (value !== undefined && maximum) {
+                    bar.style.setProperty('--vital', `${Math.max(0, Math.min(100, value / maximum * 100))}%`);
+                    bar.setAttribute('aria-label', `${kind === 'health' ? '生命' : '魔法'} ${Math.ceil(value)} / ${Math.ceil(maximum)}`);
+                }
+            }
+        }
+        for (const node of dock.querySelectorAll<HTMLButtonElement>('[data-skill], .six-slots [data-item-id]')) {
+            if (node.dataset.autoToggle === 'true') node.setAttribute('aria-pressed', String(node.classList.contains('auto')));
+            const id = node.dataset.skill;
+            let ready = 0;
+            let mana = 0;
+            let cooldown = 0;
+            if (id && tower && !learning) {
+                const slot = learnableSkills(tower.templateId).find(skill => activeHeroSkill(tower, skill.skillId) === id)?.skillId ?? id;
+                const rank = tower.hero?.ranks[slot] ?? doomAbilities(tower).find(ability => ability.id === id)?.rank ?? 1;
+                const heroSpell = heroSpells[id as keyof typeof heroSpells];
+                const spell = towerSpells.get(tower.templateId)?.find(spell => spell.id === id);
+                const bear = bearAbilities(tower).find(ability => ability.id === id);
+                ready = tower.heroSpellReady?.[slot as keyof typeof heroSpells] ?? tower.towerSpellReady?.[id] ??
+                    ((slot === 'A068' || slot === 'A149') ? tower.treeGrab?.readyUs : 0) ?? 0;
+                mana = heroSpell ? heroSpell.mana[rank - 1] ?? heroSpell.mana[0] : spell?.cost ?? bear?.mana ?? 0;
+                cooldown = heroSpell ? heroSpell.cooldown[rank - 1] ?? heroSpell.cooldown[0] : spell?.cooldown ?? bear?.cooldown ?? 0;
+            } else if (node.dataset.itemId) {
+                // These are the existing simulator's shared equipment clocks, not independent UI timers.
+                const itemId = node.dataset.itemId;
+                const clocks: Record<string, number | undefined> = tower ? {
+                    i193: tower.necromancyReadyUs, i194: tower.necromancyReadyUs,
+                    i195: tower.necromancyReadyUs, i196: tower.necromancyReadyUs,
+                    i272: tower.mirrorReadyUs, i274: tower.mirrorReadyUs,
+                    i224: tower.soulBurnReadyUs, i226: tower.soulBurnReadyUs,
+                    i276: tower.controlEquipmentReady?.i276, i281: tower.controlEquipmentReady?.i281,
+                    i325: tower.snowReadyUs, i255: tower.skullReadyUs,
+                    i232: tower.blackKingBarReadyUs, i326: tower.manaPotionReadyUs,
+                    i238: tower.soulRingReadyUs, i330: tower.demonflameReadyUs, i332: tower.demonflameReadyUs,
+                    i207: tower.teleportReadyUs?.i207, i230: tower.teleportReadyUs?.i230,
+                } : {};
+                ready = clocks[itemId] ?? state.knowledgeReady?.[`${tower?.id ?? 'worker'}/${itemId}`] ?? 0;
+            }
+            const remaining = Math.max(0, ready - state.queue.nowUs);
+            let timer = node.querySelector<HTMLElement>('.skill-cooldown');
+            if (remaining > 0 && !timer) {
+                timer = document.createElement('span');
+                timer.className = 'skill-cooldown';
+                node.append(timer);
+            }
+            if (timer) {
+                timer.hidden = remaining === 0;
+                const seconds = Math.ceil(remaining / 1_000_000);
+                timer.textContent = String(seconds);
+                timer.setAttribute('aria-label', `冷却 ${seconds} 秒`);
+                timer.style.setProperty('--cooldown-angle', `${cooldown > 0 ? Math.min(1, remaining / 1_000_000 / cooldown) * 360 : 360}deg`);
+            }
+            const lacksMana = mana > (tower?.mana ?? 0) && !node.disabled;
+            node.classList.toggle('lacks-mana', lacksMana);
+            let label = node.querySelector<HTMLElement>('.mana-unavailable');
+            if (lacksMana && !label) {
+                label = document.createElement('span');
+                label.className = 'mana-unavailable'; label.textContent = '缺魔';
+                node.append(label);
+            }
+            if (label) label.hidden = !lacksMana;
+        }
     }
     function renderDock(state: Match, range: number) {
         const tower = unit();
@@ -740,7 +1094,7 @@ export function createCommandUI(options: {
         const breakthroughReady = !!tower?.hero && qualified(state, tower.id);
         const providers = chain ? state.structures.filter(provider =>
             chain.levels.some(level => level.id === provider.templateId) && (provider.life?.hp ?? 1) > 0) : [];
-        const signature = JSON.stringify([state.matchId, selection, current, enemyId, learning, workerMenu, cardPage, tower?.hero,
+        const signature = JSON.stringify([state.matchId, state.appearance?.worker, selection, current, enemyId, learning, workerMenu, cardPage, tower?.hero,
             tower?.qualification, breakthroughReady, providers.map(provider => [provider.templateId, provider.pending]),
             modal === '突破条件' ? [state.cards, state.qualificationShopOpen] : null,
             tower?.templateId, tower?.autoModes, tower?.flameArrows, tower?.morphShift?.attribute, equipped,
@@ -749,6 +1103,7 @@ export function createCommandUI(options: {
         if (signature === lastRender)
             return;
         lastRender = signature;
+        statusAt = -Infinity;
         const strip = dock.querySelector('.selection-strip')!;
         strip.replaceChildren();
         for (const id of selection) {
@@ -760,21 +1115,30 @@ export function createCommandUI(options: {
                 lastRender = '';
             });
             node.classList.toggle('active', id === current);
+            node.dataset.selectionId = String(id);
+            node.setAttribute('aria-pressed', String(id === current));
+            node.setAttribute('aria-label', node.textContent!);
+            node.title = node.textContent!;
+            painted(node, id === -1 ? appearanceChoice('worker', state.appearance?.worker)?.unitId ?? 'w001' : entry?.templateId ?? '');
+            for (const kind of ['health', 'mana']) {
+                const bar = document.createElement('span');
+                bar.className = 'selection-vital ' + kind;
+                node.append(bar);
+            }
             node.ondblclick = () => options.scene()?.focusAt(id === -1 ? state.worker : id === circleId ? map.energyCircle : entry!);
             strip.append(node);
         }
         const info = dock.querySelector('.unit-info')!;
+        const focusedBuff = document.activeElement instanceof HTMLElement ? document.activeElement.closest<HTMLElement>('[data-buff]')?.dataset.buff : undefined;
         info.replaceChildren();
-        const portrait = document.createElement('div');
-        portrait.className = 'unit-portrait';
-        painted(portrait, current === -1 ? 'nsha' : tower?.templateId ?? '');
         const detail = document.createElement('div');
         const title = document.createElement('h2');
-        title.textContent = enemy ? `${enemy.unitId} #${enemy.id}` : current === -1 ? '工人' : current === circleId ? '能量圈' : tower ? towerLevels.get(tower.templateId)?.name ?? (tower.bear ? '熊灵' : tower.templateId) : '未选择单位';
+        title.textContent = enemy ? (originalUnitNames as Record<string, string>)[enemy.unitId] ?? '敌方单位' : current === -1 ? '工人' : current === circleId ? '能量圈' : tower ? towerLevels.get(tower.templateId)?.name ?? (tower.bear ? '熊灵' : tower.templateId) : '未选择单位';
         detail.append(title);
         const stats = document.createElement('p');
         if (enemy)
-            stats.textContent = `生命 ${Math.ceil(enemy.hp)} · 速度 ${enemy.speed}`;
+            stats.textContent = `生命 ${Math.ceil(enemy.hp)} / ${Math.ceil(enemy.maxHp ?? enemy.hp)} · 速度 ${enemy.speed}` +
+                (enemy.manaMax ? `\n魔法 ${Math.floor(enemy.mana)} / ${Math.floor(enemy.manaMax)}` : '');
         else if (tower) {
             const gear = state.inventory?.filter(item => item.towerId === tower.id).map(item => item.itemId) ?? [];
             const attributes = tower.hero ? effectiveAttributes(tower.hero, gear) : undefined;
@@ -792,6 +1156,7 @@ export function createCommandUI(options: {
             stats.textContent += `\nDPS ${Math.floor(towerDps(state, tower.id)).toLocaleString()} · 累计 ${Math.floor(state.towerDamage?.[tower.id]?.total ?? 0).toLocaleString()}`;
             stats.title = 'DPS 为近 1 秒伤害；包含归属本塔的召唤伤害，打金按有效伤害统计';
         }
+        detail.append(unitBuffs, buffDetails);
         detail.append(stats);
         if (tower?.hero) {
             const condition = button(`突破条件 · ${breakthroughReady ? '已满足' : '未满足'}`, () => open('突破条件'));
@@ -844,6 +1209,13 @@ export function createCommandUI(options: {
             if (iconId) painted(node, iconId);
             if (item) {
                 node.dataset.itemId = item.itemId;
+                if (item.charges > 0 || isBrokenSword(item.itemId)) {
+                    const charges = document.createElement('span');
+                    charges.className = 'item-charges';
+                    charges.textContent = String(item.charges);
+                    charges.setAttribute('aria-label', `${isBrokenSword(item.itemId) ? '吸魂' : '剩余充能'} ${item.charges}`);
+                    node.append(charges);
+                }
                 node.dataset.tooltipKey = `item-${item.id}`;
                 const entry = items.get(item.itemId);
                 const active = isActiveTowerEquipment(item.itemId) || isTargetedEquipment(item.itemId) || isPointTargetedTowerEquipment(item.itemId);
@@ -887,6 +1259,10 @@ export function createCommandUI(options: {
                 const toggleAuto = tower && (isActiveTowerEquipment(item.itemId) || item.itemId === 'i276' || item.itemId === 'i281' || item.itemId === 'i325')
                     ? () => sendCommand({ type: 'set-auto-mode', towerId: tower.id, key: item.itemId, enabled: tower.autoModes?.[item.itemId] === false })
                     : undefined;
+                if (toggleAuto) {
+                    node.dataset.autoToggle = 'true';
+                    node.classList.toggle('auto', tower!.autoModes?.[item.itemId] !== false);
+                }
                 node.oncontextmenu = event => {
                     event.preventDefault();
                     if (event.altKey && toggleAuto) toggleAuto();
@@ -923,6 +1299,8 @@ export function createCommandUI(options: {
             commands.push(action);
             const node = button(label, action, disabled || !options.writable());
             node.dataset.command = label;
+            if (label === '驻守') setCommandIcon(node, 'hold');
+            if (label === '巡逻') setCommandIcon(node, 'patrol');
             const key = document.createElement('kbd');
             const hotkey = id ? skillKeys[id]?.[learning ? 'learn' : 'cast'] : commandKeys[label];
             key.textContent = hotkey?.toUpperCase() ?? '';
@@ -933,7 +1311,10 @@ export function createCommandUI(options: {
                 node.dataset.skill = id;
                 node.classList.toggle('auto', !learning && !!toggle && tower?.autoModes?.[id] !== false);
             }
-            if (toggle) node.oncontextmenu = event => { event.preventDefault(); toggle(); };
+            if (toggle) {
+                node.dataset.autoToggle = 'true';
+                node.oncontextmenu = event => { event.preventDefault(); toggle(); };
+            }
             if (toggle && !learning) {
                 node.classList.add('touch-secondary');
                 node.addEventListener('click', event => {
@@ -962,6 +1343,7 @@ export function createCommandUI(options: {
                     }
                     if (orb) {
                         aim({ kind: 'enemy', label: orb.name,
+                            eligibleIds: state => (flameArrowTargets(state, tower.id) ?? []).map(enemy => enemy.id),
                             action: (_point, targetId) => ({ type: 'cast-flame-arrow', towerId: tower.id, targetId: targetId! }) });
                         return;
                     }
@@ -971,6 +1353,12 @@ export function createCommandUI(options: {
                             sendCommand({ type: 'cast-hero', towerId: tower.id, skillId: spellId });
                         else
                             aim({ kind: mode === 'unit' ? 'enemy' : mode === 'ally' ? 'ally' : 'point', label: skill.name,
+                                preview: heroTargetPreview(tower.id, spellId as keyof typeof heroSpells),
+                                eligibleIds: mode === 'point' ? undefined : state => {
+                                    const caster = state.structures.find(entry => entry.id === tower.id);
+                                    return caster ? (mode === 'ally' ? heroAllySpellTargets(state, caster, spellId) :
+                                        heroSpellTargets(state, tower.id, spellId as keyof typeof heroSpells)).map(entry => entry.id) : [];
+                                },
                                 action: (point, id) => ({ type: 'cast-hero', towerId: tower.id, skillId: spellId,
                                     ...(mode === 'point' ? { point } : { targetId: id }) }) });
                     }
@@ -981,13 +1369,6 @@ export function createCommandUI(options: {
                 if (orb) node.classList.toggle('auto', !learning && (tower.flameArrows ?? orb.defaultAuto));
                 if (skill.skillId === 'A091') node.classList.toggle('auto', !learning && tower.autoModes?.A091 === true);
                 node.title = `${skill.name} · ${castable || orb ? '主动' : '被动'} · ${rank ? `等级 ${rank}` : '未学习'}${required !== undefined ? `\n下一级需要英雄 ${required} 级` : ''}`;
-                const ready = tower.heroSpellReady?.[skill.skillId as keyof typeof heroSpells] ?? tower.towerSpellReady?.[skill.skillId] ?? ((skill.skillId === 'A068' || skill.skillId === 'A149') ? tower.treeGrab?.readyUs : 0) ?? 0;
-                if (!learning && ready > state.queue.nowUs) {
-                    const timer = document.createElement('span');
-                    timer.className = 'skill-cooldown';
-                    timer.textContent = String(Math.ceil((ready - state.queue.nowUs) / 1000000));
-                    node.append(timer);
-                }
                 if (learning && skill.skillId === 'A067')
                     node.title += `\n伤害 ${[0, 150, 275, 420, 650, 860, 1120][rank]} → ${[0, 150, 275, 420, 650, 860, 1120][Math.min(6, rank + 1)]}`;
                 if (learning && skill.skillId === 'A069')
@@ -1008,28 +1389,20 @@ export function createCommandUI(options: {
                     const action = { type: 'cast-hero' as const, towerId: tower.id, skillId: id };
                     if (mode === 'self') sendCommand(action);
                     else aim({ kind: mode === 'unit' ? 'enemy' : mode === 'ally' ? 'ally' : 'point', label: name,
+                        preview: heroTargetPreview(tower.id, id as keyof typeof heroSpells),
+                        eligibleIds: mode === 'point' ? undefined : state => {
+                            const caster = state.structures.find(entry => entry.id === tower.id);
+                            return caster ? (mode === 'ally' ? heroAllySpellTargets(state, caster, id) :
+                                heroSpellTargets(state, tower.id, id as keyof typeof heroSpells)).map(entry => entry.id) : [];
+                        },
                         action: (point, targetId) => ({ ...action, ...(mode === 'point' ? { point } : { targetId }) }) });
                 }, !castable, id, auto ? () => sendCommand({ type: 'set-auto-mode', towerId: tower.id, key: id,
                     enabled: tower.autoModes?.[id] === false }) : undefined);
-                const ready = tower.heroSpellReady?.[id as keyof typeof heroSpells] ?? 0;
-                if (ready > state.queue.nowUs) {
-                    const timer = document.createElement('span');
-                    timer.className = 'skill-cooldown';
-                    timer.textContent = String(Math.ceil((ready - state.queue.nowUs) / 1000000));
-                    node.append(timer);
-                }
             }
             if (tower.hero?.ranks.A106) {
-                const cloud = add('雷云', () => aim({ kind: 'point', label: '雷云', action: point =>
+                const cloud = add('雷云', () => aim({ kind: 'point', label: '雷云', preview: heroTargetPreview(tower.id, 'A106'), action: point =>
                     ({ type: 'cast-hero', towerId: tower.id, skillId: 'A106', point }) }), learning, 'A106',
                     () => sendCommand({ type: 'set-auto-mode', towerId: tower.id, key: 'A106', enabled: tower.autoModes?.A106 === false }));
-                const ready = tower.heroSpellReady?.A106 ?? 0;
-                if (!learning && ready > state.queue.nowUs) {
-                    const timer = document.createElement('span');
-                    timer.className = 'skill-cooldown';
-                    timer.textContent = String(Math.ceil((ready - state.queue.nowUs) / 1000000));
-                    cloud.append(timer);
-                }
             }
             if (!learning && tower.hero?.ranks.A225) {
                 for (const [attribute, label] of [['AGI', '敏捷'], ['STR', '力量']] as const) {
@@ -1048,10 +1421,28 @@ export function createCommandUI(options: {
                     const name = towerLevels.get(tower.templateId)?.bindings.find(binding => binding.skillId === spell.id)?.name ?? spell.id;
                     const cast = { type: 'cast-tower' as const, towerId: tower.id, skillId: spell.id };
                     add(name, () => {
-                        if (pointTowerSpell(spell.id)) aim({ kind: 'point', label: name, action: point => ({ ...cast, point }) });
-                        else if (spell.effect.kind === 'bloodlust') aim({ kind: 'ally', label: name, action: (_point, targetId) => ({ ...cast, targetId }) });
+                        if (pointTowerSpell(spell.id)) aim({ kind: 'point', label: name,
+                            preview: (state, point) => {
+                                const caster = state.structures.find(entry => entry.id === tower.id);
+                                if (!caster) return;
+                                const range = pointTowerSpellRange(spell.id), effect = spell.effect;
+                                const shape: M2TargetPreview['shape'] = !point ? undefined : effect.kind === 'wave' ?
+                                    { type: 'sweep', from: caster, to: point, range: effect.range, radiusStart: effect.radius, radiusEnd: effect.radius } :
+                                    effect.kind === 'boulder' && effect.radius !== undefined ? { type: 'circle', center: point, radius: effect.radius } :
+                                    { type: 'line', from: caster, to: point };
+                                return { castRange: { center: caster, radius: range }, shape,
+                                    valid: !point || contains(map.bounds, point) && Math.hypot(point.x - caster.x, point.y - caster.y) <= range };
+                            }, action: point => ({ ...cast, point }) });
+                        else if (spell.effect.kind === 'bloodlust') aim({ kind: 'ally', label: name,
+                            eligibleIds: state => {
+                                const caster = state.structures.find(entry => entry.id === tower.id);
+                                return caster ? bloodlustTargets(state, caster).map(entry => entry.id) : [];
+                            }, action: (_point, targetId) => ({ ...cast, targetId }) });
                         else if (spell.effect.kind === 'purge' || spell.effect.kind === 'slow' || spell.effect.kind === 'boulder')
-                            aim({ kind: 'enemy', label: name, action: (_point, targetId) => ({ ...cast, targetId }) });
+                            aim({ kind: 'enemy', label: name, eligibleIds: state => {
+                                const caster = state.structures.find(entry => entry.id === tower.id);
+                                return caster ? towerSpellTargets(state, caster, spell.id).map(entry => entry.id) : [];
+                            }, action: (_point, targetId) => ({ ...cast, targetId }) });
                         else sendCommand(cast);
                     }, false, spell.id, () => sendCommand({ type: 'set-auto-mode', towerId: tower.id, key: spell.id, enabled: tower.autoModes?.[spell.id] === false }));
                 }
@@ -1185,11 +1576,12 @@ export function createCommandUI(options: {
         }
         if (focusedSkill) grid.querySelector<HTMLButtonElement>(`[data-skill="${focusedSkill}"]`)?.focus({ preventScroll: true });
         if (focusedItem) inventory.querySelector<HTMLButtonElement>(`[data-tooltip-key="${focusedItem}"]`)?.focus({ preventScroll: true });
+        if (focusedBuff) unitBuffs.querySelector<HTMLButtonElement>(`[data-buff="${focusedBuff}"]`)?.focus({ preventScroll: true });
         refreshSkillTooltip();
         orderButton.disabled = !selection.length || !options.writable();
         moreButton.disabled = !dock.querySelector('.touch-secondary:not(:disabled)');
         const heroShortcuts = state.structures.filter(tower => tower.hero);
-        const nextShortcutSignature = JSON.stringify([state.matchId, heroShortcuts.map(tower => [tower.id, tower.templateId])]);
+        const nextShortcutSignature = JSON.stringify([state.matchId, state.appearance?.worker, heroShortcuts.map(tower => [tower.id, tower.templateId])]);
         if (shortcutSignature !== nextShortcutSignature) {
             shortcutSignature = nextShortcutSignature;
             shortcuts.replaceChildren();
@@ -1199,7 +1591,7 @@ export function createCommandUI(options: {
                 node.title = node.textContent!;
                 node.setAttribute('aria-label', node.textContent!);
                 node.onclick = event => select(id, event.shiftKey);
-                painted(node, id === -1 ? 'nsha' : entry!.templateId);
+                painted(node, id === -1 ? appearanceChoice('worker', state.appearance?.worker)?.unitId ?? 'w001' : entry!.templateId);
                 node.ondblclick = () => options.scene()?.focusAt(id === -1 ? options.match()!.worker : unit(id)!);
                 shortcuts.append(node);
             }
@@ -1208,8 +1600,9 @@ export function createCommandUI(options: {
     function objects(state: Match) {
         return [{ id: -1, kind: 'ally', point: state.worker }, { id: circleId, kind: 'ally', point: map.energyCircle }, ...state.structures.map(tower => ({ id: tower.id, kind: 'ally', point: tower })), ...(state.summons ?? []).filter(unit => unit.summon?.independent || unit.bear).map(unit => ({ id: unit.id, kind: 'ally', point: unit })), ...state.enemies.filter(enemy => canSeeEnemy(state, enemy)).map(enemy => ({ id: enemy.id, kind: 'enemy', point: enemy })), ...(state.inventory ?? []).filter(item => item.slot === null).map(item => ({ id: item.id, kind: 'item', point: item.point })), ...state.cards.filter(card => card.slot === null).map(card => ({ id: card.id, kind: 'card', point: card.point }))];
     }
-    const local = (event: MouseEvent) => { const box = canvas.getBoundingClientRect(); return { x: event.clientX - box.left, y: event.clientY - box.top }; };
-    function pick(event: MouseEvent) {
+    type PointerPosition = Pick<MouseEvent, 'clientX' | 'clientY'>;
+    const local = (event: PointerPosition) => { const box = canvas.getBoundingClientRect(); return { x: event.clientX - box.left, y: event.clientY - box.top }; };
+    function pick(event: PointerPosition) {
         const state = options.match(), scene = options.scene();
         if (!state || !scene)
             return;
@@ -1224,8 +1617,24 @@ export function createCommandUI(options: {
         const groundId = current === -1 && !target && carrying === undefined ? scene.groundItemAt(point) : undefined;
         if (groundId !== undefined) return candidates.find(object =>
             (object.kind === 'item' || object.kind === 'card') && object.id === groundId);
-        return candidates.map(object => ({ ...object, screen: scene.screenAt(object.point) })).filter(object => Math.hypot(object.screen.x - point.x, object.screen.y - point.y) < 30).sort((a, b) => Math.hypot(a.screen.x - point.x, a.screen.y - point.y) - Math.hypot(b.screen.x - point.x, b.screen.y - point.y))[0];
+        for (const object of candidates) {
+            if (object.kind !== 'ally' && object.kind !== 'enemy') continue;
+            const bounds = markers.get(object.kind + object.id)?.getBoundingClientRect();
+            if (bounds && event.clientX >= bounds.left && event.clientX <= bounds.right &&
+                event.clientY >= bounds.top && event.clientY <= bounds.bottom) return object;
+        }
+        const unitId = scene.unitAt(point, candidates.filter(object => object.kind === 'ally' || object.kind === 'enemy').map(object => object.id));
+        if (unitId !== undefined) return candidates.find(object => object.id === unitId);
+        return candidates.filter(object => object.id === circleId || object.kind === 'item' || object.kind === 'card')
+            .map(object => ({ ...object, screen: scene.screenAt(object.point) }))
+            .filter(object => Math.hypot(object.screen.x - point.x, object.screen.y - point.y) < 30)
+            .sort((a, b) => Math.hypot(a.screen.x - point.x, a.screen.y - point.y) - Math.hypot(b.screen.x - point.x, b.screen.y - point.y))[0];
     }
+    let fieldPointer: PointerPosition | undefined;
+    canvas.addEventListener('pointermove', event => { fieldPointer = { clientX: event.clientX, clientY: event.clientY }; });
+    canvas.addEventListener('pointerleave', () => { fieldPointer = undefined; });
+    canvas.addEventListener('pointercancel', () => { fieldPointer = undefined; dragStart = undefined; box.hidden = true; });
+    globalThis.addEventListener('blur', () => { fieldPointer = undefined; dragStart = undefined; box.hidden = true; });
     canvas.addEventListener('click', event => {
         recycleConfirmation = undefined;
         if (suppressClick) {
@@ -1362,17 +1771,30 @@ export function createCommandUI(options: {
         box.hidden = true;
     });
     globalThis.addEventListener('keydown', event => {
-        if (document.querySelector('dialog[open]')) return;
+        if (document.querySelector('dialog[open]') || event.metaKey) return;
         shiftHeld = event.shiftKey;
         subgroupOnly = event.ctrlKey;
-        const typing = event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement || event.target instanceof HTMLTextAreaElement;
+        const typing = event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement || event.target instanceof HTMLTextAreaElement ||
+            event.target instanceof HTMLElement && event.target.isContentEditable;
         if (event.key === 'Escape') {
             event.preventDefault();
             event.stopImmediatePropagation();
             cancel();
             return;
         }
+        if (modal && event.key === 'Tab') {
+            const controls = [...window.querySelectorAll<HTMLElement>('button:not(:disabled), input, select, textarea, [tabindex="0"]')]
+                .filter(node => node.getClientRects().length > 0);
+            const index = controls.indexOf(document.activeElement as HTMLElement);
+            if (controls.length && (index < 0 || event.shiftKey && index === 0 || !event.shiftKey && index === controls.length - 1)) {
+                event.preventDefault();
+                controls[event.shiftKey ? controls.length - 1 : 0].focus();
+            }
+            return;
+        }
         if (typing)
+            return;
+        if (modal)
             return;
         if (event.code === 'Space') {
             event.preventDefault();
@@ -1382,8 +1804,6 @@ export function createCommandUI(options: {
             }
             return;
         }
-        if (modal)
-            return;
         if (event.repeat) return;
         if (event.key === 'Tab') {
             recycleConfirmation = undefined;
@@ -1485,6 +1905,11 @@ export function createCommandUI(options: {
             battleStats.hidden = !!target || options.placing();
             drawMinimap(state);
             selection = selection.filter(id => id === -1 || id === circleId || unit(id));
+            if (enemyId !== undefined && !state.enemies.some(enemy => enemy.id === enemyId && canSeeEnemy(state, enemy))) {
+                enemyId = undefined;
+                current = -2;
+                lastRender = '';
+            }
             const tower = unit();
             if (current !== -1 && current !== circleId && !tower && enemyId === undefined) {
                 current = selection[0] ?? -2;
@@ -1522,6 +1947,38 @@ export function createCommandUI(options: {
             touchActions.hidden = !prompt;
             const range = tower && !tower.pending ? attackRange(state, tower) : 0;
             renderDock(state, range);
+            updateDockStatus(state);
+            const selectedEnemy = state.enemies.find(enemy => enemy.id === enemyId);
+            const hexed = selectedEnemy && (selectedEnemy.hexSourceId !== undefined || state.queue.nowUs < (selectedEnemy.hexUntilUs ?? 0));
+            const portraitId = selectedEnemy ? hexed ? selectedEnemy.hexForm ?? 'nsha' : selectedEnemy.unitId :
+                current === -1 ? appearanceChoice('worker', state.appearance?.worker)?.unitId ?? 'w001' : tower?.templateId;
+            if (portrait.dataset.contentId !== (portraitId ?? '')) {
+                portrait.dataset.contentId = portraitId ?? '';
+                portrait.classList.remove('original-icon-tile', 'painted');
+                portrait.style.removeProperty('--original-icon');
+                if (portraitId) painted(portrait, portraitId);
+            }
+            portraitView.update(portraitId, state.queue.nowUs / 1000, {
+                hidden: dockBody.hidden || !portrait.getClientRects().length,
+                stone: selectedEnemy?.stoneGaze?.frozenFrameUs !== undefined && !selectedEnemy.stoneGaze.crystalline,
+                frozenAtMs: selectedEnemy?.stoneGaze?.frozenFrameUs === undefined ? undefined : selectedEnemy.stoneGaze.frozenFrameUs / 1000,
+                blue: tower?.godsStrength?.variant === 'A063' && state.queue.nowUs >= tower.godsStrength.untilUs,
+                translucent: !!(tower?.sleight || selectedEnemy?.replica),
+            });
+            const hovered = fieldPointer && pick(fieldPointer);
+            if (!target?.eligibleIds) targetIds = undefined;
+            else if (performance.now() - targetIdsAt >= 100) {
+                targetIdsAt = performance.now();
+                targetIds = new Set(target.eligibleIds(state));
+            }
+            const targetPoint = target?.kind !== 'point' && hovered ? hovered.point : fieldPointer && options.scene()?.pointAt(fieldPointer);
+            const targetPreview = target?.preview?.(state, targetPoint);
+            const invalid = target && (targetPreview?.valid === false || target.kind !== 'point' &&
+                (hovered?.kind !== target.kind || target.kind === 'ally' && hovered.id === -1 ||
+                    targetIds !== undefined && (!hovered || !targetIds.has(hovered.id))));
+            canvas.dataset.commandMode = modal || options.placing() || canvas.dataset.orbit === 'true' ? '' :
+                carrying !== undefined ? hovered && hovered.kind !== 'ally' ? 'invalid' : 'carrying' :
+                target ? invalid ? 'invalid' : 'target' : hovered ? 'selectable' : '';
             const now = state.queue.nowUs;
             const activeWelfare = waves.find(wave => wave.welfareUs !== null && now >= wave.welfareUs && now < wave.welfareUs + 20_000_000);
             const welfareKey = `${state.matchId}:${activeWelfare?.number ?? ''}`;
@@ -1562,6 +2019,8 @@ export function createCommandUI(options: {
             if (!scene)
                 return;
             scene.showAttackRange(tower, range);
+            scene.showTargetPreview(target && !modal ? { ...targetPreview, eligibleIds: targetIds && [...targetIds],
+                targetId: hovered?.id, valid: !invalid } : undefined);
             const live = new Set<string>();
             const stack = new Map<string, number>();
             function groundMarker(id: number, point: Point, label: string, iconId?: string) {
@@ -1604,6 +2063,7 @@ export function createCommandUI(options: {
                 if (!node) {
                     node = document.createElement('div');
                     node.className = 'unit-marker';
+                    node.dataset.unitId = key;
                     overlay.append(node);
                     markers.set(key, node);
                 }
@@ -1612,6 +2072,7 @@ export function createCommandUI(options: {
                 node.style.top = p.y + 'px';
                 node.classList.toggle('enemy', enemy);
                 node.classList.toggle('selected', selected);
+                node.classList.toggle('hover-target', !!target && !invalid && !!hovered && key === hovered.kind + hovered.id);
                 node.style.setProperty('--hp', String(Math.max(0, ratio) * 100) + '%');
                 if (node.title !== title) node.title = title;
             }
@@ -1622,7 +2083,7 @@ export function createCommandUI(options: {
             }
             for (const enemy of state.enemies) {
                 if (canSeeEnemy(state, enemy)) refreshMarker('enemy' + enemy.id, enemy, enemy.hp / (enemy.maxHp ?? enemy.hp),
-                    true, false, '工人');
+                    true, enemy.id === enemyId, (originalUnitNames as Record<string, string>)[enemy.unitId] ?? '敌方单位');
             }
             for (const [key, node] of markers)
                 if (!live.has(key)) {

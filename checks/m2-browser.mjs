@@ -2038,12 +2038,14 @@ try {
     assert.equal(createHash("sha256").update(JSON.stringify(fixture)).digest("hex"), fixtureSha256);
     let publishedSetup;
     if (origin) {
-      const response = await fetch(url);
+      // release.json is a same-origin, inert document for IDB fixture setup.
+      // CSS is loaded by the dynamic application entry and need not be in HTML.
+      publishedSetup = new URL("./release.json", url).href;
+      const response = await fetch(publishedSetup);
       assert.equal(response.status, 200);
-      const entry = (await response.text()).match(/<link\s+rel="stylesheet"[^>]+href="([^"]+)"/);
-      assert.ok(entry, "The production document must provide a small same-origin stylesheet for fixture setup");
-      publishedSetup = new URL(entry[1], url).href;
-      assert.equal(new URL(publishedSetup).origin, new URL(url).origin);
+      const release = await response.json();
+      assert.equal(release.contentVersion, contentVersion);
+      assert.equal(release.mapVersion, fixture.mapVersion, "A performance fixture must match the built battlefield");
     }
     const traceKeyReceipt = `addEventListener("keydown", event => {
       const measurement = globalThis.__m2Peak;
@@ -2396,7 +2398,7 @@ try {
       assert.ok(sample.resumedVisibility === "visible" && sample.converged && sample.recoveryMs <= 60_000,
         "Foreground freeze recovery did not reach its terminal within 60 seconds");
       assert.equal(sample.final.atUs, sample.expected.atUs);
-      assert.ok(sample.after.includes(`容怪 ${sample.expected.points}/100`), "Recovered terminal has the wrong containment");
+      assert.ok(sample.after.includes(`容怪 ${sample.expected.points}/${fixture.rulesMode === "team-one" ? 70 : 100}`), "Recovered terminal has the wrong containment");
       assert.ok(sample.longestDrainMs <= 8, `Catch-up slice exceeded 8 ms: ${sample.longestDrainMs} ms`);
       assert.ok(sample.measurements.inputs[0]?.confirmMs <= 100, "Expected UI confirmation during catch-up");
     }

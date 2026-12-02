@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { evidenceVersions } from "../src/game/m2/evidence.ts";
 import { m3ConfigVersion, m3ContentVersion, m3SaveFormatVersion } from "../src/game/m2/m3-version.ts";
 import { map } from "../src/game/m2/map.ts";
-import { containmentPoints, drain, enqueue, newMatch } from "../src/game/m2/match.ts";
+import { containmentLimit, containmentPoints, drain, enqueue, newMatch } from "../src/game/m2/match.ts";
 import { waves } from "../src/game/m2/waves.ts";
 import { recordPeakSnapshots } from "./m3-peak-snapshots.mjs";
 
@@ -13,6 +13,7 @@ const challengeBase = process.argv.includes("--pf02-base");
 const seed = challengeBase ? 8 : 811;
 const run = newMatch("pf01", seed);
 const [opening, wave, next] = waves;
+const capacity = containmentLimit(run);
 const beforeFirstBatch = wave.startUs - 1;
 function advanceTo(state, time, slice = 10_000) {
   state.clock.targetUs = time;
@@ -22,7 +23,7 @@ advanceTo(run, beforeFirstBatch);
 assert.equal(run.enemies.length, opening.batches);
 // Controlled setup ends before C01. Fill the gap with copies of the existing
 // wave's own template on separate road positions, then use the genuine queue.
-const residual = 100 - wave.unitsPerBatch;
+const residual = capacity - wave.unitsPerBatch;
 const addedEnemyIds = [];
 while (containmentPoints(run) < residual) {
   const index = addedEnemyIds.length;
@@ -35,7 +36,7 @@ while (containmentPoints(run) < residual) {
 advanceTo(run, wave.startUs);
 assert.equal(run.phase, "running");
 assert.equal(run.batch, 1);
-assert.equal(containmentPoints(run), 100);
+assert.equal(containmentPoints(run), capacity);
 
 function metrics(state) {
   return { atUs: state.queue.nowUs, wave: state.wave, batch: state.batch,
@@ -63,16 +64,16 @@ for (const limit of challengeBase ? [] : [10_000, 64, 4]) {
   assert.equal(enqueue(state, command), true);
   advanceTo(state, wave.startUs + wave.intervalUs, limit);
   assert.equal(state.batch, 2);
-  assert.equal(state.enemies.length, 101);
+  assert.equal(state.enemies.length, capacity + 1);
   assert.equal(state.phase, "running");
-  assert.equal(containmentPoints(state), 101);
+  assert.equal(containmentPoints(state), capacity + 1);
   const overLimit = metrics(state);
   advanceTo(state, wave.startUs + 12_000_000, limit);
   assert.equal(state.commandResults[command.id].ok, true);
   assert.ok(state.enemies.some(enemy => run.enemies.some(before => before.id === enemy.id && (enemy.x !== before.x || enemy.y !== before.y))));
   assert.ok(state.structures[0].lastAttackUs > wave.startUs);
   const inBattle = metrics(state);
-  assert.ok(inBattle.points > 100);
+  assert.ok(inBattle.points > capacity);
   const snapshot = JSON.parse(JSON.stringify(state));
   advanceTo(snapshot, next.startUs, limit);
   assert.equal(snapshot.result.reason, "capacity");

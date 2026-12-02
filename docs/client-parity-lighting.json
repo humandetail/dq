@@ -1,0 +1,68 @@
+{
+  "sources": {
+    "terrain": {
+      "path": "reference/warcraft-client/files/environment/dnc/dnclordaeron/dnclordaeronterrain/dnclordaeronterrain.mdx",
+      "sha256": "e443a05734dca8f2be3839eac6f738d4b7454474ed1cb3e671a84002c88f33bc",
+      "node": "FDirectSun",
+      "lightType": 1,
+      "colorEncoding": "BGR converted to RGB",
+      "rotation": [
+        0.38153889775276184,
+        -0.21586395800113678,
+        -0.44258689880371094,
+        0.7822708487510681
+      ],
+      "nativeDirectionAxis": "+Z"
+    },
+    "unit": {
+      "path": "reference/warcraft-client/files/environment/dnc/dnclordaeron/dnclordaeronunit/dnclordaeronunit.mdx",
+      "sha256": "ed9a07f7ee41fad661b11113b21f36b8c4f846d5ca367c51244d27da9417ceba",
+      "node": "FDirectSun",
+      "lightType": 1,
+      "colorEncoding": "BGR converted to RGB",
+      "rotation": [
+        0.38153889775276184,
+        -0.21586395800113678,
+        -0.44258689880371094,
+        0.7822708487510681
+      ],
+      "nativeDirectionAxis": "+Z"
+    }
+  },
+  "script": {
+    "path": "reference/map-6.25/main.readable.lua",
+    "disassemblySha256": "090c15a71b8311a3ab8cfcbf2a7e66ac656b98bad1d7276d5ce0e80add8bd7e1",
+    "dayNightModelsLine": 141432,
+    "timeOfDayLine": 141450,
+    "timeScaleLine": 141454
+  },
+  "clock": {
+    "startsAtHour": 6,
+    "dayDurationMs": 240000,
+    "source": "docs/rules/night-state-and-regeneration.md"
+  },
+  "bakedShadow": {
+    "file": "war3map.shd",
+    "mpqBlock": 263,
+    "bytes": 147456,
+    "dimensions": [
+      384,
+      384
+    ],
+    "nonzeroBytes": 0,
+    "mapSha256": "835745bd1d65bfff759a715deb59fee8bed3eff341de66403e8ddb44ff0f438a",
+    "sha256": "8123c216413f82bbaa0339c27a43d9822c2a043e20662b27c97874429b996e9a",
+    "imported": false,
+    "reason": "Original MPQ entry exists but contains no baked shadow values."
+  },
+  "renderer": {
+    "library": "war3-model@4.0.1",
+    "originalSD": "No lighting; setLightColor/setLightPosition only affect HD.",
+    "adaptation": "SD directional Lambert plus source ambient, skinned normals, original Unshaded layers unchanged.",
+    "pendingClientComparison": [
+      "DNC clock frame phase and light direction convention",
+      "Exact color response/exposure against Warcraft III",
+      "PRE2/ribbon lighting remains the original library behavior; particle lighting is not claimed equivalent."
+    ]
+  }
+}

@@ -235,7 +235,7 @@ export function isAccuracySkill(skillId: string): skillId is AccuracySkill {
 }
 
 export function heroSpellTargetMode(skillId: CastableHeroSkill) {
-  if (skillId === "A238") return "unit";
+  if (skillId === "A238" || skillId === "A029") return "unit";
   if (skillId === "A215") return "self";
   if (skillId === "A178" || skillId === "A179") return "self";
   if (skillId === "A181" || skillId === "A182" || skillId === "A204" || skillId === "A206") return "self";

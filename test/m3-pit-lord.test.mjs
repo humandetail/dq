@@ -74,6 +74,10 @@ test("A234 submits damage first, then separate short nets run through the eighth
   const held = enemy(602, tower.x + 190);
   state.enemies = [held, shielded];
   const now = cast("A234");
+  const visual = state.battleAnimations.filter(effect => effect.unitId === "A234");
+  assert.equal(visual.length, 1);
+  assert.equal(visual[0].atUs, now);
+  assert.equal(visual[0].durationUs, 7_000_000);
   assert.deepEqual(state.recentHits.map(hit => hit.targetId), [601, 602]);
   assert.equal(shielded.pitNetUntilUs, undefined);
   assert.equal(held.pitNetUntilUs, now + 300_000);
@@ -84,6 +88,27 @@ test("A234 submits damage first, then separate short nets run through the eighth
   assert.equal(state.recentHits.filter(hit => hit.targetId === held.id).length, 8);
   assert.equal(tower.pit, undefined);
   assert.equal(held.pitNetUntilUs, now + 7_300_000);
+  assert.equal(state.battleAnimations.filter(effect => effect.unitId === "A234").length, 1,
+    "Damage pulses must not restart the seven-second ring");
+  assert.deepEqual(JSON.parse(JSON.stringify(state)).battleAnimations.filter(effect => effect.unitId === "A234"), visual);
+});
+
+test("A234 survives a mass-death visual burst and restores its original expiry", () => {
+  const { state, enemy, learn, cast } = fixture();
+  learn("A234");
+  const now = cast("A234");
+  for (let index = 0; index < 80; index++) {
+    const target = enemy(1000 + index);
+    target.hp = 0;
+    state.enemies.push(target);
+    assert.ok(removeDeadEnemy(state, target.id));
+  }
+  const restored = JSON.parse(JSON.stringify(state));
+  assert.equal(restored.battleAnimations.filter(effect => effect.durationUs === undefined).length, 64);
+  const ring = restored.battleAnimations.find(effect => effect.unitId === "A234");
+  assert.equal(ring.atUs + ring.durationUs, now + 7_000_000);
+  advance(restored, now + 3_000_000);
+  assert.equal(restored.battleAnimations.filter(effect => effect.unitId === "A234").length, 1);
 });
 
 test("A235 rewards nearby living towers without the killing blow and only each temporary amount expires", () => {

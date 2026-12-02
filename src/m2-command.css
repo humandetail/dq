@@ -501,6 +501,49 @@
 }
 .command-ui .dock-body { grid-template-columns: 140px minmax(180px, 1fr) 180px 300px; }
 .command-ui .unit-portrait { border: 2px solid #8b7749; box-shadow: inset 0 0 12px #0009; }
+.command-ui .unit-portrait { position: relative; overflow: hidden; }
+.command-ui .unit-portrait canvas { display: block; width: 100%; height: 100%; pointer-events: none; }
+.command-ui .unit-portrait canvas[hidden] { display: none; }
+.command-ui .dock-heading .selection-strip { min-height: 48px; align-items: center; }
+.command-ui .selection-strip button.original-icon-tile {
+  position: relative; width: 44px; min-width: 44px; height: 44px;
+  padding: 0; font-size: 0; background-size: cover; border-width: 2px;
+}
+.command-ui .selection-strip button[aria-pressed="true"] { outline: 1px solid #f8e1a0; outline-offset: -4px; }
+.selection-vital { position: absolute; left: 2px; right: 2px; bottom: 6px; height: 4px; background: linear-gradient(to right, #81d75a var(--vital), #142018 var(--vital)); border: 1px solid #101810; }
+.selection-vital.mana { bottom: 1px; background: linear-gradient(to right, #65a9fa var(--vital), #142018 var(--vital)); }
+.command-ui .item-charges { position: absolute; right: 2px; bottom: 2px; z-index: 2; padding: 0 3px; background: #081109e8; color: white; font: 700 12px system-ui; line-height: 17px; text-shadow: 0 1px #000; }
+.command-ui .skill-cooldown { background: conic-gradient(#081109c9 var(--cooldown-angle, 360deg), #08110935 0); font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px #000; }
+.command-ui .mana-unavailable { position: absolute; right: 2px; bottom: 2px; z-index: 2; padding: 0 3px; background: #101f3fea; color: #c4dcff; font-size: 10px; line-height: 16px; }
+.command-ui .lacks-mana { box-shadow: inset 0 0 0 2px #4673bb; }
+.command-ui .twelve-slots button.original-command {
+  background-image: linear-gradient(transparent, #0008), var(--original-command);
+  background-size: cover; background-position: center; text-shadow: 0 1px 3px #000;
+  justify-content: end;
+}
+.command-ui button.original-command::before { display: none; }
+.command-ui #field[data-command-mode="selectable"] { cursor: pointer !important; }
+.command-ui #field[data-command-mode="target"] { cursor: crosshair !important; }
+.command-ui #field[data-command-mode="carrying"] { cursor: copy !important; }
+.command-ui #field[data-command-mode="invalid"] { cursor: not-allowed !important; }
+.command-ui .unit-marker.hover-target { outline: 2px solid #f9efb8; outline-offset: 3px; }
+.command-ui .unit-buffs { display: flex; flex-wrap: wrap; gap: 4px; }
+.command-ui .dock-body .unit-info .unit-buffs button { display: block; position: relative; width: 44px; height: 44px; padding: 0; font-size: 0; background-size: cover; }
+.command-ui .dock-body .unit-info .unit-buffs button.text-buff { width: auto; min-width: 44px; max-width: 100px; padding: 2px 5px 12px; font-size: 11px; }
+.buff-duration { position: absolute; right: 1px; bottom: 1px; padding: 0 3px; background: #101810df; color: #fff; font: 12px system-ui; line-height: 16px; }
+.unit-buff-details { max-height: 88px; overflow-y: auto; white-space: pre-line; font-size: 12px; line-height: 1.4; }
+@media (min-width: 901px) and (pointer: fine) {
+  .command-ui .command-dock:not(.collapsed) { height: 194px; }
+  .command-ui .dock-heading .selection-strip { padding-block: 2px; }
+  .command-ui .dock-body { height: 144px; padding-block: 2px; }
+  .command-ui .unit-info > div:last-child { max-height: 140px; overflow-y: auto; }
+}
+@media (max-width: 900px), (pointer: coarse) and (max-height: 600px) {
+  .command-ui .unit-info:has(.unit-buffs:not(:empty)) > div:last-child { flex-wrap: wrap; }
+  .command-ui .unit-buffs { max-width: 100%; flex-wrap: nowrap; overflow-x: auto; }
+  .command-ui .unit-buffs button { flex-shrink: 0; }
+  .command-ui .unit-buff-details { flex-basis: 100%; }
+}
 .command-ui .command-tools button, .command-ui .dock-heading button { color: #e1d3a5; }
 .command-ui button[aria-pressed="true"] { border-color: #e1cb84; background-color: #3e4e2d; }
 .command-ui .goods-art { flex-shrink: 0; overflow: hidden; }

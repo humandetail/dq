@@ -3,13 +3,17 @@ import * as THREE from "three";
 import { map, gridSize, terrain, type Point } from "./game/m2/map.ts";
 import { heroModelScale } from "./game/m2/hero.ts";
 import { weapons, weaponScheduleRate } from "./game/m2/combat.ts";
+import { cardTemplates, directBuilds, towerLevels } from "./game/m2/content.ts";
 import { canSeeEnemy, diseasePulseTargets, inspectBuildPlacement, troopAuraAffects, troopAuraInRange, troopAuraSkill, type Match, type Action } from "./game/m2/match.ts";
 
 export type BuildSelection = { label: string; action: Omit<Extract<Action, { type: "build-card" }>, "point"> | Omit<Extract<Action, { type: "build-worker-tower" }>, "point"> };
 import bindings from "./assets/m2/bindings.json" with { type: "json" };
 import groundItems from "./assets/m2/ground-items.json" with { type: "json" };
-import { loadM2Model, type ModelId } from "./m2-models.ts";
+import { loadM2Model, loadM2ModelSource, type ModelId, type ModelSource, type ModelDraw } from "./m2-models.ts";
 import { addM2Terrain } from "./m2-terrain.ts";
+import { createM2Shadows } from "./m2-shadows.ts";
+import unitVisuals from "./assets/m2/unit-visuals.json" with { type: "json" };
+import { sampleM2Lighting } from "./m2-lighting.ts";
 
 const scale = 1 / 100;
 const toWorld = (value: number) => value * scale;
@@ -22,33 +26,113 @@ const auraColors: Readonly<Record<string, string>> = {
 };
 
 export type CameraView = { preset: "oblique" | "top" | "custom"; yaw: number; zoom: number };
+export type M2TargetShape = { type: "circle"; center: Point; radius: number } |
+  { type: "line"; from: Point; to: Point } |
+  { type: "sweep"; from: Point; to: Point; range: number; radiusStart: number; radiusEnd: number; transverse?: boolean };
+export type M2TargetPreview = {
+  castRange?: { center: Point; radius: number };
+  shape?: M2TargetShape | { type: "group"; shapes: M2TargetShape[] };
+  eligibleIds?: readonly number[];
+  targetId?: number;
+  valid: boolean;
+  buildOverlay?: boolean;
+};
 
 export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Point) => void,
   previewChanged: (message: string) => void, viewChanged: (view: CameraView) => void, initialState: Match | undefined) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  const models = new Map<ModelId, Awaited<ReturnType<typeof loadM2Model>>>();
-  const requests = new Map<ModelId, Promise<void>>();
+  const models = new Map<ModelId, ModelDraw>();
+  const histories = new Map<ModelId, ReturnType<ModelDraw["history"]>>();
+  const sources = new Map<ModelId, Promise<ModelSource>>();
+  const requests = new Map<ModelId, Promise<ModelDraw>>();
+  const wantedModels = new Set<ModelId>();
   const failedModels = new Set<ModelId>();
-  const bindingById = bindings as Record<string, { asset: ModelId; size: number }>;
+  const obsoleteContext = new Error("模型加载所属的 WebGL 上下文已失效。");
+  let nativeGeneration = 0;
+  let contextLost = false;
+  let disposed = false;
+  function contextStatus(status: "lost" | "restoring" | "ready" | "error", error?: unknown) {
+    canvas.dataset.contextStatus = status;
+    if (error === undefined) delete canvas.dataset.contextError;
+    else canvas.dataset.contextError = String(error);
+  }
+  contextStatus("ready");
+  const bindingById = bindings as Record<string, { asset: ModelId; size: number; nativeScale?: number }>;
+  const sourceUnits = unitVisuals as Record<string, { modelScale?: number; selectionScale: number; flyHeight?: number }>;
   const groundItemBindings: Record<string, { asset: string; original: string; size: number }> = groundItems.items;
   const groundHitBoxes = new Map<number, { left: number; right: number; top: number; bottom: number }>();
+  const unitHitBoxes = new Map<number, { left: number; right: number; top: number; bottom: number }>();
   const groundCorner = new THREE.Vector3();
-  function requestModel(id: ModelId) {
+  let modelScope = "scene";
+  function requestModel(id: ModelId, generation = nativeGeneration): Promise<ModelDraw> {
+    if (disposed || contextLost || generation !== nativeGeneration) return Promise.reject(obsoleteContext);
+    wantedModels.add(id);
     if (!requests.has(id)) {
-      requests.set(id, loadM2Model(id, renderer.getContext()).then(model => { models.set(id, model); }).catch(error => {
-        failedModels.add(id);
-        canvas.dataset.assetError = String(error);
+      requests.set(id, (async () => {
+        if (!sources.has(id)) sources.set(id, loadM2ModelSource(id).catch(error => { sources.delete(id); throw error; }));
+        const source = await sources.get(id)!;
+        if (disposed || contextLost || generation !== nativeGeneration) throw obsoleteContext;
+        const model = await loadM2Model(id, renderer.getContext(), dependency => requestModel(dependency, generation), source);
+        if (disposed || contextLost || generation !== nativeGeneration) { model.dispose(); throw obsoleteContext; }
+        const history = histories.get(id);
+        if (history) { model.restoreHistory(history); histories.delete(id); }
+        models.set(id, model);
+        return model;
+      })().catch(error => {
+        if (!disposed && !contextLost && generation === nativeGeneration) {
+          failedModels.add(id);
+          canvas.dataset.assetError = String(error);
+        }
         throw error;
       }));
     }
     return requests.get(id)!;
   }
   async function retryModels() {
+    if (canvas.dataset.contextStatus === "error") return retryNativeModels();
     const failed = [...failedModels];
     for (const id of failed) { requests.delete(id); failedModels.delete(id); }
-    await Promise.all(failed.map(requestModel));
+    await Promise.all(failed.map(id => requestModel(id)));
     delete canvas.dataset.assetError;
   }
+  async function retryNativeModels() {
+    const generation = ++nativeGeneration;
+    for (const model of models.values()) model.dispose();
+    models.clear();
+    requests.clear();
+    failedModels.clear();
+    contextStatus("restoring");
+    try {
+      const surface = await terrainReady;
+      if (disposed || contextLost || generation !== nativeGeneration) return;
+      if ("restoreNativeModels" in surface) surface.restoreNativeModels();
+      await Promise.all([...wantedModels].map(id => requestModel(id, generation)));
+      if (disposed || contextLost || generation !== nativeGeneration) return;
+      delete canvas.dataset.assetError;
+      contextStatus("ready");
+    } catch (error) {
+      if (disposed || contextLost || generation !== nativeGeneration) return;
+      contextStatus("error", error);
+      throw error;
+    }
+  }
+  const onContextLost = (event: Event) => {
+    event.preventDefault();
+    contextLost = true;
+    nativeGeneration++;
+    // The browser already released this context's GPU handles. Retain only
+    // immutable sources; deleting old handles after restore is invalid WebGL.
+    for (const [id, model] of models) histories.set(id, model.history());
+    models.clear();
+    requests.clear();
+    contextStatus("lost");
+  };
+  const onContextRestored = () => {
+    contextLost = false;
+    void retryNativeModels().catch(() => {}); // The loading panel owns the explicit retry.
+  };
+  canvas.addEventListener("webglcontextlost", onContextLost);
+  canvas.addEventListener("webglcontextrestored", onContextRestored);
   async function preloadMatch(state: Match) {
     const unitIds = new Set([
       appearanceChoice("worker", state.appearance?.worker)?.unitId ?? "w001",
@@ -73,15 +157,30 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
       const asset = id && bindingById[id]?.asset;
       if (asset) assets.add(asset);
     }
-    await Promise.all([...assets].map(requestModel));
+    await Promise.all([...assets].map(id => requestModel(id)));
     canvas.dataset.activeAssets = String([...assets].filter(id => models.has(id)).length);
   }
-  function modelFor(unitId: string) {
+  function modelFor(unitId: string, scope = modelScope) {
     const binding = bindingById[unitId];
     if (!binding) return;
     const model = models.get(binding.asset);
     if (!model) { void requestModel(binding.asset).catch(() => {}); return; }
-    return { model, size: binding.size };
+    let drawIndex = 0;
+    const nativeScale = binding.nativeScale ?? sourceUnits[unitId]?.modelScale;
+    return { model(...args: Parameters<typeof model>) {
+      args[10] = { ...args[10], instanceId: `${scope}:${unitId}:${drawIndex++}`, timeMs: (current?.queue.nowUs ?? 0) / 1000,
+        nativeOrigin: nativeScale !== undefined };
+      return model(...args);
+    }, duration: model.duration, lift: toWorld(sourceUnits[unitId]?.flyHeight ?? 0),
+      size: nativeScale === undefined ? binding.size : nativeScale * scale / model.source.entry.scale! };
+  }
+  function towerScale(tower: Pick<Match["structures"][number], "hero" | "templateId" | "bloodlust">, nowUs: number) {
+    const original = sourceUnits[tower.templateId]?.modelScale;
+    // A069 calls SetUnitScale with an absolute scale. Replace the source base
+    // scale, then apply temporary bloodlust; do not multiply the base twice.
+    const growth = heroModelScale(tower.hero, tower.templateId) /
+      (tower.hero?.growthBonus && original !== undefined ? original : 1);
+    return growth * (nowUs < (tower.bloodlust?.untilUs ?? 0) ? 1.2 : 1);
   }
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   const scene = new THREE.Scene();
@@ -107,14 +206,14 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
   const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   const size = new THREE.Vector2();
   const hit = new THREE.Vector3();
-  scene.add(new THREE.HemisphereLight("#e3e1c1", "#555141", 1.65));
-  const sun = new THREE.DirectionalLight("#fff0c9", 1.35);
-  sun.position.set(-8, 14, -6);
-  scene.add(sun);
-  const [surface] = await Promise.all([addM2Terrain(scene), initialState && preloadMatch(initialState)]);
+  const ambient = new THREE.AmbientLight();
+  const sun = new THREE.DirectionalLight();
+  scene.add(ambient, sun);
+  const terrainReady = addM2Terrain(scene, renderer.getContext());
+  const [surface, shadows] = await Promise.all([terrainReady, createM2Shadows(scene), initialState && preloadMatch(initialState)]);
   canvas.dataset.terrainGrid = `${surface.cellsX}x${surface.cellsY}`;
   canvas.dataset.terrainDoodads = `${surface.trees}+${surface.plants}`;
-  const environment = "animate" in surface ? surface : undefined;
+  const environment = "leaves" in surface ? surface : undefined;
   if (environment) canvas.dataset.terrainEnvironment = `${environment.leaves}+${environment.lights}`;
 
   function project() {
@@ -191,6 +290,35 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
     new THREE.LineBasicMaterial({ color: "#f6d88e", transparent: true, opacity: .8, depthTest: false }));
   rangeRing.visible = false;
   scene.add(rangeRing);
+  let targetPreview: M2TargetPreview | undefined;
+  const castRing = new THREE.LineLoop(rangeRing.geometry,
+    new THREE.LineDashedMaterial({ color: "#f6d88e", dashSize: .25, gapSize: .16, transparent: true, opacity: .65, depthTest: false }));
+  castRing.computeLineDistances();
+  const targetOutline = new THREE.LineSegments(new THREE.BufferGeometry(),
+    new THREE.LineBasicMaterial({ transparent: true, opacity: .9, depthTest: false }));
+  const targetDirection = new THREE.LineSegments(new THREE.BufferGeometry(), targetOutline.material);
+  const eligibleMarkers = new THREE.LineSegments(new THREE.BufferGeometry(),
+    new THREE.LineBasicMaterial({ color: "#9edfff", transparent: true, opacity: .65, depthTest: false }));
+  const targetMarker = new THREE.LineLoop(rangeRing.geometry, targetOutline.material);
+  const targeting = new THREE.Group();
+  targeting.add(castRing, targetOutline, targetDirection, eligibleMarkers, targetMarker);
+  targeting.visible = false;
+  const targetingScene = new THREE.Scene();
+  targetingScene.add(targeting);
+  for (const line of [targetOutline, targetDirection, eligibleMarkers]) line.frustumCulled = false;
+  function updatePreviewLine(line: THREE.Line, points: readonly Point[], height = .16) {
+    let positions = line.geometry.getAttribute("position") as THREE.BufferAttribute | undefined;
+    if (!positions || positions.count < points.length) {
+      line.geometry.dispose();
+      line.geometry = new THREE.BufferGeometry();
+      positions = new THREE.BufferAttribute(new Float32Array(points.length * 3), 3).setUsage(THREE.DynamicDrawUsage);
+      line.geometry.setAttribute("position", positions);
+    }
+    points.forEach((point, index) => positions!.setXYZ(index, toWorld(point.x), height, toWorld(point.y)));
+    positions.needsUpdate = true;
+    line.geometry.setDrawRange(0, points.length);
+    line.visible = points.length > 0;
+  }
   let matchId: string | undefined;
   let drag: { id: number; clientX: number; clientY: number; rotate: boolean; pendingTouch: boolean } | undefined;
   const touches = new Map<number, { clientX: number; clientY: number }>();
@@ -229,10 +357,8 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
   const previewMaterial = new THREE.MeshBasicMaterial({ color: "#9ceaa0", transparent: true, opacity: .5, depthWrite: false });
   const footprint = new THREE.Mesh(new THREE.RingGeometry(.68, .74, 48), previewMaterial);
   footprint.rotation.x = -Math.PI / 2;
-  const ghost = new THREE.Mesh(towerGeometry, new THREE.MeshBasicMaterial({ color: "#9ceaa0", wireframe: true, transparent: true, opacity: .75 }));
   const preview = new THREE.Group();
-  ghost.position.y = .43;
-  preview.add(footprint, ghost);
+  preview.add(footprint);
   preview.visible = false;
   scene.add(preview);
 
@@ -384,6 +510,7 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
   }
   project();
   const render = (state: Match | undefined, build?: BuildSelection, wolfId?: number, pointPrompt?: string) => {
+    if (disposed || canvas.dataset.contextStatus !== "ready") return;
     const cameraNow = performance.now();
     const cameraDelta = Math.min(cameraNow - lastCameraFrame, 50) / 1000;
     lastCameraFrame = cameraNow;
@@ -413,17 +540,23 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
     selection = build;
     selectedWolf = wolfId;
     choosingPoint = !!pointPrompt;
+    if ("setBuildOverlay" in surface) surface.setBuildOverlay(!!build || !!targetPreview?.buildOverlay);
     gridLines.visible = !!build;
     boundaryMaterial.opacity = build ? 1 : .65;
     canvas.style.cursor = orbit ? "move" : build || wolfId !== undefined || pointPrompt ? "crosshair" : "grab";
     preview.visible = !!build && !!state && !!hover;
+    let previewUnit: string | undefined;
+    let previewValid = false;
     let message = build ? `正在放置 ${build.label} · 选择浅绿建造区` : "选择工人建造或塔卡，再点击浅绿建造区。";
     if (build && state && hover) {
-      const result = inspectBuildPlacement(state, { ...build.action, point: hover });
+      const action = build.action;
+      const result = inspectBuildPlacement(state, { ...action, point: hover });
       const point = result.ok ? result.disk : { x: Math.round(hover.x / gridSize) * gridSize, y: Math.round(hover.y / gridSize) * gridSize };
       const color = result.ok ? "#9ceaa0" : "#ff7970";
       previewMaterial.color.set(color);
-      ghost.material.color.set(color);
+      previewUnit = action.type === "build-worker-tower" ? action.tower :
+        cardTemplates.get(state.cards.find(card => card.id === action.cardId)?.card ?? "")?.root;
+      previewValid = result.ok;
       preview.position.set(toWorld(point.x), .06, toWorld(point.y));
       canvas.dataset.placement = result.ok ? "valid" : "invalid";
       message = result.ok ? `${build.label} · 可放置，点击确认；工人会自动接近施工` :
@@ -443,6 +576,7 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
       meshes.clear();
       knownTowers.clear();
       towerExits.length = 0;
+      for (const model of models.values()) model.reset();
       matchId = state?.matchId;
     }
     const visible = new Set<number>();
@@ -459,7 +593,8 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
       return mesh;
     }
     for (const tower of state?.structures ?? []) {
-      if (!modelFor(tower.templateId) || tower.pending && !tower.pending.upgradeTo) {
+      const visual = modelFor(tower.pending?.upgradeTo ?? tower.templateId);
+      if (!visual || tower.pending && !tower.pending.upgradeTo && visual.duration("Birth") === undefined) {
         update(tower.id, tower, .43, towerGeometry, tower.pending ? constructionMaterial : towerMaterial);
       }
     }
@@ -661,24 +796,114 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
       display.style.left = `${canvasLeft + (projectedTitle.x + 1) * width / 2}px`;
       display.style.top = `${canvasTop + (1 - projectedTitle.y) * height / 2}px`;
     }
-    environment?.animate(camera, (state?.queue.nowUs ?? 0) / 1_000_000);
+    targeting.visible = !!state && !!targetPreview;
+    if (state && targetPreview) {
+      const { castRange, shape, eligibleIds = [], targetId, valid } = targetPreview;
+      targetOutline.material.color.set(valid ? "#8bedae" : "#ff7970");
+      castRing.visible = !!castRange && Number.isFinite(castRange.radius) && castRange.radius > 0;
+      if (castRange && castRing.visible) {
+        castRing.position.set(toWorld(castRange.center.x), .13, toWorld(castRange.center.y));
+        castRing.scale.setScalar(toWorld(castRange.radius));
+      }
+      const outlines: Point[] = [];
+      const direction: Point[] = [];
+      const shapes = shape?.type === "group" ? shape.shapes : shape ? [shape] : [];
+      for (const shape of shapes) {
+        const outline: Point[] = [];
+        if (shape.type === "circle") {
+          for (let index = 0; index < 96; index++) {
+            const angle = index * Math.PI / 48;
+            outline.push({ x: shape.center.x + shape.radius * Math.cos(angle), y: shape.center.y + shape.radius * Math.sin(angle) });
+          }
+        } else if (shape?.type === "line") direction.push(shape.from, shape.to);
+        else if (shape?.type === "sweep") {
+          const distance = Math.hypot(shape.to.x - shape.from.x, shape.to.y - shape.from.y);
+          // A zero aim follows spellDirection's native +X fallback.
+          const dx = distance ? (shape.to.x - shape.from.x) / distance : 1;
+          const dy = distance ? (shape.to.y - shape.from.y) / distance : 0;
+          const end = { x: shape.from.x + dx * shape.range, y: shape.from.y + dy * shape.range };
+          const at = (along: number, across: number): Point => ({
+            x: shape.from.x + dx * along - dy * across, y: shape.from.y + dy * along + dx * across,
+          });
+          direction.push(shape.from, end);
+          if (shape.transverse) {
+            outline.push(at(0, shape.radiusStart), at(shape.range, shape.radiusEnd),
+              at(shape.range, -shape.radiusEnd), at(0, -shape.radiusStart));
+          } else if (Math.abs(shape.radiusEnd - shape.radiusStart) >= shape.range) {
+            const radius = Math.max(shape.radiusStart, shape.radiusEnd);
+            const along = shape.radiusEnd >= shape.radiusStart ? shape.range : 0;
+            for (let index = 0; index < 96; index++) {
+              const angle = index * Math.PI / 48;
+              outline.push(at(along + radius * Math.cos(angle), radius * Math.sin(angle)));
+            }
+          } else {
+            // The circular sweep is the convex hull of its two endpoint disks.
+            // Exact common tangent endpoints distinguish this from a cone.
+            const tangent = Math.acos((shape.radiusStart - shape.radiusEnd) / shape.range);
+            for (let index = 0; index <= 48; index++) {
+              const angle = -tangent + 2 * tangent * index / 48;
+              outline.push(at(shape.range + shape.radiusEnd * Math.cos(angle), shape.radiusEnd * Math.sin(angle)));
+            }
+            for (let index = 0; index <= 48; index++) {
+              const angle = tangent + (2 * Math.PI - 2 * tangent) * index / 48;
+              outline.push(at(shape.radiusStart * Math.cos(angle), shape.radiusStart * Math.sin(angle)));
+            }
+          }
+        }
+        for (let index = 0; index < outline.length; index++)
+          outlines.push(outline[index], outline[(index + 1) % outline.length]);
+      }
+      updatePreviewLine(targetOutline, outlines);
+      updatePreviewLine(targetDirection, direction);
+      const units = new Map<number, Point>([[-1, state.worker],
+        ...[...state.structures, ...(state.summons ?? []), ...state.enemies].map(unit => [unit.id, unit] as [number, Point])]);
+      const markers: Point[] = [];
+      for (const id of eligibleIds) {
+        const point = units.get(id);
+        if (!point) continue;
+        for (let index = 0; index < 24; index++) for (const end of [index, index + 1]) {
+          const angle = end * Math.PI / 12;
+          markers.push({ x: point.x + 40 * Math.cos(angle), y: point.y + 40 * Math.sin(angle) });
+        }
+      }
+      updatePreviewLine(eligibleMarkers, markers, .14);
+      const target = targetId === undefined ? undefined : units.get(targetId);
+      targetMarker.visible = !!target;
+      if (target) {
+        targetMarker.position.set(toWorld(target.x), .18, toWorld(target.y));
+        targetMarker.scale.setScalar(toWorld(55));
+      }
+    }
+    const lighting = sampleM2Lighting((state?.queue.nowUs ?? 0) / 1000);
+    ambient.color.setRGB(...lighting.terrain.ambientColor);
+    ambient.intensity = lighting.terrain.ambientIntensity;
+    sun.color.setRGB(...lighting.terrain.color);
+    sun.intensity = lighting.terrain.intensity;
+    sun.position.set(...lighting.terrain.direction).multiplyScalar(100);
+    canvas.dataset.timeOfDay = lighting.timeOfDay.toFixed(3);
+    shadows(state ? [
+      { unitId: appearanceChoice("worker", state.appearance?.worker)?.unitId ?? "w001", ...state.worker },
+      ...[...state.structures, ...(state.summons ?? [])].filter(unit => (unit.life?.hp ?? 1) > 0)
+        .map(unit => ({ unitId: unit.templateId, x: unit.x, y: unit.y })),
+      ...state.enemies.filter(enemy => canSeeEnemy(state, enemy) && state.queue.nowUs >= (enemy.phaseUntilUs ?? 0))
+        .map(enemy => ({ unitId: enemy.hexSourceId !== undefined || state.queue.nowUs < (enemy.hexUntilUs ?? 0)
+          ? enemy.hexForm ?? "nsha" : enemy.unitId, x: enemy.x, y: enemy.y })),
+    ] : []);
     renderer.resetState();
     renderer.render(scene, camera);
     groundHitBoxes.clear();
-    if (!state) return;
+    unitHitBoxes.clear();
+    for (const model of models.values()) model.beginFrame();
+    const elapsed = (state?.queue.nowUs ?? 0) / 1000;
+    renderer.resetState();
+    if ("renderModels" in surface) surface.renderModels(camera, elapsed);
+    if (!state) {
+      for (const model of models.values()) model.endFrame();
+      return;
+    }
     // The MDX renderer shares this context but does not manage Three's instanced VAOs.
     renderer.resetState();
-    const elapsed = state.queue.nowUs / 1000;
-    const drops = [
-      ...(state.inventory ?? []).filter(item => item.slot === null).map(item => ({ id: item.id, itemId: item.itemId, point: item.point })),
-      ...state.cards.filter(card => card.slot === null).map(card => ({ id: card.id, itemId: card.card, point: card.point })),
-    ];
-    const renderedGroundItems: number[] = [];
-    for (const drop of drops) {
-      const asset = groundItemBindings[drop.itemId].asset as ModelId;
-      const groundModel = models.get(asset);
-      if (!groundModel) { void requestModel(asset).catch(() => {}); continue; }
-      const { bounds, matrix } = groundModel(camera, toWorld(drop.point.x), toWorld(drop.point.y), .6, elapsed, "Stand", groundItemBindings[drop.itemId].size);
+    function screenBounds(bounds: { MinimumExtent: ArrayLike<number>; MaximumExtent: ArrayLike<number> }, matrix: THREE.Matrix4) {
       const box = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity };
       let visible = false;
       for (const x of [bounds.MinimumExtent[0], bounds.MaximumExtent[0]])
@@ -693,17 +918,46 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
             box.top = Math.min(box.top, screenY);
             box.bottom = Math.max(box.bottom, screenY);
           }
-      if (visible) groundHitBoxes.set(drop.id, box);
+      return visible ? box : undefined;
+    }
+    for (const [id, mesh] of meshes) {
+      mesh.geometry.computeBoundingBox();
+      const bounds = mesh.geometry.boundingBox!;
+      const box = screenBounds({ MinimumExtent: bounds.min.toArray(), MaximumExtent: bounds.max.toArray() }, mesh.matrixWorld);
+      if (box) unitHitBoxes.set(id, box);
+    }
+    if (previewUnit && preview.visible) {
+      const visual = modelFor(previewUnit, "build-preview");
+      visual?.model(camera, preview.position.x, preview.position.z, .6, elapsed, "Stand", visual.size, visual.lift,
+        previewValid ? undefined : "red", true);
+      canvas.dataset.previewModel = visual ? previewUnit : "";
+    } else delete canvas.dataset.previewModel;
+    const drops = [
+      ...(state.inventory ?? []).filter(item => item.slot === null).map(item => ({ id: item.id, itemId: item.itemId, point: item.point })),
+      ...state.cards.filter(card => card.slot === null).map(card => ({ id: card.id, itemId: card.card, point: card.point })),
+    ];
+    const renderedGroundItems: number[] = [];
+    for (const drop of drops) {
+      const asset = groundItemBindings[drop.itemId].asset as ModelId;
+      const groundModel = models.get(asset);
+      if (!groundModel) { void requestModel(asset).catch(() => {}); continue; }
+      const { bounds, matrix } = groundModel(camera, toWorld(drop.point.x), toWorld(drop.point.y), .6, elapsed, "Stand", groundItemBindings[drop.itemId].size,
+        0, undefined, false, { instanceId: `drop:${drop.id}`, timeMs: elapsed });
+      const box = screenBounds(bounds, matrix);
+      if (box) groundHitBoxes.set(drop.id, box);
       renderedGroundItems.push(drop.id);
     }
     canvas.dataset.groundItemModels = renderedGroundItems.join(",");
     const workerId = appearanceChoice("worker", state.appearance?.worker)?.unitId ?? "w001";
+    modelScope = "worker";
     const workerVisual = modelFor(workerId);
     if (workerVisual) {
       const next = state.approach?.path[0];
       const clip = next ? "Walk" : "Stand";
       const facing = next ? Math.atan2(state.worker.y - next.y, next.x - state.worker.x) : .6;
-      const action = workerVisual.model(camera, toWorld(state.worker.x), toWorld(state.worker.y), facing, elapsed, clip, workerVisual.size);
+      const action = workerVisual.model(camera, toWorld(state.worker.x), toWorld(state.worker.y), facing, elapsed, clip, workerVisual.size, workerVisual.lift);
+      const box = screenBounds(action.bounds, action.matrix);
+      if (box) unitHitBoxes.set(-1, box);
       canvas.dataset.workerModel = workerId;
       canvas.dataset.workerModelClip = clip;
       canvas.dataset.workerModelFrame = String(action.frame);
@@ -715,34 +969,34 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
       for (const [id, height] of attachments) {
         const visual = id ? modelFor(id) : undefined;
         if (!id || !visual) continue;
-        visual.model(camera, toWorld(state.worker.x), toWorld(state.worker.y), facing, elapsed, "Stand", visual.size, height);
+        visual.model(camera, toWorld(state.worker.x), toWorld(state.worker.y), facing, elapsed, "Stand", visual.size, height + workerVisual.lift);
         rendered.push(id);
       }
       canvas.dataset.workerAttachments = rendered.join(",");
     }
     const circleId = appearanceChoice("circle", state.appearance?.circle)?.unitId;
-    const circleVisual = circleId ? modelFor(circleId) : undefined;
+    const circleVisual = circleId ? modelFor(circleId, "circle") : undefined;
     canvas.dataset.circleModel = circleVisual ? circleId! : "";
     if (circleVisual) {
       circleVisual.model(camera, toWorld(map.energyCircle.x), toWorld(map.energyCircle.y), 0, elapsed, "Stand", circleVisual.size);
     }
     for (const detector of state.detectors ?? []) {
       if (detector.templateId !== "b116") continue;
-      const visual = modelFor(detector.templateId);
+      const visual = modelFor(detector.templateId, `detector:${detector.id}`);
       visual?.model(camera, toWorld(detector.x), toWorld(detector.y), 0, elapsed, "Stand", visual.size);
     }
-    for (const cloud of Object.values(state.acidClouds ?? {})) {
-      const visual = modelFor("T102");
+    for (const [id, cloud] of Object.entries(state.acidClouds ?? {})) {
+      const visual = modelFor("T102", `acid:${id}`);
       visual?.model(camera, toWorld(cloud.point.x), toWorld(cloud.point.y), 0, elapsed, "Stand", visual.size);
     }
-    for (const mark of Object.values(state.dragonImprints ?? {})) {
-      const visual = modelFor("T003");
+    for (const [id, mark] of Object.entries(state.dragonImprints ?? {})) {
+      const visual = modelFor("T003", `dragon-mark:${id}`);
       visual?.model(camera, toWorld(mark.point.x), toWorld(mark.point.y), 0, elapsed, "Stand", visual.size);
     }
     for (const [id, shell] of Object.entries(state.ionShells ?? {})) {
       const recipient = state.structures.find(unit => unit.id === Number(id)) ?? state.summons?.find(unit => unit.id === Number(id));
       const point = recipient ?? shell.corpsePoint;
-      const visual = modelFor("newsoularmor");
+      const visual = modelFor("newsoularmor", `shell:${id}`);
       if (point && visual) visual.model(camera, toWorld(point.x), toWorld(point.y), 0, elapsed, "Stand", visual.size);
     }
     const renderedTowers = [];
@@ -762,10 +1016,10 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
       const skill = troopAuraSkill(tower);
       if (skill) troopAuras.push({ source: tower, skill });
       knownTowers.set(tower.id, { templateId: tower.templateId, x: tower.x, y: tower.y,
-        modelScale: heroModelScale(tower.hero, tower.templateId) *
-          (state.queue.nowUs < (tower.bloodlust?.untilUs ?? 0) ? 1.2 : 1) });
+        modelScale: towerScale(tower, state.queue.nowUs) });
     }
-    for (const { dueUs, payload } of state.queue.pending) {
+    for (const { timerId, dueUs, payload } of state.queue.pending) {
+      modelScope = `event:${timerId}`;
       if (payload.type === "spell-sweep" && payload.sweep.name === "A074") {
         const { x, y, dx, dy, speed, range, startedUs } = payload.sweep;
         const ageUs = state.queue.nowUs - (startedUs ?? state.queue.nowUs);
@@ -836,7 +1090,7 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
         const step = (payload.tick - 1) % 46;
         const radius = Math.min(step, 45 - step);
         const ring = modelFor("AZ_diangun01_F_fx2");
-        ring?.model(camera, toWorld(caster.x), toWorld(caster.y), 0, elapsed, "Stand", ring.size * radius / 8, .18);
+        if (radius > 0) ring?.model(camera, toWorld(caster.x), toWorld(caster.y), 0, elapsed, "Stand", ring.size * radius / 8, .18);
         continue;
       }
       if (payload.type !== "zeus-cloud" || payload.visualUntilUs <= state.queue.nowUs) continue;
@@ -846,8 +1100,26 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
     const drawnAuraSources: number[] = [];
     const drawnAuraRecipients: number[] = [];
     for (const tower of [...state.structures, ...(state.summons ?? [])]) {
-      const visuals = modelFor(tower.templateId);
-      if (!visuals || tower.pending && !tower.pending.upgradeTo) continue;
+      modelScope = `unit:${tower.id}`;
+      let visuals = modelFor(tower.pending?.upgradeTo ?? tower.templateId);
+      const upgradingWithoutBirth = tower.pending?.upgradeTo && visuals?.duration("Birth") === undefined;
+      if (upgradingWithoutBirth) visuals = modelFor(tower.templateId);
+      if (!visuals) continue;
+      if (tower.pending) {
+        const birth = upgradingWithoutBirth ? undefined : visuals.duration("Birth");
+        const finish = state.queue.pending.find(event => event.timerId === tower.pending!.timer);
+        if (birth !== undefined && finish) {
+          const seconds = tower.pending.upgradeTo ? towerLevels.get(tower.templateId)!.upgrade!.seconds :
+            directBuilds[tower.templateId as keyof typeof directBuilds]?.seconds ?? towerLevels.get(tower.templateId)!.fields.bldtm.value;
+          const progress = THREE.MathUtils.clamp(1 - (finish.dueUs - state.queue.nowUs) / (seconds * 1_000_000), 0, 1);
+          const action = visuals.model(camera, toWorld(tower.x), toWorld(tower.y), .6, progress * birth, "Birth", visuals.size, visuals.lift);
+          const box = screenBounds(action.bounds, action.matrix);
+          if (box) unitHitBoxes.set(tower.id, box);
+          renderedTowers.push(tower.pending.upgradeTo ?? tower.templateId);
+          continue;
+        }
+        if (!tower.pending.upgradeTo) continue;
+      }
       if (troopAuras.length && (tower.life?.hp ?? 1) > 0 && !tower.sleight) {
         const ownSkill = troopAuraSkill(tower);
         const ownModel = ownSkill && modelFor(ownSkill);
@@ -860,7 +1132,7 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
         const targetModel = active && modelFor(active.skill === "N016" ? "BOac" : active.skill === "N103" ? "B017" : "B018");
         if (targetModel) {
           targetModel.model(camera, toWorld(tower.x), toWorld(tower.y), 0, elapsed, "Stand", targetModel.size,
-            tower.spiritOrder ? toWorld(380) : tower.dragonShape ? toWorld(150) : 0);
+            tower.spiritOrder ? toWorld(380) : tower.dragonShape ? toWorld(150) : visuals.lift);
           drawnAuraRecipients.push(tower.id);
         }
       }
@@ -893,14 +1165,15 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
       const target = casting ? tower.lastCastTarget : tower.lastAttackTarget;
       const facing = tower.walkDirection ? Math.atan2(-tower.walkDirection.y, tower.walkDirection.x) :
         target ? Math.atan2(tower.y - target.y, target.x - tower.x) : .6;
-      const size = visuals.size * heroModelScale(tower.hero, tower.templateId) *
-        (state.queue.nowUs < (tower.bloodlust?.untilUs ?? 0) ? 1.2 : 1);
+      const size = visuals.size * towerScale(tower, state.queue.nowUs);
       const tint = tower.godsStrength?.variant === "A063"
         ? state.queue.nowUs < tower.godsStrength.untilUs ? "red" : "blue" : undefined;
       const action = visuals.model(camera, toWorld(tower.x), toWorld(tower.y), facing,
         casting ? channeling ? castTime % 450 : castTime : attacking ? attackFrame : elapsed,
         casting ? "Spell" : walking ? "Walk" : attacking ? "Attack" : "Stand", size,
-        tower.spiritOrder ? toWorld(380) : tower.dragonShape ? toWorld(150) : 0, tint, !!tower.sleight);
+        tower.spiritOrder ? toWorld(380) : tower.dragonShape ? toWorld(150) : visuals.lift, tint, !!tower.sleight);
+      const box = screenBounds(action.bounds, action.matrix);
+      if (box) unitHitBoxes.set(tower.id, box);
       if (tower.sleight) {
         const ghost = modelFor(tower.sleight.visual);
         ghost?.model(camera, toWorld(tower.sleight.x), toWorld(tower.sleight.y), facing,
@@ -946,7 +1219,7 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
           renderedDemonflame.push(tower.id);
         }
       }
-      if (tower.hero?.growthBonus) canvas.dataset.growthModelSize = String(size);
+      if (tower.hero?.growthBonus) canvas.dataset.growthModelSize = String(heroModelScale(tower.hero, tower.templateId));
       renderedTowers.push(tower.templateId);
       if (walking) walkingWolves.push(tower.id);
       if (action.substitute) substituteActions.push(`${tower.templateId}:${action.substitute}:${action.progress}`);
@@ -958,19 +1231,20 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
     for (let index = towerExits.length - 1; index >= 0; index--) {
       const exit = towerExits[index];
       const age = elapsed - exit.atUs / 1000;
-      if (age >= 720) {
+      const visuals = modelFor(exit.templateId, `exit:${exit.id}:${exit.atUs}`);
+      if (age >= (visuals?.duration("Death") ?? 720)) {
         towerExits.splice(index, 1);
         continue;
       }
-      const visuals = modelFor(exit.templateId);
       const action = visuals?.model(camera, toWorld(exit.x), toWorld(exit.y), 0, age, "Death", visuals.size * exit.modelScale);
       if (action?.substitute) substituteActions.push(`${exit.templateId}:${action.substitute}:${action.progress}`);
     }
     canvas.dataset.renderedTowers = renderedTowers.join(",");
     canvas.dataset.walkingWolves = walkingWolves.join(",");
     if (state.wildAxes) {
-      const blade = modelFor("q053");
-      if (blade) for (const flight of Object.values(state.wildAxes)) for (const axe of flight.axes) {
+      for (const [id, flight] of Object.entries(state.wildAxes)) for (const [index, axe] of flight.axes.entries()) {
+        const blade = modelFor("q053", `axe:${id}:${index}`);
+        if (!blade) continue;
         blade.model(camera, toWorld(axe.x), toWorld(axe.y), flight.step * .7, elapsed, "Stand", blade.size, .48);
       }
     }
@@ -982,9 +1256,13 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
     }
     const renderedEnemies = new Set<string>();
     const castingEnemies = new Set<string>();
+    const headPoints = new Map<number, THREE.Vector3>();
+    const headTargets = new Set((state.battleAnimations ?? []).filter(effect => effect.unitId === "T188" || effect.unitId === "A178G065")
+      .map(effect => effect.enemyId));
     const deathAuras = state.structures.filter(tower => tower.hero?.ranks.A235 && !tower.pending && (tower.life?.hp ?? 1) > 0);
     for (const enemy of state.enemies) {
       if (!canSeeEnemy(state, enemy) || state.queue.nowUs < (enemy.phaseUntilUs ?? 0)) continue;
+      modelScope = `enemy:${enemy.id}`;
       const hexed = enemy.hexSourceId !== undefined || state.queue.nowUs < (enemy.hexUntilUs ?? 0);
       const visuals = (hexed ? modelFor(enemy.hexForm ?? "nsha") : undefined) ?? modelFor(enemy.unitId);
       if (!visuals) continue;
@@ -997,10 +1275,17 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
       const frozen = stone?.frozenFrameUs !== undefined;
       const clip = frozen ? "Walk" : casting ? "Spell" : stopped || enemy.welfare ? "Stand" : "Walk";
       const lift = toWorld((enemy.torrentLift?.height ?? 0) + (enemy.ravageLift?.height ?? 0) + (enemy.impaleLift?.height ?? 0)) +
-        (enemy.welfare ? .07 + .055 * Math.sin((elapsed + enemy.id * 87) / 120) : 0);
+        visuals.lift + (enemy.welfare ? .07 + .055 * Math.sin((elapsed + enemy.id * 87) / 120) : 0);
       const modelTime = frozen ? stone.frozenFrameUs! / 1000 + enemy.id * 87 : casting ? castAge / 1000 : elapsed + enemy.id * 87;
       const action = visuals.model(camera, toWorld(enemy.x), toWorld(enemy.y), facing, modelTime, clip, visuals.size, lift,
-        frozen && !stone.crystalline ? "stone" : undefined, !!enemy.replica);
+        frozen && !stone.crystalline ? "stone" : undefined, !!enemy.replica,
+        { instanceId: enemy.id, timeMs: elapsed, frozen });
+      if (headTargets.has(enemy.id)) {
+        const head = action.attachmentPoint("head");
+        if (head) headPoints.set(enemy.id, head);
+      }
+      const box = screenBounds(action.bounds, action.matrix);
+      if (box) unitHitBoxes.set(enemy.id, box);
       if (frozen && stone.crystalline) {
         const crystal = modelFor("AZ_ShuiJingShiHua");
         crystal?.model(camera, toWorld(enemy.x), toWorld(enemy.y), 0, elapsed, "Stand", crystal.size);
@@ -1026,8 +1311,35 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
       hit.deadUnitId ? [{ ...hit, unitId: hit.deadUnitId, kind: "death" as const }] : []);
     const renderedDeaths = [];
     const renderedRevives = [];
+    const effectCounts = new Map<string, number>();
     for (const effect of animations) {
+      const identity = `${effect.kind}:${effect.unitId}:${effect.atUs}:${effect.x}:${effect.y}:${effect.enemyId}`;
+      const ordinal = effectCounts.get(identity) ?? 0;
+      effectCounts.set(identity, ordinal + 1);
+      modelScope = `effect:${identity}:${ordinal}`;
       const age = elapsed - effect.atUs / 1000;
+      if (effect.kind === "model-effect" && effect.unitId === "A234") {
+        if (age < 0 || age >= 7000) continue;
+        const marker = modelFor("A234");
+        if (marker) for (let index = 1; index <= 18; index++) {
+          const angle = index * Math.PI / 9;
+          marker.model(camera, toWorld(effect.x + Math.cos(angle) * 600), toWorld(effect.y + Math.sin(angle) * 600),
+            0, age, "Stand", marker.size);
+        }
+        continue;
+      }
+      if (effect.kind === "model-effect" && (effect.unitId === "T188" || effect.unitId === "A178G065")) {
+        const attached = state.enemies.find(enemy => enemy.id === effect.enemyId);
+        if (!attached || !canSeeEnemy(state, attached) || age < 0 || age >= (effect.durationUs ?? 1_000_000) / 1000) continue;
+        const head = headPoints.get(attached.id);
+        const visual = modelFor(effect.unitId);
+        visual?.model(camera, head?.x ?? toWorld(attached.x), head?.z ?? toWorld(attached.y), 0, age, "Stand", visual.size, head?.y ?? .65);
+        if (effect.unitId === "A178G065") {
+          const origin = modelFor("A178G065-2");
+          origin?.model(camera, toWorld(attached.x), toWorld(attached.y), 0, age, "Stand", origin.size);
+        }
+        continue;
+      }
       if (effect.kind === "model-effect" && ["T205", "T198", "T199", "staraura", "AZ_diangun01_F_fx2"].includes(effect.unitId)) {
         const visual = modelFor(effect.unitId);
         const duration = effect.unitId === "T205" ? 1000 / 1.2 : (effect.durationUs ?? 600_000) / 1000;
@@ -1135,11 +1447,11 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
         }
         continue;
       }
-      if (age < 0 || age > 720) continue;
+      if (age < 0) continue;
       if (effect.kind === "revive" && age < 600) renderedRevives.push(effect.unitId);
       if (effect.kind !== "death") continue;
       const visuals = modelFor(effect.unitId);
-      if (!visuals) continue;
+      if (!visuals || age >= (visuals.duration("Death") ?? 720)) continue;
       visuals.model(camera, toWorld(effect.x), toWorld(effect.y), 0, age, "Death", visuals.size);
       renderedDeaths.push(effect.unitId);
     }
@@ -1147,8 +1459,80 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
     canvas.dataset.battleRevives = renderedRevives.join(",");
     canvas.dataset.renderedEnemies = [...renderedEnemies].join(",");
     canvas.dataset.castingEnemies = [...castingEnemies].join(",");
+    for (const model of models.values()) model.endFrame();
+    canvas.dataset.modelInstances = String([...models.values()].reduce((count, model) => count + model.instanceCount(), 0));
+    // Command feedback belongs above the native models sharing this context.
+    renderer.resetState();
+    renderer.autoClear = false;
+    renderer.render(targetingScene, camera);
+    renderer.autoClear = true;
   };
-  return Object.assign(render, { resetView, setView, rotateView, zoomView, pointAt, preloadMatch, retryModels,
+  return Object.assign(render, { resetView, setView, rotateView, zoomView, pointAt, preloadMatch, retryModels, retryNativeModels,
+    modelSource(asset: ModelId) { return models.get(asset)?.source; },
+    minimapTerrain(): HTMLCanvasElement | undefined {
+      return "minimapCanvas" in surface ? surface.minimapCanvas : undefined;
+    },
+    viewFootprint(): Point[] {
+      const frustum = new THREE.Frustum().setFromProjectionMatrix(
+        new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+      let polygon = [[map.bounds.minX, map.bounds.minY], [map.bounds.maxX, map.bounds.minY],
+        [map.bounds.maxX, map.bounds.maxY], [map.bounds.minX, map.bounds.maxY]]
+        .map(([x, y]) => new THREE.Vector3(toWorld(x), 0, toWorld(y)));
+      // At shallow pitch the top camera rays can point above the horizon.
+      // Clip finite map ground against the frustum instead of dropping corners.
+      for (const plane of frustum.planes) {
+        const clipped: THREE.Vector3[] = [];
+        for (let index = 0; index < polygon.length; index++) {
+          const start = polygon[index], end = polygon[(index + 1) % polygon.length];
+          const from = plane.distanceToPoint(start), to = plane.distanceToPoint(end);
+          if (from >= 0) clipped.push(start);
+          if ((from >= 0) !== (to >= 0)) clipped.push(start.clone().lerp(end, from / (from - to)));
+        }
+        polygon = clipped;
+      }
+      return polygon.map(point => ({ x: point.x / scale, y: point.z / scale }));
+    },
+    unitAt(point: { x: number; y: number }, allowedIds?: readonly number[]) {
+      let nearest: number | undefined;
+      let distance = Infinity;
+      for (const [id, box] of unitHitBoxes) {
+        if (allowedIds && !allowedIds.includes(id)) continue;
+        if (point.x < box.left - 4 || point.x > box.right + 4 || point.y < box.top - 4 || point.y > box.bottom + 4) continue;
+        const next = Math.hypot(point.x - (box.left + box.right) / 2, point.y - (box.top + box.bottom) / 2);
+        if (next < distance) { nearest = id; distance = next; }
+      }
+      return nearest;
+    },
+    dispose() {
+      disposed = true;
+      nativeGeneration++;
+      canvas.removeEventListener("webglcontextlost", onContextLost);
+      canvas.removeEventListener("webglcontextrestored", onContextRestored);
+      for (const model of models.values()) model.dispose();
+      models.clear();
+      histories.clear();
+      sources.clear();
+      requests.clear();
+      if ("dispose" in surface) surface.dispose();
+      const geometries = new Set<THREE.BufferGeometry>();
+      const materials = new Set<THREE.Material>();
+      const textures = new Set<THREE.Texture>();
+      for (const surface of [scene, targetingScene]) surface.traverse(object => {
+        if (!(object instanceof THREE.Mesh || object instanceof THREE.Line)) return;
+        if (object instanceof THREE.InstancedMesh) object.dispose();
+        geometries.add(object.geometry);
+        for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
+          materials.add(material);
+          for (const value of Object.values(material)) if (value instanceof THREE.Texture) textures.add(value);
+        }
+      });
+      for (const geometry of geometries) geometry.dispose();
+      for (const material of materials) material.dispose();
+      for (const texture of textures) texture.dispose();
+      workerTitle.remove();
+      for (const display of fingerDisplays.values()) display.remove();
+      renderer.dispose();
+    },
     groundItemAt(point: { x: number; y: number }) {
       let nearest: number | undefined;
       let distance = Infinity;
@@ -1160,6 +1544,14 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
       return nearest;
     },
     setOrbit(active: boolean) { orbit = active; canvas.dataset.orbit = String(active); },
+    showTargetPreview(value?: M2TargetPreview) {
+      targetPreview = value;
+      canvas.dataset.targetShape = value?.shape?.type ?? "";
+      canvas.dataset.targetCastRange = String(value?.castRange?.radius ?? "");
+      canvas.dataset.targetEligible = value?.eligibleIds?.join(",") ?? "";
+      canvas.dataset.targetUnit = String(value?.targetId ?? "");
+      canvas.dataset.targetValid = value ? String(value.valid) : "";
+    },
     showAttackRange(point: Point | undefined, range: number) {
       rangeRing.visible = !!point && range > 0;
       if (point && range > 0) {

@@ -952,7 +952,8 @@ function acceptSimulation(message: Exclude<SimulationOutput, { type: "ready" }>)
 }
 
 function writable() {
-  return !!writer && !busy && !simulation?.hold && compatibleMap() && run?.phase === "running";
+  const context = el("field").dataset.contextStatus;
+  return (!context || context === "ready") && !!writer && !busy && !simulation?.hold && compatibleMap() && run?.phase === "running";
 }
 
 function send(action: Action) {
@@ -1652,6 +1653,7 @@ for (const chain of qualificationChains.values()) {
 el("exchange").onclick = () => send({ type: "exchange", qualification: select.value });
 
 let draw: Awaited<ReturnType<typeof createM2Scene>> | undefined;
+let showingContextRecovery = false;
 function clearPlacement() {
   scoutWard = undefined;
   pointSpell = undefined;
@@ -2231,14 +2233,15 @@ function frame() {
   })) pointSpell = undefined;
   if (scoutWard && (!run?.inventory?.some(item => item.id === scoutWard?.itemId && item.towerId === scoutWard?.towerId && item.slot !== null) ||
     !run.structures.some(tower => tower.id === scoutWard?.towerId && !tower.pending))) scoutWard = undefined;
-  if (!writable() || !run?.summons?.some(unit => unit.id === wolfMoveId && unit.summon?.independent)) wolfMoveId = undefined;
-  if (!writable() || !run?.structures.some(tower => tower.id === artilleryTowerId && !tower.pending)) artilleryTowerId = undefined;
+  const graphicsUnavailable = Boolean(el("field").dataset.contextStatus && el("field").dataset.contextStatus !== "ready");
+  if ((!graphicsUnavailable && !writable()) || !run?.summons?.some(unit => unit.id === wolfMoveId && unit.summon?.independent)) wolfMoveId = undefined;
+  if ((!graphicsUnavailable && !writable()) || !run?.structures.some(tower => tower.id === artilleryTowerId && !tower.pending)) artilleryTowerId = undefined;
   const controlStarted = performanceFlag ? performance.now() : 0;
   const locked = !writable();
   el<HTMLButtonElement>("pause").disabled = locked;
   el<HTMLButtonElement>("speed").disabled = locked;
-  el<HTMLButtonElement>("restart").disabled = !writer || busy;
-  failureRestart.disabled = !writer || busy || !!simulation?.hold || restartRequested;
+  el<HTMLButtonElement>("restart").disabled = !writer || busy || graphicsUnavailable;
+  failureRestart.disabled = !writer || busy || !!simulation?.hold || restartRequested || graphicsUnavailable;
   if (commandUI.managementVisible()) showControls();
   const controlMs = performanceFlag ? performance.now() - controlStarted : 0;
   const choosingPoint = wolfMoveId !== undefined || Boolean(pointSpell) || Boolean(scoutWard) || artilleryTowerId !== undefined;
@@ -2264,6 +2267,19 @@ function frame() {
 
 function paintBattlefield() {
   if (document.hidden || !draw || recoveryStartedMs !== undefined) return false;
+  const context = el("field").dataset.contextStatus;
+  if (context && context !== "ready") {
+    showingContextRecovery = true;
+    el("asset-status").hidden = false;
+    el("asset-detail").textContent = context === "error" ? "画面恢复失败，请重试。" :
+      context === "restoring" ? "正在恢复画面…" : "画面暂时不可用，正在等待恢复。";
+    el("asset-retry").hidden = context !== "error";
+    return false;
+  }
+  if (showingContextRecovery) {
+    showingContextRecovery = false;
+    el("asset-status").hidden = true;
+  }
   if (startupComplete && el("field").dataset.assetError) {
     el("asset-status").hidden = false;
     el("asset-detail").textContent = "部分单位外观加载失败，请检查网络后重试。";

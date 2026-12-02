@@ -1,0 +1,131 @@
+{
+  "date": "2026-12-02",
+  "sourceDigest": "3b96233a035e45e42e9be0b3f4dcb49b48872a2b8f93b1272bc03d195b89fb49",
+  "sourceFileInventory": "/tmp/td3-client-parity-batch/inputs-final.json",
+  "bundle": {
+    "path": "assets/m2-gn5E6clK.js",
+    "sha256": "c414fdf5c83546fbf94de60999ec2a1b8473717519bbf537e997308db086331f"
+  },
+  "installed": {
+    "three": "0.180.0",
+    "war3-model": "4.0.1",
+    "typescript": "5.9.3",
+    "vite": "8.3.8"
+  },
+  "coreChecks": {
+    "status": "PASS",
+    "passed": 531,
+    "skipped": 3,
+    "failed": 0,
+    "originalMapPassed": 3,
+    "log": "/tmp/td3-client-parity-batch-check-3.log",
+    "finalChange": "空挂点裁剪条件随后通过最终typecheck/build及scene/visuals/controls定向复验"
+  },
+  "browserChecks": {
+    "scene": "PASS",
+    "visuals": "PASS",
+    "lighting": "PASS",
+    "controls": "PASS",
+    "weakNetwork": "PASS-previous-batch-startup-regression"
+  },
+  "performance": {
+    "pf01": {
+      "status": "FAIL",
+      "samples": [
+        {
+          "medianFps": 28.901734105913306,
+          "frameP95Ms": 96.39999999850988,
+          "frameP99Ms": 140.29999999701977,
+          "inputP95Ms": 41,
+          "inputP99Ms": 68.69999999925494,
+          "renderP95Ms": 66.19999999925494,
+          "inputsUnconfirmed": 0,
+          "inputsNotObservedByDeadline": 10,
+          "terminalAtUs": null
+        },
+        {
+          "medianFps": 25.062656640200014,
+          "frameP95Ms": 122,
+          "frameP99Ms": 198.10000000149012,
+          "inputP95Ms": 81.19999999925494,
+          "inputP99Ms": 117.29999999701977,
+          "renderP95Ms": 79.80000000074506,
+          "inputsUnconfirmed": 0,
+          "inputsNotObservedByDeadline": 12,
+          "terminalAtUs": null
+        },
+        {
+          "medianFps": 27.700831023787327,
+          "frameP95Ms": 98.5,
+          "frameP99Ms": 148.10000000149012,
+          "inputP95Ms": 52.5,
+          "inputP99Ms": 59.69999999925494,
+          "renderP95Ms": 69.19999999925494,
+          "inputsUnconfirmed": 0,
+          "inputsNotObservedByDeadline": 0,
+          "terminalAtUs": 137000000
+        }
+      ]
+    },
+    "pf02": {
+      "status": "FAIL",
+      "samples": [
+        {
+          "medianFps": 19.88071570547093,
+          "frameP95Ms": 137.70000000298023,
+          "frameP99Ms": 190,
+          "inputP95Ms": 142.80000000074506,
+          "inputP99Ms": 142.80000000074506,
+          "renderP95Ms": 106.60000000149012,
+          "inputsUnconfirmed": 0,
+          "inputsNotObservedByDeadline": 0,
+          "terminalAtUs": 137000000
+        },
+        {
+          "medianFps": 17.60563380374065,
+          "frameP95Ms": 128.59999999776483,
+          "frameP99Ms": 143.60000000149012,
+          "inputP95Ms": 98.5,
+          "inputP99Ms": 98.5,
+          "renderP95Ms": 98.60000000149012,
+          "inputsUnconfirmed": 0,
+          "inputsNotObservedByDeadline": 0,
+          "terminalAtUs": 137000000
+        },
+        {
+          "medianFps": 18.90359168162093,
+          "frameP95Ms": 132.89999999850988,
+          "frameP99Ms": 159.40000000223517,
+          "inputP95Ms": 48.900000002235174,
+          "inputP99Ms": 48.900000002235174,
+          "renderP95Ms": 109.10000000149012,
+          "inputsUnconfirmed": 0,
+          "inputsNotObservedByDeadline": 0,
+          "terminalAtUs": 137000000
+        }
+      ]
+    }
+  },
+  "notRun": [
+    "PF03本候选完整峰值",
+    "六次十分钟持续",
+    "300秒冻结",
+    "Windows实际客户端对照",
+    "iOS/Android真机",
+    "公开HTTPS"
+  ],
+  "commitCandidateVerification": {
+    "date": "2026-12-02",
+    "input": "631 staged files exported through git checkout-index; excluded client library, unreferenced resources, logs and unrelated modified reports",
+    "configurationChecks": "PASS",
+    "typecheck": "PASS",
+    "tests": {
+      "passed": 531,
+      "skipped": 3,
+      "failed": 0,
+      "originalMapPassed": 3
+    },
+    "productionBuild": "PASS",
+    "log": "/tmp/td3-commit-verify-check.log"
+  }
+}

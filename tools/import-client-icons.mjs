@@ -7,6 +7,9 @@ import { crc32, deflateSync } from 'node:zlib';
 import { decodeBLP, getBLPImageData } from 'war3-model';
 const map = join(process.argv[2], '原始路径');
 const client = process.argv[3] ?? 'reference/warcraft-client';
+const option = name => process.argv.find(argument => argument.startsWith(`--${name}=`))?.slice(name.length + 3);
+const selectedIds = option('only')?.split(',');
+const reportPath = option('report') ?? 'docs/warcraft-client-icons.json';
 const root = 'src/assets/original-icons';
 const json = path => JSON.parse(readFileSync(path, 'utf8'));
 const index = json(`${root}/index.json`);
@@ -24,7 +27,7 @@ for (const name of readdirSync('reference/map-6.25').filter(name => name.endsWit
   for (const line of readFileSync(`reference/map-6.25/${name}`, 'utf8').split(/\r?\n/)) {
     const section = /^\[(.+)\]$/.exec(line);
     if (section) { current = section[1]; if (!objects.has(current)) objects.set(current, {}); }
-    const pair = /^(Art|ResearchArt)=(.*)$/i.exec(line);
+    const pair = /^(Art|ResearchArt|Buffart)=(.*)$/i.exec(line);
     if (current && pair) objects.get(current)[pair[1].toLowerCase()] = pair[2];
   }
 }
@@ -42,11 +45,14 @@ function chunk(type, data) {
 }
 const converted = new Map(), report = [];
 for (const [id, object] of objects) {
-  for (const [field, kind] of [['art', 'default'], ['researchart', 'learn']]) {
+  if (selectedIds && !selectedIds.includes(id)) continue;
+  for (const [field, kind] of [['art', 'default'], ['researchart', 'learn'], ['buffart', 'default']]) {
     if (!object[field] || object[field] === '_') continue;
-    const original = object[field].split(',')[0];
+    const original = object[field].split(',')[0].trim();
+    if (!original) continue;
     const key = original.replaceAll('\\', '/').toLowerCase();
-    const source = files.get(key) ?? files.get(key.replace(/\.tga$/, '.blp'));
+    const source = files.get(key) ?? files.get(key.replace(/\.tga$/, '.blp')) ??
+      (!extname(key) ? files.get(`${key}.blp`) ?? files.get(`replaceabletextures/commandbuttons/${key.startsWith('btn') ? key : 'btn' + key}.blp`) : undefined);
     if (!source) { report.push({ id, kind, original, status: 'missing' }); continue; }
     if (!converted.has(source)) {
       const bytes = readFileSync(source);
@@ -68,5 +74,5 @@ for (const [id, object] of objects) {
   }
 }
 writeFileSync(`${root}/index.json`, JSON.stringify(index, null, 2) + '\n');
-writeFileSync('docs/warcraft-client-icons.json', JSON.stringify(report, null, 2) + '\n');
+writeFileSync(reportPath, JSON.stringify(report, null, 2) + '\n');
 console.log('Icon files:', converted.size, 'object fields:', report.filter(r => r.status === 'imported').length, 'missing:', report.filter(r => r.status === 'missing').length);
