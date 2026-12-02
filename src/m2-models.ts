@@ -36,9 +36,14 @@ export async function loadM2ModelSource<T extends ModelId>(id: T) {
 export async function loadM2Model(id: ModelId, gl: WebGL2RenderingContext | WebGLRenderingContext) {
   const { model, textures, entry } = await loadM2ModelSource(id);
   const clips = new Map([...new Set(["Stand", "Walk", "Attack", "Death", "Spell", entry.loop])].map(name => {
+    const alias = "clipAliases" in entry ? (entry.clipAliases as Record<string, string>)[name] : undefined;
+    const props = "animationProps" in entry ? entry.animationProps as string[] : [];
+    const preferred = model.Sequences.findIndex(clip => clip.Name.trim().toLowerCase().startsWith(name.toLowerCase()) &&
+      props.length > 0 && props.every(prop => clip.Name.toLowerCase().split(/[- ,]+/).includes(prop)));
+    const aliased = alias ? model.Sequences.findIndex(clip => clip.Name.trim() === alias) : -1;
     const exact = model.Sequences.findIndex(clip => clip.Name.trim().toLowerCase() === name.toLowerCase());
-    const index = exact >= 0 ? exact : model.Sequences.findIndex(clip => clip.Name.trim().toLowerCase().startsWith(name.toLowerCase()));
-    if (index < 0 && name !== "Spell" && !("staticStructure" in entry) && !("static" in entry) && !(name === "Walk" && "noWalk" in entry)) throw new Error(`M2 缺少动画：${id}/${name}`);
+    const index = aliased >= 0 ? aliased : preferred >= 0 ? preferred : exact >= 0 ? exact : model.Sequences.findIndex(clip => clip.Name.trim().toLowerCase().startsWith(name.toLowerCase()));
+    if (index < 0 && name !== "Spell" && !("staticStructure" in entry) && !("static" in entry) && !(name === "Walk" && "noWalk" in entry) && !(name === "Attack" && "noAttack" in entry) && !(name === "Death" && "noDeath" in entry)) throw new Error(`M2 缺少动画：${id}/${name}`);
     return [name, index];
   }));
   const spellSlam = model.Sequences.findIndex(sequence => /^attack slam\b/i.test(sequence.Name.trim()));
@@ -68,7 +73,7 @@ export async function loadM2Model(id: ModelId, gl: WebGL2RenderingContext | WebG
     const index = requested >= 0 ? requested : clip === "Spell" && spellSlam >= 0 ? spellSlam : clips.get(entry.loop)!;
     const [start, end] = model.Sequences[index].Interval;
     const substitute = requested < 0 && (clip === "Spell" ||
-      "staticStructure" in entry && (clip === "Attack" || clip === "Death")) ? clip : undefined;
+      ("staticStructure" in entry || "noAttack" in entry || "noDeath" in entry) && (clip === "Attack" || clip === "Death")) ? clip : undefined;
     const progress = substitute ? THREE.MathUtils.clamp(elapsedMs / (substitute === "Death" ? 720 : substitute === "Attack" ? 500 : 450), 0, 1) : undefined;
     const recoil = substitute === "Attack" ? Math.sin(progress! * Math.PI) : 0;
     const casting = substitute === "Spell" && spellSlam < 0 ? Math.sin(progress! * Math.PI) : 0;

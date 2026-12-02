@@ -16,6 +16,7 @@ test("all active items, cards and event boxes have registered ground models", ()
   assert.equal(manifest[groundItems.asset].libraryName, "dragonsoulchest");
   for (const id of new Set([...items.keys(), ...cardTemplates.keys(), ...eventBoxes.keys()])) {
     assert.ok(groundItems.items[id]?.original, id);
+    assert.ok(manifest[groundItems.items[id].asset], id);
     assert.ok(groundItems.items[id].size > 0, id);
   }
 });
@@ -37,8 +38,8 @@ test("M2-03 tower and mainline samples match catalog files and decode every mate
   }
   for (const id of ["m998", "m999"]) {
     const asset = manifest[bindings[id].asset];
-    assert.equal(asset.libraryName, "dragonsoulchest");
-    assert.equal(asset.loop, "Stand");
+    assert.match(asset.original, /PotofGold\.mdx$/i);
+    assert.match(asset.loop, /^Stand/i);
   }
   for (const [id, entry] of Object.entries(manifest)) {
     async function read(name, hash) {
@@ -47,7 +48,7 @@ test("M2-03 tower and mainline samples match catalog files and decode every mate
       return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
     }
     const model = parseMDX(await read("model.mdx", entry.mdxSha256));
-    assert.ok(model.Geosets.length > 0 && (entry.static || model.Bones.length > 0), id);
+    assert.ok((model.Geosets.length > 0 || entry.particlesOnly && (model.ParticleEmitters2.length || model.RibbonEmitters.length)) && (entry.static || model.Bones.length > 0), id);
     for (const mesh of model.Geosets) {
       for (const group of new Set(mesh.VertexGroup)) {
         assert.ok(mesh.Groups[group]?.length && mesh.Groups[group].every(node => model.Nodes[node]), `${id}: matrix group ${group}`);
@@ -56,7 +57,9 @@ test("M2-03 tower and mainline samples match catalog files and decode every mate
     const expectedClips = id === bindings.b116.asset ? ["Stand", "Death"] :
       entry.static ? [entry.loop] : entry.staticStructure ? ["Stand"] : entry.noWalk ? ["Stand", "Attack", "Death"] : ["Stand", "Walk", "Attack", "Death"];
     for (const name of expectedClips) {
-      const clip = model.Sequences.find(animation => animation.Name.trim().toLowerCase().startsWith(name.toLowerCase()) && (entry.static || animation.Interval[1] > animation.Interval[0]));
+      if (name === "Attack" && entry.noAttack || name === "Death" && entry.noDeath) continue;
+      const requested = entry.clipAliases?.[name] ?? name;
+      const clip = model.Sequences.find(animation => animation.Name.trim().toLowerCase().startsWith(requested.toLowerCase()) && (entry.static || animation.Interval[1] > animation.Interval[0]));
       assert.ok(clip, `${id}: ${name}`);
     }
     const namedTextures = model.Textures.filter(texture => texture.Image || ![1, 2].includes(texture.ReplaceableId));

@@ -30,8 +30,7 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
   const requests = new Map<ModelId, Promise<void>>();
   const failedModels = new Set<ModelId>();
   const bindingById = bindings as Record<string, { asset: ModelId; size: number }>;
-  const groundItemAsset = groundItems.asset as ModelId;
-  const groundItemBindings: Record<string, { original: string; size: number }> = groundItems.items;
+  const groundItemBindings: Record<string, { asset: string; original: string; size: number }> = groundItems.items;
   const groundHitBoxes = new Map<number, { left: number; right: number; top: number; bottom: number }>();
   const groundCorner = new THREE.Vector3();
   function requestModel(id: ModelId) {
@@ -66,7 +65,10 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
     }
     for (const effect of state.battleAnimations ?? []) unitIds.add(effect.unitId);
     const assets = new Set<ModelId>();
-    if (state.inventory?.some(item => item.slot === null) || state.cards.some(card => card.slot === null)) assets.add(groundItemAsset);
+    for (const drop of [...(state.inventory ?? []).filter(item => item.slot === null).map(item => item.itemId),
+      ...state.cards.filter(card => card.slot === null).map(card => card.card)]) {
+      assets.add(groundItemBindings[drop].asset as ModelId);
+    }
     for (const id of unitIds) {
       const asset = id && bindingById[id]?.asset;
       if (asset) assets.add(asset);
@@ -671,10 +673,11 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
       ...(state.inventory ?? []).filter(item => item.slot === null).map(item => ({ id: item.id, itemId: item.itemId, point: item.point })),
       ...state.cards.filter(card => card.slot === null).map(card => ({ id: card.id, itemId: card.card, point: card.point })),
     ];
-    const groundModel = models.get(groundItemAsset);
     const renderedGroundItems: number[] = [];
-    if (drops.length && !groundModel) void requestModel(groundItemAsset).catch(() => {});
-    if (groundModel) for (const drop of drops) {
+    for (const drop of drops) {
+      const asset = groundItemBindings[drop.itemId].asset as ModelId;
+      const groundModel = models.get(asset);
+      if (!groundModel) { void requestModel(asset).catch(() => {}); continue; }
       const { bounds, matrix } = groundModel(camera, toWorld(drop.point.x), toWorld(drop.point.y), .6, elapsed, "Stand", groundItemBindings[drop.itemId].size);
       const box = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity };
       let visible = false;
