@@ -20,6 +20,7 @@ const evidenceDirectory = process.env.M2_EVIDENCE_DIR;
 async function capture(filename) {
   if (!evidenceDirectory) return;
   await mkdir(evidenceDirectory, {recursive:true});
+  await evaluate('Promise.all(document.getAnimations().map(animation => animation.finished.catch(() => {})))');
   const {data} = await cmd('Page.captureScreenshot',{format:'png'});
   await writeFile(join(evidenceDirectory,filename),Buffer.from(data,'base64'));
 }
@@ -47,7 +48,7 @@ async function until(expression) {
 }
 async function key(key,code,modifiers=0){await cmd('Input.dispatchKeyEvent',{type:'keyDown',key,code,modifiers});await cmd('Input.dispatchKeyEvent',{type:'keyUp',key,code,modifiers});}
 async function assertClearBattlefield() {
-  const { covering, height, canPointAtCenter } = await evaluate(`(() => {
+  const { covering, height, canPointAtCenter, centerElement } = await evaluate(`(() => {
     const field = document.querySelector('#field'), bounds = field.getBoundingClientRect();
     const controls = document.querySelectorAll('.command-tools button, .hero-shortcuts button, .battlefield-tools button, .placement-bar, .command-status, .touch-actions, .command-dock');
     const covering = [...controls].filter(control => {
@@ -56,11 +57,11 @@ async function assertClearBattlefield() {
         Math.min(rect.right, bounds.right) - Math.max(rect.left, bounds.left) > 1 &&
         Math.min(rect.bottom, bounds.bottom) - Math.max(rect.top, bounds.top) > 1;
     }).map(control => control.className || control.textContent.trim());
-    return { covering, height: bounds.height,
+    return { covering, height: bounds.height, centerElement: document.elementFromPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2)?.outerHTML.slice(0,300),
       canPointAtCenter: document.elementFromPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2) === field };
   })()`);
   assert.deepEqual(covering, [], 'Main interface covers the battlefield');
-  assert.ok(height >= 150 && canPointAtCenter, 'Battlefield must have a visible, actionable play area: '+JSON.stringify({height,canPointAtCenter}));
+  assert.ok(height >= 150 && canPointAtCenter, 'Battlefield must have a visible, actionable play area: '+JSON.stringify({height,canPointAtCenter,centerElement}));
 }
 async function assertLongLabelsFit() {
   const clipped = await evaluate(`(() => {
@@ -248,20 +249,27 @@ async function checkSword() {
     }
     await until(`document.querySelector(${JSON.stringify(swordSlot)})?.checkVisibility()`);
     await press(swordSlot, 'right');
-    if (mobile) {
-      await until(`(() => {
-        const button = document.querySelector('.touch-actions div button');
-        return button?.textContent === '拿起' && button.checkVisibility();
-      })()`);
-      await press('.touch-actions div button');
-    }
+    if (mobile) return;
     await until('document.querySelector(".touch-actions p").textContent.startsWith("选择能量圈吸魂")');
   }
   await click('#reset-view');
   await click('.hero-shortcuts button:first-child');
   await until('document.querySelector(".unit-info h2").textContent === "工人"');
   await takeSword();
-  await press('.hero-shortcuts button:nth-child(2)');
+  if (mobile) {
+    await press('.mobile-item-dialog .item-dialog-actions button:first-of-type');
+    await until(`document.querySelector('[data-receiver-id="900"]')?.disabled`);
+    assert.match(await evaluate(`document.querySelector('[data-receiver-id="900"]').textContent`), /不符合装备条件/);
+    await capture('item-ineligible.png');
+    await cmd('Input.dispatchTouchEvent', {type:'touchStart', touchPoints:[{id:1,x:4,y:140}]});
+    await cmd('Input.dispatchTouchEvent', {type:'touchEnd', touchPoints:[]});
+    await until('!document.querySelector(".mobile-item-dialog").open');
+    await checkpoint('sword?.slot === 4 && sword.towerId === undefined');
+    await takeSword();
+    await press('.mobile-item-dialog .item-dialog-actions button:first-of-type');
+    await press('.mobile-item-dialog .item-dialog-actions button:nth-last-child(2)');
+    await press('.mobile-item-dialog .item-dialog-actions button:nth-last-child(2)');
+  } else await press('.hero-shortcuts button:nth-child(2)');
   await until('document.querySelector("#feedback").textContent.includes("排队")');
   await press('#pause');
   await checkpoint('sword?.slot === null');
@@ -272,7 +280,10 @@ async function checkSword() {
   await press('#pause');
   await until('document.querySelector("#pause").textContent === "继续"');
   await takeSword();
-  await press('[data-ground-id="0"]');
+  if (mobile) {
+    await press('.mobile-item-dialog .item-dialog-actions button:first-of-type');
+    await press('[data-receiver-id="0"]');
+  } else await press('[data-ground-id="0"]');
   await until('document.querySelector("#feedback").textContent.includes("排队")');
   await press('#pause');
   await checkpoint('sword?.towerId === 0');
@@ -352,7 +363,7 @@ async function checkMobile() {
   await cmd('Input.dispatchTouchEvent', {type:'touchStart', touchPoints:[{id:1,x:x-25,y},{id:2,x:x+25,y}]});
   await cmd('Input.dispatchTouchEvent', {type:'touchMove', touchPoints:[{id:1,x:x-55,y:y-20},{id:2,x:x+55,y:y+20}]});
   await cmd('Input.dispatchTouchEvent', {type:'touchEnd', touchPoints:[]});
-  await until(q('#field')+'.dataset.cameraYaw !== "180" && Number('+q('#field')+'.dataset.cameraZoom) > 1.45');
+  await until(q('#field')+'.dataset.cameraYaw === "180" && Number('+q('#field')+'.dataset.cameraZoom) > 1.45');
   assert.doesNotMatch(await evaluate(feedback), /排队/);
   await tap('.mobile-camera-menu');
   await tap('#reset-view');
@@ -385,6 +396,7 @@ async function checkMobile() {
   await tap('#pause');
   await until(paused);
   await tap('[data-skill=A068]');
+  await tap('.mobile-item-dialog .item-dialog-actions button:first-child');
   await until(feedback+'.includes("排队")');
   await tap('.twelve-slots button:nth-child(5)');
   await until(q('.touch-actions p')+'.textContent.includes("攻击")');
@@ -398,8 +410,34 @@ async function checkMobile() {
   await tap('.touch-tools button:nth-child(2)');
   await assertClearBattlefield();
   await tap('.six-slots button:nth-child(2)');
-  await tap('.touch-actions div button:first-child');
-  await tap('.hero-shortcuts button:first-child');
+  await until(q('.mobile-item-dialog')+'.open');
+  await capture('item-detail.png');
+  await tap('.mobile-item-dialog .item-dialog-actions button:nth-child(2)');
+  await tap('#pause');
+  await checkpoint('run.structures.find(tower => tower.id === 900).autoModes.i193 === false');
+  await tap('#pause');
+  await until(paused);
+  await tap('.six-slots button:nth-child(2)');
+  const necromancyBeforeUse = await evaluate(`(async () => {
+    const { ${saveFactory}: createSaveStore } = await import('/src/game/m2/save.ts');
+    return (await createSaveStore(()=>true,()=>true).read()).run.structures.find(tower => tower.id === 900).necromancyReadyUs ?? 0;
+  })()`);
+  await tap('.mobile-item-dialog .item-dialog-actions button:first-child');
+  await tap('#pause');
+  await checkpoint(`run.structures.find(tower => tower.id === 900).necromancyReadyUs > ${necromancyBeforeUse}`);
+  await tap('#pause');
+  await until(paused);
+  await tap('.six-slots button:nth-child(3)');
+  await tap('.mobile-item-dialog .item-dialog-actions button:first-child');
+  await until(q('.touch-actions p')+'.textContent.includes("选择目标")');
+  await capture('item-target.png');
+  await tap('.touch-actions > button');
+  await until(q('.touch-actions')+'.hidden');
+  await tap('.six-slots button:nth-child(2)');
+  await tap('.mobile-item-dialog .item-dialog-actions button:nth-last-child(3)');
+  await until(q('[data-receiver-id="-1"]')+' !== null');
+  await capture('item-recipients.png');
+  await tap('[data-receiver-id="-1"]');
   await until(feedback+'.includes("排队")');
   await tap('.command-tools button:first-child');
   await tap('.live-shop input');
@@ -442,8 +480,46 @@ async function checkMobile() {
   await cmd('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
   await until('innerWidth === 390');
   await checkSword();
+  const workerBeforeMove = await evaluate(`(async () => {
+    const { ${saveFactory}: createSaveStore } = await import('/src/game/m2/save.ts');
+    return (await createSaveStore(()=>true,()=>true).read()).run.worker;
+  })()`);
+  await tap('.hero-shortcuts button:first-child');
+  await tap(await project(-512, 256));
+  await until(feedback+'.includes("排队")');
+  await tap('#pause');
+  await checkpoint(`Math.hypot(run.worker.x - ${workerBeforeMove.x}, run.worker.y - ${workerBeforeMove.y}) > 32`);
+  await tap('#pause');
+  await until(paused);
+  await checkpoint('run.clock.paused');
+  // Fill every worker slot to verify the receiver list uses actual shared capacity.
+  await cmd('Page.navigate',{url:base+'/src/game/m2/save.ts'});
+  await until('document.readyState === "complete"');
+  await evaluate(`(async () => {
+    const { ${saveFactory}: createSaveStore } = await import('/src/game/m2/save.ts');
+    await createSaveStore(()=>true,()=>true).withWriter(async writer => {
+      const saved = writer.checkpoint, run = saved.run;
+      for (let slot = 0; slot < 6; slot++) {
+        if (run.cards.some(card => card.slot === slot) || run.books?.some(book => book.slot === slot) ||
+            run.inventory.some(item => item.towerId === undefined && item.slot === slot)) continue;
+        run.inventory.push({id:run.nextId++,itemId:'i101',slot,charges:0,point:{...run.worker}});
+      }
+      await writer.commit(saved, saved.profile, run);
+    });
+  })()`);
+  await cmd('Page.navigate',{url:base+'/m2.html'});
+  await until(q('#field')+'.dataset.ready === "true" && '+paused);
+  await tap('.hero-shortcuts button:nth-child(2)');
+  await tap('.touch-tools button:nth-child(2)');
+  await tap('.six-slots button:first-child');
+  await tap('.mobile-item-dialog .item-dialog-actions button:first-of-type');
+  assert.equal(await evaluate(q('[data-receiver-id="-1"]')+'.disabled'),true);
+  assert.match(await evaluate(q('[data-receiver-id="-1"]')+'.textContent'), /背包已满/);
+  await capture('item-full.png');
+  await tap('.mobile-item-dialog .item-dialog-actions button:last-child');
+  await checkpoint('run.inventory.find(item => item.id === 901).towerId === 900');
   assert.deepEqual(errors,[]);
-  console.log('PASSED: touch pan, pinch and rotation during placement, worker panel, pickup, item transfer, sword absorption, casting, shop and save/reload');
+  console.log('PASSED: touch pan and rotation-free pinch during placement, worker panel, pickup, item transfer, sword absorption, casting, shop and save/reload');
 }
 try{
 await cmd('Runtime.enable');await cmd('Page.enable');await cmd('Emulation.setFocusEmulationEnabled',{enabled:true});await cmd('Emulation.setDeviceMetricsOverride',mobile
@@ -480,6 +556,7 @@ await evaluate(`(async()=>{
  }
  if (${mobile}) {
    delete state.structures[0].treeGrab;
+   state.inventory.push({id:904,itemId:'i276',slot:2,charges:0,point:state.worker,towerId:900});
    state.inventory.push({id:903,itemId:'i102',slot:null,charges:0,point:{x:-192,y:128}});
  }
  if (!${buttonAudit}) state.inventory.push({id:910,itemId:'i131',slot:4,charges:0,point:state.worker});
@@ -498,6 +575,7 @@ if (buttonAudit) {
   }
   await auditButtonLabels();
 } else if (mobile) {
+  await capture('initial.png');
   await assertClearBattlefield();
   await checkMobile();
 } else {

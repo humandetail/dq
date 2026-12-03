@@ -406,7 +406,7 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
         const [a, b] = touches.values();
         const oldX = beforeB.clientX - beforeA.clientX, oldY = beforeB.clientY - beforeA.clientY;
         const x = b.clientX - a.clientX, y = b.clientY - a.clientY;
-        yaw += Math.atan2(y, x) - Math.atan2(oldY, oldX);
+        // Two-finger touch controls zoom only; rotation remains in camera controls.
         zoomView(Math.hypot(x, y) / Math.max(1, Math.hypot(oldX, oldY)));
         return;
       }

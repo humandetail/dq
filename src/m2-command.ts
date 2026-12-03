@@ -12,7 +12,7 @@ import { learnableSkills, learningLevel } from './game/m2/hero.ts';
 import { pointTowerSpell, pointTowerSpellRange, towerSpells } from './game/m2/tower-spells.ts';
 import { heroSweepGeometry, stormHammerRadius, transverseSpellWave, pointSpellRadius, zoneGeometry, monkeyFormation, serpentWardRadius, marchGeometry, wildAxesGeometry, ghostFleetGeometry, calldownSlowRadius } from './game/m2/spell-geometry.ts';
 import { heroAutoCastOrder, heroSpellTargetMode, isCastableHeroSkill, heroSpells } from './game/m2/hero-spells.ts';
-import { towerDps, activeHeroSkill, attackOrb, attackRange, bearAbilities, bloodlustTargets, canChooseOpening, canMoveItem, canSeeEnemy, circleId, controlEquipmentTargets, doomAbilities, flameArrowTargets, heroAllySpellTargets, heroSpellTargets, isActiveTowerEquipment, isBrokenSword, isPointTargetedTowerEquipment, isTargetedEquipment, itemSaleQuote, qualified, relocationDestination, towerSpellTargets, transmuteTargets, usableWorkerItem, type Action, type Match } from './game/m2/match.ts';
+import { towerDps, activeHeroSkill, attackOrb, attackRange, bearAbilities, bloodlustTargets, canChooseOpening, canMoveItem, equipmentAllowed, freeItemSlot, itemOwner, canSeeEnemy, circleId, controlEquipmentTargets, doomAbilities, flameArrowTargets, heroAllySpellTargets, heroSpellTargets, isActiveTowerEquipment, isBrokenSword, isPointTargetedTowerEquipment, isTargetedEquipment, itemSaleQuote, qualified, relocationDestination, towerSpellTargets, transmuteTargets, usableWorkerItem, type Action, type Match } from './game/m2/match.ts';
 import type { createM2Scene, M2TargetPreview, M2TargetShape } from './m2-scene.ts';
 import { contains, map, terrainAllowsConstruction, type Point } from './game/m2/map.ts';
 import './m2-command.css';
@@ -65,6 +65,8 @@ export function createCommandUI(options: {
     let targetIds: Set<number> | undefined;
     let targetIdsAt = -Infinity;
     let carrying: number | undefined;
+    let itemResult: { command: string; message: string } | undefined;
+    let inspectedItemId: number | undefined;
     let modal = '';
     let touchMode: 'order' | 'more' | 'item' | undefined;
     let matchId = '';
@@ -405,6 +407,90 @@ export function createCommandUI(options: {
     setCommandIcon(cancelTarget, 'close', '取消当前操作');
     touchActions.append(touchPrompt, touchChoices, cancelTarget);
     context.append(placementBar, touchActions);
+    const itemDialog = document.createElement('dialog');
+    itemDialog.className = 'mobile-item-dialog';
+    itemDialog.setAttribute('aria-label', '物品详情');
+    document.body.append(itemDialog);
+    function closeItemDialog() { itemDialog.close(); inspectedItemId = undefined; }
+    itemDialog.addEventListener('close', () => { inspectedItemId = undefined; });
+    itemDialog.addEventListener('click', event => {
+        if (event.target === itemDialog) {
+            const bounds = itemDialog.getBoundingClientRect();
+            if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) closeItemDialog();
+        }
+    });
+    function showItemDialog(slot: number, recipients = false) {
+        const state = options.match()!;
+        const owner = current === -1 ? undefined : current;
+        const book = owner === undefined ? state.books?.find(entry => entry.slot === slot) : undefined;
+        const item = state.inventory?.find(entry => entry.towerId === owner && entry.slot === slot) ??
+            (book && { ...book, itemId: book.bookId, towerId: undefined });
+        if (!item) { closeItemDialog(); return; }
+        inspectedItemId = item.id;
+        const name = (items.get(item.itemId) ?? eventBoxes.get(item.itemId) ?? prayerBooks.find(entry => entry.id === item.itemId))!.name;
+        const heading = document.createElement('h2');
+        heading.textContent = recipients ? `将${name}交给…` : name;
+        const description = document.createElement('p');
+        description.textContent = (itemDescriptions as Record<string, string>)[item.itemId] ?? '';
+        description.hidden = recipients;
+        itemDialog.setAttribute('aria-label', heading.textContent);
+        const actions = document.createElement('div');
+        actions.className = 'item-dialog-actions';
+        const submit = (action: Action, message: string) => {
+            const command = sendCommand(action);
+            if (command) itemResult = { command, message };
+            closeItemDialog();
+        };
+        if (recipients) {
+            const source = itemOwner(state, owner) ?? state.worker;
+            for (const id of [-1, circleId, ...state.structures.map(entry => entry.id), ...(state.summons ?? []).filter(entry => entry.bear).map(entry => entry.id)]) {
+                const receiverId = id === -1 ? undefined : id;
+                if (receiverId === owner) continue;
+                const receiver = itemOwner(state, receiverId);
+                const label = id === -1 ? '工人' : id === circleId ? '能量圈' : (receiver!.bear ? '熊灵' : towerLevels.get(receiver!.templateId)!.name).replace(/<[^>]+>/g, '');
+                const capacity = receiver?.templateId === 'n208' ? 5 : 6;
+                const used = state.inventory?.filter(entry => entry.towerId === receiverId && entry.slot !== null).length ?? 0;
+                const free = capacity - used - (id === -1 ? state.cards.filter(entry => entry.slot !== null).length + (state.books?.filter(entry => entry.slot !== null).length ?? 0) : 0);
+                const reason = receiver?.pending || itemOwner(state, owner)?.pending ? '建造或升级中' :
+                    freeItemSlot(state, receiver) === null ? '背包已满' :
+                    receiver && !equipmentAllowed(state, item.itemId, receiver) ? '不符合装备条件' :
+                    owner !== undefined && receiverId !== undefined && Math.hypot(source.x - receiver!.x, source.y - receiver!.y) > 1000 ? '距离太远' : '';
+                const choice = button(`${label} · ${reason || `空位 ${free}/${capacity}`}`, () =>
+                    submit({ type: 'transfer-item', itemId: item.id, towerId: receiverId }, `${name}已交给${label}`), !!reason || !options.writable());
+                choice.dataset.receiverId = String(id);
+                const portrait = document.createElement('span');
+                portrait.className = 'item-recipient-portrait';
+                painted(portrait, receiver?.templateId ?? 'w001');
+                choice.prepend(portrait);
+                actions.append(choice);
+            }
+            actions.append(button('返回物品', () => showItemDialog(slot)));
+        } else {
+            const tower = itemOwner(state, owner);
+            const usable = current !== circleId && (prayerBooks.some(entry => entry.id === item.itemId) ||
+                (current === -1 ? usableWorkerItem(item.itemId) : isTargetedEquipment(item.itemId) || isPointTargetedTowerEquipment(item.itemId) || isActiveTowerEquipment(item.itemId) || item.itemId === 'i235'));
+            if (usable) actions.append(button('使用', () => { closeItemDialog(); useItem(slot); }));
+            else {
+                const passive = document.createElement('p');
+                passive.textContent = current === -1 && (isActiveTowerEquipment(item.itemId) || isTargetedEquipment(item.itemId) || isPointTargetedTowerEquipment(item.itemId)) ? '交给英雄后使用' :
+                    isBrokenSword(item.itemId) ? '放入能量圈吸魂' : items.get(item.itemId)?.kind === '制作书' ? '集齐材料后自动合成' : '携带生效';
+                actions.append(passive);
+            }
+            if (tower && (isActiveTowerEquipment(item.itemId) || ['i276', 'i281', 'i325'].includes(item.itemId))) {
+                const enabled = tower.autoModes?.[item.itemId] !== false;
+                const auto = button(`自动使用：${enabled ? '开' : '关'}`, () => submit({ type: 'set-auto-mode', towerId: tower.id, key: item.itemId, enabled: !enabled }, `${name}自动使用已${enabled ? '关闭' : '开启'}`));
+                auto.setAttribute('aria-pressed', String(enabled));
+                actions.append(auto);
+            }
+            if (canMoveItem(item.itemId)) actions.append(button('交给…', () => showItemDialog(slot, true)),
+                button('放到脚下', () => submit({ type: 'drop-item', itemId: item.id }, `${name}已放到脚下`)));
+        }
+        actions.append(button('关闭', closeItemDialog));
+        itemDialog.replaceChildren(heading, description, actions);
+        itemDialog.scrollTop = 0;
+        if (!itemDialog.open) itemDialog.showModal();
+    }
+
     function setTouchMode(mode: typeof touchMode) {
         if (mode && (target || carrying !== undefined || options.placing())) cancel();
         touchMode = mode;
@@ -693,6 +779,7 @@ export function createCommandUI(options: {
         recycleConfirmation = undefined;
         hoverPoint = undefined;
         skillTooltip.hidden = true;
+        if (itemDialog.open) { closeItemDialog(); return; }
         if (modal) {
             close();
             return;
@@ -1270,6 +1357,13 @@ export function createCommandUI(options: {
                 };
                 node.addEventListener('click', event => {
                     const touch = event instanceof PointerEvent && event.pointerType === 'touch';
+                    if (touch) {
+                        event.stopImmediatePropagation();
+                        setTouchMode(undefined);
+                        if (target || carrying !== undefined || options.placing()) cancel();
+                        showItemDialog(slot);
+                        return;
+                    }
                     if ((!touch && touchMode !== 'more') || (!movable && !toggleAuto && !usable)) return;
                     event.stopImmediatePropagation();
                     const more = touchMode === 'more';
@@ -1318,6 +1412,23 @@ export function createCommandUI(options: {
             if (toggle && !learning) {
                 node.classList.add('touch-secondary');
                 node.addEventListener('click', event => {
+                    if (event instanceof PointerEvent && event.pointerType === 'touch' && touchMode !== 'more') {
+                        event.stopImmediatePropagation();
+                        const heading = document.createElement('h2');
+                        heading.textContent = label;
+                        const description = document.createElement('p');
+                        description.textContent = (node.dataset.tooltip ?? label).split('\n\n')
+                            .filter(line => !line.startsWith('快捷键 ')).join('\n\n');
+                        const actions = document.createElement('div');
+                        actions.className = 'item-dialog-actions';
+                        actions.append(button('施放', () => { closeItemDialog(); action(); }),
+                            button(`自动施法：${node.classList.contains('auto') ? '开' : '关'}`, () => { closeItemDialog(); toggle(); }),
+                            button('关闭', closeItemDialog));
+                        itemDialog.setAttribute('aria-label', label);
+                        itemDialog.replaceChildren(heading, description, actions);
+                        itemDialog.showModal();
+                        return;
+                    }
                     if (touchMode !== 'more') return;
                     event.stopImmediatePropagation();
                     setTouchMode(undefined);
@@ -1608,12 +1719,17 @@ export function createCommandUI(options: {
             return;
         const point = local(event);
         const candidates = objects(state);
+        let circleHit: typeof candidates[number] | undefined;
         for (const object of candidates) {
             if (object.id !== circleId && (object.kind === 'ally' || object.kind === 'enemy' || current !== -1 || target || carrying !== undefined)) continue;
             const bounds = markers.get('ground' + object.id)?.getBoundingClientRect();
             if (bounds && event.clientX >= bounds.left && event.clientX <= bounds.right &&
-                event.clientY >= bounds.top && event.clientY <= bounds.bottom) return object;
+                event.clientY >= bounds.top && event.clientY <= bounds.bottom) {
+                if (object.id === circleId) circleHit = object;
+                else return object;
+            }
         }
+        if (circleHit) return circleHit;
         const groundId = current === -1 && !target && carrying === undefined ? scene.groundItemAt(point) : undefined;
         if (groundId !== undefined) return candidates.find(object =>
             (object.kind === 'item' || object.kind === 'card') && object.id === groundId);
@@ -1679,7 +1795,8 @@ export function createCommandUI(options: {
         }
         if (options.placing())
             return;
-        if (event.pointerType === 'touch' && current === -1 && options.writable() && (hit?.kind === 'item' || hit?.kind === 'card')) {
+        if (event.pointerType === 'touch' && options.writable() && selection.length > 0 &&
+            (!hit || hit.kind === 'enemy' || current === -1 && (hit.kind === 'item' || hit.kind === 'card'))) {
             issueOrder(hit, point);
             return;
         }
@@ -1887,6 +2004,8 @@ export function createCommandUI(options: {
                 target = undefined;
                 workerMenu = undefined;
                 carrying = undefined;
+                itemResult = undefined;
+                closeItemDialog();
                 setTouchMode(undefined);
                 groups.clear();
                 if (groupDialog.open) groupDialog.close();
@@ -1901,6 +2020,13 @@ export function createCommandUI(options: {
                 usesDamageEvents = false;
                 for (const entry of floating) entry.node.remove();
                 floating.length = 0;
+            }
+            if (inspectedItemId !== undefined && !state.inventory?.some(item => item.id === inspectedItemId && item.slot !== null) &&
+                !state.books?.some(book => book.id === inspectedItemId)) closeItemDialog();
+            if (itemResult && state.commandResults[itemResult.command]) {
+                const result = state.commandResults[itemResult.command];
+                announce(result.ok ? itemResult.message : '物品操作未完成，请重新选择目标');
+                itemResult = undefined;
             }
             battleStats.hidden = !!target || options.placing();
             drawMinimap(state);

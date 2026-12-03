@@ -980,7 +980,7 @@ function energyCircle(tower: Construction) {
   return tower.templateId === "w000";
 }
 
-function equipmentAllowed(state: Match, itemId: string, tower: Construction) {
+export function equipmentAllowed(state: Match, itemId: string, tower: Construction) {
   if (energyCircle(tower)) return itemId !== "i256" && itemId !== "i278";
   if (prayerBooks.some(book => book.id === itemId)) return true;
   const level = itemFields.get(itemId)?.Level ?? 0;
@@ -988,13 +988,13 @@ function equipmentAllowed(state: Match, itemId: string, tower: Construction) {
   return !workerOnlyItems.has(itemId) && level <= 10 && (level <= 3 || qualified(state, tower.summon?.ownerId ?? tower.id));
 }
 
-function freeItemSlot(state: Match, tower?: Construction) {
+export function freeItemSlot(state: Match, tower?: Construction) {
   if (!tower) return freeWorkerSlot(state);
   const slots = tower.templateId === "n208" ? [0, 1, 2, 3, 4] : [0, 1, 2, 3, 4, 5];
   return slots.find(slot => !state.inventory?.some(item => item.towerId === tower.id && item.slot === slot)) ?? null;
 }
 
-function itemOwner(state: Match, towerId: number | undefined) {
+export function itemOwner(state: Match, towerId: number | undefined) {
   return towerId === circleId ? circle : state.structures.find(tower => tower.id === towerId) ??
     state.summons?.find(unit => unit.id === towerId && unit.bear);
 }
