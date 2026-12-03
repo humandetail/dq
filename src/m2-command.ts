@@ -32,6 +32,25 @@ type Target = {
 const commandKeys: Record<string, string> = { '攻击': 'a', '停止': 's', '升级': 'u', '回收': 't', '学习技能': 'o', '建造': 'b', '塔卡': 'c', '抽卡': 'd', '天赋': 'f', '移动': 'm', '驻守': 'h', '巡逻': 'p', '能量圈': 'v' };
 const skillKeys: Record<string, { cast?: string; learn?: string }> = originalHotkeys;
 const itemKeys = ['q', 'w', 'e', 'a', 's', 'd'];
+const explanations: Record<string, string> = {
+    '攻击': '点选敌人集火；可移动单位也可以点地面，沿途攻击遇到的敌人。',
+    '停止': '停止当前指令和施法。',
+    '驻守': '守住当前位置，不追击离开的敌人。',
+    '巡逻': '点选目的地，在当前位置和目的地之间巡逻。',
+    '移动': '点选地面，工人移动到目的地。触屏也可以直接点地面移动。',
+    '升级': '消耗对应资源升级当前塔；升级期间无法执行其他操作。',
+    '回收': '回收当前单位；建造或升级中则取消施工。英雄需再次点击确认。',
+    '学习技能': '进入技能学习界面，选择技能消耗技能点；说明中可查看等级要求和下一级效果。',
+    '建造': '选择要建造的塔，再点建造区的位置；工人到达后施工。',
+    '塔卡': '查看工人携带的塔卡，选择卡片后点建造区放置。',
+    '抽卡': '打开抽卡面板，查看资源消耗并抽取塔卡。',
+    '天赋': '打开工人天赋面板，选择或升级天赋。',
+    '能量圈': '选择能量圈，查看存放的物品；破损武器可放入吸魂。',
+    '返回': '返回上一级指令。',
+    '上一页': '查看上一页塔卡。',
+    '下一页': '查看下一页塔卡。',
+};
+
 const portraitById: Record<string, number> = { H021: 0, G059: 0, H044: 1, H029: 2, nsha: 3 };
 export function createCommandUI(options: {
     match: () => Match | undefined;
@@ -68,7 +87,7 @@ export function createCommandUI(options: {
     let itemResult: { command: string; message: string } | undefined;
     let inspectedItemId: number | undefined;
     let modal = '';
-    let touchMode: 'order' | 'more' | 'item' | undefined;
+    let touchMode: 'order' | 'more' | 'item' | 'help' | undefined;
     let matchId = '';
     let openingShown = false;
     let lastRender = '';
@@ -322,7 +341,10 @@ export function createCommandUI(options: {
         extraTools.hidden = true;
         extraButton.setAttribute('aria-expanded', 'false');
     });
-    touchTools.append(orderButton, inventoryButton, extraButton, extraTools);
+    const helpButton = button('说明', () => setTouchMode(touchMode === 'help' ? undefined : 'help'));
+    helpButton.id = 'touch-help';
+    helpButton.setAttribute('aria-pressed', 'false');
+    touchTools.append(orderButton, inventoryButton, helpButton, extraButton, extraTools);
     const heading = document.createElement('div');
     heading.className = 'dock-heading';
     const cameraHint = document.createElement('span');
@@ -431,7 +453,11 @@ export function createCommandUI(options: {
         const heading = document.createElement('h2');
         heading.textContent = recipients ? `将${name}交给…` : name;
         const description = document.createElement('p');
-        description.textContent = (itemDescriptions as Record<string, string>)[item.itemId] ?? '';
+        const materials = recipes.get(item.itemId);
+        description.textContent = [(itemDescriptions as Record<string, string>)[item.itemId] ?? '',
+            isBrokenSword(item.itemId) ? `吸魂进度 ${item.charges} / 1400` : item.charges > 0 ? `剩余充能 ${item.charges}` : '',
+            materials ? `合成材料：${materials.map(id => items.get(id)!.name).join(' ＋ ')}` : '',
+            canMoveItem(item.itemId) ? '' : '不可转交或丢弃'].filter(Boolean).join('\n\n');
         description.hidden = recipients;
         itemDialog.setAttribute('aria-label', heading.textContent);
         const actions = document.createElement('div');
@@ -491,9 +517,39 @@ export function createCommandUI(options: {
         if (!itemDialog.open) itemDialog.showModal();
     }
 
+    dock.addEventListener('click', event => {
+        if (touchMode !== 'help' || !(event.target instanceof Element)) return;
+        const node = event.target.closest<HTMLButtonElement>('.six-slots button, .twelve-slots button');
+        if (!node) return;
+        event.stopImmediatePropagation();
+        const heading = document.createElement('h2');
+        heading.textContent = node.dataset.tooltip?.split('\n')[0] ?? node.dataset.command ?? node.textContent!.replace(/Num[0-9]/g, '').trim();
+        const description = document.createElement('p');
+        const text = node.dataset.tooltip
+            ? node.dataset.tooltip.split('\n').slice(1).join('\n').trim()
+            : node.dataset.help ?? node.title;
+        description.textContent = text.split('\n\n')
+            .filter(line => !line.startsWith('快捷键') && !line.startsWith('右键拿起'))
+            .join('\n\n').replace('左键选择目标使用 · 右键拿起交接或放置', '点“使用”后选择目标；点“交给…”转交物品。')
+            .replace('点击施放 · Alt＋右键切换自动使用', '在物品详情中施放或切换自动使用。');
+        const close = button('关闭', closeItemDialog);
+        const actions = document.createElement('div');
+        actions.className = 'item-dialog-actions';
+        actions.append(close);
+        itemDialog.setAttribute('aria-label', '查看说明');
+        itemDialog.replaceChildren(heading, description, actions);
+        itemDialog.showModal();
+    }, true);
+    dock.addEventListener('contextmenu', event => {
+        if (touchMode !== 'help') return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+    }, true);
     function setTouchMode(mode: typeof touchMode) {
         if (mode && (target || carrying !== undefined || options.placing())) cancel();
+        if (touchMode === 'help' || mode === 'help') lastRender = '';
         touchMode = mode;
+        helpButton.setAttribute('aria-pressed', String(mode === 'help'));
         if (mode) {
             hoverPoint = undefined;
             skillTooltip.hidden = true;
@@ -1289,6 +1345,7 @@ export function createCommandUI(options: {
             const name = book ? prayerBooks.find(entry=>entry.id===book.bookId)!.name : item ? (eventBoxes.get(item.itemId) ?? items.get(item.itemId))!.name : card ? cardTemplates.get(card.card)!.name : '';
             const node = button(name, () => card ? options.placeCard(card.id, card.card) : useItem(slot),
                 !name || !options.writable() || !!enemy || current === -2);
+            if (card) node.dataset.help = '使用这张塔卡后，在建造区点选位置；工人到达后开始建造。';
             node.classList.toggle('touch-secondary', !!item);
             node.title = name + (item && isBrokenSword(item.itemId) ? '\n放入能量圈吸魂' : '') +
                 (item && canMoveItem(item.itemId) ? '\n右键拿起' : '');
@@ -1393,6 +1450,9 @@ export function createCommandUI(options: {
             commands.push(action);
             const node = button(label, action, disabled || !options.writable());
             node.dataset.command = label;
+            node.dataset.help = explanations[label] ?? (workerMenu === 'build'
+                ? '选择此塔后点选建造位置，工人到达后施工。按钮上显示建造所需资源。'
+                : workerMenu === 'cards' ? '选择这张塔卡后，在建造区点选位置。' : label);
             if (label === '驻守') setCommandIcon(node, 'hold');
             if (label === '巡逻') setCommandIcon(node, 'patrol');
             const key = document.createElement('kbd');
@@ -1418,7 +1478,7 @@ export function createCommandUI(options: {
                         heading.textContent = label;
                         const description = document.createElement('p');
                         description.textContent = (node.dataset.tooltip ?? label).split('\n\n')
-                            .filter(line => !line.startsWith('快捷键 ')).join('\n\n');
+                            .filter(line => !line.startsWith('快捷键')).join('\n\n');
                         const actions = document.createElement('div');
                         actions.className = 'item-dialog-actions';
                         actions.append(button('施放', () => { closeItemDialog(); action(); }),
@@ -1685,6 +1745,11 @@ export function createCommandUI(options: {
             node.dataset.tooltipKey = `skill-${id}`;
             node.removeAttribute('title');
         }
+        if (touchMode === 'help') {
+            for (const node of dock.querySelectorAll<HTMLButtonElement>('.six-slots button, .twelve-slots button')) {
+                if (node.dataset.tooltip || node.dataset.help) node.disabled = false;
+            }
+        }
         if (focusedSkill) grid.querySelector<HTMLButtonElement>(`[data-skill="${focusedSkill}"]`)?.focus({ preventScroll: true });
         if (focusedItem) inventory.querySelector<HTMLButtonElement>(`[data-tooltip-key="${focusedItem}"]`)?.focus({ preventScroll: true });
         if (focusedBuff) unitBuffs.querySelector<HTMLButtonElement>(`[data-buff="${focusedBuff}"]`)?.focus({ preventScroll: true });
@@ -1781,7 +1846,7 @@ export function createCommandUI(options: {
             } else announce('请选择友方单位，或点击空地放置物品。');
             return;
         }
-        if (touchMode === 'more') return;
+        if (touchMode === 'more' || touchMode === 'help') return;
         if (target) {
             event.stopImmediatePropagation();
             if ((target.kind === 'enemy' && hit?.kind !== 'enemy') || (target.kind === 'ally' && (hit?.kind !== 'ally' || hit.id===-1))) {
@@ -2068,6 +2133,7 @@ export function createCommandUI(options: {
             const prompt = target ? target.label + ' · 选择目标' : held ?
                 (isBrokenSword(held.itemId) ? '选择能量圈吸魂' : '选择接收物品的单位') + ' · 点击空地放置' :
                 touchMode === 'order' ? '点按地面、掉落物或敌人下令' :
+                touchMode === 'help' ? '点按技能、物品或操作查看说明' :
                 touchMode === 'more' ? '点按高亮技能或切换物品栏' : touchMode === 'item' ? '物品操作' : learning ? '选择要学习的技能' : '';
             if (touchPrompt.textContent !== prompt) touchPrompt.textContent = prompt;
             touchActions.hidden = !prompt;

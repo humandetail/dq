@@ -343,6 +343,41 @@ async function checkMobile() {
   assert.equal(await evaluate(q('#pause') + '.dataset.commandIcon'), 'play');
   assert.equal(await evaluate(q('#pause') + '.getAttribute("aria-label")'), '继续');
   await capture('battle.png');
+  await tap('#touch-help');
+  await tap('.twelve-slots button:first-child');
+  await until(q('.mobile-item-dialog')+'.open');
+  assert.match(await evaluate(q('.mobile-item-dialog')+'.textContent'), /工人到达后施工/);
+  assert.equal(await evaluate(q('.twelve-slots')+'.textContent.includes("返回")'), false);
+  await capture('help-build.png');
+  await tap('.mobile-item-dialog button:last-child');
+  await tap('#touch-help');
+  await tap('.hero-shortcuts button:nth-child(2)');
+  await until(q('[data-skill=A069]')+' !== null');
+  assert.equal(await evaluate(q('[data-command="升级"]')+'.disabled'), true);
+  await tap('#touch-help');
+  await until('!'+q('[data-skill=A069]')+'.disabled');
+  const beforeInspect = await evaluate(feedback);
+  await evaluate(q('[data-skill=A068]')+'.dispatchEvent(new MouseEvent("contextmenu", {bubbles:true,cancelable:true}))');
+  assert.equal(await evaluate(feedback), beforeInspect);
+  await tap('[data-skill=A069]');
+  await until(q('.mobile-item-dialog')+'.open');
+  assert.match(await evaluate(q('.mobile-item-dialog')+'.textContent'), /未学习/);
+  assert.doesNotMatch(await evaluate(q('.mobile-item-dialog')+'.textContent'), /快捷键|右键/);
+  assert.equal(await evaluate('document.querySelectorAll(".mobile-item-dialog button").length'), 1);
+  await capture('help-skill.png');
+  await tap('.mobile-item-dialog button:last-child');
+  await tap('[data-command="升级"]');
+  assert.match(await evaluate(q('.mobile-item-dialog')+'.textContent'), /消耗对应资源升级/);
+  await tap('.mobile-item-dialog button:last-child');
+  await tap('.touch-tools button:nth-child(2)');
+  await tap('.six-slots button:nth-child(2)');
+  assert.match(await evaluate(q('.mobile-item-dialog')+'.textContent'), /合成材料/);
+  await capture('help-item.png');
+  await tap('.mobile-item-dialog button:last-child');
+  await tap('#touch-help');
+  await until(q('[data-command="升级"]')+'.disabled');
+  await tap('.hero-shortcuts button:first-child');
+  await tap('.touch-tools button:nth-child(2)');
   await tap('.twelve-slots button:first-child');
   await until(q('.twelve-slots')+'.textContent.includes("返回")');
   assert.equal(await evaluate(q('.command-backdrop')+'.hidden'), true);
@@ -556,6 +591,7 @@ await evaluate(`(async()=>{
  }
  if (${mobile}) {
    delete state.structures[0].treeGrab;
+   state.structures[0].hero.ranks.A069 = 0;
    state.inventory.push({id:904,itemId:'i276',slot:2,charges:0,point:state.worker,towerId:900});
    state.inventory.push({id:903,itemId:'i102',slot:null,charges:0,point:{x:-192,y:128}});
  }
