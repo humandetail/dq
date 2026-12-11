@@ -1,0 +1,49 @@
+{
+  "date": "2026-12-11",
+  "implementation": {
+    "status": "complete",
+    "delivery": {
+      "i299": 19,
+      "i298": 21
+    },
+    "recipient": "energy-circle",
+    "existingSaves": "Keep previously delivered or consumed boxes; do not issue duplicates."
+  },
+  "acceptance": {
+    "status": "passed",
+    "regression": {
+      "command": "node --test --test-name-pattern='arrives at wave|not granted again' test/v17-items.test.mjs",
+      "before": {
+        "passed": 2,
+        "failed": 2
+      },
+      "after": {
+        "passed": 4,
+        "failed": 0
+      }
+    },
+    "fullCheck": {
+      "command": "npm run check",
+      "exitCode": 0,
+      "main": {
+        "total": 732,
+        "passed": 728,
+        "skipped": 4,
+        "failed": 0
+      },
+      "nativeMapAndModes": {
+        "total": 14,
+        "passed": 14,
+        "failed": 0
+      },
+      "typecheck": "passed",
+      "build": "passed"
+    },
+    "scope": "Controlled wave-event, command and save-restoration checks; no new full combat acceptance."
+  },
+  "sources": {
+    "src/game/m2/match.ts": "d9a441c65ebe2f0f0b0a2c2c075c82844c0b38361f86b7740065a4753c4e4d9b",
+    "test/v17-items.test.mjs": "1125caf87f9a24fc210d90f3947e659a8e9b34854f363bfee99ddbe292d51250",
+    "test/m2.test.mjs": "7dc78bf4762f9f40137dc2b43c45cff3fd67760bc1eab1f61e26611bbe0f636a"
+  }
+}

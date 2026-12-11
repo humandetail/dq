@@ -1097,7 +1097,7 @@ export function newMatch(matchId: string, seed: number, seasons?: Seasons, mode:
   deliverItem(state,"i284",0,circle);
   deliverItem(state,"i292",1,circle);
   deliverItem(state,"i297",1,circle);
-  for (const id of ["v099","i298","i299"]) deliverItem(state,id,1,circle);
+  deliverItem(state,"v099",1,circle);
   for (const id of ["i286","i001","i287"]) deliverItem(state,id,1);
   deliverItem(state,"i127",1);
   state.knifeUpgradePurchased=true;
@@ -1331,6 +1331,10 @@ function startWave(state: Match, index: number) {
   if (state.wave===15) spawnFestivalDrum(state,"m581");
   if (state.wave === 5) deliverItem(state,"i001");
   if ([10,15,20].includes(state.wave)) deliverItem(state,"i002");
+  for (const [atWave, itemId] of [[19, "i299"], [21, "i298"]] as const) {
+    if (state.wave === atWave && !state.inventory!.some(item => item.itemId === itemId) &&
+        !state.itemRewardClaims?.includes(itemId)) deliverItem(state, itemId, 1, circle);
+  }
   if (state.wave === 25) deliverItem(state,"i149");
   if (state.wave === 30) {
     grantCommonMastery(state);

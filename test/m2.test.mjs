@@ -549,7 +549,7 @@ test("starter gifts keep item order, defer the choice until use and survive retr
   const rng = (Math.imul(initializedRng, 1664525) + 1013904223) >>> 0;
   assert.equal(state.randomState, rng);
   assert.deepEqual(state.inventory.map(item => [item.itemId, item.slot]),
-    [["i006", 1], ["i284", 0], ["i292", 1], ["i297", 2], ["v099", 3], ["i298", 4], ["i299", 5],
+    [["i006", 1], ["i284", 0], ["i292", 1], ["i297", 2], ["v099", 3],
       ["i286", 2], ["i001", 3], ["i287", 4], ["i401", null], ["i411", null], ["i411", null], ["i412", null]]);
   state = JSON.parse(JSON.stringify(state));
   assert.equal(submit(state, "duplicate-pack", { type: "use-item", itemId: starter.id }).ok, false);

@@ -1,0 +1,54 @@
+✖ i299 arrives at wave 19 instead of occupying an opening slot, and survives restoration once (6.736728ms)
+✔ i299 is not granted again to an existing save that already received or consumed it (17.258767ms)
+✖ i298 arrives at wave 21 instead of occupying an opening slot, and survives restoration once (1.009497ms)
+✔ i298 is not granted again to an existing save that already received or consumed it (1.766525ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 2
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1238.84062
+
+✖ failing tests:
+
+test at test/v17-items.test.mjs:43:3
+✖ i299 arrives at wave 19 instead of occupying an opening slot, and survives restoration once (6.736728ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  true !== false
+  
+      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-items.test.mjs:45:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/v17-items.test.mjs:43:3
+✖ i298 arrives at wave 21 instead of occupying an opening slot, and survives restoration once (1.009497ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  true !== false
+  
+      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-items.test.mjs:45:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

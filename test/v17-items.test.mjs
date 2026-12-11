@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { scheduleEvent } from '../src/game/event-queue.ts';
+import choiceRewards from '../src/game/v17/choice-rewards.json' with { type: 'json' };
 import { recipes, items, itemChargeInheritance, itemExclusions } from '../src/game/m2/content.ts';
 import { mapObjects } from '../src/game/v17/catalog.ts';
 import { newHero } from '../src/game/m2/hero.ts';
 import { drawMysteryStock } from '../src/game/m2/shops.ts';
 import { map } from '../src/game/m2/map.ts';
-import { newMatch, enqueue, drain, canMoveItem, isActiveTowerEquipment, combatAttributes } from '../src/game/m2/match.ts';
+import { newMatch, enqueue, drain, canMoveItem, isActiveTowerEquipment, combatAttributes, circleId, restoreHeroState } from '../src/game/m2/match.ts';
 
 function advance(state, time) {
   state.clock.targetUs = time;
@@ -35,6 +37,50 @@ function fixture() {
 function workerItem(state, itemId, id, slot, charges = 0) {
   const item = { id, itemId, slot, charges, point: { ...map.worker } };
   state.inventory.push(item); return item;
+}
+
+for (const [itemId, unlockWave] of [['i299', 19], ['i298', 21]]) {
+  test(`${itemId} arrives at wave ${unlockWave} instead of occupying an opening slot, and survives restoration once`, () => {
+    let state = newMatch(`deferred-${itemId}`, 47);
+    assert.equal(state.inventory.some(item => item.itemId === 'i299' || item.itemId === 'i298'), false);
+    state.queue.pending = [];
+    scheduleEvent(state.queue, 1, { type: 'start-wave', index: unlockWave - 2 });
+    advance(state, 1);
+    assert.equal(state.inventory.some(item => item.itemId === itemId), false);
+    // Isolate wave delivery from combat, preserving the real start-wave handler.
+    state.queue.pending = [];
+    state.enemies = [];
+    scheduleEvent(state.queue, 1, { type: 'start-wave', index: unlockWave - 1 });
+    state = JSON.parse(JSON.stringify(state));
+    restoreHeroState(state);
+    advance(state, 2);
+    const gift = state.inventory.find(item => item.itemId === itemId);
+    assert.ok(gift);
+    assert.equal(gift.towerId, circleId);
+    assert.notEqual(gift.slot, null);
+    state = JSON.parse(JSON.stringify(state));
+    restoreHeroState(state);
+    restoreHeroState(state);
+    assert.equal(state.inventory.filter(item => item.itemId === itemId).length, 1);
+    const action = { type: 'choose-item-reward', itemId: gift.id, resultId: choiceRewards.items[itemId][0] };
+    assert.equal(submit(state, 'open-wave-gift', action).ok, true);
+    assert.equal(state.inventory.some(item => item.id === gift.id), false);
+    assert.equal(enqueue(state, { id: 'open-wave-gift', matchId: state.matchId, action }), false);
+    assert.deepEqual(state.itemRewardClaims, [itemId]);
+  });
+
+  test(`${itemId} is not granted again to an existing save that already received or consumed it`, () => {
+    for (const consumed of [false, true]) {
+      const state = newMatch(`existing-${itemId}`, 47);
+      state.queue.pending = [];
+      state.inventory = state.inventory.filter(item => item.itemId !== itemId);
+      if (consumed) state.itemRewardClaims = [itemId];
+      else state.inventory.push({ id: state.nextId++, itemId, charges: 1, slot: 4, towerId: circleId, point: { ...map.worker } });
+      scheduleEvent(state.queue, 1, { type: 'start-wave', index: unlockWave - 1 });
+      advance(state, 1);
+      assert.equal(state.inventory.filter(item => item.itemId === itemId).length, consumed ? 0 : 1);
+    }
+  });
 }
 
 test('all 96 recipes resolve defined materials, retaining repeated components and distinct heart identities', () => {
