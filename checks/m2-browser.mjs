@@ -2840,13 +2840,10 @@ try {
     const beforeFreeze = await displayedTime();
     await b.send("Page.setWebLifecycleState", { state: "frozen" });
     await delay(2500);
-    const resumedAt = performance.now();
     await b.send("Page.setWebLifecycleState", { state: "active" });
-    await until(async () => (await displayedTime()) >= beforeFreeze + 9);
-    const delayMs = performance.now() - resumedAt;
-    assert.ok(delayMs < 1800, `live freeze credits elapsed time on resume (observed ${Math.round(delayMs)} ms)`);
-    await click(b, "#pause");
+    await b.send("Page.bringToFront");
     await b.wait(contains("#pause", "继续"));
+    assert.ok((await displayedTime()) <= beforeFreeze + 1, "Background freeze must pause without catch-up");
     const pausedAt = await displayedTime();
     await b.send("Page.setWebLifecycleState", { state: "frozen" });
     await delay(1000);

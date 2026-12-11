@@ -1331,6 +1331,7 @@ function validRun(value: unknown): value is Match {
 
 const store = createM3SaveStore(validProfile, validRun);
 let run: Match | undefined;
+let backgroundPauseRequested = document.hidden;
 let profile: Profile = { score: 0, claims: [] };
 let head: Head | undefined;
 let writer: Pick<Parameters<Parameters<typeof store.withWriter>[0]>[0], "commit" | "restart"> | undefined;
@@ -1408,6 +1409,11 @@ async function prepareSimulation() {
 
 function startSimulation() {
   if (!run || !writer || !simulation || !compatibleMap()) return;
+  if (document.hidden || backgroundPauseRequested) {
+    run.clock.paused = true;
+    backgroundPauseRequested = false;
+    save();
+  }
   simulation.held = false;
   simulation.hold = undefined;
   simulation.waitingForView = false;
@@ -1446,6 +1452,11 @@ function acceptSimulation(message: Exclude<SimulationOutput, { type: "ready" }>)
     simulation.hold = undefined;
     simulation.held = true;
     run = message.run;
+    if (document.hidden || backgroundPauseRequested) {
+      run.clock.paused = true;
+      backgroundPauseRequested = false;
+      save();
+    }
     if (message.requestId === "restart") restart();
     else if (pendingTransaction?.id === message.requestId) pendingTransaction.dueUs = run.clock.targetUs + 1;
     return;
@@ -1454,6 +1465,7 @@ function acceptSimulation(message: Exclude<SimulationOutput, { type: "ready" }>)
   simulation.waitingForView = false;
   const previous = run;
   const next = message.run;
+  if (next.clock.paused) backgroundPauseRequested = false;
   run = next;
   if (recoveryStartedMs !== undefined && message.realMs >= recoveryStartedMs &&
       (next.phase !== "running" || next.clock.targetUs - next.queue.nowUs < 1_000_000)) {
@@ -2785,15 +2797,27 @@ window.addEventListener("pageshow", event => {
 });
 
 let animationFrame: number | undefined;
-let backgroundTimer: number | undefined;
 
 function scheduleFrame() {
   if (animationFrame !== undefined) cancelAnimationFrame(animationFrame);
-  if (backgroundTimer !== undefined) window.clearTimeout(backgroundTimer);
   animationFrame = undefined;
-  backgroundTimer = undefined;
-  if (document.hidden) backgroundTimer = window.setTimeout(frame, 125);
-  else animationFrame = requestAnimationFrame(frame);
+  if (!document.hidden) animationFrame = requestAnimationFrame(frame);
+}
+
+function pauseInBackground() {
+  backgroundPauseRequested = true;
+  const now = performance.now();
+  if (run && writer && compatibleMap()) {
+    if (simulation && !simulation.held) {
+      sendSimulation({ type: "clock", realMs: now, key: "paused", paused: true });
+      sendSimulation({ type: "observe", realMs: now, capture: true, measure: false });
+    } else {
+      run.clock.paused = true;
+      save();
+    }
+  }
+  previousTime = now;
+  scheduleFrame();
 }
 
 function advanceTransaction(current: Match, transaction: NonNullable<typeof pendingTransaction>) {
@@ -2904,6 +2928,7 @@ function showCompleted(state: Match) {
 }
 
 function frame() {
+  if (document.hidden) { scheduleFrame(); return; }
   const performanceFlag = framePerformanceProbe();
   const frameStarted = performanceFlag ? performance.now() : 0;
   tickClock();
@@ -3043,6 +3068,10 @@ function recordFrame(report: (sample: FramePerformance) => void, state: Match,
     queuedEvents: state.queue.pending.length, entities: state.structures.length + state.enemies.length +
       (state.summons?.length ?? 0) + (state.detectors?.length ?? 0) + enemyCarriers });
 }
-document.addEventListener("visibilitychange", scheduleFrame);
-document.addEventListener("resume", frame);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) pauseInBackground();
+  else { previousTime = performance.now(); scheduleFrame(); }
+});
+document.addEventListener("freeze", pauseInBackground);
+document.addEventListener("resume", scheduleFrame);
 scheduleFrame();

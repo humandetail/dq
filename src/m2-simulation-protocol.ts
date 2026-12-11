@@ -8,7 +8,7 @@ export type SimulationInput =
   | { type: "load"; run: Match; realMs: number }
   | { type: "observe"; realMs: number; capture: boolean; measure: boolean; continuation?: readonly RecordedInput[] }
   | { type: "command"; realMs: number; command: Command }
-  | { type: "clock"; realMs: number; key: "paused" | "speed" }
+  | { type: "clock"; realMs: number; key: "paused" | "speed"; paused?: boolean }
   | { type: "hold"; realMs: number; requestId: string };
 
 export type SimulationOutput =

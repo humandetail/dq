@@ -114,7 +114,7 @@ worker.onmessage = ({ data: input }) => {
       if (input.continuation) replay = input.continuation;
       break;
     case "clock":
-      if (input.key === "paused") run.clock.paused = !run.clock.paused;
+      if (input.key === "paused") run.clock.paused = input.paused ?? !run.clock.paused;
       else run.clock.speed = run.clock.speed === 4 ? 1 : 4;
       break;
     case "command":
