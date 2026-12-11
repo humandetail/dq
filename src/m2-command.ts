@@ -153,6 +153,14 @@ export function createCommandUI(options: {
         return entry;
     };
     tools.append(...managementTabs.map(managementButton));
+    const vitalsButton = button('血蓝条', () => {
+        const hidden = document.body.classList.toggle('hide-vitals');
+        vitalsButton.setAttribute('aria-pressed', String(!hidden));
+    });
+    vitalsButton.id = 'toggle-vitals';
+    vitalsButton.title = '显示或隐藏全部血蓝条';
+    vitalsButton.setAttribute('aria-pressed', 'true');
+    tools.append(vitalsButton);
     const cameraMenu = button('镜头', () => {
         const expanded = toolbar.classList.toggle('camera-expanded');
         cameraMenu.setAttribute('aria-expanded', String(expanded));
@@ -1973,7 +1981,11 @@ export function createCommandUI(options: {
             .sort((a, b) => Math.hypot(a.screen.x - point.x, a.screen.y - point.y) - Math.hypot(b.screen.x - point.x, b.screen.y - point.y))[0];
     }
     let fieldPointer: PointerPosition | undefined;
-    canvas.addEventListener('pointermove', event => { fieldPointer = { clientX: event.clientX, clientY: event.clientY }; });
+    let mouseHover = false;
+    canvas.addEventListener('pointermove', event => {
+        fieldPointer = { clientX: event.clientX, clientY: event.clientY };
+        mouseHover = event.pointerType !== 'touch';
+    });
     canvas.addEventListener('pointerleave', () => { fieldPointer = undefined; });
     canvas.addEventListener('pointercancel', () => { fieldPointer = undefined; dragStart = undefined; box.hidden = true; });
     globalThis.addEventListener('blur', () => { fieldPointer = undefined; dragStart = undefined; box.hidden = true; });
@@ -2381,7 +2393,9 @@ export function createCommandUI(options: {
                 targetId: hovered?.id, valid: !invalid } : undefined);
             const live = new Set<string>();
             const stack = new Map<string, number>();
-            function groundMarker(id: number, point: Point, label: string, iconId?: string) {
+            const hoveredDrop = mouseHover && fieldPointer && !modal && canvas.dataset.orbit !== 'true'
+                ? scene.groundItemAt(local(fieldPointer)) : undefined;
+            function groundMarker(id: number, point: Point, label: string) {
                 const key = 'ground' + id;
                 live.add(key);
                 let node = markers.get(key);
@@ -2393,11 +2407,8 @@ export function createCommandUI(options: {
                     overlay.append(node);
                     markers.set(key, node);
                 }
-                if (iconId && node.dataset.iconId !== iconId) {
-                    node.textContent = label;
-                    prependOriginalIcon(node, iconId);
-                    node.dataset.iconId = iconId;
-                }
+                if (node.textContent !== label) node.textContent = label;
+                node.hidden = id !== circleId && id !== hoveredDrop;
                 node.classList.toggle('energy-marker', id === circleId);
                 node.classList.toggle('selected', current === circleId && id === circleId);
                 const p = scene!.screenAt(point);
@@ -2410,10 +2421,10 @@ export function createCommandUI(options: {
             groundMarker(circleId, map.energyCircle, '能量圈');
             for (const item of state.inventory ?? []) {
                 if (item.slot === null)
-                    groundMarker(item.id, item.point, (eventBoxes.get(item.itemId) ?? items.get(item.itemId))!.name, item.itemId);
+                    groundMarker(item.id, item.point, (eventBoxes.get(item.itemId) ?? items.get(item.itemId))!.name);
             }
             for (const card of state.cards) {
-                if (card.slot === null) groundMarker(card.id, card.point, cardTemplates.get(card.card)!.name, card.card);
+                if (card.slot === null) groundMarker(card.id, card.point, cardTemplates.get(card.card)!.name);
             }
             function refreshMarker(key: string, point: Point, ratio: number, enemy: boolean, selected: boolean, title: string) {
                 live.add(key);

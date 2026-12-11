@@ -133,7 +133,7 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
     const unitIds = new Set([
       "w031",
       appearanceChoice("worker", state.appearance?.worker)?.unitId ?? "w001",
-      appearanceChoice("circle", state.appearance?.circle)?.unitId,
+      appearanceChoice("circle", state.appearance?.circle)?.unitId ?? "w000",
       state.appearance?.wings,
       state.appearance?.accent,
     ]);
@@ -1026,9 +1026,9 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
       }
       canvas.dataset.workerAttachments = rendered.join(",");
     }
-    const circleId = appearanceChoice("circle", state.appearance?.circle)?.unitId;
-    const circleVisual = circleId && !state.workerHidden ? modelFor(circleId, "circle") : undefined;
-    canvas.dataset.circleModel = circleVisual ? circleId! : "";
+    const circleId = appearanceChoice("circle", state.appearance?.circle)?.unitId ?? "w000";
+    const circleVisual = !state.workerHidden ? modelFor(circleId, "circle") : undefined;
+    canvas.dataset.circleModel = circleVisual ? circleId : "";
     if (circleVisual) {
       circleVisual.model(camera, toWorld(map.energyCircle.x), toWorld(map.energyCircle.y), 0, elapsed, "Stand", circleVisual.size);
     }
