@@ -41,14 +41,14 @@ test("i546 checks score and material before delivering and binding the i506 fall
   assert.equal(state.cards.find(card => card.id === returned.id).slot, returned.slot);
 });
 
-test("i549 uses real opening SR once and shares the wave 41 cap without ordinary score debit", () => {
+test("i549 uses real opening SR once and shares the wave 36 cap without ordinary score debit", () => {
   const state = fixture();
   const exchange = { type: "exchange-hero", offer: "i549" };
   // Closed-case setup represents a previously consumed different offer.
   state.mallHeroClaims = ["i548"];
-  state.wave = 40;
+  state.wave = 35;
   assert.equal(issue(state, "early", exchange).reason, "stock");
-  state.wave = 41;
+  state.wave = 36;
   const result = issue(state, "eligible", exchange);
   assert.ok(result.ok);
   assert.deepEqual(state.mallHeroClaims, ["i548", "i549"]);

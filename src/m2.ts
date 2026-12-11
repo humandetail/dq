@@ -9,10 +9,10 @@ import abyssBattleMusicUrl from "./assets/original-map/audio/BG_2.mp3";
 import { prependOriginalIcon, setCommandIcon } from "./m2-icons.ts";
 import { isDivineBook } from "./game/m2/divine.ts";
 import { appearanceChoice, appearanceChoices, appearanceSlots, appearanceUnlocked, type Appearance, type AppearanceSlot } from "./game/m2/appearance.ts";
-import { blackWeightPrice, configuration, cardTemplates, directBuilds, firelordSkin, itemFields, items, openingChoices, ordinaryGoods, prayerBooks, qualificationChains, towerLevels, waveRewards, workerTowers } from "./game/m2/content.ts";
+import { blackWeightPrice, configuration, summonCards, cardTemplates, directBuilds, firelordSkin, itemFields, items, openingChoices, ordinaryGoods, prayerBooks, qualificationChains, towerLevels, waveRewards, workerTowers } from "./game/m2/content.ts";
 import { alchemistForms, dragonForms, lycanFormRanks } from "./game/m2/content.ts";
 import { weapons } from "./game/m2/combat.ts";
-import { activeHeroSkill, artilleryItems, attackOrb, bearAbilities, bloodlustTargets, canChooseOpening, canMoveItem, circleId, containmentLimit, containmentPoints, controlEquipmentTargets, flameArrowTargets, heroAllySpellTargets, heroSkins, heroSpellTargets, inspectBuildPlacement, mysteryRefreshLimit, isActiveTowerEquipment, isKnowledgeBook, isTargetedEquipment, creditTime, doomAbilities, drain, enqueue, eventInProgress, newMatch, purgeTargets, qualified, restoreHeroState, spendableScore, towerSpellTargets, transmuteTargets, usableWorkerItem, wolfTargets, type Action, type Match } from "./game/m2/match.ts";
+import { activeHeroSkill, artilleryItems, attackOrb, bearAbilities, bloodlustTargets, canChooseOpening, canMoveItem, circleId, containmentLimit, containmentPoints, controlEquipmentTargets, flameArrowTargets, heroAllySpellTargets, heroSkins, heroSkinBase, heroSpellTargets, inspectBuildPlacement, mysteryRefreshLimit, isActiveTowerEquipment, isKnowledgeBook, isTargetedEquipment, creditTime, doomAbilities, drain, enqueue, eventInProgress, newMatch, purgeTargets, qualified, restoreHeroState, spendableScore, towerSpellTargets, transmuteTargets, usableWorkerItem, wolfTargets, type Action, type Match } from "./game/m2/match.ts";
 import { createM3SaveStore, StaleM3Checkpoint, withM2Archive, type Checkpoint } from "./game/m2/save.ts";
 import { learnableSkills, learningLevel } from "./game/m2/hero.ts";
 import { talentChoices, talentRules } from "./game/m2/talents.ts";
@@ -182,6 +182,7 @@ function validHero(value: unknown) {
     nonnegativeInteger(value.xp) && nonnegativeInteger(value.points) &&
     (value.masteryLevel===undefined || nonnegativeInteger(value.masteryLevel) && Number(value.masteryLevel)<=10) &&
     (value.skinAttributeBonus===undefined || [10,30,40].includes(Number(value.skinAttributeBonus))) &&
+    [value.skinStrengthBonus,value.skinManaPenalty].every(value=>value===undefined || finite(value) && Number(value)>=0) &&
     (value.awakening===undefined || ["STR","AGI","INT","attack"].includes(String(value.awakening))) &&
     (value.scepterStone===undefined || value.scepterStone===true) &&
     (value.mapBenefitsApplied===undefined || value.mapBenefitsApplied===true) &&
@@ -378,9 +379,9 @@ function validRun(value: unknown): value is Match {
       value.waveRewardSlots.length === waveRewards.length && value.waveRewardSlots.every(status => nonnegativeInteger(status) && status <= 3)) &&
     (value.mysteryRefreshed === undefined || typeof value.mysteryRefreshed === "boolean") &&
     (value.scoreHeroClaimed === undefined || value.scoreHeroClaimed === true) &&
-    (value.mallHeroClaims === undefined || Array.isArray(value.mallHeroClaims) && value.mallHeroClaims.length <= 2 &&
+    (value.mallHeroClaims === undefined || Array.isArray(value.mallHeroClaims) && value.mallHeroClaims.length <= mallHeroLimit(41) &&
       new Set(value.mallHeroClaims).size === value.mallHeroClaims.length &&
-      value.mallHeroClaims.every(id => typeof id === "string" && /^i54[5789]$/.test(id))) &&
+      value.mallHeroClaims.every(id => typeof id === "string" && heroExchangeOffers.get(id)?.cost === 0)) &&
     [value.activityScore, value.fragments, value.eventScore, value.startingScore, value.spentScore].every(amount => amount === undefined || nonnegativeInteger(amount)) &&
     (value.bladeStorms === undefined || record(value.bladeStorms) && Object.values(value.bladeStorms).every(storm =>
       record(storm) && point(storm) && [storm.towerId, storm.untilUs, storm.raw].every(nonnegativeInteger))) &&
@@ -1910,8 +1911,9 @@ function showControls() {
   if (run) for (const [offer, definition] of heroExchangeOffers) {
     const blocked = definition.cost ? run.scoreHeroClaimed || spendableScore(run) < definition.cost :
       run.mallHeroClaims?.includes(offer) || (run.mallHeroClaims?.length ?? 0) >= mallHeroLimit(run.wave);
-    addButton(offers, `${cardName(definition.card)} · 1 张 SR${definition.cost ? ` ＋ ${definition.cost} 积分` : ""}`,
-      () => send({ type: "exchange-hero", offer }), locked || !!blocked || !!pendingTransaction, definition.card);
+    const exchangeButton = addButton(offers, `${cardName(definition.card)} · 1 张 SR${definition.cost ? ` ＋ ${definition.cost} 积分` : ""}`,
+      () => send({ type: "exchange-hero", offer }), locked || !!blocked || !!pendingTransaction || !run.cards.some(card=>card.slot!==null && summonCards.get(card.card)?.itemFields.Level===13), definition.card);
+    exchangeButton.dataset.heroExchange = offer;
   }
 
   const inventory = el("worker-items");
@@ -2181,7 +2183,8 @@ function showControls() {
           addButton(skills, "移形换位", () => send({ type: "cast-scepter-swap", towerId: tower.id, targetId: Number(target.value) }),
             locked || target.options.length === 0);
         }
-        for (const skin of heroSkins.filter(skin => skin.from === tower.templateId)) {
+        if (heroSkins.some(skin=>skin.to===tower.templateId)) addButton(skills,"恢复默认皮肤",()=>send({type:"choose-skin",towerId:tower.id,choice:"default"}),locked);
+        for (const skin of heroSkins.filter(skin => skin.from === heroSkinBase(tower.templateId))) {
           addButton(skills, "切换" + skin.name, () => send({ type: "choose-skin", towerId: tower.id, choice: skin.choice }), locked);
         }
         for (const book of activeMatch.books ?? []) {

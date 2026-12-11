@@ -14,6 +14,7 @@ import skins from "../../../docs/rules/skin-and-transformation.json" with { type
 import runtimeChestPools from "../v17/chest-pools.json" with { type: "json" };
 import sessions from "../../../docs/rules/session-and-task-state.json" with { type: "json" };
 import { cardPools, mapObjects, objectName } from "../v17/catalog.ts";
+import heroExchanges from "../v17/hero-exchanges.json" with { type: "json" };
 import heroSkins from "../v17/hero-skins.json" with { type: "json" };
 
 export const configuration = {
@@ -44,7 +45,7 @@ type CardObject = { itemId: string; abilityId: string; targetUnitId: string;
   itemFields: { HP: number | null; Level: number | null; uses: number | null; droppable: number | null } };
 const cardCatalog = new Map<string, CardObject>(summon.cards.map(card => [card.itemId, card]));
 const historicalCards = new Map(cardCatalog);
-const versionedCards = [...mapObjects.cards, ...["i544", "i906"].map(id => ({
+const versionedCards = [...mapObjects.cards, ...["i544", "i906", ...heroExchanges.map(offer => offer.card)].map(id => ({
   id, unitId: String(mapObjects.abilities[String(mapObjects.items[id].abilList)].UnitID1).split(",")[0],
 }))];
 for (const card of versionedCards) {
@@ -55,7 +56,7 @@ for (const card of versionedCards) {
       uses: item.uses === undefined ? null : Number(item.uses), droppable: item.droppable === undefined ? null : Number(item.droppable) },
   });
 }
-const exchangeOnlyCards = { SR: ["i906"], SSR: ["i544", "i545", "i547", "i548", "i549", "i550"] };
+const exchangeOnlyCards = { SR: ["i906"], SSR: ["i544", "i550", ...heroExchanges.map(offer => offer.card)] };
 
 const targetedCards: Record<string, string> = {
   i701: "c001", i706: "c002", i707: "c004", i710: "c003",

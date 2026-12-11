@@ -11,6 +11,8 @@ const attributes = ["STR", "AGI", "INT"] as const;
 export type Hero = {
   masteryLevel?: number;
   skinAttributeBonus?: number;
+  skinStrengthBonus?: number;
+  skinManaPenalty?: number;
   awakening?: "STR" | "AGI" | "INT" | "attack";
   scepterStone?: true;
   mapBenefitsApplied?: true;

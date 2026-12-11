@@ -14231,49 +14231,59 @@ export const heroSkins: {choice:string;unlock:string;from:string;to:string;name:
 heroSkins.push(...versionedHeroSkins.filter(skin=>!heroSkins.some(existing=>existing.choice===skin.choice))
   .map(skin=>({...skin,skills:skin.skills as Readonly<Record<string,string>>})));
 
+export function heroSkinBase(templateId: string) {
+  return heroSkins.find(skin => skin.to === templateId)?.from ?? templateId;
+}
+
 function chooseSkin(state: Match, towerId: number, choice: string): Result {
   const tower = state.structures.find(entry => entry.id === towerId);
-  const skin = heroSkins.find(skin => skin.choice === choice && skin.from === tower?.templateId);
-  if (!skin || !tower?.hero || tower.pending) return { ok: false, reason: "missing" };
+  if (!tower?.hero || tower.pending) return { ok: false, reason: "missing" };
+  const previousSkin = heroSkins.find(skin => skin.to === tower.templateId);
+  const baseId = heroSkinBase(tower.templateId);
+  const skin = heroSkins.find(skin => skin.choice === choice && skin.from === baseId);
+  const nextId = choice === "default" && previousSkin ? baseId : skin?.to;
+  if (!nextId || nextId === tower.templateId) return { ok: false, reason: "missing" };
   if (state.queue.nowUs < Math.max(tower.stunnedUntilUs ?? 0, tower.heroCastUntilUs ?? 0)) {
     return { ok: false, reason: "cooldown" };
   }
   syncMana(state, tower);
   const target = tower.hero;
-  if (choice === "S292" || choice === "S646") {
-    triggerSpellEquipment(state, tower, choice);
-    const rank = target.ranks.A084;
-    if (rank) {
-      tower.manaOffset = (tower.manaOffset ?? 0) - 500 * rank;
-      syncMana(state, tower);
-    }
-  }
+  const previousPenalty = target.skinManaPenalty ??
+    (previousSkin && ["S292", "S646"].includes(previousSkin.choice) ? 500 * (target.ranks.A084 ?? 0) : 0);
+  const nextPenalty = ["S292", "S646"].includes(choice) ? 500 * (target.ranks.A084 ?? 0) : 0;
+  if (nextPenalty) triggerSpellEquipment(state, tower, choice);
+  tower.manaOffset = (tower.manaOffset ?? 0) + previousPenalty - nextPenalty;
   for (let slot = 0; slot < 6; slot++) {
     const item = state.inventory?.find(entry => entry.towerId === tower.id && entry.slot === slot);
     if (item && item.itemId !== "i310" && item.itemId !== "i304") dropItem(state, item);
   }
-  const attributeBonus = 40;
-  target.skinAttributeBonus = attributeBonus;
-  target.natural.STR += attributeBonus + (choice === "S352" ? target.level + 1 : 0);
-  target.natural.AGI += attributeBonus;
-  target.natural.INT += attributeBonus;
-  for (const [old, replacement] of Object.entries(skin.skills)) {
-    if (Object.hasOwn(target.ranks, old)) {
-      target.ranks[replacement] = target.ranks[old];
-      delete target.ranks[old];
-    }
-    if (tower.heroSpellReady && Object.hasOwn(tower.heroSpellReady, old)) {
-      tower.heroSpellReady[replacement as HeroSpell] = tower.heroSpellReady[old as HeroSpell];
-      delete tower.heroSpellReady[old as HeroSpell];
-    }
-    if (tower.autoModes && Object.hasOwn(tower.autoModes, old)) {
-      tower.autoModes[replacement] = tower.autoModes[old];
-      delete tower.autoModes[old];
-    }
+  const previousBonus = previousSkin ? target.skinAttributeBonus ?? 40 : 0;
+  const previousStrength = target.skinStrengthBonus ?? (previousSkin?.choice === "S352" ? target.level + 1 : 0);
+  const attributeBonus = skin ? 40 : 0;
+  const strengthBonus = choice === "S352" ? target.level + 1 : 0;
+  target.natural.STR += attributeBonus - previousBonus + strengthBonus - previousStrength;
+  target.natural.AGI += attributeBonus - previousBonus;
+  target.natural.INT += attributeBonus - previousBonus;
+  if (skin) {
+    target.skinAttributeBonus = attributeBonus;
+    target.skinStrengthBonus = strengthBonus;
+    target.skinManaPenalty = nextPenalty;
+  } else {
+    delete target.skinAttributeBonus;
+    delete target.skinStrengthBonus;
+    delete target.skinManaPenalty;
   }
-  target.paid = target.paid.map(id => skin.skills[id] ?? id);
+  const baseSkills = new Set([...Object.keys(previousSkin?.skills ?? {}), ...Object.keys(skin?.skills ?? {})]);
+  const replacements = new Map([...baseSkills].map(id => [previousSkin?.skills[id] ?? id, skin?.skills[id] ?? id]));
+  target.ranks = Object.fromEntries(Object.entries(target.ranks).map(([id, rank]) => [replacements.get(id) ?? id, rank]));
+  if (tower.heroSpellReady) tower.heroSpellReady = Object.fromEntries(Object.entries(tower.heroSpellReady)
+    .map(([id, ready]) => [replacements.get(id) ?? id, ready]));
+  if (tower.autoModes) tower.autoModes = Object.fromEntries(Object.entries(tower.autoModes)
+    .map(([id, enabled]) => [replacements.get(id) ?? id, enabled]));
+  target.paid = target.paid.map(id => replacements.get(id) ?? id);
+  if (previousSkin?.choice === "S802" && tower.invoker) delete tower.invoker.inactiveBalls;
   if (choice === "S802" && tower.invoker) tower.invoker.inactiveBalls = tower.invoker.balls.map((_, i) => i);
-  tower.templateId = skin.to;
+  tower.templateId = nextId;
   weaponRatesDirty.add(state);
   syncMana(state, tower);
   if (tower.life) syncTowerLife(state, tower);

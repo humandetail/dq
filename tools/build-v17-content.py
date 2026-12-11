@@ -200,6 +200,11 @@ def main():
                          "interval": max(.1, float(interval)), "rewardItem": rewards[unit_ids[2]]})
     (OUTPUT / "challenges.json").write_text(json.dumps(families, ensure_ascii=False, indent=2) + "\n")
     item_script = (SOURCE / "files/scripts/model/item.lua").read_text()
+    exchange_block = re.search(r"local Wshop_Item_Data = \{(.*?)\n\}", item_script, re.S)[1]
+    exchange_offers = [{"id": identity, "card": identity, "name": name, "acquisition": int(kind)}
+                       for identity, name, kind in re.findall(r'\{"(i\d{3})",[^\n]+?,\s*"([^"\n]+)",\s*(\d)\}', exchange_block)]
+    assert len(exchange_offers) == 14
+    (OUTPUT / "hero-exchanges.json").write_text(json.dumps(exchange_offers, ensure_ascii=False, indent=2) + "\n")
     map_data = (SOURCE / "files/scripts/model/mapdata.lua").read_text()
     fast_timing = {}
     for key in ["Fast_time_of_space", "Fast_time_of_show", "Fast_time_of_show_rate", "Fast_time_of_delay_show"]:

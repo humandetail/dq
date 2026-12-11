@@ -1,0 +1,88 @@
+import assert from 'node:assert/strict';
+import {mkdir, writeFile} from 'node:fs/promises';
+import {createServer} from 'vite';
+import {createChrome} from '/Users/laihanbin/.agents/skills/oil-ui/scripts/chrome.mjs';
+const server = process.env.M2_ORIGIN ? undefined : await createServer({
+  server:{host:'127.0.0.1',port:0,watch:null},
+});
+await server?.listen();
+const base = (process.env.M2_ORIGIN ?? server.resolvedUrls.local[0]).replace(/\/$/,'');
+const browser=createChrome({prefix:'td3-exchange-skins-check-'});
+const ws=new WebSocket(await browser.launch());
+await new Promise(resolve=>ws.addEventListener('open',resolve,{once:true}));
+let seq=0;const pending=new Map();const errors=[];
+ws.addEventListener('message',event=>{const data=JSON.parse(event.data);if(data.method==='Runtime.exceptionThrown')errors.push(data.params.exceptionDetails.text);const p=pending.get(data.id);if(p){pending.delete(data.id);data.error?p.reject(new Error(data.error.message)):p.resolve(data.result);}});
+function send(method,params={},sessionId){return new Promise((resolve,reject)=>{const id=++seq;pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params,sessionId}));});}
+const {targetId}=await send('Target.createTarget',{url:'about:blank'});
+const {sessionId}=await send('Target.attachToTarget',{targetId,flatten:true});
+const cmd=(method,params={})=>send(method,params,sessionId);
+async function evaluate(expression){const r=await cmd('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(JSON.stringify(r.exceptionDetails));return r.result.value;}
+async function until(expression) {
+  let failure;
+  for (let i = 0; i < 600; i++) {
+    try {
+      if (await evaluate(expression)) return;
+    } catch (error) {
+      failure = error;
+    }
+    await new Promise(resolve => setTimeout(resolve, 150));
+  }
+  throw new Error('timeout ' + expression, {cause: failure});
+}
+const checkpoint=`(async()=>{const {createM3SaveStore}=await import('/src/game/m2/save.ts');return (await createM3SaveStore(()=>true,()=>true).read()).run})()`;
+try {
+  await cmd('Runtime.enable');await cmd('Page.bringToFront');
+  await cmd('Emulation.setDeviceMetricsOverride',{width:1366,height:768,deviceScaleFactor:1,mobile:false});
+  await cmd('Page.navigate',{url:base+'/src/game/m2/save.ts'});
+  await until('document.readyState === "complete" && location.pathname.endsWith("save.ts")');
+  await evaluate(`(async()=>{
+    const {newMatch,restoreHeroState}=await import('/src/game/m2/match.ts');const {newHero}=await import('/src/game/m2/hero.ts');
+    const {createM3SaveStore}=await import('/src/game/m2/save.ts');const state=newMatch('ssr-skins-ui',47);
+    state.openingCard=state.openingCandidates[0];state.inventory=[];state.wave=41;state.population=20;state.gold=100000;
+    const hero=newHero('H019');hero.ranks={A061:1};hero.paid=['A061'];
+    state.structures=[{id:900,x:state.worker.x-200,y:state.worker.y+150,templateId:'H019',hero,population:20,radius:72,pending:null,qualification:null}];
+    state.cards=[0,1,2].map(slot=>({id:901+slot,card:'i551',slot,hp:75,charges:1,point:{...state.worker}}));state.nextId=1000;
+    restoreHeroState(state,false);
+    await createM3SaveStore(()=>true,()=>true).withWriter(w=>w.commit(undefined,{score:1000,claims:[]},state,{source:'none'}));
+  })()`);
+  await cmd('Page.navigate',{url:base+'/m2.html'});
+  await until('document.querySelector("#field")?.dataset.ready === "true" && !document.querySelector("#pause").disabled');
+  await evaluate(`document.querySelector('.hero-shortcuts button:last-child').click()`);
+  await until('document.querySelector("select[aria-label=英雄皮肤]")');
+  const before=await evaluate(checkpoint);
+  for (const [choice,unit] of [['S013','G049'],['S014','G054'],['default','H019']]) {
+    await until('document.querySelector("select[aria-label=英雄皮肤]")?.disabled === false');
+    await evaluate(`(()=>{const s=document.querySelector('select[aria-label="英雄皮肤"]');s.value='${choice}';s.dispatchEvent(new Event('change'))})()`);
+    await until(`(${checkpoint}).then(run=>run.structures.find(t=>t.id===900).templateId === '${unit}')`);
+    await until(`document.querySelector('select[aria-label="英雄皮肤"]').value === '${choice}'`);
+  }
+  const restored=await evaluate(checkpoint);
+  assert.deepEqual(restored.structures[0].hero.natural,before.structures[0].hero.natural);
+  assert.deepEqual(restored.structures[0].hero.ranks,{A061:1});
+  await evaluate(`document.querySelector('.command-tools button:first-child').click()`);
+  await until('!document.querySelector("#hero-exchange").classList.contains("outside-tab")');
+  assert.equal(await evaluate('document.querySelector("#hero-exchange summary").textContent'),'SSR 兑换');
+  assert.equal(await evaluate('document.querySelectorAll("[data-hero-exchange]").length'),17);
+  await evaluate('document.querySelector("#hero-exchange").open = true');
+  for (const [offer,card] of [['i543','i543'],['i542','i542'],['i541','i541']]) {
+    await until(`document.querySelector('[data-hero-exchange="${offer}"]')?.disabled === false`);
+    await evaluate(`document.querySelector('[data-hero-exchange="${offer}"]').click()`);
+    await until(`(${checkpoint}).then(run=>run.mallHeroClaims?.includes('${offer}') && run.cards.some(c=>c.card==='${card}'))`);
+  }
+  await until(`document.querySelector('[data-hero-exchange="i621"]').disabled`);
+  assert.equal((await evaluate(checkpoint)).cards.filter(c=>c.card==='i551').length,0);
+  await cmd('Page.reload');
+  await until('document.querySelector("#field")?.dataset.ready === "true" && !document.querySelector("#pause").disabled');
+  assert.deepEqual((await evaluate(checkpoint)).mallHeroClaims,['i543','i542','i541']);
+  await cmd('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+  await evaluate(`document.querySelector('.hero-shortcuts button:last-child').click()`);
+  await until('document.querySelector("select[aria-label=英雄皮肤]")?.getClientRects().length > 0');
+  await until('document.querySelector("select[aria-label=英雄皮肤]")?.disabled === false');
+  await evaluate(`(()=>{const s=document.querySelector('select[aria-label="英雄皮肤"]');s.value='S013';s.dispatchEvent(new Event('change'))})()`);
+  await until(`(${checkpoint}).then(run=>run.structures[0].templateId === 'G049')`);
+  await mkdir('docs/evidence/ssr-and-skins',{recursive:true});
+  const shot=await cmd('Page.captureScreenshot',{format:'png'});
+  await writeFile('docs/evidence/ssr-and-skins/mobile-skin.png',Buffer.from(shot.data,'base64'));
+  assert.deepEqual(errors,[]);
+  console.log('PASS: desktop/mobile skin switching and reset, exact attributes/skills after reset, all 17 exchange offers in shop, three distinct SSR exchanges and reload');
+} finally {await browser.stop(ws);await server?.close();}

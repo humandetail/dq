@@ -15,7 +15,7 @@ import { learnableSkills, learningLevel } from './game/m2/hero.ts';
 import { pointTowerSpell, pointTowerSpellRange, towerSpells } from './game/m2/tower-spells.ts';
 import { heroSweepGeometry, stormHammerRadius, transverseSpellWave, pointSpellRadius, zoneGeometry, monkeyFormation, serpentWardRadius, marchGeometry, wildAxesGeometry, ghostFleetGeometry, calldownSlowRadius } from './game/m2/spell-geometry.ts';
 import { heroAutoCastOrder, heroSpellTargetMode, isCastableHeroSkill, heroSpells, invokerSkillNames, invokerSequenceSkills } from './game/m2/hero-spells.ts';
-import { hasScepter, combatAttributes, towerDps, activeHeroSkill, attackOrb, attackRange, bearAbilities, bloodlustTargets, canChooseOpening, canMoveItem, equipmentAllowed, freeItemSlot, itemOwner, canSeeEnemy, circleId, controlEquipmentTargets, doomAbilities, flameArrowTargets, heroAllySpellTargets, heroSpellTargets, isActiveTowerEquipment, isBrokenSword, isKnowledgeBook, isPointTargetedTowerEquipment, isTargetedEquipment, itemSaleQuote, qualified, relocationDestination, towerSpellTargets, transmuteTargets, usableWorkerItem, type Action, type Match } from './game/m2/match.ts';
+import { hasScepter, combatAttributes, towerDps, heroSkins, heroSkinBase, activeHeroSkill, attackOrb, attackRange, bearAbilities, bloodlustTargets, canChooseOpening, canMoveItem, equipmentAllowed, freeItemSlot, itemOwner, canSeeEnemy, circleId, controlEquipmentTargets, doomAbilities, flameArrowTargets, heroAllySpellTargets, heroSpellTargets, isActiveTowerEquipment, isBrokenSword, isKnowledgeBook, isPointTargetedTowerEquipment, isTargetedEquipment, itemSaleQuote, qualified, relocationDestination, towerSpellTargets, transmuteTargets, usableWorkerItem, type Action, type Match } from './game/m2/match.ts';
 import type { createM2Scene, M2TargetPreview, M2TargetShape } from './m2-scene.ts';
 import { contains, map, terrainAllowsConstruction, type Point } from './game/m2/map.ts';
 import './m2-command.css';
@@ -686,8 +686,8 @@ export function createCommandUI(options: {
     ]);
     const sectionTab = new Map<Element, string>();
     for (const section of sections) {
-        const name = section.querySelector('h2')?.textContent ?? '';
-        sectionTab.set(section, name === '商店' ? 'legacy' : ['神秘商店','挑战商店','英雄强化','自选兑换','开心转盘','聚灵塔','锻造台'].includes(name) ? '商店' : '对局');
+        const name = section.querySelector('h2, summary')?.textContent ?? '';
+        sectionTab.set(section, name === '商店' ? 'legacy' : ['神秘商店','挑战商店','英雄强化','自选兑换','SSR 兑换','开心转盘','聚灵塔','锻造台'].includes(name) ? '商店' : '对局');
     }
     sectionTab.set(qualificationPanel, '突破条件');
     sectionTab.set(invokerPanel, '序列施法');
@@ -1400,6 +1400,19 @@ export function createCommandUI(options: {
         }
         if (tower?.mana !== undefined)
             stats.textContent += `\n魔法 ${Math.floor(tower.mana)}/${Math.floor(tower.manaMaximum ?? tower.mana)}`;
+        const availableSkins = tower?.hero ? heroSkins.filter(skin => skin.from === heroSkinBase(tower.templateId)) : [];
+        if (tower && availableSkins.length) {
+            const skinSelect = document.createElement('select');
+            skinSelect.setAttribute('aria-label', '英雄皮肤');
+            skinSelect.add(new Option('默认皮肤', 'default'));
+            for (const skin of availableSkins) skinSelect.add(new Option(skin.name, skin.choice));
+            skinSelect.value = availableSkins.find(skin => skin.to === tower.templateId)?.choice ?? 'default';
+            skinSelect.disabled = !options.writable() || !!tower.pending;
+            skinSelect.onchange = () => sendCommand({type:'choose-skin',towerId:tower.id,choice:skinSelect.value});
+            const skinNote = document.createElement('p');
+            skinNote.textContent = '换肤后普通装备掉在脚边，资格物品保留。';
+            detail.append(skinSelect, skinNote);
+        }
         if (tower?.invoker?.sequence)
             stats.textContent += `\n序列下一项：${invokerSkillNames[invokerSequenceSkills[Number(tower.invoker.sequence[tower.invoker.sequenceIndex!])]]}`;
         const details = button('详情', () => open('对局'));
