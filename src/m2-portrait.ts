@@ -18,7 +18,8 @@ type CameraInterpolator = {
   };
 };
 
-export function createM2Portrait(container: HTMLElement, sourceFor: (asset: ModelId) => Source | undefined) {
+export function createM2Portrait(container: HTMLElement, sourceFor: (asset: ModelId) => Source | undefined,
+  options: { uiPlane?: true } = {}) {
   const canvas = document.createElement("canvas");
   canvas.className = "portrait-canvas";
   canvas.setAttribute("aria-hidden", "true");
@@ -36,6 +37,7 @@ export function createM2Portrait(container: HTMLElement, sourceFor: (asset: Mode
   let renderer: ModelRenderer | undefined;
   let playback: ReturnType<typeof createModelPlayback> | undefined;
   let source: Source | undefined;
+  let viewCamera: Source["model"]["Cameras"][number];
   let selected: string | undefined;
   let sequence = 0;
   let selectedAt = 0;
@@ -66,7 +68,7 @@ export function createM2Portrait(container: HTMLElement, sourceFor: (asset: Mode
     lastTime = -1;
   }
   function syncCamera() {
-    const nativeCamera = source!.model.Cameras[0];
+    const nativeCamera = viewCamera;
     const interp = (renderer as unknown as CameraInterpolator).interp;
     camera.position.fromArray(nativeCamera.Position);
     const positionTrack = interp.vec3(translation, nativeCamera.Translation);
@@ -74,7 +76,7 @@ export function createM2Portrait(container: HTMLElement, sourceFor: (asset: Mode
     target.fromArray(nativeCamera.TargetPosition);
     const targetTrack = interp.vec3(translation, nativeCamera.TargetTranslation);
     if (targetTrack) target.add(offset.fromArray(targetTrack));
-    camera.up.set(0, 0, 1);
+    camera.up.set(0, options.uiPlane ? 1 : 0, options.uiPlane ? 0 : 1);
     camera.lookAt(target);
     const roll = interp.num(nativeCamera.Rotation);
     if (roll) camera.rotateZ(roll);
@@ -128,7 +130,7 @@ export function createM2Portrait(container: HTMLElement, sourceFor: (asset: Mode
         loadedSource = undefined;
         failedLoad = false;
         if (renderer) clear();
-        if (asset && portrait?.source === "dedicated") {
+        if (asset && (portrait?.source === "dedicated" || options.uiPlane)) {
           void loadM2ModelSource(asset).then(result => {
             if (loadToken === token) loadedSource = result;
           }).catch(error => {
@@ -140,7 +142,7 @@ export function createM2Portrait(container: HTMLElement, sourceFor: (asset: Mode
         }
       }
       const next = loadedSource ?? (asset && sourceFor(asset));
-      if (!next?.model.Cameras.length) {
+      if (!next || !next.model.Cameras.length && !options.uiPlane) {
         if (renderer) clear();
         container.dataset.portraitStatus = failedLoad ? "load-failed" :
           portrait?.source === "static-icon" || next ? "no-native-camera" : "loading";
@@ -159,6 +161,13 @@ export function createM2Portrait(container: HTMLElement, sourceFor: (asset: Mode
         const model = { ...source.model, Materials: source.model.Materials.map(material => ({
           ...material, Layers: material.Layers.map(layer => ({ ...layer })),
         })) };
+        if (options.uiPlane) {
+          // Warcraft frame models are authored in XY and have no portrait camera.
+          model.Cameras = [{ Name: "UI plane", Position: new Float32Array([0, .03, 3]),
+            TargetPosition: new Float32Array([0, .03, .5]), FieldOfView: .14, NearClip: .001, FarClip: 10 }];
+          selectedAt = timeMs;
+        }
+        viewCamera = model.Cameras[0];
         renderer = new ModelRenderer(model);
         renderer.initGL(gl);
         for (const [name, image] of source.textures) renderer.setTextureImageData(name, [image]);
@@ -190,7 +199,7 @@ export function createM2Portrait(container: HTMLElement, sourceFor: (asset: Mode
       gl!.viewport(0, 0, width, height);
       gl!.disable(gl!.SCISSOR_TEST);
       gl!.depthMask(true);
-      gl!.clearColor(.035, .045, .04, 1);
+      gl!.clearColor(.035, .045, .04, options.uiPlane ? 0 : 1);
       gl!.clear(gl!.COLOR_BUFFER_BIT | gl!.DEPTH_BUFFER_BIT);
       renderer!.render(camera.matrixWorldInverse.elements as never, camera.projectionMatrix.elements as never, {});
       playback!.endFrame();

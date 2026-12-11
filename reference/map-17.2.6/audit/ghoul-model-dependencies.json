@@ -1,0 +1,437 @@
+{
+  "scope": "Required nested models only; decoded does not mean imported or rendered",
+  "bindings": [
+    {
+      "id": "H081",
+      "model": "units/undead/ghoul/ghoul.mdx"
+    },
+    {
+      "id": "G337",
+      "model": "g337.mdx"
+    },
+    {
+      "id": "ghoul-rage-left",
+      "model": "abilities/spells/orc/bloodlust/bloodlusttarget.mdx"
+    },
+    {
+      "id": "ghoul-rage-right",
+      "model": "abilities/spells/orc/bloodlust/bloodlustspecial.mdx"
+    },
+    {
+      "id": "ghoul-wounds",
+      "model": "abilities/spells/undead/cripple/crippletarget.mdx"
+    },
+    {
+      "id": "ghoul-corpse",
+      "model": "z033.mdx"
+    }
+  ],
+  "models": {
+    "units/undead/ghoul/ghoul.mdx": {
+      "original": "units\\undead\\Ghoul\\Ghoul.mdx",
+      "source": "client",
+      "status": "decoded",
+      "nodes": [],
+      "sha256": "d7d68c5ebeca6ed076e76a96d2359649fb71c70fabfb5de25c38644a5943e622",
+      "sequences": [
+        {
+          "name": "Stand -2",
+          "interval": [
+            667,
+            1667
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Walk",
+          "interval": [
+            2000,
+            2667
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Stand",
+          "interval": [
+            3333,
+            4333
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Attack -2",
+          "interval": [
+            6167,
+            7000
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Stand -3",
+          "interval": [
+            7333,
+            10000
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Attack -1",
+          "interval": [
+            10667,
+            11500
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Death",
+          "interval": [
+            13333,
+            15000
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Decay Flesh",
+          "interval": [
+            15167,
+            75167
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Decay Bone",
+          "interval": [
+            75333,
+            135333
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Stand Ready",
+          "interval": [
+            138333,
+            139333
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Stand Victory",
+          "interval": [
+            140667,
+            142167
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Stand Channel",
+          "interval": [
+            143333,
+            144333
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Stand Lumber",
+          "interval": [
+            150000,
+            151000
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Attack Lumber",
+          "interval": [
+            151667,
+            152500
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Walk Lumber",
+          "interval": [
+            153333,
+            154167
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Stand Ready Lumber",
+          "interval": [
+            155667,
+            156667
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Stand Channel Lumber",
+          "interval": [
+            157667,
+            158667
+          ],
+          "nonLooping": false
+        }
+      ]
+    },
+    "g337.mdx": {
+      "original": "G337.mdx",
+      "source": "map",
+      "status": "decoded",
+      "nodes": [],
+      "sha256": "fe8bb9bf93efe598cf84e07bf969486c7269928df698692415bad741eacf1752",
+      "sequences": [
+        {
+          "name": "Stand -2",
+          "interval": [
+            667,
+            1667
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Walk",
+          "interval": [
+            2000,
+            2667
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Stand",
+          "interval": [
+            3333,
+            4333
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Attack -2",
+          "interval": [
+            6167,
+            7000
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Stand -3",
+          "interval": [
+            7333,
+            10000
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Attack -1",
+          "interval": [
+            10667,
+            11500
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Death",
+          "interval": [
+            13333,
+            15000
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Decay Bone",
+          "interval": [
+            15167,
+            75167
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "1",
+          "interval": [
+            75333,
+            135333
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Stand Ready",
+          "interval": [
+            138333,
+            139333
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Stand Victory",
+          "interval": [
+            140667,
+            142167
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Stand Channel",
+          "interval": [
+            143333,
+            144333
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Stand Lumber",
+          "interval": [
+            150000,
+            151000
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Attack Lumber",
+          "interval": [
+            151667,
+            152500
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Walk Lumber",
+          "interval": [
+            153333,
+            154167
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Stand Ready Lumber",
+          "interval": [
+            155667,
+            156667
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Stand Channel Lumber",
+          "interval": [
+            157667,
+            158667
+          ],
+          "nonLooping": false
+        }
+      ]
+    },
+    "abilities/spells/orc/bloodlust/bloodlusttarget.mdx": {
+      "original": "Abilities\\Spells\\Orc\\Bloodlust\\BloodlustTarget.mdl",
+      "source": "client",
+      "status": "decoded",
+      "nodes": [],
+      "sha256": "c2c08a848de239028f8c999019e6c6e2efaf30e66af115e56f6b5f1a8c682b66",
+      "sequences": [
+        {
+          "name": "Birth",
+          "interval": [
+            333,
+            1000
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "stand",
+          "interval": [
+            1333,
+            2000
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Death",
+          "interval": [
+            2333,
+            3000
+          ],
+          "nonLooping": true
+        }
+      ]
+    },
+    "abilities/spells/orc/bloodlust/bloodlustspecial.mdx": {
+      "original": "Abilities\\Spells\\Orc\\Bloodlust\\BloodlustSpecial.mdl",
+      "source": "client",
+      "status": "decoded",
+      "nodes": [],
+      "sha256": "d57159fae2c72b20cc7fb2b35b3c3e75f940ec09d21720950663c65379b4158d",
+      "sequences": [
+        {
+          "name": "Birth",
+          "interval": [
+            333,
+            1000
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "stand",
+          "interval": [
+            1333,
+            2000
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Death",
+          "interval": [
+            2333,
+            3000
+          ],
+          "nonLooping": true
+        }
+      ]
+    },
+    "abilities/spells/undead/cripple/crippletarget.mdx": {
+      "original": "Abilities\\Spells\\Undead\\Cripple\\CrippleTarget.mdl",
+      "source": "client",
+      "status": "decoded",
+      "nodes": [],
+      "sha256": "c76001ea8737e6261e43b52b9226ad175e3c3058c23af3470040fd024e15579d",
+      "sequences": [
+        {
+          "name": "Birth",
+          "interval": [
+            0,
+            67
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Stand",
+          "interval": [
+            800,
+            1333
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Death",
+          "interval": [
+            2400,
+            2500
+          ],
+          "nonLooping": true
+        }
+      ]
+    },
+    "z033.mdx": {
+      "original": "Z033.mdx",
+      "source": "map",
+      "status": "decoded",
+      "nodes": [],
+      "sha256": "b680a43ab0ba251684b578dbafa65823c31856b3968a0ebcf5a6e533548c1b2a",
+      "sequences": [
+        {
+          "name": "Birth",
+          "interval": [
+            0,
+            6000
+          ],
+          "nonLooping": true
+        }
+      ]
+    }
+  }
+}

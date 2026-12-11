@@ -98,6 +98,7 @@ test("A062 uses the primary event and max radius, and A063 only amplifies during
   advance(state, state.queue.nowUs + 1);
   const fire = state.queue.pending.find(event => event.payload.type === "weapon-fire");
   assert.ok(fire);
+  state.randomState = 0;
   advance(state, fire.dueUs);
   assert.deepEqual(state.recentHits.map(hit => hit.targetId), [2, 1]);
   const activeDamage = state.recentHits[1].amount;
@@ -105,7 +106,10 @@ test("A062 uses the primary event and max radius, and A063 only amplifies during
   const now = natural.queue.nowUs;
   scheduleEvent(natural.queue, 31_250, { type: "movement" }, 31_250);
   advance(natural, until + 3_000_000);
-  const later = natural.recentHits.find(hit => hit.atUs > Math.max(until, now) && hit.targetId === 1);
-  assert.ok(later);
-  assert.ok(activeDamage > later.amount * 5);
+  const later = natural.recentHits.filter(hit => hit.atUs > Math.max(until, now) && hit.targetId === 1);
+  assert.ok(later.length);
+  const ordinaryDamage = Math.min(...later.map(hit => hit.amount));
+  // Rank one adds 100% attack, then retains 2.5× damage against non-bosses.
+  assert.ok(activeDamage > ordinaryDamage * 4.5 && activeDamage < ordinaryDamage * 5.5,
+    JSON.stringify({ activeDamage, ordinaryDamage, later, rank: tower.godsStrength.rank }));
 });

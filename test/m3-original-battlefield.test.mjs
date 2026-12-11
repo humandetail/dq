@@ -69,10 +69,11 @@ test("6.25 live mainline builds near the original worker and advances to the ori
   assert.equal(state.commandResults.build.ok, true);
   assert.deepEqual(state.structures.map(({ x, y, pending }) => ({ x, y, pending })), [{ x: -2240, y: 832, pending: null }]);
   const first = state.enemies[0];
+  assert.equal(first.layer, "ground");
   assert.deepEqual({ x: first.x, y: first.y, waypoint: first.waypoint }, { ...map.entry, waypoint: 0 });
   const resumed = JSON.parse(JSON.stringify(state));
-  advance(state, waves[0].startUs + 19_000_000);
-  advance(resumed, waves[0].startUs + 19_000_000);
+  advance(state, waves[0].startUs + 21_000_000);
+  advance(resumed, waves[0].startUs + 21_000_000);
   assert.ok(state.enemies.some(enemy => enemy.previousWaypoint === 8 && [7, 9].includes(enemy.waypoint)));
   assert.ok(state.kills > 0);
   assert.deepEqual(resumed, JSON.parse(JSON.stringify(state)));

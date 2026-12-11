@@ -43,7 +43,7 @@ function seedForAttack(...percentiles) {
     let rng = seed;
     let ok = true;
     for (const percentile of percentiles) {
-      for (let draw = 0; draw < 5; draw++) rng = (Math.imul(rng, 1664525) + 1013904223) >>> 0;
+      for (let draw = 0; draw < 6; draw++) rng = (Math.imul(rng, 1664525) + 1013904223) >>> 0;
       if (Math.floor(rng / 2 ** 32 * 100) + 1 !== percentile) {
         ok = false;
         break;
@@ -76,18 +76,18 @@ test("Spear's three captured contacts can revisit the first target, and its repl
   advance(state, at + 100_000);
   assert.equal(state.summons.length, 1);
   assert.equal(state.summons[0].summon.phantom.counted, false);
-  assert.equal(tower.hero.natural.AGI, agility + 20);
+  assert.equal(tower.hero.natural.AGI, agility + 50);
   assert.equal(enemy.phantomSlow.attackPenalty, .25);
   const saved = structuredClone(state);
   advance(saved, at + 898_003);
   assert.deepEqual(saved.recentHits.filter(hit => hit.sourceTemplate === "q029").map(hit => hit.targetId),
     [enemy.id, next.id, enemy.id]);
-  assert.equal(saved.structures[0].hero.natural.AGI, agility + 60);
+  assert.equal(saved.structures[0].hero.natural.AGI, agility + 150);
   assert.deepEqual(saved.summons.map(unit => unit.summon.skillId), ["T132", "T132", "T132"]);
   assert.deepEqual(saved.summons.map(unit => unit.summon.phantom.agility),
-    [saved.summons[0].summon.phantom.agility, saved.summons[0].summon.phantom.agility + 20, saved.summons[0].summon.phantom.agility + 40]);
+    [saved.summons[0].summon.phantom.agility, saved.summons[0].summon.phantom.agility + 50, saved.summons[0].summon.phantom.agility + 100]);
   advance(saved, at + 3_100_000);
-  assert.equal(saved.structures[0].hero.natural.AGI, agility + 40);
+  assert.equal(saved.structures[0].hero.natural.AGI, agility + 100);
   advance(saved, at + 3_898_003);
   assert.equal(saved.summons.length, 0);
   assert.equal(saved.structures[0].hero.natural.AGI, agility);
@@ -126,7 +126,7 @@ test("Juxtapose reserves one available place across simultaneous successful atta
   advance(state, 1);
   assert.equal(state.summons.length, 1);
   assert.equal(state.summons[0].summon.phantom.counted, true);
-  assert.equal(tower.hero.natural.AGI, agility + 20);
+  assert.equal(tower.hero.natural.AGI, agility + 50);
   advance(state, 10_000_001);
   assert.equal(tower.hero.natural.AGI, agility);
   state.randomState = seedForAttack(12);
@@ -145,9 +145,9 @@ test("Real Manta illusions each take a fresh agility snapshot and deal divine da
   const natural = tower.hero.natural.AGI;
   assert.ok(command(state, "cast-manta", { type: "cast-equipment", itemId: 940, towerId: tower.id }).ok);
   const [first, second] = state.summons;
-  assert.equal(tower.hero.natural.AGI, natural + 40);
+  assert.equal(tower.hero.natural.AGI, natural + 100);
   assert.ok(!first.summon.phantom.counted && !second.summon.phantom.counted);
-  assert.equal(second.summon.phantom.agility - first.summon.phantom.agility, 20);
+  assert.equal(second.summon.phantom.agility - first.summon.phantom.agility, 50);
   tower.hero.ranks.A124 = 6;
   state.randomState = seedForAttack(1);
   queueStrike(state, tower, enemy, first);

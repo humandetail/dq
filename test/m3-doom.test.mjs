@@ -46,7 +46,7 @@ test("Devour's pending reward survives round-trip; Steal has a separate slot and
   const gold = state.gold;
   const devourAt = cast(state, tower, "devour", "A164", enemy);
   assert.equal(enemy.hp, 0);
-  assert.equal(state.gold, gold + 4);
+  assert.equal(state.gold, gold + 6);
   const afterKillGold = state.gold;
   assert.ok(tower.doomDigestTimer);
   const next = { ...enemy, id: 911, unitId: "m026", hp: 1000 };
@@ -77,7 +77,7 @@ test("Scorched Earth pulses immediately, samples dynamic ranks, and includes the
   const first = state.recentHits.at(-1).amount;
   tower.hero.ranks.A165 = 2;
   advance(state, at + 1_000_000);
-  assert.ok(Math.abs(state.recentHits.at(-1).amount - first * 5 / 3) < 1e-9);
+  assert.ok(Math.abs(state.recentHits.at(-1).amount - first * 6 / 3) < 1e-9);
   advance(state, at + 10_000_000);
   assert.equal(tower.doomScorchToken, undefined);
   assert.equal(beyond.hp, beyond.maxHp);
@@ -291,7 +291,7 @@ test("Borrowed native crit respects the exact 10% threshold and Force deals the 
   const beyond = { ...enemy, id: 912, x: enemy.x + 601 };
   state.enemies.push(splash, beyond);
   const outsideHp = beyond.hp;
-  state.randomState = seedFor(15, 5);
+  state.randomState = seedFor(15, 6);
   hit(state, tower, enemy);
   assert.ok(tower.life.maximum > 0);
   assert.ok(state.recentHits.at(-2).amount > 100);
@@ -391,7 +391,7 @@ test("The strongest closed-radius spell aura wins, and damage updates when the e
   ally.x += 1;
   advance(state, at + 1_000_000);
   const second = state.recentHits.at(-1).amount;
-  assert.ok(Math.abs(first / second - 1.2 / 1.1) < 1e-9);
+  assert.ok(Math.abs(first / second - 3 / 4 * 1.2 / 1.1) < 1e-9);
 });
 
 test("Borrowed Overpower shares the carrier and rate, and Totem releases on the first accepted hit", () => {
@@ -429,7 +429,7 @@ test("Slithereen Crush stuns for the specified duration and Whirlwind reads heal
   cyclone.enemy.hp = cyclone.enemy.maxHp = 100000;
   cast(cyclone.state, cyclone.tower, "whirlwind", "T327");
   assert.equal(cyclone.state.recentHits.length, 2);
-  const expected = 10000 * (1 + cyclone.tower.hero.natural.AGI * .0005);
+  const expected = 10000 * (1 + cyclone.tower.hero.natural.AGI * .0005) * 1.05 * 1.1;
   assert.ok(Math.abs(cyclone.state.recentHits[1].amount - expected) < 1e-8);
 });
 

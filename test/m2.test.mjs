@@ -1,11 +1,12 @@
 import { scheduleEvent } from "../src/game/event-queue.ts";
+import { unitBalance } from "../src/game/m2/combat.ts";
 import { heroThresholds } from "../src/game/m2/hero.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import m2Configuration from "../docs/m2-configuration.json" with { type: "json" };
 import { configuration, cards, chestPools, items, m2Cards, m2Items, openingChoices, qualificationChains, recipes, seasonTasks, workerTowers } from "../src/game/m2/content.ts";
 import { buildAnchor, chooseWaypoint, map, roadEdges, mapVersion } from "../src/game/m2/map.ts";
-import { attackRange, canSeeEnemy, circleId, containmentPoints, creditTime, drain, enqueue, grantHeroExperience, newMatch, qualified, removeDeadEnemy, restoreHeroState, talentHeroDamageFactor } from "../src/game/m2/match.ts";
+import { combatAttributes, attackRange, canSeeEnemy, circleId, containmentPoints, creditTime, drain, enqueue, grantHeroExperience, newMatch, qualified, removeDeadEnemy, restoreHeroState, talentHeroDamageFactor } from "../src/game/m2/match.ts";
 import { movementSweep, moveAlongRoute, moveUnits } from "../src/game/m2/movement.ts";
 import { findPath, staticSweep } from "../src/game/m2/pathfinding.ts";
 import { challengeTemplates, drawMysteryStock } from "../src/game/m2/shops.ts";
@@ -39,10 +40,10 @@ function openHeroChoices(state) {
 test("Historical M2 content and the active pools resolve their qualification providers, skills, worker chains and recipes", () => {
   assert.deepEqual(m2Configuration.openingChoiceOrder, ["i564", "i581", "i569", "i576"]);
   assert.deepEqual(m2Configuration.openingChoiceOrder.map(id => m2Cards.get(id).name), ["小小", "双头龙", "暗影萨满", "复仇之魂"]);
-  assert.deepEqual(openingChoices, [...m2Configuration.openingChoiceOrder, "i551", "i552", "i553", "i554", "i555", "i556", "i557", "i558", "i559", "i560", "i561", "i562", "i563", "i565", "i566", "i567", "i568", "i570", "i572", "i573", "i574", "i575", "i578", "i579", "i580", "i582", "i583", "i584", "i585", "i586", "i587", "i588", "i589", "i590", "i591", "i592", "i593", "i594", "i595", "i596", "i597"]);
+  assert.deepEqual(openingChoices, Array.from({ length: 69 }, (_, index) => "i" + (551 + index)).filter(id => !["i571", "i577"].includes(id)));
   assert.equal(cards.get("i564").levels[0].fields.STR.value, 28);
   assert.equal(cards.get("i564").levels[0].growth.fields.AGI.selectedValue, 0);
-  assert.deepEqual([...m2Cards.keys()], Object.values(configuration.cardPools).flat().filter(id => m2Cards.has(id)));
+  assert.deepEqual([...m2Cards.keys()], Object.values(m2Configuration.cardPools).flat().filter(id => m2Cards.has(id)));
   assert.equal(m2Cards.size, 19);
   assert.equal(workerTowers.size, 3);
   for (const tower of [...cards.values(), ...workerTowers.values()]) {
@@ -59,7 +60,7 @@ test("Historical M2 content and the active pools resolve their qualification pro
     assert.equal(chain.levels.at(-1).id, chain.requireUnit);
   }
   assert.equal(m2Items.size, 202);
-  assert.equal([...recipes.keys()].filter(id => m2Items.has(id)).length, 72);
+  assert.equal([...recipes.keys()].filter(id => m2Items.has(id)).length, 73);
   assert.deepEqual(recipes.get("i265"), ["i266", "i308"]);
   for (const material of [...recipes.values()].flat()) assert.ok(items.has(material), material);
   assert.deepEqual(m2Configuration.chestOverrides.i404.entries, ["i502", "i503"]);
@@ -84,14 +85,14 @@ test("M2 opening, construction, cancellation and refund are ordered and survive 
   const bad = submit(state, "bad", { type: "build-card", cardId: openCard.id, point: { x: 0, y: 0 } });
   assert.deepEqual(bad, { ok: false, reason: "placement" });
   assert.deepEqual(state.cards, [openCard]);
-  assert.equal(state.gold, 2000);
+  assert.equal(state.gold, 2300);
   assert.equal(state.population, 0);
 
   const construction = submit(state, "construction", {
     type: "build-card", cardId: openCard.id, point: { x: -278, y: -174 },
   });
   assert.equal(construction.ok, true);
-  assert.equal(state.gold, 2000);
+  assert.equal(state.gold, 2300);
   assert.equal(state.population, 20);
   assert.equal(state.cards.length, 0);
   assert.equal(state.structures[0].qualification, null);
@@ -108,10 +109,10 @@ test("M2 opening, construction, cancellation and refund are ordered and survive 
   assert.equal(state.randomState, openingRandomState);
 
   const built = submit(state, "base", { type: "build-worker-tower", tower: "n001", point: { x: -288, y: -160 } });
-  assert.equal(state.gold, 1900);
+  assert.equal(state.gold, 2200);
   assert.equal(state.population, 5);
   assert.equal(submit(state, "refund", { type: "cancel-construction", towerId: built.createdId }).ok, true);
-  assert.equal(state.gold, 2000);
+  assert.equal(state.gold, 2300);
   assert.equal(state.population, 0);
 });
 
@@ -169,11 +170,11 @@ test("M2 bounded queue drains equivalently at 1×, 4×, paused and restored in s
   openHeroChoices(late);
   creditTime(late, 40_000);
   const credited = late.clock.targetUs;
-  assert.equal(enqueue(late, { id: "late", matchId: late.matchId, action: { type: "choose-opening", card: "i564" } }), true);
+  assert.equal(enqueue(late, { id: "late", matchId: late.matchId, action: { type: "choose-opening", card: late.openingCandidates[0] } }), true);
   advanceTo(late, credited);
   assert.equal(late.openingCard, null);
   advanceTo(late, credited + 1);
-  assert.equal(late.openingCard, "i564");
+  assert.equal(late.openingCard, late.openingCandidates[0]);
 });
 
 test("the M2 scheduler executes 2300 regular arrivals and cancels the tied last batch before timeout", () => {
@@ -223,7 +224,7 @@ function residual(count, withOutside = false) {
 
 test("ordinary and final-boss C01 use the first batch atomically, permit equality, and ignore the outside", () => {
   for (const wave of [waves[0], waves[54]]) {
-    for (const [count, failed] of [[69, false], [70, true]]) {
+    for (const [count, failed] of [[99, false], [100, true]]) {
       const state = newMatch("capacity", 47);
       state.openingChoicesUnlocked = true;
       // Fast-forward the phase fixture while losing no same-time priority at the actual check.
@@ -232,19 +233,19 @@ test("ordinary and final-boss C01 use the first batch atomically, permit equalit
       state.queue.pending[0].dueUs = wave.startUs;
       state.clock.targetUs = wave.startUs - 1;
       state.enemies = residual(count, true);
-      assert.equal(enqueue(state, { id: "tie", matchId: state.matchId, action: { type: "choose-opening", card: "i564" } }), true);
+      assert.equal(enqueue(state, { id: "tie", matchId: state.matchId, action: { type: "choose-opening", card: state.openingCandidates[0] } }), true);
       advanceTo(state, wave.startUs);
       assert.equal(containmentPoints(state), count + 1);
       assert.equal(state.phase, failed ? "failed" : "running");
-      assert.equal(state.openingCard, failed ? null : "i564");
+      assert.equal(state.openingCard, failed ? null : state.openingCandidates[0]);
     }
   }
 
   const state = newMatch("same-wave", 47);
-  state.enemies = residual(69);
+  state.enemies = residual(99);
   advanceTo(state, waves[0].startUs + waves[0].intervalUs);
   assert.equal(state.phase, "running");
-  assert.equal(containmentPoints(state), 71);
+  assert.equal(containmentPoints(state), 101);
   advanceTo(state, waves[1].startUs);
   assert.equal(state.phase, "failed");
 });
@@ -336,12 +337,12 @@ test("A02 far build approaches without spending, then commits after snapshot rec
   let state = newMatch("a02-approach", 47);
   submit(state, "far", { type: "build-worker-tower", tower: "n001", point: { x: 288, y: -192 } });
   assert.equal(state.structures.length, 0);
-  assert.equal(state.gold, 2000);
+  assert.equal(state.gold, 2300);
   assert.equal(state.population, 0);
   assert.ok(state.approach);
   state = structuredClone(state);
   advanceTo(state, 4 * second);
-  assert.equal(state.gold, 1900);
+  assert.equal(state.gold, 2200);
   assert.equal(state.population, 5);
   assert.equal(state.structures[0].pending, null);
   assert.equal(state.commandResults.far.ok, true);
@@ -428,14 +429,14 @@ test("M2 hero learning spends one point, requires the next rank level, and resum
   assert.equal(submit(state, "construction-skill", skill).reason, "missing");
   advanceTo(state, state.clock.targetUs + second);
   const hero = state.structures[0].hero;
-  assert.deepEqual(hero.natural, { STR: 28, AGI: 0, INT: 15 });
+  assert.deepEqual(hero.natural, { STR: 50, AGI: 22, INT: 37 });
   assert.equal(hero.points, 1);
   assert.equal(submit(state, "rank-1", skill).ok, true);
   assert.equal(submit(state, "too-early", skill).reason, "learning");
   grantHeroExperience(state, tower.createdId, heroThresholds[3]);
   assert.equal(hero.level, 4);
   assert.equal(hero.points, 3);
-  assert.deepEqual(hero.natural, { STR: 52, AGI: 0, INT: 24 });
+  assert.deepEqual(hero.natural, { STR: 86, AGI: 34, INT: 58 });
   assert.equal(submit(state, "rank-2", skill).ok, true);
   state = JSON.parse(JSON.stringify(state));
   restoreHeroState(state);
@@ -483,7 +484,7 @@ test("M2 last prerequisite recycle immediately removes qualification and the nex
   assert.equal(hero.points, 0);
   assert.deepEqual(hero.paid, ["A067"]);
   assert.deepEqual(hero.ranks, { A067: 1, A068: 0, A069: 0, T000: 3 });
-  assert.deepEqual(hero.natural, { STR: 180, AGI: 0, INT: 72 });
+  assert.deepEqual(hero.natural, { STR: 262, AGI: 82, INT: 154 });
 });
 
 test("M2 recycling a completed level-two arrow tower pays object points only once", () => {
@@ -510,6 +511,7 @@ test("M2 prayer books share six worker slots, stack on an open slot purchase and
   advanceTo(state, state.clock.targetUs + second);
   const buy = { type: "buy-book", bookId: "i127" };
   state.inventory = [];
+  state.books = [];
   const first = submit(state, "book", buy);
   assert.equal(submit(state, "another-book", buy).createdId, first.createdId);
   assert.deepEqual(state.books.map(item => [item.slot, item.charges]), [[0, 2]]);
@@ -547,7 +549,8 @@ test("starter gifts keep item order, defer the choice until use and survive retr
   const rng = (Math.imul(initializedRng, 1664525) + 1013904223) >>> 0;
   assert.equal(state.randomState, rng);
   assert.deepEqual(state.inventory.map(item => [item.itemId, item.slot]),
-    [["i006", 1], ["i401", 2], ["i411", 3], ["i411", 4], ["i412", 5]]);
+    [["i006", 1], ["i284", 0], ["i292", 1], ["i297", 2], ["v099", 3], ["i298", 4], ["i299", 5],
+      ["i286", 2], ["i001", 3], ["i287", 4], ["i401", null], ["i411", null], ["i411", null], ["i412", null]]);
   state = JSON.parse(JSON.stringify(state));
   assert.equal(submit(state, "duplicate-pack", { type: "use-item", itemId: starter.id }).ok, false);
   assert.equal(state.randomState, rng);
@@ -571,6 +574,9 @@ test("starter gifts keep item order, defer the choice until use and survive retr
 test("chest use consumes the oldest slotted matching box and one key before reward delivery", () => {
   const state = newMatch("chest-order", 811);
   openHeroChoices(state);
+  state.inventory = state.inventory.filter(item => ["i401", "i411", "i412"].includes(item.itemId));
+  state.inventory.forEach((item, slot) => { item.slot = slot; });
+  state.books = [];
   const [left, right] = state.inventory.filter(item => item.itemId === "i411");
   const chest = state.inventory.find(item => item.itemId === "i401");
   const start = state.randomState;
@@ -601,20 +607,22 @@ test("worker auto-craft uses separate copies, re-enters on pickup and cannot con
   assert.deepEqual(state.inventory.map(item => [item.id, item.itemId, item.charges]),
     [[101, "i125", 1], [craft.createdId, "i123", 0]]);
   assert.equal(submit(state, "again", { type: "pick-up-item", itemId: 103 }).ok, false);
-  assert.equal(state.gold, 2000);
+  assert.equal(state.gold, 2300);
 });
 
 test("normal shop materials craft a real recipe at the source prices", () => {
   const state = newMatch("shop-craft", 47);
+  state.inventory = [];
+  state.books = [];
   const book = submit(state, "recipe-book", { type: "buy-item", itemId: "i241" });
   assert.equal(book.ok, true);
-  assert.equal(state.gold, 1150);
+  assert.equal(state.gold, 1450);
   const crafted = submit(state, "gem", { type: "buy-item", itemId: "i242" });
   assert.equal(crafted.ok, true);
-  assert.equal(state.gold, 200);
-  assert.deepEqual(state.inventory.map(item => item.itemId), ["i004", "i006", "i240"]);
+  assert.equal(state.gold, 500);
+  assert.deepEqual(state.inventory.map(item => item.itemId), ["i240"]);
   assert.equal(submit(state, "unknown-outlet", { type: "buy-item", itemId: "i278" }).ok, false);
-  assert.equal(state.gold, 200);
+  assert.equal(state.gold, 500);
 });
 
 function isolatedEconomy(seed = 47) {
@@ -683,8 +691,8 @@ test("talent card transactions use exact slots and eligible pools, and relocatio
     .map((type, slot) => card(99 + slot, type, slot));
   submit(synthesis, "teach", { type: "choose-talent", choice: "W006" });
   assert.equal(castTalent(synthesis, "craft").ok, true);
-  assert.ok(configuration.cardPools.SR.includes(synthesis.cards[1].card));
-  assert.equal(synthesis.cards[0].id, 103);
+  assert.ok(configuration.cardPools.SR.includes(synthesis.cards[2].card));
+  assert.deepEqual(synthesis.cards.slice(0, 2).map(card => card.id), [102, 103]);
 
   const relocate = newMatch("relocation", 47);
   const built = submit(relocate, "tower", { type: "build-worker-tower", tower: "n001", point: { x: -288, y: -64 } });
@@ -778,7 +786,7 @@ test("W013 applies only to heroes and W019 grows on an actual level or promotion
   assert.equal(talentHeroDamageFactor(damage, 99), 1);
 });
 
-test("mystery stock uses seven draws, caps duplicates, refreshes only once manually and survives failed buys", () => {
+test("mystery stock uses seven draws, caps duplicates, retains two free refreshes plus one per-game token and survives failed buys", () => {
   let rolls = 0;
   assert.deepEqual(drawMysteryStock(() => { rolls++; return 0; }), { i305: 4 });
   assert.equal(rolls, 14);
@@ -790,8 +798,11 @@ test("mystery stock uses seven draws, caps duplicates, refreshes only once manua
   assert.equal(bought.ok, true);
   state = JSON.parse(JSON.stringify(state));
   dispatchWave(state, 26);
+  assert.equal(submit(state, "refresh-again", { type: "buy-special", shop: "mystery", itemId: "i399" }).ok, true);
+  assert.equal(submit(state, "refresh-token", { type: "buy-special", shop: "mystery", itemId: "i399" }).ok, true);
+  assert.equal(state.mysteryRefreshTokens, 0);
   const random = state.randomState;
-  assert.equal(submit(state, "refresh-again", { type: "buy-special", shop: "mystery", itemId: "i399" }).reason, "stock");
+  assert.equal(submit(state, "refresh-exhausted", { type: "buy-special", shop: "mystery", itemId: "i399" }).reason, "stock");
   const itemId = Object.keys(state.mysteryStock)[0];
   const stock = state.mysteryStock[itemId];
   state.gold = 1_000_000;
@@ -803,18 +814,18 @@ test("mystery stock uses seven draws, caps duplicates, refreshes only once manua
   assert.equal(state.randomState, random);
 });
 
-test("24 challenge stages retain source templates and grant stage rewards once after actual death callbacks", () => {
+test("30 challenge stages retain source templates and grant stage rewards once after actual death callbacks", () => {
   for (const template of challengeTemplates) {
     let state = isolatedEconomy();
     dispatchWave(state, 11);
     state.enemies = [];
-    state.challengeStages = Array(8).fill(0);
+    state.challengeStages = Array(10).fill(0);
     state.challengeStages[template.family] = template.stage;
     const result = submit(state, "reserve", { type: "reserve-challenge", unitId: template.unitId });
     assert.equal(result.ok, true);
     assert.equal(submit(state, "too-soon", { type: "reserve-challenge", unitId: "m573" === template.unitId ? "m511" : "m571" }).ok, false);
     state = JSON.parse(JSON.stringify(state));
-    const first = state.challengeReadyUs - 240 * second + (10 + template.interval) * second;
+    const first = state.queue.pending.find(event => event.payload.type === "challenge-spawn").dueUs;
     advanceTo(state, first - 1);
     assert.equal(state.enemies.length, 0, template.unitId);
     for (let index = 0; index < template.count; index++) {
@@ -826,13 +837,11 @@ test("24 challenge stages retain source templates and grant stage rewards once a
       enemy.hp = 0;
       assert.equal(removeDeadEnemy(state, enemy.id), true);
       assert.equal(removeDeadEnemy(state, enemy.id), false);
-      if (index < template.count - 1) assert.equal(state.gold, 2000);
+      if (index < template.count - 1) assert.equal(state.gold, 2300);
     }
-    if (template.family === 0) {
-      const [min, max] = [[30, 120], [100, 260], [240, 400]][template.stage];
-      assert.ok(state.activityScore >= min && state.activityScore <= max);
-    } else if (template.stage === 0) assert.equal(state.gold, 5000);
-    else if (template.stage === 1) assert.equal(state.lumber, 300);
+    assert.equal(state.activityScore ?? 0, 0);
+    if (template.stage === 0) assert.equal(state.gold, 5300);
+    else if (template.stage === 1) assert.equal(state.lumber, 400);
     else assert.equal(Object.values(state.challengeStock)[0], 1);
   }
 });
@@ -888,7 +897,7 @@ test("full worker inventory can buy immediate lumber, and wave reward retries ke
   const result = submit(state, "wood", { type: "buy-item", itemId: "i261" });
   assert.equal(result.ok, true);
   assert.equal(state.gold, 300);
-  assert.equal(state.lumber, 100);
+  assert.equal(state.lumber, 200);
   assert.equal(state.inventory.length, 6);
   assert.equal(submit(state, "reward-before", { type: "claim-wave", slot: 4 }).reason, "missing");
   dispatchWave(state, 45);
@@ -902,6 +911,8 @@ test("full worker inventory can buy immediate lumber, and wave reward retries ke
 
 test("stage-45 charm uses the no-killer death route once, including a live Boss", () => {
   const state = isolatedEconomy();
+  state.inventory = [];
+  state.books = [];
   dispatchWave(state, 45);
   const reward = submit(state, "charm", { type: "claim-wave", slot: 4 });
   dispatchWave(state, 55);
@@ -1117,6 +1128,8 @@ test("season counters respond to real welfare, terminal, overdraft, draw, constr
   for (let seed = 0; seed < 128 && !foundSsr; seed++) {
     const draw = seasonMatch(seed);
     draw.gold = 13_000;
+    draw.inventory = [];
+    draw.books = [];
     assert.ok(submit(draw, "black", { type: "draw", draw: "i005" }).ok);
     assert.equal(draw.seasons.summer.counts[4], 1);
     const ssr = draw.cards.some(card => configuration.cardPools.SSR.includes(card.card));
@@ -1211,7 +1224,7 @@ test("i256 uses a live selected target, rewards the worker without a kill and re
   assert.deepEqual(submit(state, "far", action), { ok: false, reason: "range" });
   Object.assign(target, map.worker);
   assert.equal(submit(state, "point-gold", action).ok, true);
-  assert.equal(state.gold, 2300);
+  assert.equal(state.gold, 2600);
   assert.equal(state.kills ?? 0, 0);
   assert.equal(state.seasons.summer.counts[6], 1);
   assert.equal(state.enemies.some(enemy => enemy.id === target.id), false);
@@ -1315,7 +1328,8 @@ test("N041 through N044 summon two independent wolves with tiered Feedback and f
     const spell = { type: "cast-tower", towerId: tower.id, skillId: "N0" + (41 + index) };
     assert.equal(submit(state, "cast", spell).ok, true);
     advanceTo(state, 500_002);
-    assert.equal(tower.mana, tower.manaMaximum - cost);
+    const native = unitBalance.get(tower.templateId);
+    assert.equal(tower.mana, (native.mana0 ?? 0) + .5 * native.regenMana - cost);
     assert.equal(tower.towerSpellReady[spell.skillId], 22_500_002);
     assert.equal(state.summons.length, 2);
     assert.ok(state.summons.every(wolf => wolf.templateId === "b" + (103 + index) && wolf.summon.independent));
@@ -1388,6 +1402,8 @@ test("a single wolf takes a routed move, an explicit attack and a stop across a 
 test("A18 real death dispatch drops the four-tier chest or key once at the death point", () => {
   for (const expected of ["i404", "i414"]) {
     const state = isolatedEconomy();
+    state.inventory = [];
+    state.books = [];
     dispatchWave(state, 1);
     state.wave = 30;
     const step = rng => (Math.imul(rng, 1664525) + 1013904223) >>> 0;
@@ -1431,19 +1447,22 @@ test("N045 through N047 retain a fixed field, stage 120 arrows, and resume deter
     assert.equal(emit.payload.center.x, tower.x + 200);
     assert.equal(emit.payload.remaining, 119);
     assert.equal(emit.payload.amount, raw);
-    assert.equal(tower.mana, tower.manaMaximum - (index === 2 ? 50 : 100));
+    const native = unitBalance.get(tower.templateId);
+    assert.equal(tower.mana, native.mana0 + .5 * native.regenMana - (index === 2 ? 50 : 100));
     const restored = JSON.parse(JSON.stringify(state));
     const interrupted = structuredClone(state);
     assert.equal(submit(interrupted, "stop", { type: "stop-tower-cast", towerId: tower.id }).ok, true);
     const stoppedRng = interrupted.randomState;
     advanceTo(interrupted, 9 * second);
     assert.equal(interrupted.randomState, stoppedRng);
+    let emitted = 1;
     while (state.queue.pending.some(event => event.payload.type === "sword-rain-emit")) {
-      const due = state.queue.pending.find(event => event.payload.type === "sword-rain-emit").dueUs;
+      const next = state.queue.pending.find(event => event.payload.type === "sword-rain-emit");
+      if (next.payload.remaining > 0) emitted++;
+      const due = next.dueUs;
       advanceTo(state, due);
     }
-    const expectedRng = Array.from({ length: 119 }).reduce(rng => (Math.imul(rng, 1664525) + 1013904223) >>> 0, stoppedRng);
-    assert.equal(state.randomState, expectedRng);
+    assert.equal(emitted, 120);
     advanceTo(state, 9 * second);
     advanceTo(restored, 9 * second, 11);
     assert.deepEqual(restored, state);
@@ -1499,14 +1518,14 @@ test("Q20 transforms a real Tiny tower in place and persists the skill slots and
   assert.equal(tower.templateId, "G059");
   assert.equal(tower.qualification, qualification);
   assert.equal(tower.avalancheReadyUs, 20 * second);
-  assert.deepEqual(tower.hero.natural, { STR: 58, AGI: 30, INT: 45 });
+  assert.deepEqual(tower.hero.natural, { STR: 68, AGI: 40, INT: 55 });
   assert.deepEqual(tower.hero.ranks, { A148: 1, A149: 1 });
   assert.deepEqual(tower.hero.paid, ["A148", "A149"]);
   assert.ok(learnableSkills("G059").some(skill => skill.skillId === "A148"));
   assert.deepEqual(restored.inventory.filter(item => item.towerId === towerId).map(item => item.itemId), ["i310", "i304"]);
   assert.deepEqual(restored.inventory.filter(item => item.slot === null).map(item => item.itemId), ["i101", "i198"]);
   assert.equal(submit(restored, "no-menu", action).ok, false);
-  assert.deepEqual(tower.hero.natural, { STR: 58, AGI: 30, INT: 45 });
+  assert.deepEqual(tower.hero.natural, { STR: 68, AGI: 40, INT: 55 });
 });
 
 test("Max Necromancy uses live gear and mana, shares the cooldown and expires its two registered entities", async () => {
@@ -1550,14 +1569,14 @@ test("Q46 growth attack survives qualification downgrade, restore and form chang
     }
   }
   assert.equal(hero.level, 25);
-  assert.deepEqual(hero.growthBonus, { attack: 540, modelScale: 1.7, learnedIn: "H021" });
-  assert.deepEqual(hero.natural, { STR: 220, AGI: 0, INT: 87 });
+  assert.deepEqual(hero.growthBonus, { attack: 640, modelScale: 1.7, learnedIn: "H021" });
+  assert.deepEqual(hero.natural, { STR: 295, AGI: 75, INT: 162 });
   assert.ok(submit(state, "lose-qualification", { type: "recycle-tower", towerId: provider.id }).ok);
   grantHeroExperience(state, tower.id, heroThresholds[25] - hero.xp);
   assert.equal(hero.level, 20);
   assert.equal(hero.ranks.A069, 2);
-  assert.deepEqual(hero.natural, { STR: 180, AGI: 0, INT: 72 });
-  assert.deepEqual(hero.growthBonus, { attack: 540, modelScale: 1.7, learnedIn: "H021" });
+  assert.deepEqual(hero.natural, { STR: 240, AGI: 60, INT: 132 });
+  assert.deepEqual(hero.growthBonus, { attack: 640, modelScale: 1.7, learnedIn: "H021" });
   const restored = JSON.parse(JSON.stringify(state));
   restoreHeroState(restored);
   const [actor] = restored.structures;
@@ -1579,19 +1598,19 @@ test("Q46 growth attack survives qualification downgrade, restore and form chang
     advanceTo(run, now + 1);
     return run.recentHits.find(hit => hit.casterId === source.id).amount;
   }
-  const contribution = weaponHit(540, false) - weaponHit(0, false);
+  const contribution = weaponHit(640, false) - weaponHit(0, false);
   assert.ok(contribution > 0);
-  assert.ok(Math.abs(weaponHit(540, true) - weaponHit(0, true) - 1.5 * contribution) < 1e-9);
+  assert.ok(Math.abs(weaponHit(640, true) - weaponHit(0, true) - 1.5 * contribution) < 1e-9);
   assert.ok(submit(restored, "form", { type: "choose-skin", towerId: actor.id, choice: "S212" }).ok);
   assert.equal(actor.templateId, "G059");
-  assert.deepEqual(actor.hero.growthBonus, { attack: 540, modelScale: 1.7, learnedIn: "H021" });
+  assert.deepEqual(actor.hero.growthBonus, { attack: 640, modelScale: 1.7, learnedIn: "H021" });
   assert.equal(actor.radius, tower.radius);
   assert.equal(heroModelScale(actor.hero, actor.templateId), 1.7);
   const legacy = structuredClone(restored);
   delete legacy.structures[0].hero.growthBonus;
   restoreHeroState(legacy);
   restoreHeroState(legacy);
-  assert.deepEqual(legacy.structures[0].hero.growthBonus, { attack: 180, modelScale: .9, learnedIn: "G059" });
+  assert.deepEqual(legacy.structures[0].hero.growthBonus, { attack: 200, modelScale: .9, learnedIn: "G059" });
 });
 
 test("manual self-buff settles without a target and shares automatic cooldown after restore", async () => {
@@ -1680,12 +1699,15 @@ test("H005 actual casts settle every rank and A021 multiplies their nonlethal ma
       boosted.structures[0].hero.ranks.A021 = index + 1;
       for (const run of [state, boosted]) {
         assert.ok(submit(run, id, { type: "cast-hero", towerId: actor.id, skillId: id }).ok);
+        const caster = run.structures[0];
+        const initialMana = caster.mana;
+        const regen = caster.manaRegen;
         advanceTo(run, 300_002);
-        assert.equal(run.structures[0].mana, run.structures[0].manaMaximum - cost);
+        assert.ok(Math.abs(caster.mana - (initialMana + .3 * regen - cost)) < 1e-8);
         assert.equal(run.structures[0].heroSpellReady[id], 300_002 + cooldown * second);
         advanceTo(run, 1_200_000);
       }
-      const expected = damage * (id === "A019" ? .8 : 1) * 1.1;
+      const expected = damage * (id === "A019" ? .8 : 1) * 1.1 * 1.155;
       assert.ok(Math.abs(state.recentHits[0].amount - expected) < 1e-7, id);
       assert.ok(Math.abs(boosted.recentHits[0].amount - expected * factor) < 1e-7, id);
     }
@@ -1714,17 +1736,17 @@ test("H012 ranks drive arrow costs, Strafe duration and Devour's independent tim
         advanceTo(state, state.queue.pending.find(event => event.payload.type === "weapon-fire").dueUs);
         const missile = state.queue.pending.find(event => event.payload.type === "weapon-impact").payload.shot;
         assert.equal(missile.orbBonus, 500 + 200 * index);
-        assert.equal(tower.mana, tower.manaMaximum - 3);
+        assert.ok(Math.abs(tower.mana - (tower.manaMaximum - 188 + (state.queue.nowUs - 2) / second * 3.01 - 3)) < 1e-8);
         continue;
       }
       assert.ok(submit(state, id, { type: "cast-hero", towerId: tower.id, skillId: id }).ok);
       advanceTo(state, 300_002);
       if (id === "A041") {
         assert.equal(tower.strafeUntilUs, 300_002 + [4, 5, 6, 7, 8, 10][index] * second);
-        assert.equal(tower.mana, tower.manaMaximum - 30 - 10 * index);
+        assert.ok(Math.abs(tower.mana - (tower.manaMaximum - 188 + .3 * 3.01 - 20 - 10 * index)) < 1e-8);
       } else {
         assert.equal(state.enemies.length, 0);
-        assert.deepEqual(Object.values(tower.contracts), [Math.trunc(20_000 * (.08 + index * .01))]);
+        assert.deepEqual(Object.values(tower.contracts), [20_000 * (10 + index) / 100]);
         const restored = structuredClone(state);
         advanceTo(restored, 120_300_002);
         assert.deepEqual(restored.structures[0].contracts, {});
@@ -1758,11 +1780,11 @@ test("H012 manual orb uses its 1300 range and charges only after a valid windup"
     scheduleEvent(state.queue, 1, { type: "weapon-ready", towerId: tower.id });
     advanceTo(state, state.queue.nowUs + 1);
     assert.equal(tower.attack.manualFlame, true);
-    assert.equal(tower.mana, tower.manaMaximum);
+    assert.equal(tower.mana, 100);
     enemy.x += movement;
     const due = state.queue.pending.find(event => event.payload.type === "weapon-fire").dueUs;
     advanceTo(state, due);
-    assert.equal(tower.mana, tower.manaMaximum - (movement === 0 ? 3 : 0));
+    assert.ok(Math.abs(tower.mana - (movement === 0 ? 100 + (due - 3) / second * tower.manaRegen - 3 : 100)) < 1e-8);
     const impact = state.queue.pending.find(event => event.payload.type === "weapon-impact");
     assert.equal(impact?.payload.shot.orbBonus, movement === 0 ? 500 : undefined);
   }
@@ -1784,7 +1806,7 @@ test("H012 automatic flame yields to eligible corrosion while a manually aimed a
     const { shot } = state.queue.pending.find(event => event.payload.type === "weapon-impact").payload;
     assert.equal(shot.orbBonus, manual ? 500 : undefined);
     assert.equal(shot.corrosion, manual ? undefined : 70);
-    if (manual) assert.equal(tower.manaMaximum - tower.mana, 3);
+    if (manual) assert.ok(Math.abs(tower.manaMaximum - tower.mana - (188 - (state.queue.nowUs - 2) / second * tower.manaRegen + 3)) < 1e-8);
     else assert.equal(tower.mana, undefined);
   }
 });
@@ -1794,9 +1816,12 @@ test("N001 manual flame runs one equipment spell effect at release and its auto 
     const { state, tower, enemy } = await damagePipelineFixture();
     tower.templateId = "n142";
     tower.mana = 150;
+    tower.manaMaximum = 500;
+    tower.manaStaticMaximum = 500;
+    tower.manaLastUs = state.queue.nowUs;
     enemy.x += 200;
     enemy.hp = enemy.maxHp = 10_000;
-    state.randomState = 1;
+    state.randomState = 100;
     state.inventory = [{ id: 902, itemId: "i134", slot: 0, towerId: tower.id, point: { ...tower }, charges: 0 }];
     assert.equal(submit(state, "arm-arrow", manual ?
       { type: "cast-flame-arrow", towerId: tower.id, targetId: enemy.id } :
@@ -2029,7 +2054,7 @@ test("A067 avalanche uses a distinct same-clock source and interrupts only eligi
   assert.ok(structure.hp < 10_000);
   assert.equal(magicImmune.stunUntilUs, undefined);
   assert.equal(magicImmune.hp, 10_000);
-  assert.deepEqual(restored.recentHits.map(hit => hit.casterId), [event.payload.source.id, event.payload.source.id]);
+  assert.deepEqual(restored.recentHits.map(hit => hit.casterId), [tower.id, tower.id]);
 });
 
 test("N003 applies physical bash to magic-immune ground and adds damage without stunning structures", async () => {
@@ -2040,7 +2065,7 @@ test("N003 applies physical bash to magic-immune ground and adds damage without 
     state.randomState = 2048;
     impact({ ...shot, sourceTemplate: tower.templateId });
     advanceTo(state, state.queue.nowUs + 1);
-    assert.equal(enemy.hp, 640);
+    assert.ok(Math.abs(enemy.hp - (1000 - 360 * 2 * 1.155)) < 1e-8);
     assert.equal(enemy.stunUntilUs, structure ? undefined : state.queue.nowUs + 10_000);
   }
 });
@@ -2189,14 +2214,14 @@ test("B03 entry zero skips reactions while N533 zero still consumes an existing 
   const { state, enemy, shot, impact } = await damagePipelineFixture();
   enemy.abilities = ["N526", "N533"];
   enemy.barrier = { hits: 5, untilUs: second };
-  state.randomState = 1; // N533 uses the fifth draw (6), after four global weapon proc draws.
+  state.randomState = 1; // The free weapon critical precedes the four ordinary weapon proc draws and N533.
   impact({ ...shot, raw: 0 });
   impact(shot);
   const restored = structuredClone(state);
   advanceTo(restored, state.queue.nowUs + 1, 1);
   assert.equal(restored.enemies[0].barrier.hits, 4);
   assert.equal(restored.enemies[0].hp, 1000);
-  assert.equal(restored.randomState, 217083232);
+  assert.equal(restored.randomState, 1587069247);
 });
 
 test("ordinary weapons reject protected targets before acquisition and before hit rolls", async () => {
@@ -2259,7 +2284,7 @@ test("q007 queues one capped volley, keeps captured attack, and rechecks its pri
   const volley = restored.recentHits.filter(hit => hit.sourceTemplate === "q007");
   assert.deepEqual(volley.map(hit => hit.targetId), [enemy.id, ...Array.from({ length: 9 }, (_, index) => 920 + index)]);
   assert.ok(volley.every(hit => hit.ownerId === undefined && hit.casterId === queued.payload.source.id));
-  assert.ok(volley.every(hit => Math.abs(hit.amount - (queued.payload.base + 1) * 1.4) < .000001));
+  assert.ok(volley.every(hit => [1, 2].some(critical => Math.abs(hit.amount - (queued.payload.base + 1) * 1.4 * critical) < .000001)));
 });
 
 test("N068 reads unclamped attack speed and zeros the parent after its separate range damage", async () => {
@@ -2274,7 +2299,7 @@ test("N068 reads unclamped attack speed and zeros the parent after its separate 
     state.enemies.push(outsideOrdinary);
     impact({ ...shot, weapon, sourceTemplate: tower.templateId });
     advanceTo(state, state.queue.nowUs + 1);
-    const expected = (weapon.base + weapon.dice * (weapon.sides + 1) / 2) * .8;
+    const expected = (weapon.base + weapon.dice * (weapon.sides + 1) / 2) * .8 * 1.155;
     assert.ok(Math.abs(10_000 - enemy.hp - (slow > 1 ? 0 : expected)) < .000001);
     assert.ok(Math.abs(10_000 - outsideOrdinary.hp - (slow === 1 ? expected : 0)) < .000001);
   }
@@ -2286,8 +2311,8 @@ test("the two infernal checks and Q36/Q37 each roll on attack damage without a m
   const next = prior => (Math.imul(prior, 1664525) + 1013904223) >>> 0;
   impact(shot);
   advanceTo(state, state.queue.nowUs + 1);
-  assert.equal(enemy.hp, 900);
-  assert.equal(state.randomState, next(next(next(next(1972)))));
+  assert.equal(enemy.hp, 1000 - 100 * 2 * 1.155);
+  assert.equal(state.randomState, next(next(next(next(next(1972))))));
 });
 
 test("N017 T038 hits at sweep contact, preserves its q001 after retirement, and survives reload past the caster lifetime", async () => {
@@ -2311,7 +2336,7 @@ test("N017 T038 hits at sweep contact, preserves its q001 after retirement, and 
   advanceTo(state, first.dueUs - 1);
   assert.equal(enemy.hp, ordinaryHp);
   advanceTo(state, first.dueUs);
-  assert.ok(Math.abs(enemy.hp - (ordinaryHp - 240)) < .000001);
+  assert.ok(Math.abs(enemy.hp - (ordinaryHp - 240 * 1.155)) < .000001);
   assert.ok(submit(state, "retire-original-source", { type: "recycle-tower", towerId: tower.id }).ok);
   const restored = JSON.parse(JSON.stringify(state));
   restoreHeroState(restored);
@@ -2331,10 +2356,11 @@ test("N054 commits its closed-area child packets in creation order before the or
   const outer = { ...enemy, id: 935, x: enemy.x + 501 };
   const edge = { ...enemy, id: 936, x: enemy.x + 500, abilities: ["T060"] };
   state.enemies = [edge, outer, enemy];
-  state.randomState = 1972;
+  state.randomState = 9; // Fourth roll triggers N054; the free critical roll stays ordinary.
   impact({ ...shot, sourceTemplate: tower.templateId });
   advanceTo(state, state.queue.nowUs + 1);
-  assert.deepEqual(state.recentHits.map(hit => [hit.targetId, hit.amount]), [[enemy.id, 960], [edge.id, 960], [enemy.id, 100]]);
+  assert.deepEqual(state.recentHits.map(hit => hit.targetId), [enemy.id, edge.id, enemy.id]);
+  assert.ok(state.recentHits.every((hit, index) => Math.abs(hit.amount - [960, 960, 100][index] * 1.155) < 1e-8));
   assert.equal(outer.hp, 10_000);
 });
 
@@ -2347,7 +2373,7 @@ test("Q45 applies a cold-arrow slot without overwriting equipped frost and leave
     scheduleEvent(state.queue, second, { type: "frost-expire", enemyId: enemy.id });
     impact({ ...shot, sourceTemplate: tower.templateId, frost: .06 });
     advanceTo(state, state.queue.nowUs + 1);
-    assert.equal(enemy.hp, 900);
+    assert.equal(enemy.hp, 1000 - 100 * 1.155);
     assert.equal(enemy.frost.factor, .6);
     assert.equal(enemy.coldArrow?.factor, immune ? undefined : .94);
     const restored = JSON.parse(JSON.stringify(state));
@@ -2378,7 +2404,7 @@ test("N058 submits a separate T039 chain in range order with one actual source a
     assert.ok(chain.every(hit => hit.casterId !== tower.id && hit.casterId === chain[0].casterId && hit.ownerId === tower.id));
     assert.equal(lowId.spellShieldReadyUs, undefined);
     assert.equal(immune.hp, 10_000);
-    assert.equal(enemy.hp, shielded ? 9900 : 9580);
+    assert.equal(enemy.hp, 10000 - (shielded ? 100 : 420) * 1.155);
     assert.equal(state.recentHits.at(-1).sourceTemplate, tower.templateId);
     if (shielded) assert.ok(enemy.spellShieldReadyUs > state.queue.nowUs);
   }
@@ -2413,7 +2439,7 @@ test("i322 reads the owner's current raw attack speed when the sweep hits", asyn
   advanceTo(restored, restored.queue.nowUs + 1);
   const [hit] = restored.recentHits;
   assert.equal(hit.sourceTemplate, "q019");
-  assert.equal(hit.amount, Math.floor(6300 / shot.weapon.cooldown + (1 - 1.2 - .2) * 1000));
+  assert.ok(Math.abs(hit.amount - Math.floor(6300 / shot.weapon.cooldown + (1 - 1.2 - .2) * 1300) * 1.155) < 1e-8);
   assert.equal(hit.ownerId, tower.id);
 });
 
@@ -2446,7 +2472,7 @@ test("N525 checks the owner position only for actual temporary sources and skips
     } });
     advanceTo(state, state.queue.nowUs + 1);
     assert.equal(state.recentHits[0].casterId, 1990);
-    assert.equal(state.recentHits[0].amount, withOwner ? 32 : 80);
+    assert.ok(Math.abs(state.recentHits[0].amount - (withOwner ? 32 * 1.155 : 80)) < 1e-8);
   }
 });
 
@@ -2458,7 +2484,7 @@ test("a naturally expired ward preserves green and blue contracts on an already 
   const ward = { ...map.worker, id: 901, templateId: "b122", pending: null, population: 0, radius: 0,
     qualification: null, summon: { ownerId: tower.id, attack: 40, speed: 0, green: .6, blue: 6, skillId: "A094" } };
   state.summons = [ward];
-  state.randomState = 2048;
+  state.randomState = 9;
   scheduleEvent(state.queue, 1, { type: "summon-expire", unitId: ward.id });
   impact({ ...shot, sourceTemplate: ward.templateId, summon: { id: ward.id, point: { ...map.worker }, banner: false, skillId: "A094" } }, 2);
   advanceTo(state, state.queue.nowUs + 1);
@@ -2468,7 +2494,7 @@ test("a naturally expired ward preserves green and blue contracts on an already 
   advanceTo(restored, restored.queue.nowUs + 1);
   const hits = restored.recentHits;
   assert.equal(hits.length, 3);
-  assert.ok(Math.abs(hits[0].amount - 60 * (1 + 100 * .0005)) < .000001);
+  assert.ok(Math.abs(hits[0].amount - 60 * (1 + 100 * .0005) * 1.155) < .000001);
   assert.ok(hits[1].amount > 120);
   assert.ok(hits.every(hit => hit.casterId === ward.id && hit.ownerId === tower.id && hit.targetId === enemy.id));
 });
@@ -2476,7 +2502,7 @@ test("a naturally expired ward preserves green and blue contracts on an already 
 test("B03 i263 executes its divine child before committing the unchanged parent amount", async () => {
   const { state, tower, enemy, shot, impact } = await damagePipelineFixture();
   state.inventory = [{ id: 902, itemId: "i263", towerId: tower.id, slot: 0, point: tower, charges: 0 }];
-  state.randomState = 870; // The fifth draw is 21, just above the 20% divine critical threshold.
+  state.randomState = 0; // The sixth roll leaves the divine child noncritical after the new weapon critical draw.
   impact(shot);
   advanceTo(state, state.queue.nowUs + 1);
   assert.equal(state.recentHits.length, 2);
@@ -2484,9 +2510,9 @@ test("B03 i263 executes its divine child before committing the unchanged parent 
   assert.equal(child.casterId, tower.id);
   assert.equal(parent.casterId, tower.id);
   assert.equal(child.atUs, parent.atUs);
-  assert.ok(Math.abs(child.amount - 20.886) < 1e-8);
-  assert.ok(Math.abs(parent.amount - 118) < 1e-8);
-  assert.ok(Math.abs(enemy.hp - 861.114) < 1e-8);
+  assert.ok(Math.abs(child.amount - 20.886 * 1.155) < 1e-8);
+  assert.ok(Math.abs(parent.amount - 118 * 1.155) < 1e-8);
+  assert.ok(Math.abs(enemy.hp - (1000 - (20.886 + 118) * 1.155)) < 1e-8);
 });
 
 test("q025 respects the first N521 protection and bypasses an existing grave and T202", async () => {
@@ -2529,6 +2555,7 @@ test("N582–N584 reanimate in place on strict overkill without registering a de
     assert.equal(restored.kills ?? 0, 0);
     assert.deepEqual(restored.structures[0].thunderClap, { amount: slow, untilUs: restored.queue.nowUs + 4 * second });
     state.queue.pending = [];
+    enemy.hp = 50 * (1.05 * 1.1);
     impact({ ...shot, raw: 50 });
     advanceTo(state, state.queue.nowUs + 1);
     assert.equal(state.enemies.length, 0);
@@ -2542,17 +2569,17 @@ test("N536 dispels frost above ten percent, while an independent BPSE survives t
   enemy.abilities = ["N536"];
   enemy.stunUntilUs = 8 * second;
   enemy.frost = { factor: .8, expiresUs: 8 * second };
-  impact(shot);
+  impact({ ...shot, raw: 80 });
   advanceTo(state, state.queue.nowUs + 1);
-  assert.equal(enemy.shellDamage, 100);
+  assert.equal(enemy.shellDamage, 80 * (1.05 * 1.1));
   assert.ok(enemy.stunUntilUs);
   const restored = structuredClone(state);
-  scheduleEvent(restored.queue, 1, { type: "weapon-impact", shot: { ...shot, raw: 1 }, travelUs: 0 });
+  scheduleEvent(restored.queue, 1, { type: "weapon-impact", shot: { ...shot, raw: 8 }, travelUs: 0 });
   advanceTo(restored, restored.queue.nowUs + 1);
   assert.equal(restored.enemies[0].shellDamage, 0);
   assert.equal(restored.enemies[0].stunUntilUs, 8 * second);
   assert.equal(restored.enemies[0].frost, undefined);
-  assert.equal(restored.enemies[0].hp, 899);
+  assert.equal(restored.enemies[0].hp, 1000 - 88 * (1.05 * 1.1));
 });
 
 test("dispelling or killing one A093 target ends its channel without releasing a different target", async () => {
@@ -2597,52 +2624,43 @@ test("N709 reads the previous resistance for a magic packet and updates at the c
   scheduleEvent(state.queue, 1, { type: "immolation", towerId: tower.id });
   advanceTo(state, state.queue.nowUs + 1);
   assert.equal(enemy.berserkerResistanceRank, 9);
-  assert.ok(Math.abs(enemy.hp - (120 - 60 * .8 * .85 * .9)) < 1e-8);
+  assert.ok(Math.abs(enemy.hp - (120 - 60 * .8 * .85 * .9 * 1.155)) < 1e-8);
   const restored = structuredClone(state);
   advanceTo(restored, state.queue.nowUs + second);
   assert.equal(restored.enemies[0].berserkerResistanceRank, 10);
-  assert.ok(Math.abs(restored.enemies[0].hp - (enemy.hp - 60 * .8 * .85 * .1)) < 1e-8);
+  assert.ok(Math.abs(restored.enemies[0].hp - (enemy.hp - 60 * .8 * .85 * .1 * 1.155)) < 1e-8);
 });
 
-test("Demonflame toggles in its original slot and restores the next self-damage tick", async () => {
+test("Demonflame keeps its item identity and passive pulse across restore, live life changes and dropping", async () => {
   const { state, tower, enemy } = await damagePipelineFixture();
-  state.inventory = [{ id: 902, itemId: "i332", towerId: tower.id, slot: 3, point: map.worker, charges: 0 }];
+  tower.qualification = "P006";
+  state.structures.push({ ...map.worker, x: map.worker.x + 1500, id: 903, templateId: "n167", pending: null });
+  state.books = [];
+  state.inventory = [{ id: 902, itemId: "i330", slot: 0, point: map.worker, charges: 37 }];
   enemy.hp = enemy.maxHp = 1_000_000;
-  assert.equal(submit(state, "light", { type: "cast-equipment", towerId: tower.id, itemId: 902 }).ok, true);
-  const lit = state.inventory[0];
-  assert.deepEqual([lit.itemId, lit.slot, lit.charges], ["i330", 3, 0]);
-  assert.notEqual(lit.id, 902);
-  const originalMaximum = tower.life.maximum;
+  assert.ok(submit(state, "equip-heart", { type: "transfer-item", towerId: tower.id, itemId: 902 }).ok);
+  advanceTo(state, state.queue.pending.find(entry => entry.payload.type === "demonflame").dueUs);
+  const maximum = tower.life.maximum;
   const purchase = submit(state, "buy-vitality-booster", { type: "buy-item", itemId: "i148" });
   assert.ok(purchase.ok);
   assert.ok(submit(state, "equip-vitality-booster", { type: "transfer-item", itemId: purchase.createdId, towerId: tower.id }).ok);
-  assert.equal(tower.life.maximum, originalMaximum + 500);
-  assert.equal(tower.life.hp, originalMaximum + 500);
-  assert.ok(submit(state, "remove-vitality-booster", { type: "transfer-item", itemId: purchase.createdId }).ok);
-  assert.equal(tower.life.maximum, originalMaximum);
-  assert.equal(tower.life.hp, originalMaximum);
-  assert.equal(submit(state, "drop", { type: "drop-item", itemId: lit.id }).ok, false);
+  assert.equal(tower.life.maximum, maximum + 500);
   const first = state.queue.pending.find(entry => entry.payload.type === "demonflame").dueUs;
   const restored = structuredClone(state);
   advanceTo(restored, first);
   const current = restored.structures[0];
-  assert.equal(restored.enemies[0].hp, enemy.hp);
-  assert.ok(Math.abs(current.life.hp / current.life.maximum - .92) < 1e-8);
-  advanceTo(restored, first + second);
+  assert.equal(current.life.hp, tower.life.hp);
   assert.ok(restored.enemies[0].hp < enemy.hp);
+  assert.deepEqual(restored.inventory.filter(item => item.itemId === "i330").map(item => [item.id, item.slot, item.charges]), [[902, 0, 37]]);
   current.life.hp = current.life.maximum * .19;
+  advanceTo(restored, first + second);
+  assert.equal(restored.inventory.find(item => item.id === 902).itemId, "i330");
+  assert.ok(current.demonflameTimer);
+  const hp = restored.enemies[0].hp;
+  assert.ok(submit(restored, "drop-heart", { type: "drop-item", itemId: 902 }).ok);
+  assert.equal(current.demonflameTimer, undefined);
   advanceTo(restored, first + 2 * second);
-  const closed = restored.inventory.find(item => item.towerId === tower.id);
-  assert.equal(closed.itemId, "i332");
-  assert.equal(closed.slot, 3);
-  assert.equal(restored.queue.pending.some(entry => entry.payload.type === "demonflame"), false);
-  closed.charges = 1;
-  current.life.hp = current.life.maximum * .7;
-  const relight = { type: "cast-equipment", towerId: tower.id, itemId: closed.id };
-  assert.equal(submit(restored, "low-life-relight", relight).reason, "resources");
-  assert.equal(closed.charges, 0);
-  assert.equal(current.demonflameReadyUs, restored.queue.nowUs + second);
-  assert.equal(submit(restored, "cooldown-after-low-life", relight).reason, "cooldown");
+  assert.equal(restored.enemies[0].hp, hp);
 });
 
 test("A069 applies the template multiplier at the time of each real learning event", async () => {
@@ -2650,7 +2668,7 @@ test("A069 applies the template multiplier at the time of each real learning eve
   const hero = newHero("H021");
   Object.assign(hero, { level: 25, points: 6 });
   for (let i = 0; i < 6; i++) assert.equal(learnHeroSkill(hero, "G059", "A069"), true);
-  assert.equal(hero.growthBonus.attack, 540);
+  assert.equal(hero.growthBonus.attack, 640);
   assert.equal(heroModelScale(hero, "G059"), 2.72);
   assert.equal(heroModelScale(structuredClone(hero), "H021"), 2.72);
 });
@@ -2681,16 +2699,18 @@ test("i310 grants A154 only at pickup, gives its initial cooldown and revokes it
     const caster = restricted.structures[0];
     assert.ok(submit(restricted, "target-restricted-ally", { ...cast, targetId }).ok);
     const effectAt = restricted.queue.pending[0].dueUs;
+    const before = caster.mana + caster.manaRegen * (effectAt - caster.manaLastUs) / second;
     advanceTo(restricted, effectAt);
-    assert.ok(Math.abs(caster.mana - (caster.manaMaximum - 150)) < 1e-8);
+    assert.ok(Math.abs(caster.mana - (before - 150)) < 1e-8);
     assert.equal(caster.scepterSwap.readyUs, effectAt + 10 * second);
     assert.equal(restricted.queue.pending.some(event => event.payload.type === "scepter-swap"), false);
     assert.deepEqual([caster.x, caster.y], [tower.x, tower.y]);
   }
   assert.ok(submit(state, "start-swap", cast).ok);
   const effectAt = state.queue.pending[0].dueUs;
+  const before = tower.mana + tower.manaRegen * (effectAt - tower.manaLastUs) / second;
   advanceTo(state, effectAt);
-  assert.ok(Math.abs(tower.mana - (tower.manaMaximum - 150)) < 1e-8);
+  assert.ok(Math.abs(tower.mana - (before - 150)) < 1e-8);
   assert.ok(submit(state, "leave-after-effect", { type: "transfer-item", itemId: 902 }).ok);
   assert.equal(tower.scepterSwap, undefined);
   const previousX = tower.x;
@@ -2890,7 +2910,7 @@ test("N710–N712 spend mana at effect and apply their distinct low-life or summ
       assert.equal(restored.enemies.some(unit => unit.id === child.id && unit.unitId === child.unitId), false);
     }
     if (id === "N712") {
-      assert.equal(enemy.hp, 600);
+      assert.equal(enemy.hp, 700 - 100 * 1.155);
       assert.equal(ally.hp, 200);
     }
   }
@@ -3026,11 +3046,13 @@ test("manual spell targets distinguish empty ground from a missing unit and surv
   assert.equal(submit(state, "invalid-unit", { ...cast, skillId: "A092", targetId: 909 }).reason, "range");
   assert.equal(tower.mana, undefined);
   assert.equal(submit(state, "empty-ground", cast).ok, true);
+  const initialMana = tower.mana;
+  const regen = tower.manaRegen;
   const restored = structuredClone(state);
   advanceTo(restored, state.queue.nowUs + 300_000);
   assert.equal(restored.summons.length, 8);
   assert.ok(restored.summons.every(ward => Math.abs((ward.x - cast.point.x) ** 2 + (ward.y - cast.point.y) ** 2 - 90_000) < 1e-8));
-  assert.ok(Math.abs(restored.structures[0].mana - (restored.structures[0].manaMaximum - 100)) < 1e-8);
+  assert.ok(Math.abs(restored.structures[0].mana - (initialMana + .3 * regen - 100)) < 1e-8);
 });
 
 test("A092 reserves the first slot for the shielded primary target and orders eligible fork links by creation", async () => {
@@ -3110,7 +3132,7 @@ test("i200 and i265 compose their documented magic-resistance penetration in the
   state.inventory = ["i200", "i265", "i308"].map((itemId, slot) => ({ id: 902 + slot, itemId, slot, towerId: tower.id, point: tower, charges: 0 }));
   scheduleEvent(state.queue, 1, { type: "immolation", towerId: tower.id });
   advanceTo(state, state.queue.nowUs + 1);
-  assert.ok(Math.abs(1000 - enemy.hp - 48 * .7075) < 1e-8);
+  assert.ok(Math.abs(1000 - enemy.hp - 48 * .7075 * 1.155) < 1e-8);
 });
 
 test("i276 seals life directly and returns eighty percent of the amount after a saved six-second window", async () => {
@@ -3160,7 +3182,12 @@ test("i276 automatic order saves the exact item and does not spend after an earl
   for (const transferFirst of [false, true]) {
     const { state, tower, enemy } = await damagePipelineFixture();
     tower.manaOffset = 1000;
+    tower.mana = 1000;
+    tower.manaMaximum = 1000;
+    tower.manaStaticMaximum = 0;
+    tower.manaLastUs = state.queue.nowUs;
     Object.assign(enemy, { unitId: "mBOS", x: tower.x + 500, hp: 20_000, maxHp: 20_000, abilities: ["N534"] });
+    state.books = [];
     state.inventory = [{ id: 902, itemId: "i276", towerId: tower.id, slot: 0, point: { ...map.worker }, charges: 0 }];
     scheduleEvent(state.queue, 0, { type: "weapon-ready", towerId: tower.id });
     if (transferFirst) scheduleEvent(state.queue, 0, { type: "command",
@@ -3189,7 +3216,7 @@ test("i281 starts the shared lock on launch and waits for actual missile contact
     state.inventory = [{ id: 902, itemId: "i281", towerId: tower.id, slot: 0, point: tower, charges: 0 }];
     assert.ok(submit(state, "doom-launch", { type: "cast-equipment", towerId: tower.id, itemId: 902, targetId: enemy.id }).ok);
     const launch = state.queue.nowUs;
-    assert.equal(enemy.doomReadyUs, launch + 10 * second);
+    assert.equal(enemy.doomReadyUs, launch + 8 * second);
     const restored = structuredClone(state);
     const target = restored.enemies[0];
     advanceTo(restored, launch + 19_999);
@@ -3217,7 +3244,7 @@ test("i325 completes only the elapsed whole seconds when stopped after restoring
   assert.equal(restored.queue.pending.some(entry => entry.payload.type === "equipment-snow"), false);
   const { effectiveAttributes } = await import("../src/game/m2/combat.ts");
   const intelligence = effectiveAttributes(restored.structures[0].hero, ["i325"]).INT;
-  assert.ok(Math.abs(restored.enemies[0].hp - (10000 - 4480 * (1 + .001 * intelligence))) < 1e-8);
+  assert.ok(Math.abs(restored.enemies[0].hp - (10000 - 4480 * (1 + .001 * intelligence) * 1.155)) < 1e-8);
   assert.equal(restored.enemies[0].stunUntilUs, restored.queue.nowUs + 1.5 * second);
   assert.equal(restored.recentHits[0].sourceTemplate, "q001");
   assert.notEqual(restored.recentHits[0].casterId, tower.id);
@@ -3227,8 +3254,13 @@ test("i325 queues the selected ground point at 800 outside weapon range and rech
   for (const transferFirst of [false, true]) {
     const { state, tower, enemy } = await damagePipelineFixture();
     tower.manaOffset = 1000;
+    tower.mana = 1000;
+    tower.manaMaximum = 1000;
+    tower.manaStaticMaximum = 0;
+    tower.manaLastUs = state.queue.nowUs;
     enemy.x = tower.x + 800;
     const point = { x: enemy.x, y: enemy.y };
+    state.books = [];
     state.inventory = [{ id: 902, itemId: "i325", towerId: tower.id, slot: 0, point: { ...map.worker }, charges: 0 }];
     scheduleEvent(state.queue, 0, { type: "weapon-ready", towerId: tower.id });
     if (transferFirst) scheduleEvent(state.queue, 0, { type: "command",
@@ -3299,21 +3331,21 @@ test("serpent contracts run inside B03, skip an entry-zero parent, and resolve g
     const ward = { ...map.worker, id: 901, templateId: "b122", pending: null, population: 0, radius: 0,
       qualification: null, summon: { ownerId: tower.id, attack: 40, speed: 0, green: .6, blue: 6, skillId: "A094" } };
     state.summons = [ward];
-    state.randomState = 2048; // First roll is 3.
+    state.randomState = 9; // Free critical stays ordinary; the fourth roll triggers the blue contract.
     impact({ ...shot, raw, sourceTemplate: ward.templateId,
       summon: { id: ward.id, point: ward, green: .6, blue: 6, attack: 40, banner: false, skillId: "A094" } });
     const restored = structuredClone(state);
     advanceTo(restored, state.queue.nowUs + 1);
     if (raw === 0) {
       assert.equal(restored.enemies[0].hp, 1000);
-      assert.equal(restored.randomState, 2048);
+      assert.equal(restored.randomState, 9);
       continue;
     }
     const hits = restored.recentHits;
     assert.equal(hits.length, 3);
     assert.ok(hits[0].amount > 0 && hits[0].amount < hits[1].amount);
     assert.ok(hits[1].amount > 120);
-    assert.ok(Math.abs(hits[2].amount - 100 * (1 + 6 * .0006)) < 1e-8);
+    assert.ok(Math.abs(hits[2].amount - 100 * (1 + combatAttributes(restored, restored.structures[0]).STR * .0006)) < 1e-8);
     assert.ok(hits.every(hit => hit.casterId === ward.id && hit.targetId === enemy.id));
   }
 });
@@ -3461,7 +3493,7 @@ test("ash hood saves charges without a center and rechecks current health betwee
   assert.equal(hits.length, 4);
   const initialHp = 100_000;
   const agility = 25;
-  assert.ok(Math.abs(hits[1] - (initialHp - hits[0]) * .03 * (1 + agility * .0005)) < 1e-8);
+  assert.ok(Math.abs(hits[1] - (initialHp - hits[0]) * .03 * (1 + agility * .0005) * 1.155) < 1e-8);
   assert.ok(hits[3] < hits[1]);
 });
 
@@ -3562,12 +3594,13 @@ test("restored spell windup cancels before effect without mana, cooldown or item
   const begin = state.queue.nowUs;
   const cast = { type: "cast-hero", towerId: tower.id, skillId: "A020", targetId: enemy.id };
   assert.equal(submit(state, "start", cast).ok, true);
+  const initialMana = tower.mana;
   const restored = structuredClone(state);
   const caster = restored.structures[0];
   assert.notEqual(caster.spellWindup, undefined);
   assert.equal(submit(restored, "stop", { type: "stop-tower-cast", towerId: tower.id }).ok, true);
   advanceTo(restored, begin + second);
-  assert.equal(caster.mana, caster.manaMaximum);
+  assert.equal(caster.mana, initialMana);
   assert.equal(caster.heroSpellReady?.A020, undefined);
   assert.equal(caster.ashMarks, undefined);
   assert.equal(restored.enemies[0].hp, 1000);
@@ -3602,7 +3635,7 @@ test("A093 stopping the primary link leaves the independently sourced link runni
   assert.ok(hits.every(hit => hit.casterId !== tower.id && hit.sourceTemplate === "q001" && hit.targetId === linked.id));
 });
 
-test("A171 queues each discovered target once and its launched hammer can hit after the caster is recycled", async () => {
+test("A171 damages at discovery before the shielded native stun and its launched carrier survives recycling", async () => {
   const { newHero } = await import("../src/game/m2/hero.ts");
   const { state, tower, enemy } = await damagePipelineFixture();
   tower.templateId = "H044";
@@ -3618,24 +3651,26 @@ test("A171 queues each discovered target once and its launched hammer can hit af
   const effect = tower.heroCastUntilUs - 100_000;
   const firstScan = effect + 500_000;
   advanceTo(state, firstScan - 1);
+  assert.equal(enemy.hp, 10_000);
   state.clock.targetUs = firstScan;
   assert.equal(drain(state, 1), "pending");
-  assert.equal(enemy.hp, 10_000);
+  const expected = (1000 + tower.hero.natural.INT) * .8 * (1 + tower.hero.natural.INT * .001) * 1.155;
+  assert.ok(Math.abs(10_000 - enemy.hp - expected) < 1e-8);
+  assert.ok(Math.abs(10_000 - shielded.hp - expected) < 1e-8);
+  assert.deepEqual(state.recentHits.map(hit => [hit.targetId, hit.casterId]), [[enemy.id, tower.id], [shielded.id, tower.id]]);
   assert.deepEqual(state.queue.pending.filter(event => event.payload.type === "ice-path-impact")
     .map(event => event.payload.targetId), [enemy.id, shielded.id]);
-  const restored = JSON.parse(JSON.stringify(state));
+  assert.equal(shielded.spellShieldReadyUs, undefined);
+  const restored = structuredClone(state);
   restored.enemies[0].x += 30;
   advanceTo(restored, firstScan);
-  assert.equal(restored.enemies[1].hp, 10_000);
-  assert.equal(restored.enemies[1].spellShieldReadyUs, firstScan + 6 * second);
-  const hammer = restored.queue.pending.find(event => event.payload.type === "ice-path-impact");
-  assert.equal(hammer.dueUs, firstScan + 10_000);
-  assert.equal(restored.enemies[0].hp, 10_000);
   assert.ok(submit(restored, "remove-ice-caster", { type: "recycle-tower", towerId: tower.id }).ok);
-  advanceTo(restored, hammer.dueUs);
-  assert.equal(restored.enemies[0].hp, 9000);
-  assert.equal(restored.recentHits[0].casterId, hammer.payload.source.id);
-  assert.equal(restored.recentHits[0].ownerId, undefined);
+  advanceTo(restored, firstScan + 100_000);
+  assert.ok(restored.enemies[0].stunUntilUs > restored.queue.nowUs);
+  assert.equal(restored.enemies[1].stunUntilUs, undefined);
+  assert.ok(restored.enemies[1].spellShieldReadyUs > firstScan);
+  assert.equal(restored.recentHits.length, 2);
+  assert.ok(Math.abs(10_000 - restored.enemies[0].hp - expected) < 1e-8);
 });
 
 test("A172 keeps separate zone casters and resolves touching circles after its owner leaves", async () => {
@@ -3653,11 +3688,11 @@ test("A172 keeps separate zone casters and resolves touching circles after its o
   state.structures = [];
   const restored = structuredClone(state);
   advanceTo(restored, start + 6 * second);
-  assert.equal(restored.enemies[0].hp, 20_000);
+  assert.equal(restored.enemies[0].hp, 18_000);
   const hits = restored.recentHits;
-  assert.equal(hits.length, 20);
+  assert.equal(hits.length, 12);
   assert.equal(new Set(hits.map(hit => hit.casterId)).size, 2);
-  assert.ok(hits.every(hit => hit.amount === 500 && hit.sourceTemplate === "q001"));
+  assert.ok(hits.every(hit => hit.amount === 1000 && hit.sourceTemplate === "q001"));
 });
 
 test("m052 death marks nearby actual units; its weakened owner does not halve a distant ward arrow", async () => {
@@ -3678,7 +3713,7 @@ test("m052 death marks nearby actual units; its weakened owner does not halve a 
     shot: { ...shot, sourceTemplate: ward.templateId, summon: { id: ward.id, point: ward, banner: false, skillId: "A094" } } });
   advanceTo(restored, restored.queue.nowUs + 3);
   assert.deepEqual(restored.recentHits.map(hit => [hit.casterId, hit.ownerId, hit.amount]),
-    [[tower.id, tower.id, 50], [ward.id, tower.id, 100]]);
+    [[tower.id, tower.id, 50 * 1.155], [ward.id, tower.id, 100]]);
 });
 
 test("i327 grows maximum mana without healing, then reads actual cooldown at ENDCAST before P222", async () => {

@@ -83,7 +83,7 @@ test("A058 multicast reads the live rank for additional T053, uses its own sourc
   state.randomState = seedFor(100);
   assert.ok(command("blast", { type: "cast-hero", towerId: actor.id, skillId: "A058", targetId: enemy.id }).ok);
   advance(state, 300_002);
-  assert.equal(actor.manaMaximum - actor.mana, 50);
+  assert.ok(Math.abs(actor.manaMaximum - actor.mana - (100 + 50 - 3.01 * .3)) < 1e-8);
   assert.equal(actor.heroSpellReady.A058, 12_300_002);
   assert.deepEqual(actor.ogreMulticast, { count: 2, atUs: 300_002 });
   const resumed = JSON.parse(JSON.stringify(state));
@@ -92,7 +92,7 @@ test("A058 multicast reads the live rank for additional T053, uses its own sourc
   assert.equal(resumed.recentHits?.length ?? 0, 0);
   advance(resumed, 1_000_002);
   assert.deepEqual(resumed.recentHits.map(({ atUs, sourceTemplate, amount }) => [atUs, sourceTemplate, Math.round(amount)]),
-    [[400_002, "H018", 1320], [1_000_002, "q001", 1584]]);
+    [[400_002, "H018", Math.round(1320 * 1.1 * 1.05 * 1.1)], [1_000_002, "q001", Math.round(1584 * 1.1 * 1.05 * 1.1)]]);
   assert.equal(resumed.queue.pending.find(({ payload }) => payload.type === "ogre-repeat").payload.remaining, 0);
   assert.equal(resumed.enemies[0].stunUntilUs, 2_200_002);
 });
@@ -109,7 +109,7 @@ test("A059 main selection is hero-only, multicast can add an ordinary ally at th
   assert.ok(command("lust", { type: "cast-hero", towerId: actor.id, skillId: "A059", targetId: ally.id }).ok);
   advance(state, 300_002);
   assert.deepEqual(actor.ogreMulticast, { count: 7, atUs: 300_002 });
-  assert.equal(actor.manaMaximum - actor.mana, 50);
+  assert.ok(Math.abs(actor.manaMaximum - actor.mana - (100 + 50 - 3.01 * .3)) < 1e-8);
   assert.equal(actor.heroSpellReady.A059, 5_300_002);
   for (const recipient of [actor, ally, ordinary]) assert.deepEqual(recipient.bloodlust, { amount: 1, untilUs: 7_300_002 });
   assert.equal(outside.bloodlust, undefined);

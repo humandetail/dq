@@ -1,0 +1,18 @@
+✔ intermediate emitter poses match full skeleton playback without updating unrelated mesh bones (128.97357ms)
+ℹ 1374 node updates versus 2514; final matrices, particles and ribbons exactly equal
+✔ the previous zero-delta path leaves a real pure-particle asset invisible (2.603202ms)
+✔ pure particles and global sequences advance with game time and remain paused (18.425719ms)
+✔ instances keep independent particles, clocks and transforms without allocating a renderer (3.398752ms)
+✔ restoring an old continuous effect warms only its surviving history and retains global phase (12.258371ms)
+✔ ribbon lifetime follows game time, including 4x and time reset (15.615392ms)
+✔ a long hidden interval samples only its final surviving animation window (3.618628ms)
+✔ animated texture IDs retain uint32 sampling across real effect global sequences (120.455703ms)
+✔ ribbon buffs default to visible when only Death has a visibility key (15.331763ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 881.413197

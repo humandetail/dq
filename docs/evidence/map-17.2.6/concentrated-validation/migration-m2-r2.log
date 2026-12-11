@@ -1,0 +1,91 @@
+{"stage":"abort-retained-archive","source":"m2"}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+... Skipped lines
+
+  {
++   autumn: {
++     counts: {},
++     nodes: [],
++     points: 0,
++     unlocks: []
++   },
+    spring: {
+      counts: {
+        '7': 666
+      },
+      nodes: [
+...
+    },
++   springWar: {
++     counts: {},
++     nodes: [],
++     points: 0,
++     unlocks: []
++   },
+    summer: {
+      counts: {
+        '4': 8,
+        '7': 666
+      },
+...
+    },
++   summerWar: {
++     counts: {},
++     nodes: [],
++     points: 0,
++     unlocks: []
++   },
++   winter: {
++     counts: {},
++     nodes: [],
++     points: 0,
++     unlocks: []
++   }
+  }
+
+    at checkMigration (file:///Volumes/personal/www/td3/checks/v17-migration.mjs:96:10)
+    at async file:///Volumes/personal/www/td3/checks/m2-browser.mjs:958:5 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: {
+    spring: {
+      counts: { '7': 666 },
+      points: 40,
+      nodes: [ 1, 4 ],
+      unlocks: [ 'example-archive-tech' ]
+    },
+    summer: {
+      counts: { '4': 8, '7': 666 },
+      points: 30,
+      nodes: [ 1 ],
+      unlocks: []
+    },
+    autumn: { counts: {}, points: 0, nodes: [], unlocks: [] },
+    winter: { counts: {}, points: 0, nodes: [], unlocks: [] },
+    springWar: { counts: {}, points: 0, nodes: [], unlocks: [] },
+    summerWar: { counts: {}, points: 0, nodes: [], unlocks: [] }
+  },
+  expected: {
+    spring: {
+      counts: { '7': 666 },
+      points: 40,
+      nodes: [ 1, 4 ],
+      unlocks: [ 'example-archive-tech' ]
+    },
+    summer: {
+      counts: { '4': 8, '7': 666 },
+      points: 30,
+      nodes: [ 1 ],
+      unlocks: []
+    }
+  },
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.1

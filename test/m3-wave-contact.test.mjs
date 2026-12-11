@@ -135,7 +135,8 @@ test("ordinary shockwaves spend the last partial budget in contact and creation 
   advance(state, 171_429);
   assert.deepEqual(state.recentHits.map(({ targetId }) => targetId), [23]);
   advance(state, 171_430);
-  assert.deepEqual(state.recentHits.map(({ targetId, amount }) => [targetId, amount]), [[23, 80], [20, 80], [22, 40]]);
+  assert.deepEqual(state.recentHits.map(hit => hit.targetId), [23, 20, 22]);
+  assert.ok(state.recentHits.every((hit, index) => Math.abs(hit.amount - [80, 80, 40][index] * 1.05 * 1.1) < 1e-8));
   advance(state, 800_000);
   assert.equal(state.enemies[0].hp, 100_000);
 });

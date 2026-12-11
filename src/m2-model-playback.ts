@@ -6,11 +6,13 @@ type ParticleHistory = { emission: number; squirtFrame: number; particles: Parti
 type RibbonHistory = { emission: number; creationTimes: number[]; vertices: Float32Array };
 type ParticleEmitter = ParticleHistory & { props: mdx.ParticleEmitter2 & { LifeSpan: number } };
 type RibbonEmitter = RibbonHistory & { props: mdx.RibbonEmitter & { LifeSpan: number; EmissionRate: number }; capacity: number; texCoords: Float32Array };
+type RendererNode = { matrix: Float32Array };
 
 // war3-model 4.0.1 exposes no instance-state API. Keep this version-specific
 // bridge here: geometry, textures, shaders and emitter GPU buffers stay shared.
 type RendererInternals = {
-  rendererData: { globalSequencesFrames: number[]; nodes: { matrix: Float32Array }[] };
+  rendererData: { globalSequencesFrames: number[]; nodes: RendererNode[]; rootNode: RendererNode; materialLayerTextureID: number[][] };
+  updateNode(node: RendererNode): void;
   interp: { animVectorVal(value: unknown, fallback: number): number };
   particlesController: { emitters: ParticleEmitter[]; update(delta: number): void; particleStorage: Particle[] };
   ribbonsController: {
@@ -30,6 +32,21 @@ export function createModelPlayback(renderer: ModelRenderer, model: mdx.Model) {
   const native = renderer as unknown as RendererInternals;
   const particles = native.particlesController;
   const ribbons = native.ribbonsController;
+  const emitterNodes = new Set([native.rendererData.rootNode]);
+  for (const emitter of [...model.ParticleEmitters2, ...model.RibbonEmitters]) {
+    let node: (typeof model.Nodes)[number] | undefined = model.Nodes[emitter.ObjectId];
+    while (node) {
+      emitterNodes.add(native.rendererData.nodes[node.ObjectId]);
+      node = node.Parent == null ? undefined : model.Nodes[node.Parent];
+    }
+  }
+  let emitterPoseOnly = false;
+  const updateNode = native.updateNode.bind(native);
+  if ((particles.emitters.length || ribbons.emitters.length) && !model.ParticleEmitters.length) native.updateNode = node => {
+    if (!emitterPoseOnly || emitterNodes.has(node)) updateNode(node);
+  };
+  const animatedTextures = model.Materials.flatMap((material, materialIndex) =>
+    material.Layers.flatMap((layer, layerIndex) => typeof layer.TextureID === "number" ? [] : [[materialIndex, layerIndex]]));
   const lifespanMs = Math.max(0, ...particles.emitters.map(emitter => emitter.props.LifeSpan * 1000),
     ...ribbons.emitters.map(emitter => emitter.props.LifeSpan * 1000),
     ...model.ParticleEmitters.map(emitter => (typeof emitter.LifeSpan === "number" ? emitter.LifeSpan :
@@ -52,13 +69,18 @@ export function createModelPlayback(renderer: ModelRenderer, model: mdx.Model) {
         emitter.creationTimes.splice(0, remove);
         emitter.vertices.copyWithin(0, remove * 6);
       }
-      if (native.interp.animVectorVal(emitter.props.Visibility, 0) > 0) {
+      if (native.interp.animVectorVal(emitter.props.Visibility, 1) > 0) {
         emitter.emission += emitter.props.EmissionRate * deltaMs;
         while (emitter.emission >= 1000) {
           emitter.emission -= 1000;
+          // A simulation step can emit several samples. Their births are spaced
+          // by the source rate; stamping every sample at the step end extends
+          // their lives and can exceed the native lifetime-sized GPU buffers.
+          const bornAt = simulationMs - emitter.emission / emitter.props.EmissionRate;
+          if (bornAt + emitter.props.LifeSpan * 1000 < simulationMs) continue;
           ribbons.resizeEmitterBuffers(emitter, emitter.creationTimes.length + 1);
           ribbons.appendVertices(emitter);
-          emitter.creationTimes.push(simulationMs);
+          emitter.creationTimes.push(bornAt);
         }
       }
       if (emitter.creationTimes.length) ribbons.updateEmitterTexCoords(emitter, simulationMs);
@@ -164,9 +186,16 @@ export function createModelPlayback(renderer: ModelRenderer, model: mdx.Model) {
         renderer.setSequence(sequence);
         renderer.setFrame(start + (clamp ? Math.min(Math.max(0, age), duration) : age % duration));
         beforeUpdate?.();
+        // Intermediate particle/ribbon samples do not draw mesh bones. Keep
+        // full poses for the final sample and for consumers of sample callbacks.
+        emitterPoseOnly = step < steps && !sample && !beforeUpdate && !model.ParticleEmitters.length;
         renderer.update(0); // Nodes sample the requested frame; controllers receive deltaMs above.
         sample?.(deltaMs, simulationMs, age);
       }
+      // KMTF interpolates into a uint32, not a fractional texture array key.
+      // Apply in shared playback so portraits and battlefield draws agree.
+      for (const [material, layer] of animatedTextures)
+        native.rendererData.materialLayerTextureID[material][layer] >>>= 0;
       for (let index = 0; index < particles.emitters.length; index++) {
         const { emission, squirtFrame, particles: values } = particles.emitters[index];
         instance.particles[index] = { emission, squirtFrame, particles: values };

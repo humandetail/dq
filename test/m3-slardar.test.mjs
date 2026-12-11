@@ -60,9 +60,10 @@ test("A031 hits the closed 800 radius and separates the magic control mask from 
   advance(state, 500_001);
   assert.equal(state.recentHits?.length ?? 0, 0);
   advance(state, 500_002);
-  assert.equal(tower.manaMaximum - tower.mana, 180);
+  assert.ok(Math.abs(tower.mana - (100 + (100 - 20) * 12 - 180 + 3.01 * .5)) < 1e-8);
   assert.equal(tower.heroSpellReady.A031, 4_500_002);
-  assert.deepEqual(state.recentHits.map(({ targetId, amount }) => [targetId, amount]), [[21, 1764], [22, 1764]]);
+  assert.deepEqual(state.recentHits.map(hit => hit.targetId), [21, 22]);
+  assert.ok(state.recentHits.every(hit => Math.abs(hit.amount - 1764 * 1.05 * 1.1) < 1e-8));
   assert.equal(normal.stunUntilUs, 2_500_002);
   assert.equal(immune.stunUntilUs, undefined);
   assert.equal(normal.spellShieldReadyUs, undefined);
@@ -76,15 +77,15 @@ test("A032 adds flat damage after its ordinary critical roll and applies no shie
     const target = enemy(21, 0, { abilities: ["Amec", "Amim", "N535"] });
     state.enemies = [target];
     state.randomState = seedFor(10);
-    assert.equal(hit(state, tower, target, { multiplier: 3, sureHit: false, fixedBonus: 0 }).amount, 300 + bonus);
+    assert.ok(Math.abs(hit(state, tower, target, { multiplier: 3, sureHit: false, fixedBonus: 0 }).amount - (300 + bonus) * 1.05 * 1.1) < 1e-8);
     assert.equal(target.stunUntilUs, undefined);
     assert.equal(target.spellShieldReadyUs, undefined);
     target.abilities = ["Arsk", "N535"];
     state.randomState = seedFor(11);
-    assert.equal(hit(state, tower, target).amount, 100);
+    assert.ok(Math.abs(hit(state, tower, target).amount - 100 * 1.05 * 1.1) < 1e-8);
     assert.equal(target.stunUntilUs, undefined);
     state.randomState = seedFor(10);
-    assert.equal(hit(state, tower, target).amount, 100 + bonus);
+    assert.ok(Math.abs(hit(state, tower, target).amount - (100 + bonus) * 1.05 * 1.1) < 1e-8);
     assert.equal(target.stunUntilUs, state.queue.nowUs + 400_000);
   }
 });
@@ -96,12 +97,15 @@ test("A033 and item B008 use the strongest slot while I269 contributes a separat
   state.inventory = [{ id: 915, itemId: "i269", towerId: source.id, slot: 0, point: source, charges: 0 }];
   const target = enemy(21, 0, { armor: 300 });
   state.enemies = [target];
-  assert.ok(Math.abs(hit(state, tower, target).amount - physicalDamage(100, "chaos", 160, false)) < 1e-8);
+  state.randomState = seedFor(11);
+  assert.ok(Math.abs(hit(state, tower, target).amount - physicalDamage(100, "chaos", 160, false) * 1.05 * 1.1) < 1e-8);
   source.hero.ranks.A033 = 6;
   const restored = JSON.parse(JSON.stringify(state));
-  assert.ok(Math.abs(hit(restored, restored.structures[0], restored.enemies[0]).amount - physicalDamage(100, "chaos", 150, false)) < 1e-8);
+  restored.randomState = seedFor(11);
+  assert.ok(Math.abs(hit(restored, restored.structures[0], restored.enemies[0]).amount - physicalDamage(100, "chaos", 150, false) * 1.05 * 1.1) < 1e-8);
   source.x++;
-  assert.ok(Math.abs(hit(state, tower, target).amount - physicalDamage(100, "chaos", 300, false)) < 1e-8);
+  state.randomState = seedFor(11);
+  assert.ok(Math.abs(hit(state, tower, target).amount - physicalDamage(100, "chaos", 300, false) * 1.05 * 1.1) < 1e-8);
 });
 
 test("I269 grant and revocation use the actual A033 rank at Scepter transfer", () => {
@@ -139,6 +143,6 @@ test("S202 changes H009 to G044 without resetting its learned armor aura or actu
   assert.equal(hero.slardarScepterAura, true);
   const random = seedFor(11);
   restored.randomState = random;
-  const expected = physicalDamage(100, "chaos", 150, false) * (1 + .0006 * hero.hero.natural.STR);
+  const expected = physicalDamage(100, "chaos", 150, false) * (1 + .0006 * hero.hero.natural.STR) * 1.05 * 1.1;
   assert.ok(Math.abs(hit(restored, hero, restored.enemies[0]).amount - expected) < 1e-8);
 });

@@ -1,0 +1,95 @@
+{
+  "unit": "H066",
+  "skin": "G093",
+  "acquisition": "i601 regular SR, verified actual opening offer/build/learning",
+  "sources": [
+    "scripts/model/unit/h066.lua",
+    "scripts/model/skill/a265.lua",
+    "scripts/model/skill/a266.lua",
+    "scripts/model/skill/a267.lua",
+    "scripts/model/skill.lua:3092",
+    "scripts/model/model_change.lua:S492",
+    "A265/A266/A267/A273/A274.Researchubertip"
+  ],
+  "A265_A273": {
+    "mana": [
+      100,
+      120,
+      140,
+      160,
+      180,
+      200
+    ],
+    "cooldownSeconds": 15,
+    "castSeconds": 0.5,
+    "durationSeconds": 10,
+    "pulsesSeconds": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "radius": 400,
+    "rawMagicDamage": "150*currentRank+.1*currentMaximumMana, normal .8 native factor",
+    "amplification": "all owned magic damage multiplied by 1+.05*(currentRank+2) until exactly ten seconds; includes the spell's own pulses",
+    "scriptDifference": "Lua initializes count at one, damages immediately, then ends after count reaches ten at second nine. Dedicated tooltip's ten-second lifetime is retained, with ten packets and expiry at second ten.",
+    "replacement": "cancel old timer; one active buff",
+    "scepter": "no specific H066/G093/A265 branch found; generic item effects remain"
+  },
+  "A266": {
+    "trigger": "credited owner or summon kill",
+    "maximumManaGain": 8,
+    "currentManaRecovery": "18+2*rank, capped by new maximum",
+    "persistence": "existing manaOffset stores permanent increment independently from intelligence or static gear changes"
+  },
+  "A267_A274": {
+    "manaPerAttack": 50,
+    "manualRange": 1000,
+    "automatic": "default on, same existing orb toggles and native weapon cadence",
+    "projectile": "homing, 1500 speed; paid flag persists in shot",
+    "rawMagicDamage": "trunc(currentMana * min(2000,currentCasterTargetDistance) / divisor)",
+    "divisors": [
+      2800,
+      2400,
+      2000,
+      1600,
+      1200,
+      800
+    ],
+    "readAt": "projectile impact, after launch mana payment and any intervening mana changes",
+    "scriptDifference": "rank six Lua divisor is 1000, dedicated tooltip says 800",
+    "normalAttack": "retained as a separate physical weapon packet, with existing hit/evasion logic",
+    "spellEquipment": "does not trigger cast equipment, matching IsUseless A267/A274"
+  },
+  "S492": {
+    "attributes": [
+      10,
+      10,
+      10
+    ],
+    "remap": {
+      "A265": "A273",
+      "A267": "A274"
+    },
+    "unlock": "k206 platform ownership gate removed by approved Web policy"
+  },
+  "acceptance": {
+    "controlledMechanics": "PASS, five tests",
+    "actualOpeningBuildLearning": "PASS",
+    "skinLearningAndTimerPreservation": "PASS, controlled",
+    "modelAndWispsRendering": "PASS, eight source bindings with native scale/origin and original available clips; missing nested dependencies zero",
+    "actualMainUiRestore": "PASS, four legal-opening controlled scenarios: H066/G093 Attendants and Impetus versus natural mainline enemies",
+    "fullHeroAcceptance": "PARTIAL: opening/skills/skin/model/restore tested; complete normal endgame remains in integration scope"
+  },
+  "visualAdaptations": {
+    "wisps": "Native AUls roaming is not exposed by the Web engine. Use source b195/b202 models and .3 scale, rank+2 count, 300 roaming radius, 400 movement speed and 150 fly height with deterministic game-time orbits. This is an explicit motion adaptation, not an assertion of native random trajectories.",
+    "missiles": "Both original normal missiles and A267/A274 missiles retained. Game-time parabola uses native .15/.53 arc parameters, 60 launch height, current weapon flight timing.",
+    "pauseRestore": "Orbit phase derived from persisted expiry time; projectile paid flag and launch/travel state remain persisted."
+  }
+}

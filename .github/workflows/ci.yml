@@ -17,4 +17,6 @@ jobs:
       - name: Check M2 configuration
         run: python3 tools/check-m2-configuration.py
       - run: npm ci
+      - name: Check 17.2.6 runtime dependencies
+        run: node tools/check-v17-runtime-coverage.mjs
       - run: npm run check

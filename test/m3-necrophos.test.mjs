@@ -17,6 +17,7 @@ function issue(state, id, action) {
 
 function fixture(seed = 47) {
   const state = newMatch("necrophos", seed);
+  state.inventory = [];
   state.queue.pending.length = 0;
   scheduleEvent(state.queue, 1, { type: "start-wave", index: 0 });
   advance(state, 1);
@@ -47,7 +48,7 @@ test("A046 uses 640-speed missiles, current intelligence, strict carrier range a
   const restored = JSON.parse(JSON.stringify(state));
   advance(restored, committed + 1_000_000);
   assert.deepEqual(restored.recentHits.map(hit => hit.targetId), [1]);
-  assert.ok(Math.abs(restored.recentHits[0].amount - 360) < .001);
+  assert.ok(Math.abs(restored.recentHits[0].amount - 1000 * 1.2 * 1.05 * 1.1) < .001);
 });
 
 test("A047 maintains one timer per source, reads the current stats and reaches a closed boundary", () => {
@@ -63,29 +64,29 @@ test("A047 maintains one timer per source, reads the current stats and reaches a
   advance(restored, 950_001);
   assert.equal(restored.recentHits.length, 1);
   assert.equal(restored.recentHits[0].targetId, 1);
-  assert.ok(Math.abs(restored.recentHits[0].amount - 72) < .001);
+  assert.ok(Math.abs(restored.recentHits[0].amount - 120 * 1.2 * 1.05 * 1.1) < .001);
   assert.equal(restored.queue.pending.filter(event => event.payload.type === "heartstopper-tick").length, 1);
 });
 
-test("A048 keeps half credit through skin and reload, respects the cap and only adds earned integers", () => {
+test("A048 earns one intelligence per kill, preserves skin gains and applies the400/800 Scepter caps", () => {
   const { state, tower, enemy, learn } = fixture();
   learn("A048");
   const victim = enemy(1, 240);
   victim.hp = 0;
   state.enemies = [victim];
   assert.ok(removeDeadEnemy(state, victim.id, tower.id));
-  assert.equal(tower.hero.natural.INT, 100);
-  assert.deepEqual(tower.sadist, { half: true, gained: 0 });
+  assert.equal(tower.hero.natural.INT, 101);
+  assert.deepEqual(tower.sadist, { half: false, gained: 1 });
   assert.ok(issue(state, "reaper", { type: "choose-skin", towerId: tower.id, choice: "S073" }).ok);
   const restored = JSON.parse(JSON.stringify(state));
   const next = enemy(2, 240);
   next.hp = 0;
   restored.enemies = [next];
   assert.ok(removeDeadEnemy(restored, next.id, tower.id));
-  assert.deepEqual(restored.structures[0].sadist, { half: false, gained: 1 });
-  assert.equal(restored.structures[0].hero.natural.INT, 131);
+  assert.deepEqual(restored.structures[0].sadist, { half: false, gained: 2 });
+  assert.equal(restored.structures[0].hero.natural.INT, 142);
   const reaper = restored.structures[0];
-  reaper.sadist.gained = 100;
+  reaper.sadist.gained = 400;
   const kill = id => {
     const unit = enemy(id, 240);
     unit.hp = 0;
@@ -94,8 +95,8 @@ test("A048 keeps half credit through skin and reload, respects the cap and only 
   };
   kill(3);
   kill(4);
-  assert.deepEqual(reaper.sadist, { half: false, gained: 100 });
-  assert.equal(reaper.hero.natural.INT, 131);
+  assert.deepEqual(reaper.sadist, { half: false, gained: 400 });
+  assert.equal(reaper.hero.natural.INT, 142);
   reaper.qualification = "P001";
   restored.structures.push({ id: 901, templateId: "n189", x: -380, y: -180, radius: 72, pending: null });
   const scepter = restored.nextId++;
@@ -103,13 +104,18 @@ test("A048 keeps half credit through skin and reload, respects the cap and only 
   assert.ok(issue(restored, "equip", { type: "transfer-item", itemId: scepter, towerId: reaper.id }).ok);
   kill(5);
   kill(6);
-  assert.deepEqual(reaper.sadist, { half: false, gained: 101 });
-  assert.equal(reaper.hero.natural.INT, 132);
-  assert.ok(issue(restored, "unequip", { type: "transfer-item", itemId: scepter }).ok);
+  assert.deepEqual(reaper.sadist, { half: false, gained: 402 });
+  assert.equal(reaper.hero.natural.INT, 144);
+  reaper.sadist.gained = 799;
   kill(7);
   kill(8);
-  assert.deepEqual(reaper.sadist, { half: false, gained: 101 });
-  assert.equal(reaper.hero.natural.INT, 132);
+  assert.deepEqual(reaper.sadist, { half: false, gained: 800 });
+  assert.equal(reaper.hero.natural.INT, 145);
+  assert.ok(issue(restored, "unequip", { type: "transfer-item", itemId: scepter }).ok);
+  kill(9);
+  kill(10);
+  assert.deepEqual(reaper.sadist, { half: false, gained: 800 });
+  assert.equal(reaper.hero.natural.INT, 145);
 });
 
 test("A046 uses the skin projectile and doubles at the true effective-scepter branch", () => {

@@ -67,7 +67,7 @@ test("A223 does not displace the tower, launches the q057 wave, and executes the
   const estimatedMinimum = physicalDamage(fields, "hero", 0, false) * 1.25 * (1 + strength * .0006);
   assert.ok(child.amount > estimatedMinimum);
   assert.ok(equipment.amount > child.amount);
-  assert.ok(Math.abs(mother.amount - 1000 * .8 * (1 + tower.hero.natural.INT * .001)) < 1e-8);
+  assert.ok(Math.abs(mother.amount - 1000 * .8 * (1 + tower.hero.natural.INT * .001) * 1.05 * 1.1) < 1e-8);
 });
 
 test("A224 stamps stun at release but uses live attributes, rank and boss-only life scale at arrival", () => {
@@ -84,7 +84,7 @@ test("A224 stamps stun at release but uses live attributes, rank and boss-only l
   advance(state, started + 550_000);
   const [hit] = state.recentHits;
   assert.equal(hit.sourceTemplate, "H058");
-  assert.ok(Math.abs(hit.amount - (600 + 200 * 5 + 100000 * .01 * 5 * .3) * .8 * (1 + tower.hero.natural.INT * .001)) < 1e-7);
+  assert.ok(Math.abs(hit.amount - (600 + 200 * 5 + 100000 * .01 * 5 * .3) * .8 * (1 + tower.hero.natural.INT * .001) * 1.05 * 1.1) < 1e-7);
   assert.equal(enemy.stunUntilUs, started + 550_000 + 2_000_000);
 });
 
@@ -94,24 +94,24 @@ test("A225 applies paid ranks, reverses a running shift, rebases S352 growth, an
   tower.hero.points = 6;
   const start = { ...tower.hero.natural };
   for (let rank = 1; rank <= 6; rank++) command(state, "learn-" + rank, { type: "learn-skill", towerId: tower.id, skillId: "A225" });
-  assert.equal(tower.hero.natural.STR, start.STR + 210);
-  assert.equal(tower.hero.natural.AGI, start.AGI + 210);
+  assert.equal(tower.hero.natural.STR, start.STR + 315);
+  assert.equal(tower.hero.natural.AGI, start.AGI + 315);
   const begin = command(state, "toward-agi", { type: "toggle-morph", towerId: tower.id, attribute: "AGI" });
   advance(state, begin + 200_000);
-  assert.equal(tower.hero.natural.STR, start.STR + 198);
-  assert.equal(tower.hero.natural.AGI, start.AGI + 222);
+  assert.equal(tower.hero.natural.STR, start.STR + 303);
+  assert.equal(tower.hero.natural.AGI, start.AGI + 327);
   const prior = tower.morphShift.timerId;
   const reverse = command(state, "toward-str", { type: "toggle-morph", towerId: tower.id, attribute: "STR" });
   assert.ok(!state.queue.pending.some(entry => entry.timerId === prior));
   command(state, "skin", { type: "choose-skin", towerId: tower.id, choice: "S352" });
   assert.equal(tower.templateId, "G075");
-  assert.equal(tower.hero.natural.STR, start.STR + 198 + 30 + 31);
+  assert.equal(tower.hero.natural.STR, start.STR + 303 + 40 + 31);
   const restored = JSON.parse(JSON.stringify(state));
   const morphling = restored.structures[0];
   morphling.hero.natural.AGI = 3;
   advance(restored, reverse + 100_000);
   assert.equal(morphling.hero.natural.AGI, 1);
-  assert.equal(morphling.hero.natural.STR, start.STR + 198 + 30 + 31 + 2);
+  assert.equal(morphling.hero.natural.STR, start.STR + 303 + 40 + 31 + 2);
   advance(restored, reverse + 200_000);
   assert.equal(morphling.morphShift, undefined);
 });
@@ -136,7 +136,7 @@ test("A225 enforces strict life and mana gates and does not retain T299 after le
   const beforeMax = tower.life.maximum;
   grantHeroExperience(state, tower.id, heroThresholds[1]);
   assert.equal(tower.hero.level, 2);
-  assert.equal(tower.life.maximum, beforeMax + 5 * 15);
+  assert.equal(tower.life.maximum, beforeMax + (5 + 6) * 15);
   assert.equal(tower.lifeOffset, undefined);
 });
 

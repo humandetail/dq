@@ -41,11 +41,12 @@ test("A001 cancellation before effect costs nothing; twenty fixed rays keep trav
   const enemy = target(21, 640, 0, { abilities: ["N535"] });
   state.enemies = [enemy];
   assert.ok(cast().ok);
-  assert.equal(tower.mana, tower.manaMaximum);
+  assert.equal(tower.mana, 100 + (100 - 12) * 12);
   assert.ok(command("stop-before", { type: "stop-tower-cast", towerId: tower.id }).ok);
   assert.equal(tower.heroSpellReady?.A001, undefined);
   assert.equal(state.queue.pending.some(entry => entry.payload.type === "spell-sweep"), false);
   assert.ok(command("recast", { type: "cast-hero", towerId: tower.id, skillId: "A001" }).ok);
+  const manaBeforeCommit = tower.mana, regen = tower.manaRegen;
   const effectAt = state.queue.nowUs + 670_000;
   advance(state, effectAt);
   const carriers = state.queue.pending.filter(entry => entry.payload.type === "requiem-carrier-expire");
@@ -55,7 +56,7 @@ test("A001 cancellation before effect costs nothing; twenty fixed rays keep trav
   const art = state.battleAnimations.filter(entry => entry.unitId === "T001");
   assert.equal(art.length, 20);
   assert.deepEqual(art.at(-1).target, { x: tower.x + 800, y: tower.y });
-  assert.equal(tower.mana, tower.manaMaximum - 20);
+  assert.ok(Math.abs(tower.mana - (manaBeforeCommit + regen * .67 - 20)) < 1e-8);
   assert.equal(tower.heroCastUntilUs, effectAt + 600_000);
   assert.ok(command("stop-after", { type: "stop-tower-cast", towerId: tower.id }).ok);
   assert.equal(tower.requiemFollowTimer, undefined);
@@ -65,10 +66,11 @@ test("A001 cancellation before effect costs nothing; twenty fixed rays keep trav
   advance(restored, effectAt + elapsed - 1);
   assert.equal(restored.recentHits, undefined);
   advance(restored, effectAt + elapsed);
-  assert.deepEqual(restored.recentHits.map(hit => [hit.casterId, hit.sourceTemplate, hit.targetId, hit.amount]),
-    [[tower.id, "H001", enemy.id, 264], [tower.id, "H001", enemy.id, 264]]);
+  assert.deepEqual(restored.recentHits.map(hit => [hit.casterId, hit.sourceTemplate, hit.targetId]),
+    [[tower.id, "H001", enemy.id], [tower.id, "H001", enemy.id]]);
+  assert.ok(restored.recentHits.every(hit => Math.abs(hit.amount - 264 * 1.05 * 1.1) < 1e-8));
   advance(restored, effectAt + 800_000);
-  assert.equal(restored.recentHits.at(-1).amount, 264);
+  assert.ok(Math.abs(restored.recentHits.at(-1).amount - 264 * 1.05 * 1.1) < 1e-8);
   assert.equal(restored.recentHits.length, 3);
   assert.equal(restored.enemies[0].spellShieldReadyUs, undefined);
 });
@@ -136,7 +138,7 @@ test("A002 resolves ordinary versus map boss awards, caps each grant, respects a
   assert.equal(tower.souls, 210);
 });
 
-test("A003 picks the strongest aura at the closed radius and leaves magic-immune targets untouched", () => {
+test("A003 gives fixed30% physical amplification at the closed radius across ranks and excludes magic immunity", () => {
   const { state, tower, target } = fixture();
   tower.hero.ranks.A003 = 3;
   const strong = { ...tower, id: 901, x: tower.x + 1200, hero: { ...tower.hero, ranks: { A003: 6 } } };
@@ -151,9 +153,9 @@ test("A003 picks the strongest aura at the closed radius and leaves magic-immune
     return state.recentHits.at(-1).amount;
   };
   state.enemies = [enemy];
-  assert.equal(hit(), 140);
+  assert.ok(Math.abs(hit() - 130 * 1.05 * 1.1) < 1e-8);
   strong.x++;
-  assert.equal(hit(), 122);
+  assert.ok(Math.abs(hit() - 130 * 1.05 * 1.1) < 1e-8);
   enemy.abilities = ["Amim"];
-  assert.equal(hit(), 100);
+  assert.ok(Math.abs(hit() - 100 * 1.05 * 1.1) < 1e-8);
 });

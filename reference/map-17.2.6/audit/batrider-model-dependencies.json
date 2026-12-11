@@ -1,0 +1,418 @@
+{
+  "scope": "Required nested models only; decoded does not mean imported or rendered",
+  "bindings": [
+    {
+      "id": "H083",
+      "model": "units/orc/battroll/battroll.mdx"
+    },
+    {
+      "id": "q141",
+      "model": "a369_f.mdx"
+    },
+    {
+      "id": "q118",
+      "model": "environment/largebuildingfire/largebuildingfire1.mdx"
+    },
+    {
+      "id": "q119",
+      "model": "units/orc/battroll/battroll.mdx"
+    },
+    {
+      "id": "bat-napalm",
+      "model": "objects/spawnmodels/undead/undeadblood/undeadbloodgargoyle.mdx"
+    },
+    {
+      "id": "bat-burn",
+      "model": "abilities/spells/other/incinerate/incineratebuff.mdx"
+    },
+    {
+      "id": "bat-explosion",
+      "model": "objects/spawnmodels/other/neutralbuildingexplosion/neutralbuildingexplosion.mdx"
+    },
+    {
+      "id": "bat-plane-fire",
+      "model": "environment/largebuildingfire/largebuildingfire1.mdx"
+    }
+  ],
+  "models": {
+    "units/orc/battroll/battroll.mdx": {
+      "original": "units\\orc\\BatTroll\\BatTroll.mdl",
+      "source": "client",
+      "status": "decoded",
+      "nodes": [
+        {
+          "type": "ParticleEmitter",
+          "objectId": 90,
+          "parentId": null,
+          "path": "SharedModels\\Bones1.MDL",
+          "dependency": "sharedmodels/bones1.mdx",
+          "visibility": {
+            "Keys": [
+              {
+                "Frame": 167,
+                "Vector": {
+                  "0": 0
+                }
+              },
+              {
+                "Frame": 1667,
+                "Vector": {
+                  "0": 0
+                }
+              },
+              {
+                "Frame": 3333,
+                "Vector": {
+                  "0": 0
+                }
+              },
+              {
+                "Frame": 5000,
+                "Vector": {
+                  "0": 0
+                }
+              },
+              {
+                "Frame": 6667,
+                "Vector": {
+                  "0": 0
+                }
+              },
+              {
+                "Frame": 10000,
+                "Vector": {
+                  "0": 0
+                }
+              },
+              {
+                "Frame": 11000,
+                "Vector": {
+                  "0": 1
+                }
+              },
+              {
+                "Frame": 11233,
+                "Vector": {
+                  "0": 0
+                }
+              },
+              {
+                "Frame": 13333,
+                "Vector": {
+                  "0": 0
+                }
+              }
+            ],
+            "LineType": 0,
+            "GlobalSeqId": null
+          },
+          "emissionRate": 24,
+          "lifespan": 1.3333300352096558,
+          "initialVelocity": 560,
+          "gravity": 2436.080078125,
+          "longitude": 3.141590118408203,
+          "latitude": 0.5061450004577637
+        },
+        {
+          "type": "ParticleEmitter",
+          "objectId": 91,
+          "parentId": null,
+          "path": "SharedModels\\Gutz1.MDL",
+          "dependency": "sharedmodels/gutz1.mdx",
+          "visibility": {
+            "Keys": [
+              {
+                "Frame": 167,
+                "Vector": {
+                  "0": 0
+                }
+              },
+              {
+                "Frame": 1667,
+                "Vector": {
+                  "0": 0
+                }
+              },
+              {
+                "Frame": 3333,
+                "Vector": {
+                  "0": 0
+                }
+              },
+              {
+                "Frame": 5000,
+                "Vector": {
+                  "0": 0
+                }
+              },
+              {
+                "Frame": 6667,
+                "Vector": {
+                  "0": 0
+                }
+              },
+              {
+                "Frame": 10000,
+                "Vector": {
+                  "0": 0
+                }
+              },
+              {
+                "Frame": 11000,
+                "Vector": {
+                  "0": 1
+                }
+              },
+              {
+                "Frame": 11233,
+                "Vector": {
+                  "0": 0
+                }
+              },
+              {
+                "Frame": 13333,
+                "Vector": {
+                  "0": 0
+                }
+              }
+            ],
+            "LineType": 0,
+            "GlobalSeqId": null
+          },
+          "emissionRate": 27,
+          "lifespan": 1.3333300352096558,
+          "initialVelocity": 560,
+          "gravity": 2436.080078125,
+          "longitude": 3.141590118408203,
+          "latitude": 0.5235990285873413
+        }
+      ],
+      "sha256": "487ea1448bced428b6a78e38be5af1340a05812371915d4ac472d9c07f71e99d",
+      "sequences": [
+        {
+          "name": "Stand",
+          "interval": [
+            167,
+            1333
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Attack",
+          "interval": [
+            1667,
+            2833
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Walk",
+          "interval": [
+            3333,
+            4333
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Walk - 2",
+          "interval": [
+            5000,
+            5667
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Stand -2",
+          "interval": [
+            6667,
+            9000
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Death",
+          "interval": [
+            10000,
+            12333
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Death Spell",
+          "interval": [
+            13333,
+            14667
+          ],
+          "nonLooping": true
+        }
+      ]
+    },
+    "sharedmodels/bones1.mdx": {
+      "original": "SharedModels\\Bones1.MDL",
+      "source": "client",
+      "status": "decoded",
+      "nodes": [],
+      "sha256": "4e811ae48f082026f7c2a1477c1fe8d39450647282eb8b3589f26d1225fd7a30",
+      "sequences": [
+        {
+          "name": "Stand",
+          "interval": [
+            166,
+            633
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Stand 2",
+          "interval": [
+            700,
+            1166
+          ],
+          "nonLooping": false
+        }
+      ]
+    },
+    "sharedmodels/gutz1.mdx": {
+      "original": "SharedModels\\Gutz1.MDL",
+      "source": "client",
+      "status": "decoded",
+      "nodes": [],
+      "sha256": "a5af8ff610c591477faedb3906b52a2ca038143764491a690cf8ecfb67a4af6f",
+      "sequences": [
+        {
+          "name": "Stand",
+          "interval": [
+            166,
+            633
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Stand 2",
+          "interval": [
+            700,
+            1166
+          ],
+          "nonLooping": false
+        }
+      ]
+    },
+    "a369_f.mdx": {
+      "original": "A369_f.mdl",
+      "source": "map",
+      "status": "decoded",
+      "nodes": [],
+      "sha256": "183eadf1f367c760bcf85d3dba6881ea2555bbe648c4014619fec1af3edb6ed4",
+      "sequences": [
+        {
+          "name": "Stand",
+          "interval": [
+            3333,
+            4167
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Death",
+          "interval": [
+            13333,
+            14667
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Birth",
+          "interval": [
+            15133,
+            15167
+          ],
+          "nonLooping": true
+        }
+      ]
+    },
+    "environment/largebuildingfire/largebuildingfire1.mdx": {
+      "original": "Environment\\LargeBuildingFire\\LargeBuildingFire1.mdl",
+      "source": "client",
+      "status": "decoded",
+      "nodes": [],
+      "sha256": "3a0a0eb1e4f02f31b617275ce3189fb5f69da7e10681cbf235852a6d6409e099",
+      "sequences": [
+        {
+          "name": "Stand",
+          "interval": [
+            33,
+            1000
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Death",
+          "interval": [
+            3333,
+            11100
+          ],
+          "nonLooping": true
+        }
+      ]
+    },
+    "objects/spawnmodels/undead/undeadblood/undeadbloodgargoyle.mdx": {
+      "original": "Objects\\Spawnmodels\\Undead\\UndeadBlood\\UndeadBloodGargoyle.mdl",
+      "source": "client",
+      "status": "decoded",
+      "nodes": [],
+      "sha256": "73502c3db252d25d954b326b2c36d8fab96d3149faf26555f82ff760250dcb17",
+      "sequences": [
+        {
+          "name": "Birth",
+          "interval": [
+            20000,
+            21667
+          ],
+          "nonLooping": true
+        }
+      ]
+    },
+    "abilities/spells/other/incinerate/incineratebuff.mdx": {
+      "original": "Abilities\\Spells\\Other\\Incinerate\\IncinerateBuff.mdl",
+      "source": "client",
+      "status": "decoded",
+      "nodes": [],
+      "sha256": "f3d8f4897bde1898b3afe91a20a16b38c953f5443679f0c7baa71dab6d99e32e",
+      "sequences": [
+        {
+          "name": "Stand",
+          "interval": [
+            11000,
+            11500
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Death",
+          "interval": [
+            13333,
+            16667
+          ],
+          "nonLooping": true
+        }
+      ]
+    },
+    "objects/spawnmodels/other/neutralbuildingexplosion/neutralbuildingexplosion.mdx": {
+      "original": "Objects\\Spawnmodels\\Other\\NeutralBuildingExplosion\\NeutralBuildingExplosion.mdl",
+      "source": "client",
+      "status": "decoded",
+      "nodes": [],
+      "sha256": "d18c2530a0c300fa75e8b4bddf1a6391a63aebc5f81ce6c7e02a7999ca32b70d",
+      "sequences": [
+        {
+          "name": "Birth",
+          "interval": [
+            70000,
+            77400
+          ],
+          "nonLooping": true
+        }
+      ]
+    }
+  }
+}

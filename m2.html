@@ -109,11 +109,22 @@
         <section>
           <h2>抽卡</h2>
           <div id="draws" class="controls"></div>
+          <details>
+            <summary>黑卡权重</summary>
+            <div class="black-weight-actions">
+              <div id="black-weight-stock" class="controls"></div>
+              <div id="black-weight-effect" aria-hidden="true"></div>
+            </div>
+          </details>
         </section>
         <section>
           <h2>祈祷神庙</h2>
           <div id="prayer" class="controls"></div>
           <p id="books"></p>
+        </section>
+        <section>
+          <h2>伐木场</h2>
+          <div id="lumber-mill" class="controls"></div>
         </section>
         <section>
           <h2>商店</h2>
@@ -131,9 +142,29 @@
           <p id="challenge-status"></p>
           <div id="challenge-stock" class="controls"></div>
         </section>
+        <section id="hero-upgrade-shop">
+          <h2>英雄强化</h2>
+          <div id="hero-upgrade-stock" class="controls"></div>
+        </section>
+        <section id="owned-choice-shop">
+          <h2>自选兑换</h2>
+          <div id="owned-choice-stock" class="controls"></div>
+        </section>
+        <section id="roulette-shop" hidden>
+          <h2>开心转盘</h2>
+          <div id="roulette-stock" class="controls"></div>
+        </section>
+        <section id="kill-reward-shop">
+          <h2>聚灵塔</h2>
+          <div id="kill-reward-stock" class="controls"></div>
+        </section>
+        <section id="forging-shop">
+          <h2>锻造台</h2>
+          <div id="forging-stock" class="controls"></div>
+        </section>
         <section id="exchanges" hidden>
           <h2>资格兑换</h2>
-          <p>每次消耗背包中前五张符合条件的 R 卡。</p>
+          <p id="exchange-cost">每次消耗背包中前五张 R 卡，第15波开放。</p>
           <select id="qualification" aria-label="兑换目标"></select>
           <button id="exchange" disabled>兑换</button>
         </section>

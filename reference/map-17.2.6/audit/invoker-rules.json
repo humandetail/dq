@@ -1,0 +1,321 @@
+{
+  "unit": "H068",
+  "skin": "G102",
+  "card": "i511",
+  "implementation": "IN_PROGRESS",
+  "sources": [
+    "scripts/model/skill/a285.lua",
+    "scripts/model/skill/a286.lua",
+    "scripts/model/skill/a287.lua",
+    "scripts/model/skill/a288.lua",
+    "scripts/model/skill/a292.lua",
+    "scripts/model/skill/a298.lua",
+    "scripts/model/unit/h068.lua",
+    "scripts/model/skill.lua",
+    "scripts/utils/util.lua",
+    "scripts/model/skill/a294.lua",
+    "scripts/model/skill/a297.lua",
+    "scripts/model/skill/a299.lua",
+    "scripts/model/skill/a301.lua",
+    "scripts/model/item/i240_254.lua",
+    "scripts/model/model_change.lua"
+  ],
+  "elements": {
+    "implementation": "CONTROLLED_LOGIC_IMPLEMENTED",
+    "levels": 7,
+    "learnedBonus": {
+      "A285": {
+        "STR": 20
+      },
+      "A286": {
+        "AGI": 20
+      },
+      "A287": {
+        "INT": 20
+      }
+    },
+    "balls": "three cyclic positions; a complete same-element trio ignores a further identical selection without advancing the cursor",
+    "perBall": {
+      "A285": "15 all attributes",
+      "A286": ".2 attack speed contribution",
+      "A287": "80 fixed attack contribution"
+    },
+    "equipment": "source IsUseless excludes all three selectors; ordinary cast-end cooldown/Chakra accounting remains",
+    "timing": "zero-duration deterministic Web selectors; no fabricated source cast point from missing H068 cast metadata"
+  },
+  "invoke": {
+    "implementation": "CONTROLLED_SLOT_LOGIC_IMPLEMENTED",
+    "slots": 2,
+    "replacement": "source alternating slot cursor; duplicate in the other slot returns without swapping; same ID in the replacement slot is replaced and advances cursor",
+    "combinations": {
+      "300": "A292",
+      "210": "A293",
+      "201": "A294",
+      "3": "A295",
+      "12": "A296",
+      "102": "A297",
+      "120": "A298",
+      "21": "A299",
+      "30": "A300",
+      "111": "A301"
+    },
+    "cooldown": "dedicated4s over object4.3; normal equipment/cast-end adjustment then after .1s subtract .1*current sum elemental ranks, floor at now; failed/no-op invokes keep normal4s adjustment without elemental subtraction",
+    "cooldownHistory": "existing absolute ready timestamps retained when a spell leaves a slot; no free reset from deleting the rank; differs from native coarse global integer-second table",
+    "pending": [
+      "normal acquisition and complete skill UI combat acceptance",
+      "source-native Atdg overlap/pulse phase and zero-speed missile confirmation",
+      "i337 endless coefficient during mode phase"
+    ],
+    "normalAuto": "ordinary current two slots retain their order; enabled sequence uses only its current requested skill and never skips to a different slot when blocked."
+  },
+  "A292": {
+    "implementation": "CONTROLLED_LOGIC_IMPLEMENTED",
+    "cooldown": 10,
+    "mana": 120,
+    "delay": 0.7,
+    "radius": 400,
+    "damage": "cast-time (3+.8*fireRank)*current INT; at impact multiply by1+min(2,.5*floor(current distance/1000)); divine damage through existing generic AGI and item pipeline",
+    "scepter": "selected point plus snapshots at each living single-player exit boss and gold monster within source10000 circle of origin; preserve overlapping bursts",
+    "dedicatedTooltip": "A292 Researchubertip is stale generic Blizzard; use dedicated Ubertip for description and10s cooldown instead of object11s",
+    "pending": [
+      "source effects import",
+      "main UI and normal acquisition/combat"
+    ]
+  },
+  "A298": {
+    "implementation": "CONTROLLED_LOGIC_IMPLEMENTED",
+    "mana": 50,
+    "cooldown": 13,
+    "duration": 9,
+    "bonus": "100+100*cast-time fire rank fixed attack; .2+.2*cast-time Wex rank haste; actual allied weapon pipeline",
+    "auto": "H068.lua A298_Use keeps the saved living valid ally; absent/dead/removed target falls back to the caster. Corrected both the previous guard and excluded fallback; covered all four cases.",
+    "replacement": "caster retargeting removes its previous contribution; sourceID/until matching prevents an older caster expiry removing the newer buff (explicit Web concurrency adaptation)",
+    "lifecycle": "target buff expiry remains independent after caster recycle",
+    "pending": [
+      "attached native effects and main UI",
+      "normal acquisition/combat"
+    ]
+  },
+  "otherSpells": {},
+  "checks": {
+    "originalBattlefieldInvokerAndCardTests": {
+      "tests": 52,
+      "pass": 52
+    },
+    "legacyInvokerAndCardTests": {
+      "tests": 52,
+      "pass": 51,
+      "skip": 1
+    },
+    "cardPurchasePercentiles": 400,
+    "normalAcquisitionBrowserScenarios": 2,
+    "browser": "PASS",
+    "typecheck": "PASS",
+    "productionBuild": "PASS",
+    "fullCheck": {
+      "tests": 683,
+      "pass": 661,
+      "fail": 18,
+      "skip": 4,
+      "result": "FAIL",
+      "sameFailuresAsPreviousBatch": true
+    }
+  },
+  "fullHeroAcceptance": "INCOMPLETE",
+  "fullMigrationAcceptance": "INCOMPLETE",
+  "A296": {
+    "implementation": "CONTROLLED_LOGIC_IMPLEMENTED",
+    "mana": 80,
+    "cooldown": 18,
+    "duration": "5+cast-time ice rank; Scepter5+2*cast-time ice rank",
+    "slow": "source T478/T485 closed500 area, .10+.03*cast-time ice rank; strongest contribution within the family; current caster position and active living sources",
+    "spellAmplification": "actual caster magic packets only,1.13+.02*current Wex rank; divine and independent carrier packets unchanged",
+    "movement": "reuse existing continuous slow-aura boundary scheduling; exact closed500 departure at22989us for2/87s case; source relocations follow route publication; legacy movement also reconciles",
+    "pending": [
+      "native50% opacity and skin effect",
+      "main UI/normal acquisition/combat",
+      "native aura linger/stacking not empirically claimed"
+    ]
+  },
+  "A295": {
+    "implementation": "CONTROLLED_LOGIC_IMPLEMENTED",
+    "mana": 90,
+    "cooldown": 18,
+    "radius": "200+30*cast-time ice rank",
+    "duration": "3+cast-time ice rank",
+    "initialAndTriggeredDamage": "1300+500*current ice rank, divine pipeline; source unused local1200 ignored; one immediate application and subsequent nonzero hit callbacks",
+    "guard": "one independent1s guard per victim, set before own damage to prevent recursion",
+    "ownership": "one active T476 marker per victim; other casters cannot steal it; recast clears only this caster previous group",
+    "nativeStun": "T477 AHtb0.5s, profile speed99999, source carrier1s; reuse saved tracking projectile, spell visibility/immunity/shield checks independent of divine damage",
+    "ordering": "normal source mark hook after existing attacker modifiers, before victim reactions; early Doom Totem commit also calls hook; q039 forwarding and zero weapon packets excluded",
+    "lifecycle": "group expiry matches sourceID/time; removed caster cannot produce new triggered damage; already launched stun remains its own carrier",
+    "nativeTimerBug": "Lua cleanup indexes per-victim timer table by caster index; Web marks/guard use explicit victim records and matching group expiry",
+    "acceptance": "five new controlled cases including exact range, immunity, projectile restore,1s boundary, current rank/owner, N535, group replacement and actual Fatal Bonds forwarding exclusion",
+    "pending": [
+      "native overhead effects",
+      "main UI/normal acquisition/combat"
+    ]
+  },
+  "summonDependencyAudit": {
+    "status": "MAINLINE_LOGIC_IMPLEMENTED_ENDLESS_PENDING",
+    "source": "skill.lua UnitBeComeEventHandler; i240_254.lua; dedicated item descriptions; prior Web Q55",
+    "coefficients": ".5base,.6i240,.7contract,.9i337 in current mainline; tooltipi240+10%over Lua+20%; i33780allstats and150%haste over Lua120%; contract50%per equipped item retains dedicated stack wording over Lua per-color .4",
+    "callSites": "T326Skeletons,DeathWard,FeralSpirit/Lycan,WildBeasts,SerpentWards,Infernal and Forge reuse one summonInheritance helper; special Bear/Necromancy/illusions keep their dedicated paths",
+    "priorWeb": "Q55 full ranged green/blue and15% preserved; no added native ranged penalty",
+    "expectationUpdate": "test/m3-prophet.test.mjs:370*.5=185 and390*.5=195, replacing old40%148/156. test/m3-witch-doctor.test.mjs:220*.5=110 replacing88, independent seven-test ward suite passes. Construction/restore/impact assertions remain intact.",
+    "remaining": [
+      "i337endless+100%total modifier during upcoming mode implementation",
+      "complete source-contract comparison beyond already approved Q55",
+      "native-engine missile0/Atdg timing confirmation"
+    ]
+  },
+  "A300": {
+    "implementation": "CONTROLLED_LOGIC_IMPLEMENTED",
+    "mana": 50,
+    "cooldown": 13,
+    "delay": 2,
+    "scriptDifference": "Lua .1s counter explodes at tick21/2.1s; dedicated2s takes priority, explode on tick20",
+    "radius": 675,
+    "burn": "current Wex*200+500 per living enemy, closed675; direct mana reduction also applies to magic-immune enemies",
+    "damageAndRefund": "read current caster mana after enemy mana burn and before refund; divine raw=current mana*(.5+.25*current Wex); then refund50%actual total mana burned, capped at current maximum; preserve regeneration and any damage callbacks",
+    "replacement": "recast first detonates and cancels the previous own charge after paying the new cast cost, then creates a single new timer/point",
+    "recycle": "explicit Web lifecycle choice: recycling cancels the owner-dependent charge; do not invent mana burn or damage from a removed source",
+    "visualState": "saved q083/q092 point, native100 flight height and .1s growth steps; native rendering still pending",
+    "acceptance": "three EMP tests plus exact active-slot automatic order case; Invoker23controlledPASS",
+    "pending": [
+      "original carrier/explosion models and lifecycle rendering",
+      "main UI and normal acquisition/combat"
+    ]
+  },
+  "A293": {
+    "implementation": "CONTROLLED_LOGIC_IMPLEMENTED",
+    "mana": 150,
+    "cooldown": 15,
+    "fallDelay": 1.5,
+    "snapshots": "Wex and fire ranks/direction/skin at cast; current intelligence at landing; retain raw damage through roll, normal generic INT/other multipliers remain current for each packet",
+    "rawDamage": "2500+(3+1.5*cast fire)*landing INT, double initial impact, ordinary .8 magic conversion",
+    "travel": "75 units per.1s,4+2*cast Wex steps; move first, decrement remaining counter, damage on even remaining count (.2s cadence), closed300 radius",
+    "scepter": "current Scepter at each impact/burn invokes shared spell equipment once after area damage, in addition to normal initial cast; uses A293 equipment identity to preserve source nil/non-useless essence eligibility",
+    "replacement": "a new fall does not remove old rolling unit; new landing cancels old own roll and creates its new point/timer",
+    "recycle": "cancel active roll; pending fall keeps cosmetic lifetime but cannot create damage from removed owner",
+    "acceptance": "four new tests including delayed snapshots/boundaries/immunity/restore, actual i279 equipment toggle on Scepter impact/burn, overlapping fall replacement and recycle",
+    "pending": [
+      "native falling/rolling/effect models and timing",
+      "main UI/normal acquisition/combat"
+    ]
+  },
+  "S802": {
+    "implementation": "CONTROLLED_STATE_IMPLEMENTED",
+    "bonus": "10permanent all attributes, G102, no Web platform gate",
+    "orbs": "source removes T501–T509 but retains logical arrays; inactiveBalls tracks removed active effects separately from combination. Keep logical balls, cursor, invocation slots, rank and cooldown history. Re-selection repopulates cyclic positions, fulltrio guard only suppresses when all three effects active.",
+    "pending": [
+      "orb attachment effects and source character native scale",
+      "newborn skin effects/opacity",
+      "main UI normal acquisition/restore"
+    ]
+  },
+  "A299": {
+    "implementation": "CONTROLLED_LOGIC_IMPLEMENTED",
+    "mana": 140,
+    "cooldown": 14,
+    "geometry": "cast-time Wex range640+80W, constant425 radius,1200 source speed; native enemy targeting includes mechanical but excludes magic immunity/Avul/Aloc",
+    "contact": "current ice raw2000+900Q magic hero packet, then independent native10 magic q082 carrier packet; .8 attack-type conversion and normal owner attributes apply to each; Ghost Walk only amplifies hero-added packet",
+    "lift": "one shared per-target token (subsequent tornado damage does not reset/stack that lift),80*.02s, +20 steps1..40,-20 steps41..79, reset at80; composes with existing Walrus/Torrent/Ravage/Impale controls and heights",
+    "landing": "strict HP<maxHP*(.04+.012*CURRENT Wex), dedicated tooltip over Lua(.02+.01W); native UnitKillUnit calls q02510million divine, preserve finite packet and attribution rather than force deletion; includes bosses",
+    "lifecycle": "removed owner cannot execute; already applied lift still releases; launched native wave persists with its own carrier and native10",
+    "pending": [
+      "native model/effects render acceptance",
+      "main UI and normal acquisition/combat"
+    ]
+  },
+  "A301": {
+    "implementation": "CONTROLLED_LOGIC_IMPLEMENTED",
+    "mana": 300,
+    "cooldown": 16,
+    "geometry": "1000 distance,300→500 expanding radius,1000 source speed; native organic ground/air targeting excludes mechanical/immunity",
+    "contact": "current(2+2*fire)*currentINT hero magic packet and separate native10 q084 packet; preserve carrier budget999999",
+    "controls": "T512 carrier born at victim position, zero-distance impact in same logical timestamp; normal stun1+.4Q, native hero/control-resistant duration.7+.3Q; separate T483slow(20%+5%W)6seconds; same-time control event checks visibility/immunity and independently consumes shield first for stun then slow",
+    "scepter": "nine independent40degree waves to implement dedicated360degree ring; explicit Web repair of Lua issuing nine replacing orders to the same native carrier; each wave retains its own hit list",
+    "lifecycle": "recycle leaves existing native10 wave but no removed owner hero packet/control",
+    "pending": [
+      "native model/effects render acceptance",
+      "normal acquisition/main UI"
+    ]
+  },
+  "A297": {
+    "implementation": "CONTROLLED_LOGIC_IMPLEMENTED_NATIVE_TIMING_PENDING",
+    "mana": 110,
+    "cooldown": 18,
+    "geometry": "self-facing from last non-self cast aim or attack target, default+x; center250 ahead;7segments at140 transverse spacing, Scepter11; each segment owns native carrierID and200 closed circle",
+    "snapshot": "cast-time ice/fire and source visualq081/q090;5+ice seconds,35%+5%ice strongest same-family slow, magic immunity/Avul/Aloc excluded; continuous closed-boundary callbacks share existing aura routes",
+    "damage": "dedicated2000+500fire per second over objectlevel6/7 values; preserve one packet per source segment and distinct carrier attribution; no invented Ghost Walk on a carrier",
+    "webTimingDecision": "deterministic first tick+1s then1s pulses through the lifetime endpoint inclusive, expiry after final pulse; each segment damages independently including overlapping circles. Native Atdg pulse phase/overlap equivalence is NOT empirically verified and remains native-engine audit work. Controlled tests prove this Web decision only.",
+    "pathing": "native q081/q090 are fly+Aloc+Avul; no invented ground blocking footprint",
+    "lifecycle": "independent walls and timed carriers survive source recycle; later packets lose removed-owner attribute credit; cast-time appearance remains",
+    "pending": [
+      "native-engine Atdg overlap/pulse equivalence",
+      "native effects import/render",
+      "main UI/normal acquisition"
+    ]
+  },
+  "A294": {
+    "implementation": "CONTROLLED_LOGIC_IMPLEMENTED",
+    "mana": 90,
+    "cooldown": 18,
+    "summons": "b221/b222 at(+100,+100),(+100,-100); Scepter third(-100,0), native flyer placement and320 movement in current mainline mode",
+    "snapshot": "duration7+2ice, range500+100ice, source900 acquire remains separate from attack range; fixed base100+100fire plus generic summon inheritance; haste contribution.25fire over source raw1, fixed two1-sided dice retained",
+    "inheritance": "shared helper.5 base,.6 i240 by dedicated+10%,.7 contract by dedicated+20%,.9 i337 by dedicated+40%; i33780allstats,+150%haste and all3top contracts. Existing generic summon call sites now use same helper. i337 endless1.5 pending mode phase. Existing Q55 full ranged green/blue coefficients/probability stay authoritative.",
+    "weapon": "map overrides MissileSpeed0 and Homing0; Web explicitly handles zero-speed missiles as same-time impact instead of Infinity scheduling. No fabricated1000 inherited speed. Native zero-speed timing still needs engine confirmation.",
+    "corrosion": "native AIcb T510/B23460armor5seconds, separate from Bcor10/25/40 and item corrosion; primary weapon hit including native armor change, matching expiry; no invented creep/boss restriction",
+    "mobility": "existing movement and order functions reused with mobile ordinary summon flag, fly path; controlled move/hold/attack-move/pursuit/restore tests. Ordinary summon ownership/contract behavior remains distinct from independent wolves. UI selection, markers and orders include these summons.",
+    "lifecycle": "independent timed life and current weapon/contract packets survive owner recycle; existing summons keep cast-time model after S802",
+    "pending": [
+      "native-engine zero missile speed equivalence",
+      "normal native models/missile effects",
+      "main UI and normal acquisition/combat"
+    ]
+  },
+  "resourcePreparation": {
+    "invokerBindings": 39,
+    "invokerDependencyModels": 39,
+    "remainingCardBindings": 5,
+    "remainingCardDependencyModels": 13,
+    "dependencyFailures": 0,
+    "importedInvokerBindings": 39,
+    "renderAcceptance": "CONTROLLED_MAIN_UI_PASS; normal acquisition/combat and sequence still pending",
+    "H077": "Original GoblinSapper has Walk, Stand, Stand2, death spell, death, Decay Flesh/Bone but no Attack, while H077 has an actual missile weapon. Keep original model, explicitly declare noAttack; existing renderer supplies its documented generic attack feedback. This is not a native attack clip; report separately in main UI acceptance.",
+    "all44StandaloneWebgl": "PASS; every expected clip visible, gl0, no browser exceptions; H077noAttack excludes unavailable native Attack and retains fallback note",
+    "partialImporterRegression": "PASS: H077-only import preserves H073/H082/H083/H086 unchanged; bindings overlay now filters by --only",
+    "mainUiRestoreScenarios": 14,
+    "visuals": "three exact native sprite positions; fifty-percent body transparency; growing height100 EMP; rolling Meteor saved position/direction; seven/eleven wall segments with facing; native source scales; original effects with source animation speed; moving allyId attachments for Alacrity/GhostWalk/Walrus-source",
+    "restoreFix": "b221/b222 with A294 explicitly accepted at the external run boundary; existing ordinary summon ownership remains independent from wolf ownership",
+    "sourceTransparentHealthBar": "HeroModel/ICEWOLFHPBar.blp sha256f9bd9e7db1b7b232089a01fe03ae4cba917ebb1303644e4dff8dc94a9eb9b38c; original and imported bytes identical,64x64 max alpha0; only that exact hash is a test exception"
+  },
+  "sequence": {
+    "implementation": "CONTROLLED_LOGIC_AND_UI_IMPLEMENTED",
+    "digits": "1..9 ->A292..A300;0->A301; preserve repeated entries and leading zeroes",
+    "preparation": "if desired spell absent from both slots and Invoke ready, use three ordinary zero-time element casts, then real Invoke; required learned elements and A288, existing equipment/Chakra and cooldown behavior preserved; token-matched five-step event chain serializes across checkpoints",
+    "progress": "source H068.lua advances on an accepted cast order. Web preserves this: advance after beginHeroSpell accepts the order, before effect commit; an interrupted accepted order still advances. Cooldown/mana/target failures wait at current entry. Existing auto-off preference is respected; ordinary weapons continue when waiting.",
+    "lifecycle": "changing/stopping clears the preparation token and pending prepare events, resets sequence cursor; existing slot contents/ranks/cooldowns are retained. Skin retains sequence state. No removed owner can resume preparation.",
+    "input": "explicit digit string only; empty command stops; allow0-only as a deliberate Web repair of native S2I>0 despite a defined tenth spell mapping. No native chat prefix needed in the UI.",
+    "ui": "selected hero details; narrow screens use existing More→Attributes. Native modal form supplies mapping and apply/stop. Paused commands queue until continue, matching the rest of the game; actual headless checks use that rule.",
+    "evidence": "49 Invoker cases pass on each battlefield;170 targeted cases pass; two actual UI sequence configuration/execution/pause/refresh/stop scenarios pass; full680/659/18/3 and independent build pass type/build but full suite remains FAIL."
+  },
+  "facing": {
+    "implemented": "Self casts retain the most recent heading, choosing lastAttackTarget versus lastCastTarget by their existing timestamps before recording the new cast. Element selectors do not invent cast timestamps. Ice Wall/Forge and idle model heading use that retained direction. Newborn Forge inherits the same direction.",
+    "remainingAudit": "Exact native interpolation during animation remains outside this discrete heading check."
+  },
+  "normalAcquisition": {
+    "status": "LOGIC_AND_MAIN_UI_PASS",
+    "seed": 17799,
+    "startingGold": 2000,
+    "starterChestLoot": "i140",
+    "starterSalesGold": 3150,
+    "redCardCost": 5000,
+    "goldAfterDraw": 150,
+    "source": "checks/v17-invoker-acquisition.mjs",
+    "progress": "Original mainline combat reaches level4 at 156.5s, learns Exort/Invoke/Quas/Wex without XP/stat/gold edits, commits real automatic Sun Strike. S802 conversion checked separately.",
+    "fullMatchVictory": "NOT_TESTED",
+    "browserEvidence": "docs/evidence/map-17.2.6/invoker-natural-restore-browser.json"
+  }
+}

@@ -4,12 +4,12 @@ import { execFileSync } from "node:child_process";
 import { m3ConfigVersion, m3ContentVersion, m3SaveFormatVersion } from "../src/game/m2/m3-version.ts";
 import { mapVersion } from "../src/game/m2/map.ts";
 
-execFileSync(process.execPath, ["tools/check-m3-runtime-coverage.mjs", "--complete"], { stdio: "inherit" });
+execFileSync(process.execPath, ["tools/check-v17-runtime-coverage.mjs"], { stdio: "inherit" });
 
 // Vite's relative base keeps modules, models and textures under the Pages project path.
 const html = await readFile("dist/m2.html", "utf8");
 if (!html.includes("./assets/")) throw new Error("Pages requires a relative Vite base");
-await writeFile("dist/index.html", '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><link rel="icon" href="data:,"><meta http-equiv="refresh" content="0;url=./m2.html"><title>TD3 M3 试玩</title><a href="./m2.html">进入 M3 试玩版</a></html>\n');
+await writeFile("dist/index.html", '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><link rel="icon" href="data:,"><meta http-equiv="refresh" content="0;url=./m2.html"><title>刀圈 TD 17.2.6</title><a href="./m2.html">进入游戏</a></html>\n');
 await writeFile("dist/.nojekyll", "");
 const files = [];
 for (const file of (await readdir("dist", { recursive: true, withFileTypes: true })).filter(entry => entry.isFile())) {

@@ -63,7 +63,8 @@ test("A110 enters all six original templates immediately and restores intact her
     const castUs = cast("A110");
     assert.equal(tower.templateId, template);
     assert.equal(tower.alchemistShape.rank, rank + 1);
-    assert.equal(tower.manaMaximum - tower.mana, 20 + 10 * rank);
+    // Native H032 starts at 100 mana; the fixture adds 90 INT before birth.
+    assert.equal(tower.mana, 100 + 90 * 12 - (20 + 10 * rank));
     assert.equal(tower.heroSpellReady.A110, castUs + (40 - 3 * rank) * 1_000_000);
     assert.equal(weapons[template][0].cooldown, [1.15, 1.1, 1.05, 1, .95, .9][rank]);
     assert.equal(weapons[template][1].cooldown, 2.5);
@@ -86,8 +87,8 @@ test("A108 divides captured gold by the two actual alchemists, then applies the 
   state.gold = 10_000;
   state.enemies = [enemy(301, 500, 0, ["Amim"]), enemy(302, 500.001), enemy(303, 0, 500)];
   const castUs = cast("A108", { point: tower });
-  const initial = physicalDamage(650, "hero", 90, false) * 1.06;
-  const later = physicalDamage(650, "hero", 60, false) * 1.06;
+  const initial = physicalDamage(650, "hero", 90, false) * 1.06 * 1.05 * 1.1;
+  const later = physicalDamage(650, "hero", 60, false) * 1.06 * 1.05 * 1.1;
   assert.deepEqual(state.recentHits.map(hit => hit.targetId), [301, 303]);
   assert.ok(Math.abs(state.recentHits[0].amount - initial) < 1e-8);
   assert.equal(Object.values(state.acidClouds)[0].amount, 650);

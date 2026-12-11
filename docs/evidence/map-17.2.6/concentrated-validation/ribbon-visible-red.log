@@ -1,0 +1,36 @@
+✔ the previous zero-delta path leaves a real pure-particle asset invisible (15.302251ms)
+✔ pure particles and global sequences advance with game time and remain paused (25.509728ms)
+✔ instances keep independent particles, clocks and transforms without allocating a renderer (6.990333ms)
+✔ restoring an old continuous effect warms only its surviving history and retains global phase (5.047955ms)
+✔ ribbon lifetime follows game time, including 4x and time reset (29.84672ms)
+✔ a long hidden interval samples only its final surviving animation window (1.965072ms)
+✔ animated texture IDs retain uint32 sampling across real effect global sequences (25.790458ms)
+✖ ribbon buffs default to visible when only Death has a visibility key (2.302835ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 7
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 404.957865
+
+✖ failing tests:
+
+test at test/m2-model-playback.test.mjs:139:1
+✖ ribbon buffs default to visible when only Death has a visibility key (2.302835ms)
+  AssertionError [ERR_ASSERTION]: map1726-541113201d521fa0-effect: Stand emits ribbons
+      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2-model-playback.test.mjs:149:36)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

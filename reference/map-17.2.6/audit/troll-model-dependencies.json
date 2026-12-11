@@ -1,0 +1,207 @@
+{
+  "scope": "Required nested models only; decoded does not mean imported or rendered",
+  "bindings": [
+    {
+      "id": "H080",
+      "model": "units/creeps/foresttrolltrapper/foresttrolltrapper.mdx"
+    },
+    {
+      "id": "E035",
+      "model": "units/creeps/foresttrolltrapper/foresttrolltrapper.mdx"
+    },
+    {
+      "id": "troll-thunder",
+      "model": "abilities/spells/human/thunderclap/thunderclapcaster.mdx"
+    },
+    {
+      "id": "troll-fervor",
+      "model": "abilities/spells/orc/bloodlust/bloodlustspecial.mdx"
+    },
+    {
+      "id": "troll-focus",
+      "model": "abilities/weapons/phoenixmissile/phoenix_missile_mini.mdx"
+    }
+  ],
+  "models": {
+    "units/creeps/foresttrolltrapper/foresttrolltrapper.mdx": {
+      "original": "units\\creeps\\ForestTrollTrapper\\ForestTrollTrapper.mdl",
+      "source": "client",
+      "status": "decoded",
+      "nodes": [],
+      "sha256": "37ddd04ec640078eb8d42d852fe0ac88c9a8db2e8b8307be5cdfa121e042f6c9",
+      "sequences": [
+        {
+          "name": "Stand - 1",
+          "interval": [
+            1067,
+            2333
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Stand - 2",
+          "interval": [
+            5000,
+            6667
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Stand - 3",
+          "interval": [
+            7333,
+            8667
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "oldSpell -Berserk",
+          "interval": [
+            9667,
+            10667
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Attack - 1",
+          "interval": [
+            11667,
+            13167
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Death",
+          "interval": [
+            13667,
+            16667
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Decay Flesh",
+          "interval": [
+            17000,
+            77000
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Decay Bone",
+          "interval": [
+            77333,
+            137333
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Walk - 1",
+          "interval": [
+            138333,
+            139167
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Spell - Entangle",
+          "interval": [
+            148333,
+            149133
+          ],
+          "nonLooping": true
+        }
+      ]
+    },
+    "abilities/spells/human/thunderclap/thunderclapcaster.mdx": {
+      "original": "Abilities\\Spells\\Human\\Thunderclap\\ThunderClapCaster.mdl",
+      "source": "client",
+      "status": "decoded",
+      "nodes": [],
+      "sha256": "1ceeca0867461a12e6f5516d4a7466bf5670ab975f5ed986afea8b6df34ddf69",
+      "sequences": [
+        {
+          "name": "nothing",
+          "interval": [
+            4294966896,
+            400
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "stand",
+          "interval": [
+            90700,
+            92000
+          ],
+          "nonLooping": true
+        }
+      ]
+    },
+    "abilities/spells/orc/bloodlust/bloodlustspecial.mdx": {
+      "original": "Abilities\\Spells\\Orc\\Bloodlust\\BloodlustSpecial.mdl",
+      "source": "client",
+      "status": "decoded",
+      "nodes": [],
+      "sha256": "d57159fae2c72b20cc7fb2b35b3c3e75f940ec09d21720950663c65379b4158d",
+      "sequences": [
+        {
+          "name": "Birth",
+          "interval": [
+            333,
+            1000
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "stand",
+          "interval": [
+            1333,
+            2000
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Death",
+          "interval": [
+            2333,
+            3000
+          ],
+          "nonLooping": true
+        }
+      ]
+    },
+    "abilities/weapons/phoenixmissile/phoenix_missile_mini.mdx": {
+      "original": "Abilities\\Weapons\\PhoenixMissile\\Phoenix_Missile_mini.mdl",
+      "source": "client",
+      "status": "decoded",
+      "nodes": [],
+      "sha256": "e4d7c20f5f41b5ec96f6bfd8a9a1098bcc17930381eb39fedbc9c9139888e66c",
+      "sequences": [
+        {
+          "name": "Death",
+          "interval": [
+            0,
+            2333
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Stand",
+          "interval": [
+            2767,
+            4367
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Birth",
+          "interval": [
+            5000,
+            5333
+          ],
+          "nonLooping": true
+        }
+      ]
+    }
+  }
+}

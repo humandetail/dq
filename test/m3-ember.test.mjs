@@ -83,7 +83,7 @@ test("A179 follows the live tower and advances exactly 15 independent pulses thr
   advance(restored, now + 14_000_000);
   assert.equal(restored.structures[0].flameGuard, undefined);
   assert.deepEqual(restored.recentHits.slice(1).map(hit => hit.atUs), Array.from({ length: 14 }, (_, index) => now + (index + 1) * 1_000_000));
-  assert.ok(restored.recentHits.slice(1).every(hit => hit.targetId === 302 && Math.abs(hit.amount - 2 * state.recentHits[0].amount) < 1e-8));
+  assert.ok(restored.recentHits.slice(1).every(hit => hit.targetId === 302 && Math.abs(hit.amount - 1000 / 600 * state.recentHits[0].amount) < 1e-8));
 });
 
 test("A180 holds a real attack queue, advances each listed enemy and restores the saved position after the last target", () => {

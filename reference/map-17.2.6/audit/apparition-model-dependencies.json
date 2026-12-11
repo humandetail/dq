@@ -1,0 +1,666 @@
+{
+  "scope": "Required nested models only; decoded does not mean imported or rendered",
+  "bindings": [
+    {
+      "id": "H082",
+      "model": "icyghost.mdx"
+    },
+    {
+      "id": "G331",
+      "model": "g331.mdx"
+    },
+    {
+      "id": "cold-feet",
+      "model": "shivasenchantment.mdx"
+    },
+    {
+      "id": "cold-feet-skin",
+      "model": "a363_pifu.mdx"
+    },
+    {
+      "id": "cold-feet-stun",
+      "model": "doodads/icecrown/rocks/icecrown_crystal/icecrown_crystal3.mdx"
+    },
+    {
+      "id": "cold-feet-stun-skin",
+      "model": "a363_stop.mdx"
+    },
+    {
+      "id": "chilling-touch",
+      "model": "icywind.mdx"
+    },
+    {
+      "id": "ice-vortex",
+      "model": "icetornado.mdx"
+    },
+    {
+      "id": "ice-blast-first",
+      "model": "icewindgroundfx.mdx"
+    },
+    {
+      "id": "ice-blast-second",
+      "model": "plasmashot.mdx"
+    },
+    {
+      "id": "ice-blast-plasma",
+      "model": "plasmashot.mdx"
+    },
+    {
+      "id": "ice-blast-boom-0",
+      "model": "t2401.mdx"
+    },
+    {
+      "id": "ice-blast-boom-1",
+      "model": "t2401.mdx"
+    },
+    {
+      "id": "ice-blast-boom-2",
+      "model": "t2401.mdx"
+    },
+    {
+      "id": "ice-blast-boom-3",
+      "model": "t2401.mdx"
+    },
+    {
+      "id": "ice-blast-boom-4",
+      "model": "t2401.mdx"
+    }
+  ],
+  "models": {
+    "icyghost.mdx": {
+      "original": "IcyGhost.mdl",
+      "source": "map",
+      "status": "decoded",
+      "nodes": [
+        {
+          "type": "Attachment",
+          "objectId": 54,
+          "parentId": 35,
+          "path": "Abilities\\Spells\\NightElf\\SpiritOfVengeance\\SpiritOfVengeanceOrbs5.mdx",
+          "dependency": "abilities/spells/nightelf/spiritofvengeance/spiritofvengeanceorbs5.mdx",
+          "visibility": {
+            "Keys": [
+              {
+                "Frame": 24667,
+                "Vector": {
+                  "0": 1
+                }
+              },
+              {
+                "Frame": 25233,
+                "Vector": {
+                  "0": 0
+                }
+              }
+            ],
+            "LineType": 0,
+            "GlobalSeqId": null
+          }
+        },
+        {
+          "type": "Attachment",
+          "objectId": 55,
+          "parentId": 45,
+          "path": "Abilities\\Spells\\NightElf\\SpiritOfVengeance\\SpiritOfVengeanceOrbs3.mdx",
+          "dependency": "abilities/spells/nightelf/spiritofvengeance/spiritofvengeanceorbs3.mdx",
+          "visibility": {
+            "Keys": [
+              {
+                "Frame": 24667,
+                "Vector": {
+                  "0": 1
+                }
+              },
+              {
+                "Frame": 25233,
+                "Vector": {
+                  "0": 0
+                }
+              }
+            ],
+            "LineType": 0,
+            "GlobalSeqId": null
+          }
+        },
+        {
+          "type": "Attachment",
+          "objectId": 56,
+          "parentId": 29,
+          "path": "Abilities\\Spells\\NightElf\\SpiritOfVengeance\\SpiritOfVengeanceOrbs6.mdx",
+          "dependency": "abilities/spells/nightelf/spiritofvengeance/spiritofvengeanceorbs6.mdx",
+          "visibility": {
+            "Keys": [
+              {
+                "Frame": 24667,
+                "Vector": {
+                  "0": 1
+                }
+              },
+              {
+                "Frame": 25233,
+                "Vector": {
+                  "0": 0
+                }
+              }
+            ],
+            "LineType": 0,
+            "GlobalSeqId": null
+          }
+        }
+      ],
+      "sha256": "182fc52028ab751e3260f6d27594d992a77490779abb54ebe54efdf3a224b1bf",
+      "sequences": [
+        {
+          "name": "Stand",
+          "interval": [
+            333,
+            2333
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "portrait",
+          "interval": [
+            2667,
+            4667
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Stand 2",
+          "interval": [
+            5333,
+            8667
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Stand 3",
+          "interval": [
+            9333,
+            12000
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Stand 4",
+          "interval": [
+            12667,
+            15333
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Walk",
+          "interval": [
+            15667,
+            17000
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Stand Ready",
+          "interval": [
+            17333,
+            18333
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Attack",
+          "interval": [
+            18667,
+            19667
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Spell",
+          "interval": [
+            20333,
+            21667
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Stand Channel",
+          "interval": [
+            22000,
+            23000
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Birth",
+          "interval": [
+            23333,
+            24333
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Death",
+          "interval": [
+            24667,
+            26667
+          ],
+          "nonLooping": true
+        }
+      ]
+    },
+    "abilities/spells/nightelf/spiritofvengeance/spiritofvengeanceorbs5.mdx": {
+      "original": "Abilities\\Spells\\NightElf\\SpiritOfVengeance\\SpiritOfVengeanceOrbs5.mdx",
+      "source": "client",
+      "status": "decoded",
+      "nodes": [],
+      "sha256": "1ccc9c8f24b09c06d1c17d383fb298e0ad2a95ee4a88d25cbc258579ef69956f",
+      "sequences": [
+        {
+          "name": "Stand",
+          "interval": [
+            0,
+            3333
+          ],
+          "nonLooping": false
+        }
+      ]
+    },
+    "abilities/spells/nightelf/spiritofvengeance/spiritofvengeanceorbs3.mdx": {
+      "original": "Abilities\\Spells\\NightElf\\SpiritOfVengeance\\SpiritOfVengeanceOrbs3.mdx",
+      "source": "client",
+      "status": "decoded",
+      "nodes": [],
+      "sha256": "45fea30c46798073d6ad855620ae55b5e7eb8e77a775f04ef554d32bf0c120f7",
+      "sequences": [
+        {
+          "name": "Stand",
+          "interval": [
+            0,
+            3333
+          ],
+          "nonLooping": false
+        }
+      ]
+    },
+    "abilities/spells/nightelf/spiritofvengeance/spiritofvengeanceorbs6.mdx": {
+      "original": "Abilities\\Spells\\NightElf\\SpiritOfVengeance\\SpiritOfVengeanceOrbs6.mdx",
+      "source": "client",
+      "status": "decoded",
+      "nodes": [],
+      "sha256": "28f92a3e145e0cd919080651d737c0b84428777075b4d9bed1413654ccebd65a",
+      "sequences": [
+        {
+          "name": "Stand",
+          "interval": [
+            0,
+            3333
+          ],
+          "nonLooping": false
+        }
+      ]
+    },
+    "g331.mdx": {
+      "original": "G331.mdl",
+      "source": "map",
+      "status": "decoded",
+      "nodes": [
+        {
+          "type": "Attachment",
+          "objectId": 54,
+          "parentId": 27,
+          "path": "Abilities\\Spells\\NightElf\\SpiritOfVengeance\\SpiritOfVengeanceOrbs5.mdx",
+          "dependency": "abilities/spells/nightelf/spiritofvengeance/spiritofvengeanceorbs5.mdx",
+          "visibility": 1
+        },
+        {
+          "type": "Attachment",
+          "objectId": 55,
+          "parentId": 37,
+          "path": "Abilities\\Spells\\NightElf\\SpiritOfVengeance\\SpiritOfVengeanceOrbs3.mdx",
+          "dependency": "abilities/spells/nightelf/spiritofvengeance/spiritofvengeanceorbs3.mdx",
+          "visibility": 1
+        },
+        {
+          "type": "Attachment",
+          "objectId": 56,
+          "parentId": 21,
+          "path": "Abilities\\Spells\\NightElf\\SpiritOfVengeance\\SpiritOfVengeanceOrbs6.mdx",
+          "dependency": "abilities/spells/nightelf/spiritofvengeance/spiritofvengeanceorbs6.mdx",
+          "visibility": 1
+        }
+      ],
+      "sha256": "0d6b9c0955970f1f7acb1b462e4cbf6860dce760d9dea068fcc540bb90ddc78f",
+      "sequences": [
+        {
+          "name": "Stand",
+          "interval": [
+            333,
+            2333
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "portrait",
+          "interval": [
+            2667,
+            4667
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Stand 2",
+          "interval": [
+            5333,
+            8667
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Stand 3",
+          "interval": [
+            9333,
+            12000
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Stand 4",
+          "interval": [
+            12667,
+            15333
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Walk",
+          "interval": [
+            15667,
+            17000
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Stand Ready",
+          "interval": [
+            17333,
+            18333
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Attack",
+          "interval": [
+            18667,
+            19667
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Spell",
+          "interval": [
+            20333,
+            21667
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Stand Channel",
+          "interval": [
+            22000,
+            23000
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Birth",
+          "interval": [
+            23333,
+            24333
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Death",
+          "interval": [
+            24667,
+            26667
+          ],
+          "nonLooping": true
+        }
+      ]
+    },
+    "shivasenchantment.mdx": {
+      "original": "shivasenchantment.mdx",
+      "source": "map",
+      "status": "decoded",
+      "nodes": [],
+      "sha256": "ed22c0b5b0a08f1d67b30db5dcbd75908f252a9a13912fa5a2a2fcfbb233a5ba",
+      "sequences": [
+        {
+          "name": "Stand",
+          "interval": [
+            0,
+            1000
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Birth",
+          "interval": [
+            1267,
+            2500
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Death",
+          "interval": [
+            4600,
+            4700
+          ],
+          "nonLooping": true
+        }
+      ]
+    },
+    "a363_pifu.mdx": {
+      "original": "A363_pifu.mdx",
+      "source": "map",
+      "status": "decoded",
+      "nodes": [],
+      "sha256": "9dff6bc5f3533a33fcf136726dbc0faa1d29ad09b69e2af43582f788a112823b",
+      "sequences": [
+        {
+          "name": "Stand",
+          "interval": [
+            0,
+            1000
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Birth",
+          "interval": [
+            1267,
+            2500
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Death",
+          "interval": [
+            4600,
+            4700
+          ],
+          "nonLooping": true
+        }
+      ]
+    },
+    "doodads/icecrown/rocks/icecrown_crystal/icecrown_crystal3.mdx": {
+      "original": "Doodads\\Icecrown\\Rocks\\Icecrown_Crystal\\Icecrown_Crystal3.mdl",
+      "source": "client",
+      "status": "decoded",
+      "nodes": [],
+      "sha256": "9e4e8dd2deb0b781f8b855139f860b595f1385f10f18d6b1eb8c05960793a07b",
+      "sequences": [
+        {
+          "name": "Stand",
+          "interval": [
+            6667,
+            8333
+          ],
+          "nonLooping": false
+        }
+      ]
+    },
+    "a363_stop.mdx": {
+      "original": "A363_stop.mdl",
+      "source": "map",
+      "status": "decoded",
+      "nodes": [],
+      "sha256": "af30d2f58b3d3445b916c6781e7dc0643cc04fbad93351d2af2006d383856c79",
+      "sequences": [
+        {
+          "name": "Stand",
+          "interval": [
+            6667,
+            8333
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "death",
+          "interval": [
+            10000,
+            12000
+          ],
+          "nonLooping": true
+        }
+      ]
+    },
+    "icywind.mdx": {
+      "original": "icywind.mdl",
+      "source": "map",
+      "status": "decoded",
+      "nodes": [],
+      "sha256": "bdd326a8b984d1dd0e0cac88123df563390a381177521f2cc340324912ddf211",
+      "sequences": [
+        {
+          "name": "Birth",
+          "interval": [
+            0,
+            667
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Stand",
+          "interval": [
+            1333,
+            2000
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Death",
+          "interval": [
+            2667,
+            3333
+          ],
+          "nonLooping": true
+        }
+      ]
+    },
+    "icetornado.mdx": {
+      "original": "icetornado.mdl",
+      "source": "map",
+      "status": "decoded",
+      "nodes": [],
+      "sha256": "313d07c02eaecf6b047a4916bd4a97f9287bd6e94bdfe7ac1a51b28a40951cfe",
+      "sequences": [
+        {
+          "name": "Stand",
+          "interval": [
+            333,
+            1000
+          ],
+          "nonLooping": false
+        }
+      ]
+    },
+    "icewindgroundfx.mdx": {
+      "original": "icewindgroundfx.mdx",
+      "source": "map",
+      "status": "decoded",
+      "nodes": [],
+      "sha256": "65f9209f3c70cd1ccf2a4f6857a0830fc8d9e49b90c12da344975b0c90a7f429",
+      "sequences": [
+        {
+          "name": "Birth",
+          "interval": [
+            0,
+            667
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Stand",
+          "interval": [
+            1333,
+            2000
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Death",
+          "interval": [
+            2667,
+            3333
+          ],
+          "nonLooping": true
+        }
+      ]
+    },
+    "plasmashot.mdx": {
+      "original": "plasmashot.mdx",
+      "source": "map",
+      "status": "decoded",
+      "nodes": [],
+      "sha256": "8c9d1fe20ce68c2847d523a79224865bd4536d2ddace613302480493b8ba3d5b",
+      "sequences": [
+        {
+          "name": "Stand",
+          "interval": [
+            33,
+            1000
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Death",
+          "interval": [
+            3333,
+            11100
+          ],
+          "nonLooping": true
+        }
+      ]
+    },
+    "t2401.mdx": {
+      "original": "T2401.mdl",
+      "source": "map",
+      "status": "decoded",
+      "nodes": [],
+      "sha256": "cdf71e117479cf2778df45cb22635e5b23ad722b0ffcd12b6546412d172b49a9",
+      "sequences": [
+        {
+          "name": "Death",
+          "interval": [
+            0,
+            3000
+          ],
+          "nonLooping": true
+        }
+      ]
+    }
+  }
+}

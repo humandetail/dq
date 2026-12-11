@@ -70,7 +70,8 @@ test("A201 freezes the target list, consumes N535 only for T228 and hits at 0.52
   assert.ok(Math.abs(saved.enemies.find(unit => unit.id === shielded.id).x - (center.x + exact)) < 1e-8);
   assert.equal(saved.recentHits, undefined);
   advance(saved, effect + 520_000);
-  assert.deepEqual(saved.recentHits.map(hit => [hit.targetId, hit.amount]), [[shielded.id, 704], [controlled.id, 704]]);
+  assert.deepEqual(saved.recentHits.map(hit => hit.targetId), [shielded.id, controlled.id]);
+  assert.ok(saved.recentHits.every(hit => Math.abs(hit.amount - 704 * 1.05 * 1.1) < 1e-8));
   assert.equal(saved.enemies.find(unit => unit.id === newcomer.id).hp, 100_000);
   assert.equal(saved.structures[0].vacuum, undefined);
 });
@@ -117,7 +118,7 @@ test("A202 commits a live scepter amount, follows the receiver and executes all 
   assert.equal(saved.ionShells[ally.id], undefined);
   assert.equal(saved.recentHits.length, 50);
   assert.equal(saved.recentHits.at(-1).atUs, effect + 10_000_000);
-  assert.ok(saved.recentHits.every(hit => hit.targetId === edge.id && Math.abs(hit.amount - 95.04) < 1e-8));
+  assert.ok(saved.recentHits.every(hit => hit.targetId === edge.id && Math.abs(hit.amount - 95.04 * 1.05 * 1.1) < 1e-8));
   assert.equal(saved.enemies[0].spellShieldReadyUs, undefined);
   assert.equal(saved.enemies[1].hp, 100_000);
 });

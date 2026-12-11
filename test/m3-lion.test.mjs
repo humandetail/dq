@@ -61,7 +61,8 @@ test("A236 uses six fixed circles, hits once, and owns an independent 80-step pa
   advance(state, effect);
   assert.deepEqual(state.battleAnimations.map(entry => [entry.unitId, entry.x - tower.x, entry.y]), [200, 400, 600, 800, 1000, 1200]
     .map(offset => ["ImpaleMissTarget", offset, tower.y]));
-  assert.deepEqual(state.recentHits.map(hit => [hit.targetId, hit.amount]), [[target.id, 264], [far.id, 264]]);
+  assert.deepEqual(state.recentHits.map(hit => hit.targetId), [target.id, far.id]);
+  assert.ok(state.recentHits.every(hit => Math.abs(hit.amount - 264 * 1.05 * 1.1) < 1e-8));
   assert.equal(target.spellShieldReadyUs, undefined);
   assert.ok(air.impaleLift);
   assert.equal(outside.impaleLift, undefined);
@@ -109,7 +110,7 @@ test("A237 creates each T406 carrier, sets native form and independently reevalu
   assert.equal(state.recentHits, undefined);
   advance(state, effect + 200_000);
   assert.deepEqual(state.recentHits.map(hit => hit.targetId), [21, 22, 23, 24, 25]);
-  assert.ok(state.recentHits.every(hit => Math.abs(hit.amount - 1.4) < 1e-9));
+  assert.ok(state.recentHits.every(hit => Math.abs(hit.amount - 1.4 * 1.05 * 1.1) < 1e-9));
   advance(state, effect + 1_000_000);
   assert.equal(target.hexUntilUs, effect + 3_000_000);
   advance(state, effect + 3_000_000);
@@ -149,18 +150,19 @@ test("A238 rewrites the actual q059 parent using rank-one max HP and rank-two cu
   const carrier = state.queue.pending.find(event => event.payload.type === "lion-carrier-expire");
   assert.equal(carrier.dueUs, effect + 1_000_000);
   assert.equal(carrier.payload.mana, 1000);
-  assert.deepEqual(state.recentHits.map(hit => [hit.targetId, hit.casterId, hit.ownerId, hit.sourceTemplate, hit.amount]),
-    [[target.id, carrier.payload.sourceId, tower.id, "q059", 3850]]);
+  assert.deepEqual(state.recentHits.map(hit => [hit.targetId, hit.casterId, hit.ownerId, hit.sourceTemplate]),
+    [[target.id, carrier.payload.sourceId, tower.id, "q059"]]);
+  assert.ok(Math.abs(state.recentHits[0].amount - 3850 * 1.05 * 1.1) < 1e-8);
   assert.equal(tower.fingerStacks, undefined);
   tower.hero.ranks.A238 = 2;
   const challenge = enemy(23, 500, 0, { unitId: "m501", hp: 30_000, maxHp: 50_000 });
   state.enemies = [challenge];
   scheduleEvent(state.queue, 500_000, { type: "hero-spell", skillId: "A238", towerId: tower.id, targetId: challenge.id, point: map.worker });
   advance(state, effect + 500_000);
-  assert.equal(state.recentHits.at(-1).amount, 2530);
+  assert.ok(Math.abs(state.recentHits.at(-1).amount - 2530 * 1.05 * 1.1) < 1e-8);
 });
 
-test("A238 scepter candidates and N535 are per carrier, with live kill stacks and permanent cap", () => {
+test("A238 scepter candidates and N535 are per carrier, with two normal and ten Boss kill stacks", () => {
   const { state, tower, enemy, cast, scepter } = fixture();
   tower.hero.ranks.A238 = 1;
   scepter();
@@ -175,19 +177,36 @@ test("A238 scepter candidates and N535 are per carrier, with live kill stacks an
   assert.deepEqual(state.queue.pending.filter(event => event.payload.type === "lion-carrier-expire")
     .map(event => event.payload.targetId), [21, 22, 23, 24]);
   assert.equal(shielded.spellShieldReadyUs, effect + 6_000_000);
-  assert.equal(tower.fingerStacks, 800);
+  assert.equal(tower.fingerStacks, 810);
   assert.equal(tower.fingerDisplayUntilUs, effect + 5_000_000);
   const anchor = { x: tower.x, y: tower.y };
   assert.deepEqual(tower.fingerDisplayPoint, anchor);
   assert.deepEqual(state.recentHits.map(hit => hit.targetId), [21, 22, 24]);
-  assert.ok(Math.abs(state.recentHits.at(-1).amount - (51_500 + 800 * 150) *
-    (1 + (tower.hero.natural.INT + 40) / 1000)) < 1e-8);
+  assert.ok(Math.abs(state.recentHits.at(-1).amount - (51_500 + 810 * 150) *
+    (1 + (tower.hero.natural.INT + 40) / 1000) * 1.05 * 1.1) < 1e-8);
   tower.x += 256;
   const save = JSON.parse(JSON.stringify(state));
   assert.deepEqual(save.structures[0].fingerDisplayPoint, anchor);
   advance(save, effect + 5_000_000);
-  assert.equal(save.structures[0].fingerStacks, 800);
+  assert.equal(save.structures[0].fingerStacks, 810);
   assert.equal(save.recentHits.filter(hit => hit.deadUnitId).length, 2);
+});
+
+test("A238 caps both ordinary and Boss kill gains at998 across a snapshot", () => {
+  for (const boss of [false, true]) {
+    const { state, tower, enemy, cast } = fixture();
+    tower.hero.ranks.A238 = 1;
+    tower.fingerStacks = 997;
+    const target = enemy(21, 400, 0, { hp: 100, maxHp: 100,
+      ...(boss ? { unitId: "m501", abilities: ["N534"] } : {}) });
+    state.enemies = [target];
+    cast("A238", { targetId: target.id });
+    assert.equal(state.enemies.length, 0);
+    assert.equal(tower.fingerStacks, 998);
+    const restored = structuredClone(state);
+    advance(restored, state.queue.nowUs + 5_000_000);
+    assert.equal(restored.structures[0].fingerStacks, 998);
+  }
 });
 
 test("A238 grants no stack until the original q059 packet gets past actual death protection", () => {
@@ -203,6 +222,6 @@ test("A238 grants no stack until the original q059 packet gets past actual death
   advance(state, effect + 20_000_000);
   const kill = cast("A238", { targetId: protectedEnemy.id });
   assert.equal(state.enemies.includes(protectedEnemy), false);
-  assert.equal(tower.fingerStacks, 1);
+  assert.equal(tower.fingerStacks, 2);
   assert.equal(tower.fingerDisplayUntilUs, kill + 5_000_000);
 });

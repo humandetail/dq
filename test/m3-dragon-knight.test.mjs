@@ -20,6 +20,7 @@ function command(state, action) {
 function fixture() {
   const state = newMatch("dragon-knight", 47);
   state.queue.pending.length = 0;
+  state.inventory = [];
   scheduleEvent(state.queue, 1, { type: "start-wave", index: 0 });
   advance(state, 1);
   state.queue.pending.length = 0;
@@ -61,7 +62,9 @@ test("both dragon abilities learn and enter every actual ranked template, then r
     assert.equal(tower.templateId, templateId);
     assert.equal(tower.hero.ranks[ability], rank + 1);
     assert.equal(tower.heroSpellReady[ability], now + 30_000_000);
-    assert.equal(tower.manaMaximum - tower.mana, 30 + rank * 10);
+    // Skin selection initializes mana one command tick before transformation.
+    const recovered = skin ? tower.manaRegen / 1e6 : 0;
+    assert.ok(Math.abs(tower.manaMaximum - tower.mana - (50 + rank * 10 - recovered)) < 1e-8);
     assert.equal(tower.life.hp, tower.life.maximum);
     assert.equal(state.structures[0].id, 900);
     assert.equal(command(state, { type: "cast-hero", towerId: tower.id, skillId: ability }).ok, false);

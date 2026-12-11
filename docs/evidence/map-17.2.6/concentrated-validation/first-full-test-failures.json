@@ -1,0 +1,1880 @@
+{
+  "status": "failed_not_acceptance",
+  "counts": {
+    "tests": 708,
+    "passed": 413,
+    "failed": 291,
+    "skipped": 4
+  },
+  "failures": [
+    {
+      "location": "test/app.test.mjs:5:1",
+      "name": "✖ Vite serves the application page and its TypeScript entry (1272.13766ms)",
+      "detail": "  Error: listen EPERM: operation not permitted 127.0.0.1\n      at Server.setupListenHandle [as _listen2] (node:net:2368:21)\n      at listenInCluster (node:net:2499:12)\n      at node:net:2728:7\n      at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {\n    code: 'EPERM',\n    errno: -1,\n    syscall: 'listen',",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "app-test-allowed.log"
+    },
+    {
+      "location": "test/m2-assets.test.mjs:56:1",
+      "name": "✖ M2-03 tower and mainline samples match catalog files and decode every material texture and required sequence (141199.715602ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: map1726-fdf3314ad6ade7e8-effect: effblp\\axe.blp texture alpha\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2-assets.test.mjs:126:14)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: false,\n    code: 'ERR_ASSERTION',\n    actual: false,\n    expected: true,",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "assets-check.log"
+    },
+    {
+      "location": "test/m2.test.mjs:39:1",
+      "name": "✖ Historical M2 content and the active pools resolve their qualification providers, skills, worker chains and recipes (53.919599ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  ... Skipped lines\n  \n    [\n  -   'i564',\n  -   'i581',\n  -   'i569',",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:72:1",
+      "name": "✖ M2 opening, construction, cancellation and refund are ordered and survive a snapshot (166.044035ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  2300 !== 2000\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:87:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:152:1",
+      "name": "✖ M2 bounded queue drains equivalently at 1×, 4×, paused and restored in slices (1509.127647ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  null !== 'i564'\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:176:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:224:1",
+      "name": "✖ ordinary and final-boss C01 use the first batch atomically, permit equality, and ignore the outside (4.759254ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  null !== 'i564'\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:239:14)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:335:1",
+      "name": "✖ A02 far build approaches without spending, then commits after snapshot recovery (1.801102ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  2300 !== 2000\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:339:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:422:1",
+      "name": "✖ M2 hero learning spends one point, requires the next rank level, and resumes without replay (12.496863ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    {\n  +   AGI: 22,\n  +   INT: 37,\n  +   STR: 50\n  -   AGI: 0,",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:449:1",
+      "name": "✖ M2 last prerequisite recycle immediately removes qualification and the next level strips to twenty (10.412122ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    {\n  +   AGI: 82,\n  +   INT: 154,\n  +   STR: 262\n  -   AGI: 0,",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:505:1",
+      "name": "✖ M2 prayer books share six worker slots, stack on an open slot purchase and grant XP only once (6.964467ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n      [\n  +     5,\n  +     3\n  -     0,",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:539:1",
+      "name": "✖ starter gifts keep item order, defer the choice until use and survive retry (4.537126ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n      [\n        'i006',\n        1\n      ],",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:571:1",
+      "name": "✖ chest use consumes the oldest slotted matching box and one key before reward delivery (2.355501ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  false !== true\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:578:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:589:1",
+      "name": "✖ worker auto-craft uses separate copies, re-enters on pickup and cannot consume twice (2.281242ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  2300 !== 2000\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:604:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:607:1",
+      "name": "✖ normal shop materials craft a real recipe at the source prices (1.012728ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  false !== true\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:610:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:663:1",
+      "name": "✖ talent card transactions use exact slots and eligible pools, and relocation keeps instance identity (9.557556ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(configuration.cardPools.SR.includes(synthesis.cards[1].card))\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:686:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:781:1",
+      "name": "✖ mystery stock uses seven draws, caps duplicates, refreshes only once manually and survives failed buys (2.775429ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + undefined\n  - 'stock'\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:794:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:806:1",
+      "name": "✖ 24 challenge stages retain source templates and grant stage rewards once after actual death callbacks (1.734068ms)",
+      "detail": "  RangeError [Error]: Expected a safe integer >= 3, received -61899999\n      at requireInteger (file:///Volumes/personal/www/td3/src/game/event-queue.ts:21:11)\n      at advanceEvents (file:///Volumes/personal/www/td3/src/game/event-queue.ts:69:3)\n      at drain (file:///Volumes/personal/www/td3/src/game/m2/match.ts:15550:42)\n      at advanceTo (file:///Volumes/personal/www/td3/test/m2.test.mjs:17:10)\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:818:5)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:884:1",
+      "name": "✖ full worker inventory can buy immediate lumber, and wave reward retries keep one instance (1.506978ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  200 !== 100\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:891:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:903:1",
+      "name": "✖ stage-45 charm uses the no-killer death route once, including a live Boss (6.407662ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  false !== true\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:910:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:1075:1",
+      "name": "✖ season counters respond to real welfare, terminal, overdraft, draw, construction and challenge callbacks (8.265314ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(submit(draw, \"black\", { type: \"draw\", draw: \"i005\" }).ok)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:1120:12)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:1203:1",
+      "name": "✖ i256 uses a live selected target, rewards the worker without a kill and recovers its cooldown (2.666406ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  2600 !== 2300\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:1214:10)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:1308:1",
+      "name": "✖ N041 through N044 summon two independent wolves with tiered Feedback and finite duration (3.14809ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  260.5 !== 360\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:1318:12)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:1388:1",
+      "name": "✖ A18 real death dispatch drops the four-tier chest or key once at the death point (2.325194ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  false !== true\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:1407:12)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:1413:1",
+      "name": "✖ N045 through N047 retain a fixed field, stage 120 arrows, and resume deterministically (2.363152ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  200.5 !== 400\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:1434:12)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:1481:1",
+      "name": "✖ Q20 transforms a real Tiny tower in place and persists the skill slots and equipment transaction (6.183364ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    {\n  +   AGI: 40,\n  +   INT: 55,\n  +   STR: 68\n  -   AGI: 30,",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:1535:1",
+      "name": "✖ Q46 growth attack survives qualification downgrade, restore and form change (4.136173ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    {\n  +   attack: 640,\n  -   attack: 540,\n      learnedIn: 'H021',\n      modelScale: 1.7",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:1661:1",
+      "name": "✖ H005 actual casts settle every rank and A021 multiplies their nonlethal magic hits (3.762793ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  1016.903 !== 1180\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:1684:16)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:1695:1",
+      "name": "✖ H012 ranks drive arrow costs, Strafe duration and Devour's independent timed attack contribution (1.881836ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 1010.57667111\n  - 1197\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:1717:16)\n      at async Test.run (node:internal/test_runner/test:1409:7)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:1736:1",
+      "name": "✖ H012 manual orb uses its 1300 range and charges only after a valid windup (2.927285ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  100 !== 288\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:1761:12)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:1771:1",
+      "name": "✖ H012 automatic flame yields to eligible corrosion while a manually aimed arrow uses only its own orb (5.534588ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 190.61761869999998\n  - 3\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:1787:24)\n      at async Test.run (node:internal/test_runner/test:1409:7)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:1792:1",
+      "name": "✖ N001 manual flame runs one equipment spell effect at release and its auto toggle produces none (3.030345ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  0 !== 1\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:1808:12)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:2000:1",
+      "name": "✖ A067 avalanche uses a distinct same-clock source and interrupts only eligible ground targets (5.953761ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n  +   900,\n  +   900\n  -   16,\n  -   16",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:2035:1",
+      "name": "✖ N003 applies physical bash to magic-immune ground and adds damage without stunning structures (4.017517ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 168.39999999999986\n  - 640\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:2043:12)\n      at async Test.run (node:internal/test_runner/test:1409:7)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:2188:1",
+      "name": "✖ B03 entry zero skips reactions while N533 zero still consumes an existing N526 shield (6.074301ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 3327581586\n  - 217083232\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:2199:10)\n      at async Test.run (node:internal/test_runner/test:1409:7)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:2235:1",
+      "name": "✖ q007 queues one capped volley, keeps captured attack, and rechecks its primary after a saved handoff (9.759647ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(volley.every(hit => Math.abs(hit.amount - (queued.payload.base + 1) * 1.4) < .000001))\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:2262:10)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:2265:1",
+      "name": "✖ N068 reads unclamped attack speed and zeros the parent after its separate range damage (3.881648ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(10_000 - enemy.hp - (slow > 1 ? 0 : expected)) < .000001)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:2278:12)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:2283:1",
+      "name": "✖ the two infernal checks and Q36/Q37 each roll on attack damage without a matching ability (1.378818ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  769 !== 900\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:2289:10)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:2293:1",
+      "name": "✖ N017 T038 hits at sweep contact, preserves its q001 after retirement, and survives reload past the caster lifetime (3.159537ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(enemy.hp - (ordinaryHp - 240)) < .000001)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:2314:10)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:2327:1",
+      "name": "✖ N054 commits its closed-area child packets in creation order before the original hit (1.669997ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n      [\n        15,\n  +     231\n  -     960",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:2341:1",
+      "name": "✖ Q45 applies a cold-arrow slot without overwriting equipped frost and leaves immune targets slowed by neither arrow (1.949876ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  884.5 !== 900\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:2350:12)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:2363:1",
+      "name": "✖ N058 submits a separate T039 chain in range order with one actual source and only a primary shield check (2.441726ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  9514.9 !== 9580\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:2381:12)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:2404:1",
+      "name": "✖ i322 reads the owner's current raw attack speed when the sweep hits (2.63218ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 4250.399999999994\n  - 3800\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:2416:10)\n      at async Test.run (node:internal/test_runner/test:1409:7)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:2436:1",
+      "name": "✖ N525 checks the owner position only for actual temporary sources and skips the absent owner (4.773126ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 36.960000000000036\n  - 32\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:2449:12)\n      at async Test.run (node:internal/test_runner/test:1409:7)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:2453:1",
+      "name": "✖ a naturally expired ward preserves green and blue contracts on an already committed arrow after reload (3.10606ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  2 !== 3\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:2470:10)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:2476:1",
+      "name": "✖ B03 i263 executes its divine child before committing the unchanged parent amount (1.581108ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(child.amount - 20.886) < 1e-8)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:2487:10)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:2518:1",
+      "name": "✖ N582–N584 reanimate in place on strict overkill without registering a death (2.663459ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  1 !== 0\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:2534:12)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:2540:1",
+      "name": "✖ N536 dispels frost above ten percent, while an independent BPSE survives the purge (1.921539ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  0 !== 100\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:2547:10)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:2592:1",
+      "name": "✖ N709 reads the previous resistance for a magic packet and updates at the current life threshold (1.78329ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(enemy.hp - (120 - 60 * .8 * .85 * .9)) < 1e-8)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:2600:10)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:2607:1",
+      "name": "✖ Demonflame toggles in its original slot and restores the next self-damage tick (1.435555ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  false !== true\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:2611:10)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:2648:1",
+      "name": "✖ A069 applies the template multiplier at the time of each real learning event (0.967622ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  640 !== 540\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:2653:10)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:2658:1",
+      "name": "✖ i310 grants A154 only at pickup, gives its initial cooldown and revokes it on transfer (10.812221ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(caster.mana - (caster.manaMaximum - 150)) < 1e-8)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:2685:12)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:2872:1",
+      "name": "✖ N710–N712 spend mana at effect and apply their distinct low-life or summon behavior (8.441347ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  584.5 !== 600\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:2893:14)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:3016:1",
+      "name": "✖ manual spell targets distinguish empty ground from a missing unit and survive the windup snapshot (2.602872ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(restored.structures[0].mana - (restored.structures[0].manaMaximum - 100)) < 1e-8)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:3033:10)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:3106:1",
+      "name": "✖ i200 and i265 compose their documented magic-resistance penetration in the live damage path (3.975263ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(1000 - enemy.hp - 48 * .7075) < 1e-8)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:3113:10)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:3159:1",
+      "name": "✖ i276 automatic order saves the exact item and does not spend after an earlier same-clock transfer (1.923942ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  20000 !== 12000\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:3175:12)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:3182:1",
+      "name": "✖ i281 starts the shared lock on launch and waits for actual missile contact after restore (1.338922ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 8000002\n  - 10000002\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:3192:12)\n      at async Test.run (node:internal/test_runner/test:1409:7)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:3204:1",
+      "name": "✖ i325 completes only the elapsed whole seconds when stopped after restoring the channel (2.190761ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(restored.enemies[0].hp - (10000 - 4480 * (1 + .001 * intelligence))) < 1e-8)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:3220:10)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:3226:1",
+      "name": "✖ i325 queues the selected ground point at 800 outside weapon range and rechecks the exact item (1.394696ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n  + undefined\n  - {\n  -   x: 512,\n  -   y: -128\n  - }",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:3293:1",
+      "name": "✖ serpent contracts run inside B03, skip an entry-zero parent, and resolve green before blue (1.153858ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 127884127\n  - 2048\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:3309:14)\n      at async Test.run (node:internal/test_runner/test:1409:7)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:3436:1",
+      "name": "✖ ash hood saves charges without a center and rechecks current health between magic and divine waves (5.016473ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(hits[1] - (initialHp - hits[0]) * .03 * (1 + agility * .0005)) < 1e-8)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:3464:10)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:3554:1",
+      "name": "✖ restored spell windup cancels before effect without mana, cooldown or item callbacks (2.131674ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  1900 !== 2064\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:3570:10)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:3605:1",
+      "name": "✖ A171 queues each discovered target once and its launched hammer can hit after the caster is recycled (2.272325ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 9023.531584\n  - 10000\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:3623:10)\n      at async Test.run (node:internal/test_runner/test:1409:7)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:3641:1",
+      "name": "✖ A172 keeps separate zone casters and resolves touching circles after its owner leaves (2.470955ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  18000 !== 20000\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:3656:10)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m2.test.mjs:3663:1",
+      "name": "✖ m052 death marks nearby actual units; its weakened owner does not halve a distant ward arrow (2.757768ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n      [\n        900,\n        900,\n  +     57.75",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-alchemist.test.mjs:59:1",
+      "name": "✖ A110 enters all six original templates immediately and restores intact hero, HP and both weapons after twenty seconds (145.186739ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  40 !== 20\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-alchemist.test.mjs:66:12)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "existing-first-check.log"
+    },
+    {
+      "location": "test/m3-alchemist.test.mjs:82:1",
+      "name": "✖ A108 divides captured gold by the two actual alchemists, then applies the independent armor zone around six fixed pulses (94.562568ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(state.recentHits[0].amount - initial) < 1e-8)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-alchemist.test.mjs:92:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "existing-first-check.log"
+    },
+    {
+      "location": "test/m3-antimage.test.mjs:63:1",
+      "name": "✖ A158 independently caps mana drain and excludes the real Scepter bonus from A159 (61.943352ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  770 !== 810\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-antimage.test.mjs:69:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "existing-first-check.log"
+    },
+    {
+      "location": "test/m3-antimage.test.mjs:79:1",
+      "name": "✖ A159 scalar grants expire independently after changing skin, losing ranks and reading a save (3.174262ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  21 !== 15\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-antimage.test.mjs:89:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "existing-first-check.log"
+    },
+    {
+      "location": "test/m3-antimage.test.mjs:100:1",
+      "name": "✖ A159 halves the real illusion grant and leaves the source's full mana drain (31.455703ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  780 !== 820\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-antimage.test.mjs:110:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "existing-first-check.log"
+    },
+    {
+      "location": "test/m3-antimage.test.mjs:114:1",
+      "name": "✖ A160 refills first and resolves the closed range independently of its later N535-blocked projectile (131.810609ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n      [\n        21,\n  +     610\n  -     528",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "existing-first-check.log"
+    },
+    {
+      "location": "test/m3-antimage.test.mjs:135:1",
+      "name": "✖ A160 manually controls zero-deficit targets, and real Scepter doubles only the scripted damage (25.30316ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(state.recentHits.at(-1).amount - 400 * .8 * (1 + 140 * .001)) < 1e-8)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-antimage.test.mjs:149:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "existing-first-check.log"
+    },
+    {
+      "location": "test/m3-axe.test.mjs:77:1",
+      "name": "✖ Culling Blade preserves failed Scepter attempts, then halves the live cooldown on success (80.441341ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 23150002\n  - 25650002\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-axe.test.mjs:102:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "existing-first-check.log"
+    },
+    {
+      "location": "test/m3-battle-statistics.test.mjs:84:1",
+      "name": "✖ independent summon packets aggregate under their owning tower without depending on floating hit history (39.889197ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: 100\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-battle-statistics.test.mjs:96:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-blademaster.test.mjs:40:1",
+      "name": "✖ A043 uses native ground targeting for five pulses and keeps the carrier after owner recycling (236.509805ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  'H013' !== 'q008'\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-blademaster.test.mjs:48:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.start (node:internal/test_runner/test:1262:17)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "existing-first-check.log"
+    },
+    {
+      "location": "test/m3-bounty.test.mjs:76:1",
+      "name": "✖ Tracking armor and visibility obey the native shield while the script marker pays the mark owner's live rank (19.033526ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  21 !== 38\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-bounty.test.mjs:100:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "existing-first-check.log"
+    },
+    {
+      "location": "test/m3-bristleback.test.mjs:150:1",
+      "name": "✖ A183 executes the fifth, seventh, tenth and repeating twelfth layers in order with live attributes (44.401138ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(hits[1].amount - expected) < 1e-8)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-bristleback.test.mjs:169:14)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "existing-first-check.log"
+    },
+    {
+      "location": "test/m3-crystal.test.mjs:38:1",
+      "name": "✖ A016 keeps a fixed center, replays seven ordered waves and separate frost shards without combat random draws (454.910243ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  495.097 !== 240\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-crystal.test.mjs:43:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.start (node:internal/test_runner/test:1262:17)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "existing-second-check.log"
+    },
+    {
+      "location": "test/m3-crystal.test.mjs:82:1",
+      "name": "✖ A017 commits B116 before its own closed-circle pulse and applies no spell shield check (5.994113ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  575.097 !== 320\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-crystal.test.mjs:87:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "existing-second-check.log"
+    },
+    {
+      "location": "test/m3-crystal.test.mjs:97:1",
+      "name": "✖ A016 Scepter uses the cast rank for T063 without learning A017 and consumes the target shield on the child only (7.919442ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  1 !== 2\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-crystal.test.mjs:112:12)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "existing-second-check.log"
+    },
+    {
+      "location": "test/m3-crystal.test.mjs:134:1",
+      "name": "✖ S082 retains learned crystal skills, cooldown and the A018 state after G039 restore (8.458614ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  140 !== 130\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-crystal.test.mjs:143:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "existing-second-check.log"
+    },
+    {
+      "location": "test/m3-dark-ranger.test.mjs:30:1",
+      "name": "✖ A070 uses 3 mana only at committed flight and applies target-specific frost on arrival (515.323609ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(initialMana - tower.mana > 2.9 && initialMana - tower.mana <= 3)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-dark-ranger.test.mjs:50:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.start (node:internal/test_runner/test:1262:17)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "existing-second-check.log"
+    },
+    {
+      "location": "test/m3-dark-ranger.test.mjs:61:1",
+      "name": "✖ A071 and A072 survive forms and reload without replaying paid gains (373.120104ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  190 !== 180\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-dark-ranger.test.mjs:81:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "existing-second-check.log"
+    },
+    {
+      "location": "test/m3-dark-seer.test.mjs:48:1",
+      "name": "✖ A201 freezes the target list, consumes N535 only for T228 and hits at 0.52 after 25 exact positions (665.831224ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n      [\n        21,\n  +     813.1199999999953\n  -     704",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "existing-second-check.log"
+    },
+    {
+      "location": "test/m3-dark-seer.test.mjs:96:1",
+      "name": "✖ A202 commits a live scepter amount, follows the receiver and executes all 50 real shield-free pulses (336.603127ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(saved.recentHits.every(hit => hit.targetId === edge.id && Math.abs(hit.amount - 95.04) < 1e-8))\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-dark-seer.test.mjs:120:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "existing-second-check.log"
+    },
+    {
+      "location": "test/m3-death-prophet.test.mjs:77:1",
+      "name": "✖ Exorcism uses each live flying spirit to attack, submits a separate magic hit and returns mana (252.375988ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(tower.mana > tower.manaMaximum - 120 + 13)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-death-prophet.test.mjs:92:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "existing-second-check.log"
+    },
+    {
+      "location": "test/m3-doom.test.mjs:42:1",
+      "name": "✖ Devour's pending reward survives round-trip; Steal has a separate slot and digest lock (223.980559ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  2306 !== 2304\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-doom.test.mjs:49:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.start (node:internal/test_runner/test:1262:17)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "existing-third-check.log"
+    },
+    {
+      "location": "test/m3-doom.test.mjs:68:1",
+      "name": "✖ Scorched Earth pulses immediately, samples dynamic ranks, and includes the exact radius (52.538005ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(state.recentHits.at(-1).amount - first * 5 / 3) < 1e-9)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-doom.test.mjs:80:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "existing-third-check.log"
+    },
+    {
+      "location": "test/m3-doom.test.mjs:280:1",
+      "name": "✖ Borrowed native crit respects the exact 10% threshold and Force deals the actual wielder's maximum-life splash (15.477514ms)",
+      "detail": "  TypeError [Error]: Cannot read properties of undefined (reading 'maximum')\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-doom.test.mjs:296:24)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "existing-third-check.log"
+    },
+    {
+      "location": "test/m3-doom.test.mjs:382:1",
+      "name": "✖ The strongest closed-radius spell aura wins, and damage updates when the emitter leaves (5.712169ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(first / second - 1.2 / 1.1) < 1e-9)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-doom.test.mjs:394:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "existing-third-check.log"
+    },
+    {
+      "location": "test/m3-doom.test.mjs:418:1",
+      "name": "✖ Slithereen Crush stuns for the specified duration and Whirlwind reads health before the first packet (52.19826ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(cyclone.state.recentHits[1].amount - expected) < 1e-8)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-doom.test.mjs:433:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "existing-third-check.log"
+    },
+    {
+      "location": "test/m3-dragon-knight.test.mjs:51:1",
+      "name": "✖ both dragon abilities learn and enter every actual ranked template, then return the same hero and inventory (162.42514ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  50 !== 30\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-dragon-knight.test.mjs:64:12)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.start (node:internal/test_runner/test:1262:17)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "existing-third-check.log"
+    },
+    {
+      "location": "test/m3-dragon-knight.test.mjs:79:1",
+      "name": "✖ lance removal and transformation restore range at exact times, with independent scepter cooldown and bloodline max life (45.202938ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(command(state, { type: \"transfer-item\", itemId: lance }).ok)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-dragon-knight.test.mjs:99:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "existing-third-check.log"
+    },
+    {
+      "location": "test/m3-dreadlord.test.mjs:41:1",
+      "name": "✖ Nether Blast captures its dose and uses form-specific .8/.2 second commits on a closed 500 radius (187.708174ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 99279.28\n  - 100000\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-dreadlord.test.mjs:61:12)\n      at Test.runInAsyncScope (node:async_hooks:227:14)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "existing-third-check.log"
+    },
+    {
+      "location": "test/m3-dreadlord.test.mjs:66:1",
+      "name": "✖ Decrepify has independent shield checks and gives exact half weapon and one-and-a-half magic until expiry (53.861185ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 277.20000000001164\n  - 277.1999999999971\n        ^\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-dreadlord.test.mjs:89:10)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "existing-third-check.log"
+    },
+    {
+      "location": "test/m3-ember.test.mjs:72:1",
+      "name": "✖ A179 follows the live tower and advances exactly 15 independent pulses through a reload (80.251712ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(restored.recentHits.slice(1).every(hit => hit.targetId === 302 && Math.abs(hit.amount - 2 * state.recentHits[0].amount) < 1e-8))\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-ember.test.mjs:86:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "existing-third-check.log"
+    },
+    {
+      "location": "test/m3-gyrocopter.test.mjs:37:1",
+      "name": "✖ A195 fires exactly 30 independent contacts, while N535 remains untouched and JSON restores the repeating timer (283.699714ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n      21,\n      110002,\n  +   1016.3999999999942\n  -   176",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "existing-fourth-check.log"
+    },
+    {
+      "location": "test/m3-gyrocopter.test.mjs:76:1",
+      "name": "✖ A196 starts instantly and emits 1600-speed side rockets through the actual closed 1000 radius (123.329561ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(state.recentHits.find(hit => hit.targetId === 22).amount - 1.4) < 1e-8)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-gyrocopter.test.mjs:98:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "existing-fourth-check.log"
+    },
+    {
+      "location": "test/m3-gyrocopter.test.mjs:119:1",
+      "name": "✖ A196 late secondary keeps the gear's physical multiplier but does not roll its T217 special (15.288454ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(sideHit.amount - 1.4 * 1.25 * (1 + 70 * .0006)) < 1e-8)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-gyrocopter.test.mjs:136:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "existing-fourth-check.log"
+    },
+    {
+      "location": "test/m3-gyrocopter.test.mjs:140:1",
+      "name": "✖ A196 a base-form rocket already in flight reads live T217 and i132 after S402 (24.857075ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(command(\"pickup\", { type: \"pick-up-item\", itemId: 920 }).ok)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-gyrocopter.test.mjs:156:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "existing-fourth-check.log"
+    },
+    {
+      "location": "test/m3-gyrocopter.test.mjs:192:1",
+      "name": "✖ A197 separates area from individual shield/slow, uses live second rank and preserves saved S402 effects (17.035942ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  5891 !== 2712\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-gyrocopter.test.mjs:221:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "existing-fourth-check.log"
+    },
+    {
+      "location": "test/m3-huskar.test.mjs:53:1",
+      "name": "✖ actual H034 weapon damage costs one percent before learning and keeps each spear's six ticks independent (138.780125ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  9 !== 4\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-huskar.test.mjs:56:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.start (node:internal/test_runner/test:1262:17)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "existing-fourth-check.log"
+    },
+    {
+      "location": "test/m3-huskar.test.mjs:97:1",
+      "name": "✖ A116 preserves one periodic timestamp across level changes and writes the live HP tier after a reload (37.069183ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  20 !== 18\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-huskar.test.mjs:111:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "existing-fourth-check.log"
+    },
+    {
+      "location": "test/m3-items.test.mjs:22:1",
+      "name": "✖ L05 pawns a bought instance once at the real vendor without changing other resources or stock (91.200863ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: buy: {\"ok\":false,\"reason\":\"full\"}\n      at command (file:///Volumes/personal/www/td3/test/m3-items.test.mjs:18:10)\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-items.test.mjs:25:25)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.start (node:internal/test_runner/test:1262:17)\n      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {\n    generatedMessage: false,",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "existing-fourth-check.log"
+    },
+    {
+      "location": "test/m3-items.test.mjs:98:1",
+      "name": "✖ Dragon Lance retains both copies of its repeated recipe material and expands artillery range (3.312418ms)",
+      "detail": "  TypeError [Error]: Cannot read properties of undefined (reading 'gold')\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-items.test.mjs:100:41)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "existing-fourth-check.log"
+    },
+    {
+      "location": "test/m3-items.test.mjs:122:1",
+      "name": "✖ Black King Bar pays mana once, blocks hostile control, and expires after a saved handoff (9.006274ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 314.00000194\n  - 334\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-items.test.mjs:138:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "existing-fourth-check.log"
+    },
+    {
+      "location": "test/m3-items.test.mjs:209:1",
+      "name": "✖ Boots of Travel replaces the same tower's queued Force Staff cast and has its own cooldown (1.442529ms)",
+      "detail": "  TypeError [Error]: Cannot read properties of undefined (reading 'gold')\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-items.test.mjs:211:41)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "existing-fourth-check.log"
+    },
+    {
+      "location": "test/m3-items.test.mjs:241:1",
+      "name": "✖ Bloodthorn shares Orchid cooldown and settles exactly one final-damage window after handoff (17.74946ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 89.99999806000005\n  - 70\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-items.test.mjs:263:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "existing-fourth-check.log"
+    },
+    {
+      "location": "test/m3-items.test.mjs:292:1",
+      "name": "✖ Mirror items snapshot their count, output, independent lifetime and common cooldown (22.716338ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 119.99999806000005\n  - 100\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-items.test.mjs:309:12)\n      at Test.runInAsyncScope (node:async_hooks:227:14)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "existing-fourth-check.log"
+    },
+    {
+      "location": "test/m3-jingu.test.mjs:31:1",
+      "name": "✖ Boundless Strike hits at contact, then activates Jingu without changing the activating hit (180.764236ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(critical.amount / ordinary.amount - 3.5) < 1e-9)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-jingu.test.mjs:60:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.start (node:internal/test_runner/test:1262:17)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "existing-fourth-check.log"
+    },
+    {
+      "location": "test/m3-jingu.test.mjs:65:1",
+      "name": "✖ Monkey formation creates independent two-ring members, current skin and current scepter (48.274384ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  900 !== 800\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-jingu.test.mjs:78:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "existing-fourth-check.log"
+    },
+    {
+      "location": "test/m3-keeper-of-light.test.mjs:51:1",
+      "name": "✖ A189 holds the committed point and Q76 continuous amount, including real staff transfer and exact blind lifetime (238.313812ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 15438.307499999995\n  - 13366.5\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-keeper-of-light.test.mjs:70:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-keeper-of-light.test.mjs:110:1",
+      "name": "✖ A191 late launch reads live rank, aim, and staff, while staff contact reads live natural INT and independently ordered blind (4.050897ms)",
+      "detail": "  TypeError [Error]: Cannot read properties of undefined (reading 'payload')\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-keeper-of-light.test.mjs:118:91)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-keeper-of-light.test.mjs:198:1",
+      "name": "✖ ordinary Spirit Form reads but does not refresh the real blind left by Illuminate (3.158808ms)",
+      "detail": "  TypeError [Error]: Cannot read properties of undefined (reading 'sourceTemplate')\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-keeper-of-light.test.mjs:210:21)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-kunkka.test.mjs:64:1",
+      "name": "✖ Tidebringer spends only its own raw attack bonus on impact and restores the new learned rank across S102 (32.187581ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  837 !== 37\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-kunkka.test.mjs:91:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "existing-fourth-check.log"
+    },
+    {
+      "location": "test/m3-legion.test.mjs:45:1",
+      "name": "✖ A132 counts living Player 11 heroes as five and applies one synchronous physical snapshot (216.012162ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(state.recentHits[0].amount - physicalDamage(169 * (extra ? 6 : 1) * .5, \"hero\", 0, false) * 1.06) < 1e-8)\n  \n      at hit (file:///Volumes/personal/www/td3/test/m3-legion.test.mjs:53:12)\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-legion.test.mjs:56:22)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-legion.test.mjs:59:1",
+      "name": "✖ A133 purges a target before rank comparison and preserves the strongest seven-second buff on save (57.980571ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    {\n      rank: 2,\n  +   startedUs: 500005,\n      untilUs: 7500005\n    }",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-legion.test.mjs:80:1",
+      "name": "✖ A134 rejects ordinary units, observes a shielded Boss killed by another source, and keeps the capped gain through skin (18.44278ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(command(noScepter, \"withdraw\", { type: \"transfer-item\", itemId: scepter }).ok)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-legion.test.mjs:100:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-legion.test.mjs:113:1",
+      "name": "✖ A134 locks only movement for five seconds without charging mana or reducing failed cooldown (16.599916ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  1121.505 !== 1200\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-legion.test.mjs:121:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-lich.test.mjs:40:1",
+      "name": "✖ Dark Ritual uses normal kill ownership and restores the skill's mana gain, excluding map bosses (115.619638ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + undefined\n  - 'range'\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-lich.test.mjs:45:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-lich.test.mjs:116:1",
+      "name": "✖ Dark Ritual and stolen Dark Ritual exclude the real welfare unit identities from manual and automatic targeting (3.859415ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n  +   911,\n  +   912,\n      910\n    ]",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-lion.test.mjs:48:1",
+      "name": "✖ A236 uses six fixed circles, hits once, and owns an independent 80-step pause (207.172149ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n      [\n        21,\n  +     304.91999999999825\n  -     264",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-lion.test.mjs:84:1",
+      "name": "✖ A237 creates each T406 carrier, sets native form and independently reevaluates the tail radius (77.772432ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(state.recentHits.every(hit => Math.abs(hit.amount - 1.4) < 1e-9))\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-lion.test.mjs:112:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-lion.test.mjs:163:1",
+      "name": "✖ A238 scepter candidates and N535 are per carrier, with live kill stacks and permanent cap (43.878795ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  810 !== 800\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-lion.test.mjs:178:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-lion.test.mjs:193:1",
+      "name": "✖ A238 grants no stack until the original q059 packet gets past actual death protection (14.260295ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  2 !== 1\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-lion.test.mjs:206:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-lycan.test.mjs:46:1",
+      "name": "✖ A169 uses all six native weapons and one life rebase, then returns the original hero after exactly 18 seconds (140.595488ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  100 !== 20\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-lycan.test.mjs:52:12)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.start (node:internal/test_runner/test:1262:17)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-lycan.test.mjs:69:1",
+      "name": "✖ A167 snapshots only its true summoner's A168, then replaces that owner's old group and preserves rank on reload (34.39676ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(issue(state, { type: \"cast-hero\", towerId: tower.id, skillId }).ok)\n  \n      at cast (file:///Volumes/personal/www/td3/test/m3-lycan.test.mjs:40:12)\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-lycan.test.mjs:87:18)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-lycan.test.mjs:100:1",
+      "name": "✖ A169 ENDCAST clamps both cooldown reductions and a released ranked weapon preserves its crit after return (98.022456ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: H043\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-lycan.test.mjs:120:12)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-magnus.test.mjs:51:1",
+      "name": "✖ A186 actual wave reaches the expanded disk at the analytical instant, then moves 40 on impact and three more times (195.757778ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 1016.3999999999942\n  - 264\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-magnus.test.mjs:64:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-magnus.test.mjs:75:1",
+      "name": "✖ A186 effective i310 commits T205's staff rank and keeps doubled wave after removal (52.715312ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 2032.800000000003\n  - 528\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-magnus.test.mjs:86:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-magnus.test.mjs:89:1",
+      "name": "✖ A187 timed strength is only upgraded or refreshed by an equal/higher rank and cleaves from actual melee damage (33.513051ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n      [\n        22,\n  +     106.7219999999943\n  -     80",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-medusa.test.mjs:123:1",
+      "name": "✖ A007 exact probability and shared pause survive replay, and an old end releases a later record (54.453595ms)",
+      "detail": "  TypeError [Error]: Cannot read properties of undefined (reading 'paused')\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-medusa.test.mjs:130:33)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-medusa.test.mjs:152:1",
+      "name": "✖ A007 table membership doubles the actual T302 projectile, independently of Shell's early pause release (2.28198ms)",
+      "detail": "  TypeError [Error]: Cannot read properties of undefined (reading 'paused')\n      at sample (file:///Volumes/personal/www/td3/test/m3-medusa.test.mjs:163:37)\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-medusa.test.mjs:170:22)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-morphling.test.mjs:46:1",
+      "name": "✖ A223 does not displace the tower, launches the q057 wave, and executes the equipment and physical child before its magic mother (171.635764ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(mother.amount - 1000 * .8 * (1 + tower.hero.natural.INT * .001)) < 1e-8)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-morphling.test.mjs:70:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.start (node:internal/test_runner/test:1262:17)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-morphling.test.mjs:73:1",
+      "name": "✖ A224 stamps stun at release but uses live attributes, rank and boss-only life scale at arrival (24.329871ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(hit.amount - (600 + 200 * 5 + 100000 * .01 * 5 * .3) * .8 * (1 + tower.hero.natural.INT * .001)) < 1e-7)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-morphling.test.mjs:87:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-morphling.test.mjs:91:1",
+      "name": "✖ A225 applies paid ranks, reverses a running shift, rebases S352 growth, and stops at one donor point (3.756665ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  328 !== 223\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-morphling.test.mjs:97:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-morphling.test.mjs:119:1",
+      "name": "✖ A225 enforces strict life and mana gates and does not retain T299 after level gains (5.250749ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  1645 !== 1555\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-morphling.test.mjs:139:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-native-corrosion.test.mjs:36:1",
+      "name": "✖ N105–107 updates armor before its own hit and the latest source can weaken BIcb (110.830986ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(state.recentHits.at(-1).amount - physicalDamage(100, \"chaos\", 200 - value, false)) < 1e-9)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-native-corrosion.test.mjs:42:12)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.start (node:internal/test_runner/test:1262:17)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-native-corrosion.test.mjs:47:1",
+      "name": "✖ BIcb remains distinct from equipment B032, persists after source removal and expires (53.743081ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(state.recentHits.at(-1).amount - physicalDamage(100, \"chaos\", 200 - 40 - 70, false)) < 1e-9)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-native-corrosion.test.mjs:50:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-necrophos.test.mjs:37:1",
+      "name": "✖ A046 uses 640-speed missiles, current intelligence, strict carrier range and independent shields (204.11761ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(restored.recentHits[0].amount - 360) < .001)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-necrophos.test.mjs:50:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.start (node:internal/test_runner/test:1262:17)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-necrophos.test.mjs:53:1",
+      "name": "✖ A047 maintains one timer per source, reads the current stats and reaches a closed boundary (7.219239ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(restored.recentHits[0].amount - 72) < .001)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-necrophos.test.mjs:66:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-necrophos.test.mjs:70:1",
+      "name": "✖ A048 keeps half credit through skin and reload, respects the cap and only adds earned integers (12.951193ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  101 !== 100\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-necrophos.test.mjs:77:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-night-stalker.test.mjs:47:1",
+      "name": "✖ A192 day deals one physical packet before its saved zero-delay carrier command (108.023242ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  2325.803 !== 2324\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-night-stalker.test.mjs:62:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.start (node:internal/test_runner/test:1262:17)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-ogre.test.mjs:80:1",
+      "name": "✖ A058 multicast reads the live rank for additional T053, uses its own source and survives reload (41.856777ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 149.09699999999998\n  - 50\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-ogre.test.mjs:86:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-ogre.test.mjs:100:1",
+      "name": "✖ A059 main selection is hero-only, multicast can add an ordinary ally at the closed 600 boundary (7.210219ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 149.09699999999998\n  - 50\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-ogre.test.mjs:112:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-oracle.test.mjs:49:1",
+      "name": "✖ A155 uses live physical HP formula per target, shares stacks across two legitimate casters, and refreshes exactly five seconds (378.018301ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  9702 !== 8400\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-oracle.test.mjs:59:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.start (node:internal/test_runner/test:1262:17)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-oracle.test.mjs:79:1",
+      "name": "✖ A156 expires independently, blocks mitigable magic without changing movement or preventing native control, and boosts physical (195.421527ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n      [\n        21,\n  +     115.5\n  -     210",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-oracle.test.mjs:115:1",
+      "name": "✖ A157 removes B100 before the next purge's independent shield, then measures net health and the living 425 radius (12.925375ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n      [\n        21,\n  +     11545.380000000005\n  -     7105",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-oracle.test.mjs:150:1",
+      "name": "✖ A157 preserves a genuinely dead marked receiver until expiry and uses the current tower's live scepter for the 500 radius (43.765555ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  21 !== 22\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-oracle.test.mjs:166:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-oracle.test.mjs:198:1",
+      "name": "✖ A156 uses its distinct 25% physical welfare bonus without creating HP damage (19.758529ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(state.welfareDamage - 100 * 1.4 * 1.25 * .58) < 1e-8)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-oracle.test.mjs:208:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-oracle.test.mjs:212:1",
+      "name": "✖ A157 a forced successful recast settles only the source's previous promise before taking the next HP baseline (5.195604ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n      [\n        1100003,\n        21,\n  +     404.25",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-outworld.test.mjs:48:1",
+      "name": "✖ Arcane Orb pays on its actual weapon commit and only that homing shot gains intelligence after restore (197.233206ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(before - tower.mana > 99 && before - tower.mana <= 100)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-outworld.test.mjs:64:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.start (node:internal/test_runner/test:1262:17)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-outworld.test.mjs:95:1",
+      "name": "✖ Essence Aura changes current and maximum mana once per learning and uses fallback and exact 30/31 across the boundary (23.126447ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  6600 !== 4100\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-outworld.test.mjs:104:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-outworld.test.mjs:129:1",
+      "name": "✖ Sanity's Eclipse counts shield and immune targets for separate Scepter gains, reads the gained intelligence, and expires each cast independently (103.776825ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  308 !== 304\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-outworld.test.mjs:143:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-outworld.test.mjs:162:1",
+      "name": "✖ Arcane Orb with a live Scepter delivers one 285-circle packet before its sole Essence recovery draw (41.795399ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 4162937008\n  - 3074369515\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-outworld.test.mjs:183:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-phantom-assassin.test.mjs:72:1",
+      "name": "✖ A026 restores the matching positive armor fraction on the amount and leaves the target's armor intact (37.994091ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(state.recentHits.at(-1).amount - expected) < 1e-8)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-phantom-assassin.test.mjs:79:12)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-phantom-assassin.test.mjs:87:1",
+      "name": "✖ A027 six native multipliers use 10% exactly and remain independent from the later q025 roll (35.953813ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  1732.5 !== 1000\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-phantom-assassin.test.mjs:94:14)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-phantom-assassin.test.mjs:100:1",
+      "name": "✖ A027 crit cannot bypass evasion while I215 can, and adds I185's fixed +1 after the highest multiplier (4.281553ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 4621.155000001192\n  - 3001\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-phantom-assassin.test.mjs:111:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-phantom-assassin.test.mjs:114:1",
+      "name": "✖ A027 q025 succeeds without a crit, retains its timed source and renders the active form's effects (11.369114ms)",
+      "detail": "  TypeError [Error]: Cannot read properties of undefined (reading 'dueUs')\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-phantom-assassin.test.mjs:124:24)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-phantom-assassin.test.mjs:135:1",
+      "name": "✖ q025 consumes first N521, then bypasses only the already present grave fallback (7.667492ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  884.5 !== 900\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-phantom-assassin.test.mjs:143:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-phantom-assassin.test.mjs:169:1",
+      "name": "✖ a real i274 illusion keeps its A027 snapshot and independent kill threshold after the source learns (47.900809ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(state.recentHits.at(-1).amount - 750 * (1 + 12 * .0006)) < 1e-8)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-phantom-assassin.test.mjs:179:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-phantom-lancer.test.mjs:64:1",
+      "name": "✖ Spear's three captured contacts can revisit the first target, and its replicas survive loading with separate lifetimes (212.060043ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  71 !== 41\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-phantom-lancer.test.mjs:79:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.start (node:internal/test_runner/test:1262:17)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-phantom-lancer.test.mjs:118:1",
+      "name": "✖ Juxtapose reserves one available place across simultaneous successful attacks and uses A124's inclusive bonus (39.2649ms)",
+      "detail": "  TypeError [Error]: Cannot read properties of undefined (reading 'length')\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-phantom-lancer.test.mjs:127:30)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-phantom-lancer.test.mjs:138:1",
+      "name": "✖ Real Manta illusions each take a fresh agility snapshot and deal divine damage from that actual snapshot (4.051417ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  121 !== 61\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-phantom-lancer.test.mjs:148:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-phantom-lancer.test.mjs:169:1",
+      "name": "✖ The first spear image applies the exact A124 2/3 threshold for its own spell-origin attacks (7.473191ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  1 !== 2\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-phantom-lancer.test.mjs:179:12)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-prophet.test.mjs:39:1",
+      "name": "✖ A049 and A130 replace only the active treant formation and keep birth stats after reloading (176.326621ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n      [\n        'b144',\n  +     210\n  -     195",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-razor.test.mjs:45:1",
+      "name": "✖ A204 uses four independent shell visits, legal edge 1120 and a captured live weapon field through restore (286.309229ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: {\"ok\":false,\"reason\":\"full\"}\n      at command (file:///Volumes/personal/www/td3/test/m3-razor.test.mjs:16:10)\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-razor.test.mjs:57:3)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.start (node:internal/test_runner/test:1262:17)\n      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {\n    generatedMessage: false,",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-razor.test.mjs:70:1",
+      "name": "✖ A205 collects five live-rank beats, keeps independent stopped channels, preserves empty recast and expires the exact S18 bonus (53.957552ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  60 !== 36\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-razor.test.mjs:81:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-razor.test.mjs:98:1",
+      "name": "✖ A206 lands after native travel, only strips the selected target, and keeps the final projectile past carrier expiry (49.35931ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  0 !== -1\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-razor.test.mjs:111:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-razor.test.mjs:126:1",
+      "name": "✖ A206 captures staff cadence, retains cooldown floor, and A204 uses live B210 equipment entry without an extra weapon packet (5.201625ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: {\"ok\":false,\"reason\":\"full\"}\n      at command (file:///Volumes/personal/www/td3/test/m3-razor.test.mjs:16:10)\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-razor.test.mjs:136:3)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-requiem.test.mjs:37:1",
+      "name": "✖ A001 cancellation before effect costs nothing; twenty fixed rays keep traveling after follow-through stops (193.313658ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  1156 !== 1200\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-requiem.test.mjs:44:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.start (node:internal/test_runner/test:1262:17)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-requiem.test.mjs:139:1",
+      "name": "✖ A003 picks the strongest aura at the closed radius and leaves magic-immune targets untouched (135.885149ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 150.14999999999418\n  - 140\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-requiem.test.mjs:154:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-rock-golem.test.mjs:52:1",
+      "name": "✖ single boulders hit only at impact with the proper hero stun (101.784607ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 369.6000000000058\n  - 320\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-rock-golem.test.mjs:61:12)\n      at Test.runInAsyncScope (node:async_hooks:227:14)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-rock-golem.test.mjs:89:1",
+      "name": "✖ N087 preserves ground-only circular geometry and applies separate two-channel slow after damage (9.265049ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n      [\n        21,\n  +     4158\n  -     3600",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-rock-golem.test.mjs:98:1",
+      "name": "✖ N086 uses actual source current maximum life, damage circle centered on target, and retains parent attack (43.308104ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n      [\n        21,\n  +     115.5\n  -     20120",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-season-chain.test.mjs:51:1",
+      "name": "✖ R04 Spring 2 is awarded only on the actual A112 tick that grants 1680 (146.718106ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  840 !== 1680\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-season-chain.test.mjs:84:12)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-shrimp.test.mjs:32:3",
+      "name": "✖ N108 uses true point aim, timed contact, and ground/air geometry (204.345431ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n      [\n        21,\n        713639,\n  +     462",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-shrimp.test.mjs:32:3",
+      "name": "✖ N109 uses true point aim, timed contact, and ground/air geometry (12.464025ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n      [\n        21,\n        713639,\n  +     646.8000000000029",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-shrimp.test.mjs:32:3",
+      "name": "✖ N110 uses true point aim, timed contact, and ground/air geometry (16.130981ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n      [\n        21,\n        713639,\n  +     831.6000000000058",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-skeleton.test.mjs:50:1",
+      "name": "✖ N096–102 use the checked 20% cutoff and each native level's multiplier (164.025611ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(state.recentHits.at(-1).amount - expected) < 1e-8)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-skeleton.test.mjs:55:12)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.start (node:internal/test_runner/test:1262:17)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-skeleton.test.mjs:62:1",
+      "name": "✖ A034 is boss-only, launches after .5 s, and restores its delayed marker and actual-source amplification (84.179988ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  1181.505 !== 1200\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-skeleton.test.mjs:75:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-skeleton.test.mjs:105:1",
+      "name": "✖ A035 and the independent A036 rating use separate rolls and child damage precedes the main packet (15.809748ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(state.recentHits.slice(-2).every(({ amount }, index) => Math.abs(amount - expected[index]) < 1e-8))\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-skeleton.test.mjs:113:12)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-skeleton.test.mjs:117:1",
+      "name": "✖ S112 keeps the actual hero and all learned skeleton ranks across G046 transformation and restore (11.888072ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  62 !== 52\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-skeleton.test.mjs:129:52)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-slardar.test.mjs:51:1",
+      "name": "✖ A031 hits the closed 800 radius and separates the magic control mask from physical damage (169.214249ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 318.4949999999999\n  - 180\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-slardar.test.mjs:63:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-slardar.test.mjs:72:1",
+      "name": "✖ A032 adds flat damage after its ordinary critical roll and applies no shield or stun to mechanical targets (22.242337ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 600.6000000000058\n  - 520\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-slardar.test.mjs:79:12)\n      at Test.runInAsyncScope (node:async_hooks:227:14)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-slardar.test.mjs:92:1",
+      "name": "✖ A033 and item B008 use the strongest slot while I269 contributes a separate 50 armor reduction (41.783056ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(hit(state, tower, target).amount - physicalDamage(100, \"chaos\", 160, false)) < 1e-8)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-slardar.test.mjs:99:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-slardar.test.mjs:128:1",
+      "name": "✖ S202 changes H009 to G044 without resetting its learned armor aura or actual auxiliary grant (15.954578ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(hit(restored, hero, restored.enemies[0]).amount - expected) < 1e-8)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-slardar.test.mjs:143:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-slark.test.mjs:37:1",
+      "name": "✖ A037 is instant and persists eleven independently sampled closed-radius pulses (215.125356ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: 5622.749999999927\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-slark.test.mjs:60:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.start (node:internal/test_runner/test:1262:17)\n      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {\n    generatedMessage: false,\n    code: 'ERR_ASSERTION',",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-slark.test.mjs:63:1",
+      "name": "✖ A038 heals and expires one independent layer, and A039 reads the layer in the same weapon event (128.584776ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    {\n  +   AGI: 103,\n  +   INT: 103,\n  +   STR: 103\n  -   AGI: 101,",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-sludge.test.mjs:32:1",
+      "name": "✖ v17 relic wave uses the new 1300 speed coefficient through its q018 damage callback (148.817603ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  6352.5 !== 5500\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-sludge.test.mjs:45:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.start (node:internal/test_runner/test:1262:17)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-sludge.test.mjs:48:1",
+      "name": "✖ disease clouds independently infect eligible ground units and restore tick order (55.584628ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n      [\n        900,\n  +     13.860000000000582\n  -     12",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-sludge.test.mjs:86:1",
+      "name": "✖ N133 buffs actual physical damage at 500 once, even with two sources, and stops when they leave (50.47375ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(impact() - 110) < 1e-6)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-sludge.test.mjs:98:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-sludge.test.mjs:105:1",
+      "name": "✖ N093/N095 refresh and stack their damage but not attack slow, preserving phases through restore (47.121815ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n      [\n  +     69.30000000000291,\n  -     60,\n        900",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-sludge.test.mjs:155:1",
+      "name": "✖ N135 buffs actual divine direct damage and ignores temporary sources and physical packets (8.518992ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n      [\n        102,\n  +     73\n  -     55",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-spirit-bear.test.mjs:102:1",
+      "name": "✖ form keeps stable IDs and absolute mana, and Q59 roar restrains movement without stunning (23.007704ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  'ground' !== 'fly'\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-spirit-bear.test.mjs:123:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-spirit-bear.test.mjs:158:1",
+      "name": "✖ N136 comes from the bear's real melee hit and holds a separate movement lock (937.714193ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 4654549\n  - undefined\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-spirit-bear.test.mjs:171:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-sven.test.mjs:88:1",
+      "name": "✖ A062 uses the primary event and max radius, and A063 only amplifies during its twelve-second window (662.926965ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(activeDamage > later.amount * 5)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-sven.test.mjs:110:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-tinker.test.mjs:91:1",
+      "name": "✖ A074 detonates at contact time with independent ground and closed area checks (146.418158ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + [\n  +   {\n  +     amount: 609.8399999999965,\n  +     atUs: 600003,\n  +     casterId: 16,",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-tinker.test.mjs:107:1",
+      "name": "✖ A075 cancels independently before and after effect and only natural completion clears the three live cooldowns (370.707726ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n  +   6120015,\n  +   6120015,\n  +   6120015\n  -   7120015,",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-ursa.test.mjs:64:1",
+      "name": "✖ A022 rolls exact level thresholds and keeps T007's shorter lifetime independent (172.143086ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    {\n      rank: 1,\n      sourceId: 16,\n  +   untilUs: 4000003\n  -   untilUs: 2000003",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-ursa.test.mjs:87:1",
+      "name": "✖ A022 consumes the closed-gate roll, refreshes with actual Scepter and keeps a rejected carrier (39.443289ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 4000005\n  - 2000005\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-ursa.test.mjs:100:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-ursa.test.mjs:109:1",
+      "name": "✖ A023 accumulates the gain from each recorded release rank and reuses one timer at the cap (14.398942ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n      1,\n  +   5\n  -   3\n    ]",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-ursa.test.mjs:155:1",
+      "name": "✖ A024 is instant and reads this attack's current rank, life and armor in a separate packet (35.947262ms)",
+      "detail": "  TypeError [Error]: Cannot read properties of undefined (reading 'maximum')\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-ursa.test.mjs:169:46)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-warcraft-controls.test.mjs:8:1",
+      "name": "✖ new matches use team one-player capacity and the source team welfare curve (13.3455ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 'personal'\n  - 'team-one'\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-warcraft-controls.test.mjs:10:9)\n      at Test.runInAsyncScope (node:async_hooks:227:14)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-warlock.test.mjs:63:1",
+      "name": "✖ Fatal Bonds forwards each overlap at the same 25% through the latest actual q039 and expires groups independently (195.727912ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n  +   112.05809999999474,\n  +   112.05809999999474\n  -   97.01999999999897,\n  -   97.01999999999897",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-warlock.test.mjs:149:1",
+      "name": "✖ Infernal rolls use inclusive 25 and 10, with the second effect reading life after the first, and precede ordinary attack draws (7.827747ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  2 !== 3\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-warlock.test.mjs:166:12)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-water-bounce.test.mjs:33:3",
+      "name": "✖ water bounce rank 1 propagates after lethal main hit, with independent contact times and 15% raw falloff (308.038163ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(restored.recentHits.slice(1).every((hit, index) => Math.abs(hit.amount - 200 * .85 ** (index + 1)) < 1e-8))\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-water-bounce.test.mjs:45:12)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.start (node:internal/test_runner/test:1262:17)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-water-bounce.test.mjs:33:3",
+      "name": "✖ water bounce rank 2 propagates after lethal main hit, with independent contact times and 15% raw falloff (14.24159ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(restored.recentHits.slice(1).every((hit, index) => Math.abs(hit.amount - 200 * .85 ** (index + 1)) < 1e-8))\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-water-bounce.test.mjs:45:12)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-water-bounce.test.mjs:33:3",
+      "name": "✖ water bounce rank 3 propagates after lethal main hit, with independent contact times and 15% raw falloff (5.553645ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(restored.recentHits.slice(1).every((hit, index) => Math.abs(hit.amount - 200 * .85 ** (index + 1)) < 1e-8))\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-water-bounce.test.mjs:45:12)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-water-bounce.test.mjs:67:1",
+      "name": "✖ N134 boosts nearby actual magical sources once without borrowing aura from another owner (17.123056ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 101.63999999999999\n  - 88\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-water-bounce.test.mjs:81:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-wave-contact.test.mjs:126:1",
+      "name": "✖ ordinary shockwaves spend the last partial budget in contact and creation order (49.713135ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n      [\n        23,\n  +     92.39999999999418\n  -     80",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-windranger.test.mjs:82:1",
+      "name": "✖ A162 uses the closed transverse wave, live fields and capped raw attack rate for each successive hit (80.606545ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(state.recentHits[0].amount - 143 * 1.2 * 1.5 * .8 * 1.1) < 1e-8)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-windranger.test.mjs:94:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-windranger.test.mjs:157:1",
+      "name": "✖ A163 uses actual live i310 qualification at impact and applies its separate +5 R and −0.2 C (30.984967ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(state.recentHits[0].amount - first.raw * 1.4 * .8) < 1e-8)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-windranger.test.mjs:173:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-windranger.test.mjs:220:1",
+      "name": "✖ A163 magic immunity blocks T171 without undoing committed resource, cycle reduction or restoration (3.206113ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 10300002\n  - 12300002\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-windranger.test.mjs:225:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-witch-doctor.test.mjs:42:1",
+      "name": "✖ A207 reuses prior enemies, reads live rank and adds exactly two jumps with a real equipped scepter (193.914214ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n      [\n        21,\n        'H055',\n  +     203.27999999999884",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-witch-doctor.test.mjs:82:1",
+      "name": "✖ A207 a carrier whose caster lost the learned spell retains only its ordinary 100-point native packet (93.897464ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(hit.amount - 88) < 1e-8)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-witch-doctor.test.mjs:93:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-witch-doctor.test.mjs:97:1",
+      "name": "✖ A208 snapshots only the original closed circle and includes the first pulse in the second loss calculation (7.138101ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n      21,\n  +   101.63999999999942\n  -   88\n    ]",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-witch-doctor.test.mjs:123:1",
+      "name": "✖ A209 captures its scepter aura at birth, uses live INT for each guard arrow and keeps damage centered on the victim (43.646787ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n  +   -208,\n      -188,\n  -   -128\n    ]",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-zeus.test.mjs:41:1",
+      "name": "✖ Zeus applies Static Field before Arc Lightning and only the primary consumes N535 (230.222415ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 340.47600000000057\n  - 20\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-zeus.test.mjs:50:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-zeus.test.mjs:65:1",
+      "name": "✖ Zeus scepter only grants Cloud on pickup, and restored overlapping clouds run every pulse (127.754533ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    {\n  +   '900': 20,\n  +   '902': 20\n  -   '900': 8,\n  -   '902': 10",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/m3-zeus.test.mjs:106:1",
+      "name": "✖ Thundergod's Wrath uses distinct boss centers and applies a delayed cooldown even with overlap (5.055235ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 15400001\n  - 16400001\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-zeus.test.mjs:113:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)",
+      "status": "untriaged"
+    },
+    {
+      "location": "test/v17-card-rolls.test.mjs:15:1",
+      "name": "✖ 17.2.6 purchases cover every source rarity percentile, including strict orange/red/black thresholds (62.486212ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: i001:28\n  \n  false !== true\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-card-rolls.test.mjs:30:14)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.start (node:internal/test_runner/test:1262:17)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "card-rolls-check.log"
+    },
+    {
+      "location": "test/v17-centaur.test.mjs:12:1",
+      "name": "✖ Centaur learns 25 permanent strength per rank and restores it only once (2.051792ms)",
+      "detail": "  TypeError [Error]: Cannot set properties of undefined (setting 'level')\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-centaur.test.mjs:14:14)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.start (node:internal/test_runner/test:1262:17)\n      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "centaur-weight-check.log"
+    },
+    {
+      "location": "test/v17-centaur.test.mjs:29:1",
+      "name": "✖ Centaur keeps the strongest gift on recipients independently of the source and eight-second berserk (28.355806ms)",
+      "detail": "  TypeError [Error]: Cannot read properties of undefined (reading 'ranks')\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-centaur.test.mjs:37:15)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "centaur-weight-check.log"
+    },
+    {
+      "location": "test/v17-challenges.test.mjs:43:44",
+      "name": "✖ m501 reserves, survives a snapshot, spawns and rewards only after the full group dies (104.937739ms)",
+      "detail": "  RangeError [Error]: Expected a safe integer >= 1, received -61900000\n      at requireInteger (file:///Volumes/personal/www/td3/src/game/event-queue.ts:21:11)\n      at advanceEvents (file:///Volumes/personal/www/td3/src/game/event-queue.ts:69:3)\n      at drain (file:///Volumes/personal/www/td3/src/game/m2/match.ts:15550:42)\n      at advance (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:10:10)\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:52:3)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "challenge-light-check.log"
+    },
+    {
+      "location": "test/v17-challenges.test.mjs:43:44",
+      "name": "✖ m502 reserves, survives a snapshot, spawns and rewards only after the full group dies (6.421536ms)",
+      "detail": "  RangeError [Error]: Expected a safe integer >= 1, received -61900000\n      at requireInteger (file:///Volumes/personal/www/td3/src/game/event-queue.ts:21:11)\n      at advanceEvents (file:///Volumes/personal/www/td3/src/game/event-queue.ts:69:3)\n      at drain (file:///Volumes/personal/www/td3/src/game/m2/match.ts:15550:42)\n      at advance (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:10:10)\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:52:3)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "challenge-light-check.log"
+    },
+    {
+      "location": "test/v17-challenges.test.mjs:43:44",
+      "name": "✖ m503 reserves, survives a snapshot, spawns and rewards only after the full group dies (12.948161ms)",
+      "detail": "  RangeError [Error]: Expected a safe integer >= 1, received -61900000\n      at requireInteger (file:///Volumes/personal/www/td3/src/game/event-queue.ts:21:11)\n      at advanceEvents (file:///Volumes/personal/www/td3/src/game/event-queue.ts:69:3)\n      at drain (file:///Volumes/personal/www/td3/src/game/m2/match.ts:15550:42)\n      at advance (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:10:10)\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:52:3)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "challenge-light-check.log"
+    },
+    {
+      "location": "test/v17-challenges.test.mjs:43:44",
+      "name": "✖ m511 reserves, survives a snapshot, spawns and rewards only after the full group dies (1.965953ms)",
+      "detail": "  RangeError [Error]: Expected a safe integer >= 1, received -61900000\n      at requireInteger (file:///Volumes/personal/www/td3/src/game/event-queue.ts:21:11)\n      at advanceEvents (file:///Volumes/personal/www/td3/src/game/event-queue.ts:69:3)\n      at drain (file:///Volumes/personal/www/td3/src/game/m2/match.ts:15550:42)\n      at advance (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:10:10)\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:52:3)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "challenge-light-check.log"
+    },
+    {
+      "location": "test/v17-challenges.test.mjs:43:44",
+      "name": "✖ m512 reserves, survives a snapshot, spawns and rewards only after the full group dies (2.729236ms)",
+      "detail": "  RangeError [Error]: Expected a safe integer >= 1, received -61900000\n      at requireInteger (file:///Volumes/personal/www/td3/src/game/event-queue.ts:21:11)\n      at advanceEvents (file:///Volumes/personal/www/td3/src/game/event-queue.ts:69:3)\n      at drain (file:///Volumes/personal/www/td3/src/game/m2/match.ts:15550:42)\n      at advance (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:10:10)\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:52:3)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "challenge-light-check.log"
+    },
+    {
+      "location": "test/v17-challenges.test.mjs:43:44",
+      "name": "✖ m513 reserves, survives a snapshot, spawns and rewards only after the full group dies (2.134127ms)",
+      "detail": "  RangeError [Error]: Expected a safe integer >= 1, received -61900000\n      at requireInteger (file:///Volumes/personal/www/td3/src/game/event-queue.ts:21:11)\n      at advanceEvents (file:///Volumes/personal/www/td3/src/game/event-queue.ts:69:3)\n      at drain (file:///Volumes/personal/www/td3/src/game/m2/match.ts:15550:42)\n      at advance (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:10:10)\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:52:3)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "challenge-light-check.log"
+    },
+    {
+      "location": "test/v17-challenges.test.mjs:43:44",
+      "name": "✖ m521 reserves, survives a snapshot, spawns and rewards only after the full group dies (34.949032ms)",
+      "detail": "  RangeError [Error]: Expected a safe integer >= 1, received -61500000\n      at requireInteger (file:///Volumes/personal/www/td3/src/game/event-queue.ts:21:11)\n      at advanceEvents (file:///Volumes/personal/www/td3/src/game/event-queue.ts:69:3)\n      at drain (file:///Volumes/personal/www/td3/src/game/m2/match.ts:15550:42)\n      at advance (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:10:10)\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:52:3)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "challenge-light-check.log"
+    },
+    {
+      "location": "test/v17-challenges.test.mjs:43:44",
+      "name": "✖ m522 reserves, survives a snapshot, spawns and rewards only after the full group dies (8.613034ms)",
+      "detail": "  RangeError [Error]: Expected a safe integer >= 1, received -61500000\n      at requireInteger (file:///Volumes/personal/www/td3/src/game/event-queue.ts:21:11)\n      at advanceEvents (file:///Volumes/personal/www/td3/src/game/event-queue.ts:69:3)\n      at drain (file:///Volumes/personal/www/td3/src/game/m2/match.ts:15550:42)\n      at advance (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:10:10)\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:52:3)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "challenge-light-check.log"
+    },
+    {
+      "location": "test/v17-challenges.test.mjs:43:44",
+      "name": "✖ m523 reserves, survives a snapshot, spawns and rewards only after the full group dies (2.542509ms)",
+      "detail": "  RangeError [Error]: Expected a safe integer >= 1, received -61500000\n      at requireInteger (file:///Volumes/personal/www/td3/src/game/event-queue.ts:21:11)\n      at advanceEvents (file:///Volumes/personal/www/td3/src/game/event-queue.ts:69:3)\n      at drain (file:///Volumes/personal/www/td3/src/game/m2/match.ts:15550:42)\n      at advance (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:10:10)\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:52:3)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "challenge-light-check.log"
+    },
+    {
+      "location": "test/v17-challenges.test.mjs:43:44",
+      "name": "✖ m531 reserves, survives a snapshot, spawns and rewards only after the full group dies (2.387326ms)",
+      "detail": "  RangeError [Error]: Expected a safe integer >= 1, received -61900000\n      at requireInteger (file:///Volumes/personal/www/td3/src/game/event-queue.ts:21:11)\n      at advanceEvents (file:///Volumes/personal/www/td3/src/game/event-queue.ts:69:3)\n      at drain (file:///Volumes/personal/www/td3/src/game/m2/match.ts:15550:42)\n      at advance (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:10:10)\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:52:3)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "challenge-light-check.log"
+    },
+    {
+      "location": "test/v17-challenges.test.mjs:43:44",
+      "name": "✖ m532 reserves, survives a snapshot, spawns and rewards only after the full group dies (1.619063ms)",
+      "detail": "  RangeError [Error]: Expected a safe integer >= 1, received -61900000\n      at requireInteger (file:///Volumes/personal/www/td3/src/game/event-queue.ts:21:11)\n      at advanceEvents (file:///Volumes/personal/www/td3/src/game/event-queue.ts:69:3)\n      at drain (file:///Volumes/personal/www/td3/src/game/m2/match.ts:15550:42)\n      at advance (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:10:10)\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:52:3)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "challenge-light-check.log"
+    },
+    {
+      "location": "test/v17-challenges.test.mjs:43:44",
+      "name": "✖ m533 reserves, survives a snapshot, spawns and rewards only after the full group dies (1.352276ms)",
+      "detail": "  RangeError [Error]: Expected a safe integer >= 1, received -61900000\n      at requireInteger (file:///Volumes/personal/www/td3/src/game/event-queue.ts:21:11)\n      at advanceEvents (file:///Volumes/personal/www/td3/src/game/event-queue.ts:69:3)\n      at drain (file:///Volumes/personal/www/td3/src/game/m2/match.ts:15550:42)\n      at advance (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:10:10)\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:52:3)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "challenge-light-check.log"
+    },
+    {
+      "location": "test/v17-challenges.test.mjs:43:44",
+      "name": "✖ m541 reserves, survives a snapshot, spawns and rewards only after the full group dies (1.435503ms)",
+      "detail": "  RangeError [Error]: Expected a safe integer >= 1, received -61900000\n      at requireInteger (file:///Volumes/personal/www/td3/src/game/event-queue.ts:21:11)\n      at advanceEvents (file:///Volumes/personal/www/td3/src/game/event-queue.ts:69:3)\n      at drain (file:///Volumes/personal/www/td3/src/game/m2/match.ts:15550:42)\n      at advance (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:10:10)\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:52:3)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "challenge-light-check.log"
+    },
+    {
+      "location": "test/v17-challenges.test.mjs:43:44",
+      "name": "✖ m542 reserves, survives a snapshot, spawns and rewards only after the full group dies (4.017311ms)",
+      "detail": "  RangeError [Error]: Expected a safe integer >= 1, received -61900000\n      at requireInteger (file:///Volumes/personal/www/td3/src/game/event-queue.ts:21:11)\n      at advanceEvents (file:///Volumes/personal/www/td3/src/game/event-queue.ts:69:3)\n      at drain (file:///Volumes/personal/www/td3/src/game/m2/match.ts:15550:42)\n      at advance (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:10:10)\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:52:3)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "challenge-light-check.log"
+    },
+    {
+      "location": "test/v17-challenges.test.mjs:43:44",
+      "name": "✖ m543 reserves, survives a snapshot, spawns and rewards only after the full group dies (4.51734ms)",
+      "detail": "  RangeError [Error]: Expected a safe integer >= 1, received -61900000\n      at requireInteger (file:///Volumes/personal/www/td3/src/game/event-queue.ts:21:11)\n      at advanceEvents (file:///Volumes/personal/www/td3/src/game/event-queue.ts:69:3)\n      at drain (file:///Volumes/personal/www/td3/src/game/m2/match.ts:15550:42)\n      at advance (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:10:10)\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:52:3)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "challenge-light-check.log"
+    },
+    {
+      "location": "test/v17-challenges.test.mjs:43:44",
+      "name": "✖ m551 reserves, survives a snapshot, spawns and rewards only after the full group dies (1.974074ms)",
+      "detail": "  RangeError [Error]: Expected a safe integer >= 1, received -61900000\n      at requireInteger (file:///Volumes/personal/www/td3/src/game/event-queue.ts:21:11)\n      at advanceEvents (file:///Volumes/personal/www/td3/src/game/event-queue.ts:69:3)\n      at drain (file:///Volumes/personal/www/td3/src/game/m2/match.ts:15550:42)\n      at advance (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:10:10)\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:52:3)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "challenge-light-check.log"
+    },
+    {
+      "location": "test/v17-challenges.test.mjs:43:44",
+      "name": "✖ m552 reserves, survives a snapshot, spawns and rewards only after the full group dies (1.909052ms)",
+      "detail": "  RangeError [Error]: Expected a safe integer >= 1, received -61900000\n      at requireInteger (file:///Volumes/personal/www/td3/src/game/event-queue.ts:21:11)\n      at advanceEvents (file:///Volumes/personal/www/td3/src/game/event-queue.ts:69:3)\n      at drain (file:///Volumes/personal/www/td3/src/game/m2/match.ts:15550:42)\n      at advance (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:10:10)\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:52:3)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "challenge-light-check.log"
+    },
+    {
+      "location": "test/v17-challenges.test.mjs:43:44",
+      "name": "✖ m553 reserves, survives a snapshot, spawns and rewards only after the full group dies (2.463724ms)",
+      "detail": "  RangeError [Error]: Expected a safe integer >= 1, received -61900000\n      at requireInteger (file:///Volumes/personal/www/td3/src/game/event-queue.ts:21:11)\n      at advanceEvents (file:///Volumes/personal/www/td3/src/game/event-queue.ts:69:3)\n      at drain (file:///Volumes/personal/www/td3/src/game/m2/match.ts:15550:42)\n      at advance (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:10:10)\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:52:3)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "challenge-light-check.log"
+    },
+    {
+      "location": "test/v17-challenges.test.mjs:43:44",
+      "name": "✖ m561 reserves, survives a snapshot, spawns and rewards only after the full group dies (12.061056ms)",
+      "detail": "  RangeError [Error]: Expected a safe integer >= 1, received -61900000\n      at requireInteger (file:///Volumes/personal/www/td3/src/game/event-queue.ts:21:11)\n      at advanceEvents (file:///Volumes/personal/www/td3/src/game/event-queue.ts:69:3)\n      at drain (file:///Volumes/personal/www/td3/src/game/m2/match.ts:15550:42)\n      at advance (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:10:10)\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:52:3)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "challenge-light-check.log"
+    },
+    {
+      "location": "test/v17-challenges.test.mjs:43:44",
+      "name": "✖ m562 reserves, survives a snapshot, spawns and rewards only after the full group dies (1.536125ms)",
+      "detail": "  RangeError [Error]: Expected a safe integer >= 1, received -61900000\n      at requireInteger (file:///Volumes/personal/www/td3/src/game/event-queue.ts:21:11)\n      at advanceEvents (file:///Volumes/personal/www/td3/src/game/event-queue.ts:69:3)\n      at drain (file:///Volumes/personal/www/td3/src/game/m2/match.ts:15550:42)\n      at advance (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:10:10)\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:52:3)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "challenge-light-check.log"
+    },
+    {
+      "location": "test/v17-challenges.test.mjs:43:44",
+      "name": "✖ m563 reserves, survives a snapshot, spawns and rewards only after the full group dies (1.617316ms)",
+      "detail": "  RangeError [Error]: Expected a safe integer >= 1, received -61900000\n      at requireInteger (file:///Volumes/personal/www/td3/src/game/event-queue.ts:21:11)\n      at advanceEvents (file:///Volumes/personal/www/td3/src/game/event-queue.ts:69:3)\n      at drain (file:///Volumes/personal/www/td3/src/game/m2/match.ts:15550:42)\n      at advance (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:10:10)\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:52:3)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "challenge-light-check.log"
+    },
+    {
+      "location": "test/v17-challenges.test.mjs:43:44",
+      "name": "✖ m571 reserves, survives a snapshot, spawns and rewards only after the full group dies (3.678743ms)",
+      "detail": "  RangeError [Error]: Expected a safe integer >= 1, received -61900000\n      at requireInteger (file:///Volumes/personal/www/td3/src/game/event-queue.ts:21:11)\n      at advanceEvents (file:///Volumes/personal/www/td3/src/game/event-queue.ts:69:3)\n      at drain (file:///Volumes/personal/www/td3/src/game/m2/match.ts:15550:42)\n      at advance (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:10:10)\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:52:3)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "challenge-light-check.log"
+    },
+    {
+      "location": "test/v17-challenges.test.mjs:43:44",
+      "name": "✖ m572 reserves, survives a snapshot, spawns and rewards only after the full group dies (5.694492ms)",
+      "detail": "  RangeError [Error]: Expected a safe integer >= 1, received -61900000\n      at requireInteger (file:///Volumes/personal/www/td3/src/game/event-queue.ts:21:11)\n      at advanceEvents (file:///Volumes/personal/www/td3/src/game/event-queue.ts:69:3)\n      at drain (file:///Volumes/personal/www/td3/src/game/m2/match.ts:15550:42)\n      at advance (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:10:10)\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:52:3)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "challenge-light-check.log"
+    },
+    {
+      "location": "test/v17-challenges.test.mjs:43:44",
+      "name": "✖ m573 reserves, survives a snapshot, spawns and rewards only after the full group dies (3.658315ms)",
+      "detail": "  RangeError [Error]: Expected a safe integer >= 1, received -61900000\n      at requireInteger (file:///Volumes/personal/www/td3/src/game/event-queue.ts:21:11)\n      at advanceEvents (file:///Volumes/personal/www/td3/src/game/event-queue.ts:69:3)\n      at drain (file:///Volumes/personal/www/td3/src/game/m2/match.ts:15550:42)\n      at advance (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:10:10)\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:52:3)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "challenge-light-check.log"
+    },
+    {
+      "location": "test/v17-challenges.test.mjs:43:44",
+      "name": "✖ m591 reserves, survives a snapshot, spawns and rewards only after the full group dies (1.797452ms)",
+      "detail": "  RangeError [Error]: Expected a safe integer >= 1, received -61900000\n      at requireInteger (file:///Volumes/personal/www/td3/src/game/event-queue.ts:21:11)\n      at advanceEvents (file:///Volumes/personal/www/td3/src/game/event-queue.ts:69:3)\n      at drain (file:///Volumes/personal/www/td3/src/game/m2/match.ts:15550:42)\n      at advance (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:10:10)\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:52:3)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "challenge-light-check.log"
+    },
+    {
+      "location": "test/v17-challenges.test.mjs:43:44",
+      "name": "✖ m592 reserves, survives a snapshot, spawns and rewards only after the full group dies (2.125744ms)",
+      "detail": "  RangeError [Error]: Expected a safe integer >= 1, received -61900000\n      at requireInteger (file:///Volumes/personal/www/td3/src/game/event-queue.ts:21:11)\n      at advanceEvents (file:///Volumes/personal/www/td3/src/game/event-queue.ts:69:3)\n      at drain (file:///Volumes/personal/www/td3/src/game/m2/match.ts:15550:42)\n      at advance (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:10:10)\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:52:3)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "challenge-light-check.log"
+    },
+    {
+      "location": "test/v17-challenges.test.mjs:43:44",
+      "name": "✖ m593 reserves, survives a snapshot, spawns and rewards only after the full group dies (26.409955ms)",
+      "detail": "  RangeError [Error]: Expected a safe integer >= 1, received -61900000\n      at requireInteger (file:///Volumes/personal/www/td3/src/game/event-queue.ts:21:11)\n      at advanceEvents (file:///Volumes/personal/www/td3/src/game/event-queue.ts:69:3)\n      at drain (file:///Volumes/personal/www/td3/src/game/m2/match.ts:15550:42)\n      at advance (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:10:10)\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:52:3)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "challenge-light-check.log"
+    },
+    {
+      "location": "test/v17-challenges.test.mjs:43:44",
+      "name": "✖ m601 reserves, survives a snapshot, spawns and rewards only after the full group dies (9.974548ms)",
+      "detail": "  RangeError [Error]: Expected a safe integer >= 1, received -61900000\n      at requireInteger (file:///Volumes/personal/www/td3/src/game/event-queue.ts:21:11)\n      at advanceEvents (file:///Volumes/personal/www/td3/src/game/event-queue.ts:69:3)\n      at drain (file:///Volumes/personal/www/td3/src/game/m2/match.ts:15550:42)\n      at advance (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:10:10)\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:52:3)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "challenge-light-check.log"
+    },
+    {
+      "location": "test/v17-challenges.test.mjs:43:44",
+      "name": "✖ m602 reserves, survives a snapshot, spawns and rewards only after the full group dies (6.860198ms)",
+      "detail": "  RangeError [Error]: Expected a safe integer >= 1, received -61900000\n      at requireInteger (file:///Volumes/personal/www/td3/src/game/event-queue.ts:21:11)\n      at advanceEvents (file:///Volumes/personal/www/td3/src/game/event-queue.ts:69:3)\n      at drain (file:///Volumes/personal/www/td3/src/game/m2/match.ts:15550:42)\n      at advance (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:10:10)\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:52:3)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "challenge-light-check.log"
+    },
+    {
+      "location": "test/v17-challenges.test.mjs:43:44",
+      "name": "✖ m603 reserves, survives a snapshot, spawns and rewards only after the full group dies (1.264263ms)",
+      "detail": "  RangeError [Error]: Expected a safe integer >= 1, received -61900000\n      at requireInteger (file:///Volumes/personal/www/td3/src/game/event-queue.ts:21:11)\n      at advanceEvents (file:///Volumes/personal/www/td3/src/game/event-queue.ts:69:3)\n      at drain (file:///Volumes/personal/www/td3/src/game/m2/match.ts:15550:42)\n      at advance (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:10:10)\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-challenges.test.mjs:52:3)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "challenge-light-check.log"
+    },
+    {
+      "location": "test/v17-earthshaker.test.mjs:56:38",
+      "name": "✖ Echo Slam counts bosses as five and applies one impact (101.125042ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(state.enemies[0].hp - expected) < 1e-7)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-earthshaker.test.mjs:66:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "earth-enchant-check.log"
+    },
+    {
+      "location": "test/v17-earthshaker.test.mjs:56:38",
+      "name": "✖ Echo Slam counts bosses as five and applies two scepter impacts (28.317685ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(state.enemies[0].hp - expected) < 1e-7)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-earthshaker.test.mjs:66:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "earth-enchant-check.log"
+    },
+    {
+      "location": "test/v17-enchantress.test.mjs:42:1",
+      "name": "✖ Nature’s Attendants deals ten pulses and retains its amplifier for the complete tooltip ten seconds across restore (275.972089ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(first.amount-(150+.1*tower.manaMaximum)*.8*1.15*1.1)<1e-6)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-enchantress.test.mjs:49:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.start (node:internal/test_runner/test:1262:17)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "earth-enchant-check.log"
+    },
+    {
+      "location": "test/v17-enchantress.test.mjs:72:1",
+      "name": "✖ Impetus uses a real paid projectile, impact-time mana and capped distance, with tooltip rank-six divisor (95.225332ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: [{\"atUs\":1733335,\"x\":1812,\"y\":-128,\"targetId\":950,\"casterId\":900,\"ownerId\":900,\"sourceTemplate\":\"H066\",\"amount\":2032.7999999970198},{\"atUs\":1733335,\"x\":1812,\"y\":-128,\"targetId\":950,\"casterId\":900,\"ownerId\":900,\"sourceTemplate\":\"H066\",\"amount\":298.23948000371456}]\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-enchantress.test.mjs:84:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "earth-enchant-check.log"
+    },
+    {
+      "location": "test/v17-invoker.test.mjs:84:1",
+      "name": "✖ Sun Strike uses its .7s delay, closed400 circle and cast-time intelligence/fire snapshot, with divine immunity rules (196.380031ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(hit.amount-380*1.1)<1e-8)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-invoker.test.mjs:94:47)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "invoker-check.log"
+    },
+    {
+      "location": "test/v17-invoker.test.mjs:97:1",
+      "name": "✖ Sun Strike distance steps use current caster distance and cap at300 percent on a large battlefield (8.704104ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: {\"dx\":0,\"dy\":0,\"factor\":1}\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-invoker.test.mjs:108:12)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "invoker-check.log"
+    },
+    {
+      "location": "test/v17-invoker.test.mjs:212:1",
+      "name": "✖ Cold Snap marks its closed ice-scaled area, deals the1300+500Q divine packet, and preserves native fast-stun travel across restore (5.512326ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(entry.amount-2300*1.05)<1e-8)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-invoker.test.mjs:217:86)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "invoker-check.log"
+    },
+    {
+      "location": "test/v17-invoker.test.mjs:224:1",
+      "name": "✖ Cold Snap has an independent exact one-second guard per marked victim, attributes later hits to its owner and reads current ice rank (31.715013ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(proc.amount-2800*1.05)<1e-8)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-invoker.test.mjs:231:76)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "invoker-check.log"
+    },
+    {
+      "location": "test/v17-invoker.test.mjs:270:1",
+      "name": "✖ EMP explodes at the dedicated two seconds, burns the closed675 area using current Wex, damages before refund and restores mid-charge (5.533812ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(hit.amount-beforeRefund*2.25*1.05)<1e-7)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-invoker.test.mjs:282:47)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "invoker-check.log"
+    },
+    {
+      "location": "test/v17-invoker.test.mjs:315:1",
+      "name": "✖ Meteor snapshots fire/Wex at cast, intelligence at its1.5s landing, then rolls75 per.1s with a burn every second tick (4.011354ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(hit.amount-6800*.8*1.2)<1e-7)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-invoker.test.mjs:323:84)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "invoker-check.log"
+    },
+    {
+      "location": "test/v17-invoker.test.mjs:365:1",
+      "name": "✖ Tornado keeps its cast-time Wex distance, reads current ice at contact and preserves the separate native10 packet (49.019972ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: [{\"atUs\":445834,\"x\":312,\"y\":-128,\"targetId\":950,\"casterId\":900,\"ownerId\":900,\"sourceTemplate\":\"H068\",\"amount\":8436.120000004768},{\"atUs\":445834,\"x\":312,\"y\":-128,\"targetId\":950,\"casterId\":2000,\"ownerId\":900,\"sourceTemplate\":\"q082\",\"amount\":10.164000004529953}]\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-invoker.test.mjs:375:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "invoker-check.log"
+    },
+    {
+      "location": "test/v17-invoker.test.mjs:406:1",
+      "name": "✖ Blast reads current fire/intelligence and elemental control ranks at contact, with native shield and hero durations (23.560253ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: [{\"atUs\":633334,\"x\":412,\"y\":-128,\"targetId\":950,\"casterId\":900,\"ownerId\":900,\"sourceTemplate\":\"H068\",\"amount\":14192.640000000596},{\"atUs\":633334,\"x\":412,\"y\":-128,\"targetId\":950,\"casterId\":2000,\"ownerId\":900,\"sourceTemplate\":\"q084\",\"amount\":14.783999994397163},{\"atUs\":633334,\"x\":412,\"y\":-128,\"targetId\":951,\"casterId\":900,\"ownerId\":900,\"sourceTemplate\":\"H068\",\"amount\":14192.640000000596},{\"atUs\":633334,\"x\":412,\"y\":-128,\"targetId\":951,\"casterId\":2000,\"ownerId\":900,\"sourceTemplate\":\"q084\",\"amount\":14.783999994397163},{\"atUs\":633334,\"x\":412,\"y\":-128,\"targetId\":952,\"casterId\":900,\"ownerId\":900,\"sourceTemplate\":\"H068\",\"amount\":14192.640000000596},{\"atUs\":633334,\"x\":412,\"y\":-128,\"targetId\":952,\"casterId\":2000,\"ownerId\":900,\"sourceTemplate\":\"q084\",\"amount\":14.783999994397163}]\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-invoker.test.mjs:416:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "invoker-check.log"
+    },
+    {
+      "location": "test/v17-invoker.test.mjs:452:1",
+      "name": "✖ Wolong grants10 all attributes, preserves logical balls/slots/cooldowns and clears their old active bonuses until each position is selected again (30.398682ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    {\n  +   AGI: 140,\n  +   INT: 140,\n  +   STR: 140\n  -   AGI: 110,",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "invoker-check.log"
+    },
+    {
+      "location": "test/v17-invoker.test.mjs:469:1",
+      "name": "✖ Ice Wall creates seven source segments250 ahead at140 spacing and freezes ice/fire ranks for its lifetime (8.918169ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(h.amount-2500*.8*1.1)<1e-7)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-invoker.test.mjs:481:45)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "invoker-check.log"
+    },
+    {
+      "location": "test/v17-invoker.test.mjs:549:1",
+      "name": "✖ Forge Spirit actual weapon includes fire/attribute inheritance and applies its distinct60 armor debuff for five seconds (16.409592ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  1.35 !== 1.25\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-invoker.test.mjs:553:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "invoker-check.log"
+    },
+    {
+      "location": "test/v17-light-strike.test.mjs:12:1",
+      "name": "✖ Light Strike's delayed intelligence packet retains its amount across restore and does not consume a targeted shield (356.159743ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 99611.92\n  - 100000\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-light-strike.test.mjs:28:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "challenge-light-check.log"
+    },
+    {
+      "location": "test/v17-phoenix.test.mjs:76:1",
+      "name": "✖ Fire Spirits preserve actual life spent across restore, arrive after twenty travel steps and one completion tick, and heal current maximum (346.735067ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(restored.enemies[0].hp - (1e8 - 160 * 6 * .8 * 1.1)) < 1e-6)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-phoenix.test.mjs:91:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "four-heroes-check.log"
+    },
+    {
+      "location": "test/v17-phoenix.test.mjs:96:1",
+      "name": "✖ manual Fire Spirits with inadequate life commit native mana and cooldown but do not spend life or create spirits (6.357012ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  1056.903 !== 1160\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-phoenix.test.mjs:103:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "four-heroes-check.log"
+    },
+    {
+      "location": "test/v17-phoenix.test.mjs:107:1",
+      "name": "✖ Sun Ray uses eight separate 150-radius samples, preserving overlaps and the dedicated current-life formula (35.693585ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(restored.enemies[0].hp - hit(100000)) < 1e-6)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-phoenix.test.mjs:119:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "four-heroes-check.log"
+    },
+    {
+      "location": "test/v17-phoenix.test.mjs:156:1",
+      "name": "✖ Supernova interrupts Ray, preserves five source pulses over exactly four seconds, rebirths and resets only the two specified skills (24.598835ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(restored.enemies[0].hp - (hpAfterFirstPulse - 1600 * 1.05 * 4)) < 1e-6)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-phoenix.test.mjs:174:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "four-heroes-check.log"
+    },
+    {
+      "location": "test/v17-priestess.test.mjs:20:1",
+      "name": "✖ Starfall snapshots the dedicated six agility/haste multipliers, costs and cooldowns rather than Lua extra flat damage (186.124259ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs((hit?.amount??restored.recentHits[0].amount)-packet.damage*1.25)<1e-8)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-priestess.test.mjs:32:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.start (node:internal/test_runner/test:1262:17)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "four-heroes-check.log"
+    },
+    {
+      "location": "test/v17-priestess.test.mjs:95:1",
+      "name": "✖ Moonlight affects all friendly units, leaves14s buffs, and multiplies real Starfall divine damage once (10.83281ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(hit.amount-packet*1.05*1.30)<1e-8)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-priestess.test.mjs:101:9)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "four-heroes-check.log"
+    },
+    {
+      "location": "test/v17-priestess.test.mjs:141:1",
+      "name": "✖ S494 swaps to the native Dark Goddess with10 attributes and distinct first/second star art (34.927618ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    {\n  +   AGI: 140,\n  +   INT: 140,\n  +   STR: 140\n  -   AGI: 110,",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "four-heroes-check.log"
+    },
+    {
+      "location": "test/v17-sniper.test.mjs:86:1",
+      "name": "✖ Headshot adds a separate divine packet using current agility and weapon range; ordinary attacks remain (121.11749ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: [2182.9500000029802,2182.9500000029802,2182.9500000029802,2182.9500000029802,2182.9500000029802,2182.9500000029802,2182.9500000029802,2182.9500000029802,2182.9500000029802,2182.9500000029802,2182.9500000029802,2182.9500000029802,2182.9500000029802,2182.9500000029802,2182.9500000029802,2182.9500000029802,2182.9500000029802,2182.9500000029802,2182.9500000029802,2182.9500000029802,2182.9500000029802,2182.9500000029802]\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-sniper.test.mjs:101:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "four-heroes-check.log"
+    },
+    {
+      "location": "test/v17-sniper.test.mjs:106:3",
+      "name": "✖ Assassinate H063 tracks moving targets and restores its source projectile and 500-radius splash (66.861077ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(saved.enemies[0].hp - (1e8 - damage)) < 1e-6)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-sniper.test.mjs:118:12)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "four-heroes-check.log"
+    },
+    {
+      "location": "test/v17-sniper.test.mjs:106:3",
+      "name": "✖ Assassinate G084 tracks moving targets and restores its source projectile and 500-radius splash (8.004112ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(saved.enemies[0].hp - (1e8 - damage)) < 1e-6)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-sniper.test.mjs:118:12)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "four-heroes-check.log"
+    },
+    {
+      "location": "test/v17-sniper.test.mjs:106:3",
+      "name": "✖ Assassinate G113 tracks moving targets and restores its source projectile and 500-radius splash (4.44614ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(saved.enemies[0].hp - (1e8 - damage)) < 1e-6)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-sniper.test.mjs:118:12)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "four-heroes-check.log"
+    },
+    {
+      "location": "test/v17-storm-spirit.test.mjs:66:1",
+      "name": "✖ Static Remnant checks after 0.2 seconds, uses current rank, intellect and maximum mana and the closed 500 radius (83.373042ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(restored.enemies[0].hp - (1e8 - raw * .8 * 1.1)) < 1e-6)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-storm-spirit.test.mjs:80:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "four-heroes-check.log"
+    },
+    {
+      "location": "test/v17-storm-spirit.test.mjs:103:1",
+      "name": "✖ Overload arms without stacking, releases once with current mana and adds a 1.5 second 80% slow at the closed 350 radius (44.399177ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(state.enemies[1].hp - (1e8 - expected)) < 1e-6)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-storm-spirit.test.mjs:118:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "four-heroes-check.log"
+    },
+    {
+      "location": "test/v17-storm-spirit.test.mjs:132:1",
+      "name": "✖ Ball Lightning pays startup and per-step mana, hits once, respects the closed 200 radius and truncates its path to 100-unit blocks (10.105381ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  744.903 !== 1100\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-storm-spirit.test.mjs:138:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "four-heroes-check.log"
+    },
+    {
+      "location": "test/v17-storm-spirit.test.mjs:193:1",
+      "name": "✖ Storm skin preserves skills, grants its specified ten attributes and uses the native skin flight and remnant (31.929345ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    {\n  +   AGI: 140,\n  +   INT: 140,\n  +   STR: 140\n  -   AGI: 110,",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "four-heroes-check.log"
+    },
+    {
+      "location": "test/v17-tusk.test.mjs:45:1",
+      "name": "✖ Frozen Sigil has no immediate packet, deals ten physical pulses at the closed 500 radius and expires after the final amplified pulse (220.997293ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(state.recentHits[0].amount-600*1.4*1.05*1.06)<1e-6)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-tusk.test.mjs:52:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.start (node:internal/test_runner/test:1262:17)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "tusk-check.log"
+    },
+    {
+      "location": "test/v17-tusk.test.mjs:61:1",
+      "name": "✖ Frozen Sigil reads current rank and survives skin remapping, then recycling cancels all pending pulses (50.789619ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(state.recentHits.at(-1).amount-1000*1.4*1.1*1.066)<1e-6)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-tusk.test.mjs:74:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "tusk-check.log"
+    },
+    {
+      "location": "test/v17-tusk.test.mjs:88:1",
+      "name": "✖ Ice Shards checks before movement and hits every target in the closed source circle, including magic immune units (5.359867ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(hit.amount-200*1.4*1.06)<1e-6)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-tusk.test.mjs:95:44)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "tusk-check.log"
+    },
+    {
+      "location": "test/v17-tusk.test.mjs:101:1",
+      "name": "✖ Ice Shards restores its 15-step flight, then the barrier delivers five closed-radius physical ticks and expires (16.429895ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(restored.recentHits[0].amount-500*1.4*1.06)<1e-6)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-tusk.test.mjs:113:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "tusk-check.log"
+    },
+    {
+      "location": "test/v17-tusk.test.mjs:195:1",
+      "name": "✖ Walrus Punch arms a saved guaranteed-hit critical, consumes once, lifts for 80 ticks, then slows for two seconds (10.244795ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(restored.recentHits[0].amount-100*20*1.4*1.06)<1e-6)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-tusk.test.mjs:203:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "tusk-check.log"
+    },
+    {
+      "location": "test/v17-tusk.test.mjs:215:1",
+      "name": "✖ Walrus landing snapshots attack fields but reads current skill and current generic strength at its closed300 area (67.090234ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(landing.every(h=>Math.abs(h.amount-170*28*.5*1.4*1.12)<1e-6))\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-tusk.test.mjs:226:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "tusk-check.log"
+    },
+    {
+      "location": "test/v17-tusk.test.mjs:257:1",
+      "name": "✖ Walrus passive uses strict 7/8 and Scepter15/16 roll boundaries and the shared .6 second arming guard (5.965869ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: {\"scepter\":false,\"roll\":7}\n  \n  false !== true\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-tusk.test.mjs:262:41)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)",
+      "status": "targeted_rerun_passed",
+      "verificationLog": "tusk-check.log"
+    }
+  ],
+  "triageCounts": {
+    "targeted_rerun_passed": 119,
+    "untriaged": 172
+  }
+}

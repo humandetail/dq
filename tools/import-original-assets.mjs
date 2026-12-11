@@ -5,9 +5,12 @@ import { basename, dirname, extname, join } from "node:path";
 import { crc32, deflateSync } from "node:zlib";
 import { decodeBLP, generateMDX, getBLPImageData, parseMDL, parseMDX } from "war3-model";
 
-const source = join(process.argv[2], "原始路径");
 const client = process.argv[3];
 const option = name => process.argv.find(argument => argument.startsWith(`--${name}=`))?.slice(name.length + 3);
+const source = option("source-root") ?? join(process.argv[2], "原始路径");
+const referenceRoot = option("reference") ?? "reference/map-6.25";
+const profileRoot = option("reference") ? join(referenceRoot, "files/units") : referenceRoot;
+const assetPrefix = option("reference") ? "map1726" : "map625";
 const selectedIds = option("only")?.split(",");
 const reportPath = option("report") ?? "docs/m3-original-assets-bindings.json";
 const modelRoot = "src/assets/m2";
@@ -15,6 +18,8 @@ const readJson = file => JSON.parse(readFileSync(file, "utf8"));
 const manifest = readJson(join(modelRoot, "models.json"));
 const bindings = readJson(join(modelRoot, "bindings.json"));
 const previousBindings = { ...bindings };
+if (option("bindings")) Object.assign(bindings, Object.fromEntries(Object.entries(readJson(option("bindings")))
+  .filter(([id]) => !selectedIds || selectedIds.includes(id))));
 const portraitCandidates = option("portraits") ? readJson(option("portraits")) : {};
 Object.assign(bindings, portraitCandidates);
 const dependencyGraph = option("dependencies") ? readJson(option("dependencies")) : undefined;
@@ -45,16 +50,16 @@ const resolve = name => files.get(name.replaceAll("\\", "/").toLowerCase());
 const read = path => readFileSync(path);
 const sourcePath = path => path.startsWith(source) ? path.slice(source.length + 1) : path.slice(join(client, "files").length + 1);
 const animationProps = new Map();
-for (const file of readdirSync("reference/map-6.25").filter(name => name.endsWith("strings.txt"))) {
+for (const file of readdirSync(profileRoot).filter(name => name.endsWith("strings.txt"))) {
   let id;
-  for (const line of readFileSync(join("reference/map-6.25", file), "utf8").split(/\r?\n/)) {
+  for (const line of readFileSync(join(profileRoot, file), "utf8").split(/\r?\n/)) {
     const section = /^\[(.+)\]$/.exec(line);
     if (section) id = section[1];
     const props = /^animProps=(.+)$/i.exec(line);
     if (id && props) animationProps.set(id, props[1].toLowerCase().split(/[, ]+/));
   }
 }
-for (const row of readJson("reference/map-6.25/war3map.w3u.json")) {
+for (const row of readJson(join(referenceRoot, option("reference") ? "audit/war3map.w3u.json" : "war3map.w3u.json"))) {
   const props = row.mods.find(mod => mod.key === "uani");
   if (props) animationProps.set(row.new.includes("\0") ? row.old : row.new, String(props.value).toLowerCase().split(/[, ]+/).filter(Boolean));
 }
@@ -86,7 +91,7 @@ function getPixels(path) {
       bytes = pngBytes(texture);
       extension = "png";
     } else texture = getBLPImageData(decodeBLP(arrayBuffer(bytes)), 0);
-    textureByPath.set(path, { texture, bytes, extension, visible: texture.data.some((n, i) => (i & 3) === 3 && n > 0) });
+    textureByPath.set(path, { texture, bytes, extension });
   }
   return textureByPath.get(path);
 }
@@ -178,14 +183,19 @@ for (const [id, binding] of Object.entries(bindings)) {
   const existing = manifest[binding.asset];
   // These appearances only render Stand/Walk or Stand in m2-scene.ts.
   const dependent = id.startsWith("dependency-");
-  const staticModel = dependent || id.startsWith("ground-") || id.startsWith("terrain-") || id.startsWith("portrait-") || Boolean(existing.static) || ["q011", "q012", "g007", "g008", "g015", "g200", "g201", "g202"].includes(id);
-  const staticStructure = Boolean(existing.staticStructure);
+  const staticModel = dependent || id.startsWith("ground-") || id.startsWith("terrain-") || id.startsWith("portrait-") || Boolean(binding.static || existing?.static) || ["q011", "q012", "g007", "g008", "g015", "g200", "g201", "g202"].includes(id);
+  const staticStructure = Boolean(existing?.staticStructure);
   let candidate;
   try {
     candidate = originalModels.get(path);
     if (!candidate) {
       let raw = read(path);
       const binary = raw.subarray(0, 4).toString() === "MDLX";
+      if (assetPrefix === "map1726" && id === "q074") {
+        // icebolt declares 1300 but contains classic 800 materials (28-byte
+        // layers), particles and ribbons. Normalize only this derived header.
+        raw.writeUInt32LE(800, 12);
+      }
       // Guangyun's plane collision shape is unsupported by war3-model. Collision is
       // authoritative in WPM, not in this visual mesh; retain every rendering chunk.
       if (id === "terrain-glow") {
@@ -198,10 +208,66 @@ for (const [id, binding] of Object.entries(bindings)) {
         raw = Buffer.concat(chunks);
       }
       const model = binary ? parseMDX(arrayBuffer(raw)) : parseMDL(raw.toString("utf8"));
-      if (id === "calldown_4") {
+      const summerTreeTexture = referenceRoot.endsWith("map-17.2.6") && model.Textures.some(texture => !texture.Image && texture.ReplaceableId === 31);
+      if (summerTreeTexture) {
+        // The source W3E uses tileset L; native LTlt binds replaceable 31 to this client texture.
+        for (const texture of model.Textures) if (!texture.Image && texture.ReplaceableId === 31) {
+          texture.Image = "ReplaceableTextures\\LordaeronTree\\LordaeronSummerTree.blp";
+          texture.ReplaceableId = 0;
+        }
+      }
+
+      if (assetPrefix === "map1726" && id === "q074") {
+        // This emitter-only source reuses object IDs 1/2/3. Keep every emitter
+        // and its own parent/animation, assigning unique IDs for Web playback.
+        const nodes = [...model.Helpers, ...model.ParticleEmitters2, ...model.RibbonEmitters, ...model.EventObjects];
+        const ids = new Map();
+        for (const [index, node] of nodes.entries()) if (!ids.has(node.ObjectId)) ids.set(node.ObjectId, index);
+        const pivots = nodes.map(node => model.PivotPoints[node.ObjectId]);
+        for (const [index, node] of nodes.entries()) {
+          node.ObjectId = index;
+          node.Parent = node.Parent === null ? null : ids.get(node.Parent);
+          node.PivotPoint = pivots[index];
+        }
+        model.Nodes = nodes;
+        model.PivotPoints = pivots;
+      }
+      const localGroupRepair = id === "calldown_4" || /(?:^|[/\\])eff_target\.mdx$/i.test(path);
+      if (localGroupRepair) {
         // Its second geoset references group 1 but defines just one group (bone 1).
         // VertexGroup indexes the local group table, not the global bone table.
         model.Geosets[1].VertexGroup.fill(0);
+      }
+      if (id === "storm-flight-skin") {
+        // The source stores only an end-of-life zero key. Preserve that fade endpoint
+        // and supply Warcraft's initially visible state for the Web sampler.
+        for (const animation of model.GeosetAnims) animation.Alpha.Keys.unshift({ Frame: 0, Vector: new Float32Array([1]) });
+        for (const emitter of model.ParticleEmitters2) emitter.Visibility.Keys.unshift({ Frame: 0, Vector: new Float32Array([1]) });
+      }
+      if (id === "phoenix-ray-end-ice") {
+        // The map and client contain no AZModel/AZ_TSW01.mdx. Omit only
+        // this unresolved attachment; retain the source effect's own mesh and emitters.
+        model.Attachments.find(attachment => attachment.Path === "AZModel\\AZ_TSW01.mdx").Path = "";
+        // Its single-vertex geoset is a non-rendering export placeholder. The
+        // actual effect consists of emitters; the placeholder breaks its scale.
+        model.Geosets = [];
+        model.GeosetAnims = [];
+        for (const emitter of [...model.ParticleEmitters2, ...model.RibbonEmitters]) {
+          if (emitter.Visibility?.Keys.length === 1) emitter.Visibility.Keys.unshift({ Frame: 1, Vector: new Float32Array([1]) });
+        }
+      }
+      if (assetPrefix === "map1726" && id === "G115") {
+        // Neither the map nor the client contains these two attachment files.
+        // Native Warcraft leaves them absent too; preserve the complete parent.
+        for (const attachment of model.Attachments) {
+          if (["BD_bone_ZZ.MDX", "BD_bone_ZS.MDX"].includes(attachment.Path)) attachment.Path = "";
+        }
+      }
+      if (assetPrefix === "map1726" && id === "gyro-calldown-mark-skin") {
+        // The source archive omits this child model. Preserve both native PRE2 emitters.
+        for (const attachment of model.Attachments) {
+          if (attachment.Path === "war3mapImported\\AZ_feijipf_C2.mdx") attachment.Path = "";
+        }
       }
       if (!binary && !model.Info.MinimumExtent) {
         const lower = [Infinity, Infinity, Infinity], upper = [-Infinity, -Infinity, -Infinity];
@@ -213,14 +279,14 @@ for (const [id, binding] of Object.entries(bindings)) {
         model.Info.MaximumExtent = new Float32Array(upper);
         model.Info.BoundsRadius = Math.hypot(...upper.map((value, axis) => Math.max(Math.abs(value), Math.abs(lower[axis]))));
       }
-      const bytes = binary && id !== "calldown_4" ? raw : Buffer.from(generateMDX(model));
+      const bytes = binary && !localGroupRepair && !summerTreeTexture && !["calldown_4", "storm-flight-skin", "phoenix-ray-end-ice", "q074", "G115", "gyro-calldown-mark-skin"].includes(id) ? raw : Buffer.from(generateMDX(model));
       const missing = [];
       const textures = new Map();
       for (const { Image: name, ReplaceableId: id } of model.Textures) {
         if (!name && [1, 2].includes(id)) continue;
         const texturePath = resolve(name);
-        if (!texturePath || !getPixels(texturePath).visible) missing.push(name || `替换纹理 ${id}`);
-        else textures.set(name, texturePath);
+        if (!texturePath) missing.push(name || `替换纹理 ${id}`);
+        else { getPixels(texturePath); textures.set(name, texturePath); }
       }
       const nested = [...model.Attachments ?? [], ...model.ParticleEmitters ?? []].map(node => node.Path).filter(path => /\.(mdx|mdl)$/i.test(path));
       candidate = { model, bytes, missing, nested, textures };
@@ -234,9 +300,10 @@ for (const [id, binding] of Object.entries(bindings)) {
   const clips = model.Sequences.filter(sequence => staticModel || sequence.Interval[1] > sequence.Interval[0]);
   const has = name => clips.some(sequence => sequence.Name.trim().toLowerCase().startsWith(name));
   const spellAttack = !has("attack") && clips.some(sequence => /^spell attack/i.test(sequence.Name));
-  const noAttack = !has("attack") && !spellAttack && /units[\\/]critters[\\/]|units[\\/]nightelf[\\/]wisp[\\/]/i.test(path);
-  const noDeath = !has("death") && /FirePandarenBrewmaster|Hero_EmberSpirit_Red/i.test(path);
-  const aliases = spellAttack ? { Attack: clips.find(sequence => /^spell attack/i.test(sequence.Name)).Name.trim() } : {};
+  const noAttack = !has("attack") && !spellAttack && (binding.noAttack || /units[\\/]critters[\\/]|units[\\/]nightelf[\\/]wisp[\\/]/i.test(path));
+  const noDeath = !has("death") && (binding.noDeath || /FirePandarenBrewmaster|Hero_EmberSpirit_Red/i.test(path));
+  const aliases = id === "phoenix-ray-end-ice" ? { Stand: "Birth" } :
+    spellAttack ? { Attack: clips.find(sequence => /^spell attack/i.test(sequence.Name)).Name.trim() } : {};
   const props = (animationProps.get(id) ?? []).filter(prop => prop && prop !== "_");
   const selectedProps = props.length && clips.some(clip => props.every(prop => clip.Name.toLowerCase().split(/[- ,]+/).includes(prop))) ? props : [];
   const particlesOnly = staticModel && !model.Geosets.length && Boolean(model.ParticleEmitters2?.length || model.RibbonEmitters?.length);
@@ -251,7 +318,11 @@ for (const [id, binding] of Object.entries(bindings)) {
       detail: [...new Set([...missing, ...nested, ...required.filter(clip => !has(clip))])].join(" | ") });
     continue;
   }
-  const asset = `map625-${sha(bytes).slice(0, 16)}${staticModel ? "-effect" : staticStructure ? "-structure" : ""}${selectedProps.length ? "-" + selectedProps.join("-") : ""}`;
+  let asset = `${assetPrefix}-${sha(bytes).slice(0, 16)}${staticModel ? "-effect" : staticStructure ? "-structure" : ""}${selectedProps.length ? "-" + selectedProps.join("-") : ""}`;
+  const previousAsset = asset.replace(/^map1726-/, "map625-");
+  const previous = manifest[previousAsset];
+  if (previous && [...textures].every(([name, texturePath]) =>
+    previous.textures[name]?.sha256 === sha(getPixels(texturePath).bytes))) asset = previousAsset;
   if (!manifest[asset]) {
     const directory = join(modelRoot, asset);
     mkdirSync(directory, { recursive: true });
@@ -277,7 +348,7 @@ for (const [id, binding] of Object.entries(bindings)) {
     const extent = staticModel ? Math.max(height, upper[0] - lower[0], upper[1] - lower[1]) : height;
     manifest[asset] = { original: sourcePath(path).replaceAll("/", "\\"), libraryName: basename(path), mdxSha256: sha(bytes), loop,
       ...(selectedProps.length ? { animationProps: selectedProps } : {}),
-      ...(spellAttack ? { clipAliases: aliases } : {}), ...(noAttack ? { noAttack: true } : {}), ...(noDeath ? { noDeath: true } : {}),
+      ...(Object.keys(aliases).length ? { clipAliases: aliases } : {}), ...(noAttack ? { noAttack: true } : {}), ...(noDeath ? { noDeath: true } : {}),
       ...(particlesOnly ? { particlesOnly: true } : {}),
       ...(attachmentsOnly ? { attachmentsOnly: true } : {}),
       ...(staticModel ? { static: true } : staticStructure ? { staticStructure: true } : {}),
@@ -302,6 +373,9 @@ for (const [asset, paths] of pendingDependencies) {
   }));
 }
 for (const id of dependencyIds.values()) delete bindings[id];
+for (const result of importResults) {
+  if (result.status !== "已接入" && !previousBindings[result.id]) delete bindings[result.id];
+}
 if (Object.keys(portraitCandidates).length) {
   const portraits = readJson(join(modelRoot, "portraits.json"));
   for (const id of Object.keys(portraitCandidates)) {

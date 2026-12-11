@@ -88,7 +88,7 @@ test("Tracking armor and visibility obey the native shield while the script mark
   const ally = { ...map.worker, id: 901, templateId: "n230", radius: 72, pending: null };
   state.structures.push(ally);
   let rng = state.randomState;
-  for (let draw = 0; draw < 5; draw++) rng = (Math.imul(rng, 1664525) + 1013904223) >>> 0;
+  for (let draw = 0; draw < 6; draw++) rng = (Math.imul(rng, 1664525) + 1013904223) >>> 0;
   const expected = 15 + Math.floor(rng / 2 ** 32 * 46);
   scheduleEvent(state.queue, 1, { type: "weapon-impact", travelUs: 0, shot: {
     towerId: ally.id, sourceTemplate: ally.templateId, targetId: enemy.id, raw: 200_000,

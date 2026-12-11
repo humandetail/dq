@@ -8,7 +8,7 @@ export type Mobile = Disk & {
   speedBuff?: number;
   windwalkSpeed?: number;
   auraSpeed?: number;
-  purge?: { middleUs: number; endUs: number; factor: number };
+  purge?: { middleUs: number; endUs: number; factor: number; startUs?:number; stages?:number };
   oraclePauseUntilUs?: number;
   searingChainsUntilUs?: number;
   pitNetUntilUs?: number;
@@ -26,15 +26,33 @@ export type Mobile = Disk & {
   duelLockUntilUs?: number;
   doomFrostUntilUs?: number;
   voidSlowUntilUs?: number;
+  overgrowthUntilUs?: number;
+  chakramSlow?: {factor:number;untilUs:number};
+  iceVortex?: Record<number, { rank: number; untilUs: number }>;
+  openWounds?: { untilUs: number; factor: number };
+  rotSlowUntilUs?: number;
+  queenPoisonUntilUs?: number;
+  fluxSlowUntilUs?: number;
+  overloadSlowUntilUs?: number;
   lichChainSlow?: { factor: number; attackPenalty: number; untilUs: number };
   torrentLift?: { token: number; height: number };
   ravageLift?: { token: number; height: number };
+  walrusLift?: { tokens: number[]; height: number };
+  tornadoLift?: { token: number; height: number };
+  blastSlow?: { untilUs: number; factor: number };
+  walrusSlowUntilUs?: number;
+  sandLift?: { token: number; height: number };
   impaleLift?: { token: number; height: number };
   tideCorrosion?: { armor: number; untilUs: number };
   stoneGaze?: { timers: Record<number, number>; paused: boolean; frozenFrameUs?: number; crystalline?: boolean };
+  timePause?: { tokens: number[]; frozenFrameUs: number };
+  willOWispFacing?: Point & { token: number };
+  frostNovaUntilUs?: number;
   doomWave?: { amount: number; untilUs: number };
   freezingFieldSlow?: boolean;
   shadowWindSlow?: true;
+  ghostWalkSlow?: number;
+  iceWallSlow?: number;
   decrepifyUntilUs?: number;
   phantomSlow?: { untilUs: number; attackPenalty: number };
   upheavalSlow?: number;
@@ -42,6 +60,7 @@ export type Mobile = Disk & {
   hexUntilUs?: number;
   leashes?: number[];
   frost?: { factor: number; expiresUs: number };
+  frostmourne?: {rank:number;highestRank:number;untilUs:number};
   coldArrow?: { factor: number; expiresUs: number };
   dragonFrost?: { factor: number; attackPenalty: number; expiresUs: number };
   lifeBreakSlowUs?: number;
@@ -53,6 +72,13 @@ export type Mobile = Disk & {
 };
 
 export const movementStepUs = 31_250;
+
+export function enemyFacingVector(unit: Mobile): Point {
+  if (unit.willOWispFacing && unit.timePause?.tokens.includes(unit.willOWispFacing.token))
+    return { x: unit.willOWispFacing.x, y: unit.willOWispFacing.y };
+  const target = unit.path?.[0] ?? map.waypoints[unit.waypoint];
+  return { x: target.x - unit.x, y: target.y - unit.y };
+}
 
 export type RouteSpan = {
   from: Point;
@@ -95,18 +121,18 @@ export function movementSweep(unit: Mobile, obstacles: Obstacles, blocked: reado
 
 export function effectiveMoveSpeed(unit: Mobile) {
   const venom = unit.boarVenom ? Object.values(unit.boarVenom).reduce((minimum, mark) => Math.min(minimum, mark.rate), 1) : 1;
-  const speed = unit.speed * Math.min(unit.frost?.factor ?? 1, unit.coldArrow?.factor ?? 1, unit.dragonFrost?.factor ?? 1) * (unit.speedBuff ?? 1) *
+  const speed = unit.speed * (1-.05*(unit.frostmourne?.rank ?? 0)) * Math.min(unit.frost?.factor ?? 1, unit.coldArrow?.factor ?? 1, unit.dragonFrost?.factor ?? 1, unit.frostNovaUntilUs ? .7 : 1) * (unit.speedBuff ?? 1) *
     (unit.auraSpeed ?? 1) * (unit.freezingFieldSlow ? .6 : 1) * (unit.shadowWindSlow ? .7 : 1) * (unit.decrepifyUntilUs === undefined ? 1 : .5) * (unit.clapSlow?.factor ?? 1) * (unit.nativeSlow?.factor ?? 1) * (unit.calldownSlow?.factor ?? 1) *
     (unit.doomWave ? .6 : 1) * (unit.phantomSlow ? .6 : 1) * (unit.lichChainSlow?.factor ?? 1) * (unit.doomFrostUntilUs ? .8 : 1) *
     (unit.lifeBreakSlowUs ? .5 : 1) * (unit.voidSlowUntilUs ? .5 : 1) * (unit.tideCorrosion ? .6 : 1) *
-    (unit.upheavalSlow ?? 1) * (unit.windwalkSpeed ?? 1) * (unit.bristleGooSlow?.factor ?? 1) * venom;
+    (unit.chakramSlow?.factor ?? 1) * (unit.upheavalSlow ?? 1) * (unit.ghostWalkSlow ?? 1) * (unit.iceWallSlow ?? 1) * (unit.windwalkSpeed ?? 1) * (unit.bristleGooSlow?.factor ?? 1) * (1 - Math.max(0, ...Object.values(unit.iceVortex ?? {}).map(buff => (.16 + .04 * buff.rank)))) * (unit.openWounds?.factor ?? 1) * (unit.rotSlowUntilUs ? .5 : 1) * (unit.queenPoisonUntilUs ? .9 : 1) * (unit.fluxSlowUntilUs ? .7 : 1) * (unit.overloadSlowUntilUs ? .2 : 1) * (unit.walrusSlowUntilUs ? .6 : 1) * (unit.blastSlow?.factor ?? 1) * venom;
   return unit.hexUntilUs && unit.speed > 0 ? 100 : unit.purge && speed > 0 ? Math.max(50, speed * unit.purge.factor) : speed;
 }
 
 export function movementRate(unit: Mobile) {
-  return unit.torrentLift || unit.ravageLift || unit.impaleLift || unit.stoneGaze?.paused || unit.stunUntilUs || unit.wraithMarkUntilUs || unit.iceBindingUntilUs || unit.bearRootUntilUs ||
+  return unit.torrentLift || unit.ravageLift || unit.impaleLift || unit.walrusLift || unit.tornadoLift || unit.stoneGaze?.paused || unit.timePause || unit.stunUntilUs || unit.wraithMarkUntilUs || unit.iceBindingUntilUs || unit.bearRootUntilUs ||
     unit.bearRoarUntilUs || unit.doomRoarUntilUs || unit.duelLockUntilUs || unit.doomUntilUs || unit.oraclePauseUntilUs || unit.searingChainsUntilUs ||
-    unit.pitNetUntilUs || unit.leashes?.length ? 0 : effectiveMoveSpeed(unit);
+    unit.overgrowthUntilUs || unit.pitNetUntilUs || unit.leashes?.length ? 0 : effectiveMoveSpeed(unit);
 }
 
 export function routeSpanPoint(span: RouteSpan, atUs: number): Point {

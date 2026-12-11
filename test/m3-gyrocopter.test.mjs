@@ -16,6 +16,7 @@ function fixture() {
   scheduleEvent(state.queue, 1, { type: "start-wave", index: 0 });
   advance(state, 1);
   state.queue.pending = [];
+  state.inventory = [];
   const hero = newHero("H051");
   hero.natural = { STR: 0, AGI: 0, INT: 100 };
   const tower = { ...map.worker, id: 900, templateId: "H051", radius: 72, population: 20, pending: null,
@@ -43,7 +44,8 @@ test("A195 fires exactly 30 independent contacts, while N535 remains untouched a
   advance(state, 110_001);
   assert.equal(state.recentHits, undefined);
   advance(state, 110_002);
-  assert.deepEqual([state.recentHits[0].targetId, state.recentHits[0].atUs, state.recentHits[0].amount], [21, 110_002, 176]);
+  assert.deepEqual([state.recentHits[0].targetId, state.recentHits[0].atUs], [21, 110_002]);
+  assert.ok(Math.abs(state.recentHits[0].amount - 1000 * .8 * 1.1 * 1.05 * 1.1) < 1e-8);
   const checkpoint = JSON.parse(JSON.stringify(state));
   advance(checkpoint, 3_110_002);
   advance(state, 3_110_002);
@@ -95,7 +97,7 @@ test("A196 starts instantly and emits 1600-speed side rockets through the actual
   assert.equal(shots[1].raw, 1);
   advance(state, 1_200_000);
   assert.ok(state.recentHits.some(hit => hit.targetId === 21 && hit.amount > 1.4));
-  assert.ok(Math.abs(state.recentHits.find(hit => hit.targetId === 22).amount - 1.4) < 1e-8);
+  assert.ok(Math.abs(state.recentHits.find(hit => hit.targetId === 22).amount - 1.4 * 1.05 * 1.1) < 1e-8);
   assert.equal(edge.spellShieldReadyUs, undefined);
   assert.equal(outside.hp, 100_000);
 });
@@ -133,7 +135,7 @@ test("A196 late secondary keeps the gear's physical multiplier but does not roll
   advance(state, 3_700_000);
   const sideHit = state.recentHits.find(hit => hit.targetId === side.id);
   assert.ok(sideHit.atUs > 3_000_002);
-  assert.ok(Math.abs(sideHit.amount - 1.4 * 1.25 * (1 + 70 * .0006)) < 1e-8);
+  assert.ok(Math.abs(sideHit.amount - 1.4 * 1.25 * (1 + 70 * .0006) * 1.05 * 1.1) < 1e-8);
   assert.equal(state.recentHits.filter(hit => hit.targetId === side.id).length, 1);
 });
 
@@ -158,12 +160,13 @@ test("A196 a base-form rocket already in flight reads live T217 and i132 after S
   advance(state, contactUs - 1);
   assert.equal(tower.templateId, "G080");
   assert.ok(tower.flak);
-  state.randomState = 1972;
+  // The free weapon critical now precedes Fire Fist, Fire Soul and i132.
+  state.randomState = 1149; // 69, 50, 55, 20: no critical, exact cleave threshold.
   advance(state, contactUs);
   const packets = state.recentHits.filter(hit => hit.targetId === side.id && hit.atUs === contactUs);
   assert.deepEqual(packets.map(hit => hit.sourceTemplate), ["G080", "H051"]);
   assert.ok(packets[0].amount > 500);
-  assert.ok(Math.abs(packets[1].amount - 1.4 * 1.25 * (1 + 100 * .0006)) < 1e-8);
+  assert.ok(Math.abs(packets[1].amount - 1.4 * 1.25 * (1 + 110 * .0006) * 1.05 * 1.1) < 1e-8);
 });
 
 test("A196 the last reserved round still launches, then the next start clears the marker without a fourth rocket", () => {
@@ -218,7 +221,7 @@ test("A197 separates area from individual shield/slow, uses live second rank and
   advance(restored, effect + 4_000_000);
   const newer = restored.enemies.find(unit => unit.id === inner.id);
   assert.deepEqual(newer.calldownSlow, { untilUs: effect + 9_000_000, factor: .8 });
-  assert.equal(Math.round(restored.recentHits.at(-1).amount), Math.round(3000 * .8 * 1.13));
+  assert.equal(Math.round(restored.recentHits.at(-1).amount), Math.round(5000 * 1.02 * 1.05 * 1.1));
   assert.equal(restored.enemies.find(unit => unit.id === outside.id).hp, 100_000);
   advance(restored, effect + 9_000_000);
   assert.equal(newer.calldownSlow, undefined);

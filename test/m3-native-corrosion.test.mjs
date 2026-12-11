@@ -39,7 +39,7 @@ test("N105–107 updates armor before its own hit and the latest source can weak
     const value = [10, 25, 40][index];
     sendShot(state, index);
     assert.deepEqual(target.nativeCorrosion, { value, untilUs: state.queue.nowUs + 5_000_000 });
-    assert.ok(Math.abs(state.recentHits.at(-1).amount - physicalDamage(100, "chaos", 200 - value, false)) < 1e-9);
+    assert.ok(Math.abs(state.recentHits.at(-1).amount - physicalDamage(100, "chaos", 200 - value, false) * 1.05 * 1.1) < 1e-9);
   }
   assert.equal(state.recentHits.length, 3);
 });
@@ -47,14 +47,14 @@ test("N105–107 updates armor before its own hit and the latest source can weak
 test("BIcb remains distinct from equipment B032, persists after source removal and expires", () => {
   const { state, target, sendShot } = fixture();
   sendShot(state, 2, { corrosion: 70 });
-  assert.ok(Math.abs(state.recentHits.at(-1).amount - physicalDamage(100, "chaos", 200 - 40 - 70, false)) < 1e-9);
+  assert.ok(Math.abs(state.recentHits.at(-1).amount - physicalDamage(100, "chaos", 200 - 40 - 70, false) * 1.05 * 1.1) < 1e-9);
   const restored = JSON.parse(JSON.stringify(state));
   restored.structures[2].templateId = "n001";
   advance(restored, target.nativeCorrosion.untilUs - 2);
   sendShot(restored, 3);
-  assert.ok(Math.abs(restored.recentHits.at(-1).amount - physicalDamage(100, "chaos", 200 - 40 - 70, false)) < 1e-9);
+  assert.ok(Math.abs(restored.recentHits.at(-1).amount - physicalDamage(100, "chaos", 200 - 40 - 70, false) * 1.05 * 1.1) < 1e-9);
   sendShot(restored, 3);
-  assert.ok(Math.abs(restored.recentHits.at(-1).amount - physicalDamage(100, "chaos", 200, false)) < 1e-9);
+  assert.ok(Math.abs(restored.recentHits.at(-1).amount - physicalDamage(100, "chaos", 200, false) * 1.05 * 1.1) < 1e-9);
   scheduleEvent(restored.queue, 1, { type: "movement" });
   advance(restored, restored.queue.nowUs + 1);
   assert.equal(restored.enemies[0].nativeCorrosion, undefined);

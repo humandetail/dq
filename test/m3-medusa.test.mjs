@@ -20,7 +20,7 @@ function command(state, id, action) {
 function seedFor(percent) {
   for (let seed = 0; ; seed++) {
     let next = seed;
-    for (let draw = 0; draw < 3; draw++) next = (Math.imul(next, 1664525) + 1013904223) >>> 0;
+    for (let draw = 0; draw < 4; draw++) next = (Math.imul(next, 1664525) + 1013904223) >>> 0;
     if (Math.floor(next / 2 ** 32 * 100) + 1 === percent) return seed;
   }
 }

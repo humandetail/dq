@@ -1,0 +1,96 @@
+{
+  "unit": "H065",
+  "skin": "G089",
+  "acquisition": "i600, regular SR opening/draw pool",
+  "sources": [
+    "scripts/model/unit/h065.lua",
+    "scripts/model/skill/a258.lua",
+    "scripts/model/skill/a259.lua",
+    "scripts/model/skill/a260.lua",
+    "scripts/model/skill.lua",
+    "scripts/model/model_change.lua",
+    "A258/A259/A260/A263.Researchubertip",
+    "A262.Ubertip",
+    "S472.Tip"
+  ],
+  "A258": {
+    "cost": [40, 50, 60, 70, 80, 100],
+    "cooldownSeconds": 8,
+    "manualHealthThreshold": "at least 11% maximum life when windup finishes; insufficient life still commits native mana and cooldown",
+    "autoHealthThreshold": "strictly above 11%",
+    "lifeCost": "10% maximum life at cast completion, persisted as actual life spent",
+    "travel": "four source spirits from +/-200 corners, twenty .03s steps and completion on tick 21 (.63s)",
+    "radius": 500,
+    "chosenDamage": "actual life spent * current skill rank, normal magic pipeline with .8 native factor",
+    "basis": "dedicated tooltip says this summon's life expenditure",
+    "scriptDifference": "Lua recalculates .1*current maximum life*current rank at arrival",
+    "healing": "20% current maximum life on completion",
+    "replacement": "complete the old spirits once before registering the new timer"
+  },
+  "A259": {
+    "cost": [40, 50, 60, 70, 80, 100],
+    "cooldownSeconds": 13,
+    "autoHealthThreshold": "at least 50%",
+    "periodUs": 100000,
+    "stop": "at or below 10% maximum life before payment, A261, explicit stop, recycling or supernova completion of windup",
+    "lifeCostPerTick": ".01*maximum life",
+    "centers": "180,360,540,720,900,1080,1260,1440 in facing direction",
+    "radiusPerCenter": 150,
+    "overlap": "independent packets for every source circle, including overlapping targets",
+    "chosenDamagePerCenterPerTick": "(.1*maxLife+200*rank)*.1 + currentEnemyLife*min(.13,(3+.5*rank+maxLife/10000)/100)*.1",
+    "basis": "dedicated tooltip states per-second values, fractional maxLife/10000 and a 13% cap",
+    "scriptDifference": "Lua uses (.08*maxLife+300*rank)*.1 and currentEnemyLife*min(.10,(3+.5*rank+trunc(maxLife/10000))/100)*.2",
+    "damageType": "divine, including normal agility amplification",
+    "bossRatio": "percentage term multiplied by .1 for all 30 shop challenge templates and mBOS",
+    "abyssRatio": {
+      "source": "Game_Mode==2 also multiplies only the percentage term by .1",
+      "status": "PENDING_ABYSS_MODE_INTEGRATION",
+      "note": "Game_Mode 2 means Abyss; it is not the existing Web team-one rule"
+    },
+    "turning": "initial angle is floored in degrees; focus target steers by up to .096rad per .1s, a Web interpretation of native .03 turn speed per 31.25ms",
+    "range": "weapon range -1200 while original template remains; original skin change guard prevents double restoration",
+    "visual": "four coincident AFOD or CHIM textured strips from forward60,height200 to forward1440,height0; endpoint at forward1400; original textures, width, color, average segment length and noise parameters; deterministic game-time jitter and texture scrolling are Web rendering adaptations"
+  },
+  "A260_A263": {
+    "cost": [100, 120, 140, 160, 180, 200],
+    "cooldownSeconds": {"A260": 18, "A263": 20},
+    "damage": "current maximum life*(.7+.1*rank), divine, closed800 radius",
+    "pulsesSeconds": [0, 1, 2, 3, 4],
+    "basis": "retain source immediate pulse plus four timer pulses; use dedicated tooltip's exact four-second rebirth",
+    "scriptDifference": "Lua periodic interval is 1.01s and rebirth at 4.04s",
+    "finish": "full current life and mana, reset A258/A259 only; own nova cooldown remains",
+    "stun": "2s in closed800 radius, excluding magic immune, Avul and Aloc",
+    "immobilization": "four-second egg replaces hero rendering and holds spell/weapon actions",
+    "scepter": "no Phoenix-specific branch found; retain generic item bonuses"
+  },
+  "A262": {
+    "effect": "each credited owner/summon kill adds 6 permanent maximum life without healing the increment",
+    "basis": "actual Ubertip and kill handler",
+    "staleSource": "Researchubertip contains unrelated critical-strike boilerplate and is ignored for this innate"
+  },
+  "S472": {
+    "attributes": [10, 10, 10],
+    "remap": "G089 ANeg A264 changes A260 to A263; learning, cooldown, auto mode and learned costs are retained",
+    "platformOwnershipGate": "removed under approved single-player Web policy"
+  },
+  "resourceAdaptations": [
+    {
+      "id": "G089",
+      "kind": "native Stand-only model",
+      "detail": "mark noAttack/noDeath rather than substitute a different hero; valid all-transparent ICEWOLFHPBar.blp is retained"
+    },
+    {
+      "id": "phoenix-ray-end-ice",
+      "sourcePath": "T1212.mdx",
+      "kind": "derived particle/ribbon effect",
+      "detail": "AZModel/AZ_TSW01.mdx attachment was not found in extracted map or client; explicitly omit that unresolved child, remove its one-vertex degenerate placeholder geoset, add visible initial emitter keys and alias Stand to native Birth",
+      "missingOriginalPart": "AZModel/AZ_TSW01.mdx",
+      "rawExtraction": "unchanged",
+      "acceptanceLimit": "visible adapted parent is verified; this does not verify or recover the missing original child"
+    },
+    {
+      "kind": "ribbon simulation births",
+      "detail": "space births by native emission rate within a simulation step, preventing artificially extended lifetimes from exceeding upstream lifetime-sized vertex buffers"
+    }
+  ]
+}

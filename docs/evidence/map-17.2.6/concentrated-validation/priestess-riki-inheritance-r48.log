@@ -1,0 +1,59 @@
+✔ Starfall snapshots the dedicated six agility/haste multipliers, costs and cooldowns rather than Lua extra flat damage (73.713508ms)
+✔ Starfall retains first marked targets after they leave800, selects second500 at1s and impacts it at2s (5.260123ms)
+✔ Starfall caps its cast-time speed multiplier at4 even with a true attack-speed buff (1.589895ms)
+✔ Starfall retains its frozen base in endless and receives the shared divine reduction at impact (5.21312ms)
+✔ Starfall auto ordering uses its600 gate while manual self cast still selects800 and second keeps original center (13.69093ms)
+✔ Independent Starfall casts do not overwrite marked arrays, and recycling stops later owned strikes (4.142082ms)
+✔ Leap reaches200 height in20 ticks, lands in40, and its hero-only closed800 aura leaves a13s buff (7.197953ms)
+✔ Leap keeps the strongest source, updates actual weapon speed, and retains only3s after leaving range or recycling (16.008415ms)
+✔ Moonlight affects all friendly units, leaves14s buffs, and multiplies real Starfall divine damage once (4.624051ms)
+✔ Aura acquisition uses saved100ms pulses, new entries get3s, and old recast tokens cannot remove the new source (7.046101ms)
+✔ Moonlight adds its dedicated40% Stars Fury bonus before the normal divine multiplier, at closed450 radius (637.985555ms)
+✔ S494 swaps to the native Dark Goddess with40 unlocked attributes and distinct first/second star art (2.373007ms)
+✔ Permanent Invisibility learns six permanent100 agility gains without active skill or fabricated evasion (38.305106ms)
+✖ Riki mirrors retain learned agility and the chosen skin without acquiring active Tricks (9.184786ms)
+✔ Backstab uses the owner angle, includes both rear quadrants and excludes exact0/90/270/front boundaries (102.097308ms)
+✔ Tricks commits one immediate pulse plus rank+1 one-second pulses and restores mid-loop independently (32.67988ms)
+✔ Tricks reads current attack/AGI/Backstab rank on every pulse, but does not double Backstab in a rear quadrant (1.229334ms)
+✔ Tricks timers are replaced on recast, current rank controls the end, and source removal cancels damage (2.229928ms)
+✔ A real i274 image applies Backstab using current owner position/rank/AGI rather than its own front position (3.480975ms)
+✔ Tricks invokes existing native attack equipment and keeps three cloud instances independent after snapshot (7.072183ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 19
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2377.875951
+
+✖ failing tests:
+
+test at test/v17-riki.test.mjs:19:1
+✖ Riki mirrors retain learned agility and the chosen skin without acquiring active Tricks (9.184786ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   AGI: 228,
+  +   INT: 112,
+  +   STR: 12
+  -   AGI: 200,
+  -   INT: 100,
+  -   STR: 0
+    }
+  
+      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/v17-riki.test.mjs:30:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { STR: 12, AGI: 228, INT: 112 },
+    expected: { STR: 0, AGI: 200, INT: 100 },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

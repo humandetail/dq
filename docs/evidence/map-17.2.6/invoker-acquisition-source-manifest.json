@@ -1,0 +1,115 @@
+{
+  "checks": {
+    "originalBattlefieldInvokerAndCardTests": {
+      "tests": 52,
+      "pass": 52
+    },
+    "legacyInvokerAndCardTests": {
+      "tests": 52,
+      "pass": 51,
+      "skip": 1
+    },
+    "cardPurchasePercentiles": 400,
+    "normalAcquisitionBrowserScenarios": 2,
+    "browser": "PASS",
+    "typecheck": "PASS",
+    "productionBuild": "PASS",
+    "fullCheck": {
+      "tests": 683,
+      "pass": 661,
+      "fail": 18,
+      "skip": 4,
+      "result": "FAIL",
+      "sameFailuresAsPreviousBatch": true
+    }
+  },
+  "scope": "17.2.6 rarity changes, latest Invoker heading, legitimate starter acquisition and original mainline XP, real main UI reload/resume. Not full-match victory or full hero/full migration acceptance.",
+  "build": {
+    "directory": "/private/tmp/td3-v17-invoker-acquisition-build",
+    "m2HtmlSha256": "89145609f13179cdf0e5ea2a1e570ef5e9891300111090f2fd01301962d5ff90"
+  },
+  "fullHeroAcceptance": "INCOMPLETE",
+  "fullMigrationAcceptance": "INCOMPLETE",
+  "files": [
+    {
+      "path": "checks/v17-invoker-acquisition.mjs",
+      "sha256": "5e7d6ac636fe37eec3ed625c8792a3e3dd4180345f501292b77add2b3383d07a"
+    },
+    {
+      "path": "checks/v17-invoker-natural-restore.mjs",
+      "sha256": "1881e51c8d314fede970d41e85c933934fd6fd3ea497edb600e0a1bd0684440b"
+    },
+    {
+      "path": "docs/evidence/map-17.2.6/invoker-acquisition-browser.log",
+      "sha256": "1c961aebc2f0adae4d87e1595792efbe8084e89e9830e32bb110e2aca4a8e641"
+    },
+    {
+      "path": "docs/evidence/map-17.2.6/invoker-acquisition-build.log",
+      "sha256": "3a68689431416adae2a83b8a1846a5ed2136a35ac09748716752393d63f6766d"
+    },
+    {
+      "path": "docs/evidence/map-17.2.6/invoker-acquisition-check.log",
+      "sha256": "0359b4c0bf7126701669b5aaf6adbbae8764e17ea3e06b446236b114eb5892c1"
+    },
+    {
+      "path": "docs/evidence/map-17.2.6/invoker-acquisition-legacy-tests.log",
+      "sha256": "e53ae20d0deed5f7d1fec7f3b7563a41be517cc876a2e8d7ca4a3d3aad92fcbc"
+    },
+    {
+      "path": "docs/evidence/map-17.2.6/invoker-acquisition-tests.log",
+      "sha256": "33a3799f796afbd54f91d6065ea42090064452f4cfb85d27faa4c644534b7043"
+    },
+    {
+      "path": "docs/evidence/map-17.2.6/invoker-acquisition-typecheck.log",
+      "sha256": "8fa1cf5506304e8abac55868e7f1a136c9b1dde57a3981a382da4c21ea129a6f"
+    },
+    {
+      "path": "docs/evidence/map-17.2.6/invoker-natural-normal-ui.png",
+      "sha256": "fc0fd38e2a7f461e01ce911416c76714170a4771b7dfe95f9efff89627ebc8d9"
+    },
+    {
+      "path": "docs/evidence/map-17.2.6/invoker-natural-restore-browser.json",
+      "sha256": "211e778cd3ed3553dc5aa85bf3f4b6b0f0f91edac42011ed661cf77b96517cef"
+    },
+    {
+      "path": "docs/evidence/map-17.2.6/invoker-natural-skin-ui.png",
+      "sha256": "df231b0ce359f71fbc8e7610b306d7a5638319572d0d8a65becd3a4a312ea79c"
+    },
+    {
+      "path": "reference/map-17.2.6/audit/card-rolls.json",
+      "sha256": "402ebc7bdc0570ddd4d765e988a3ad45461aeaf091a46a95e22db118a7d3050d"
+    },
+    {
+      "path": "reference/map-17.2.6/audit/invoker-rules.json",
+      "sha256": "18169f38342480b16509d7267979e3b6d860e9a3333edf4543fad2957d47cd52"
+    },
+    {
+      "path": "src/game/m2/hero-spells.ts",
+      "sha256": "889e492666292311b39cac1fea26287a40bb2d1dbdd65f0bea82b3c6f4734115"
+    },
+    {
+      "path": "src/game/m2/match.ts",
+      "sha256": "cbc8c0a94eac44db49229880921290256fd766b05d6e4c13a5bf4ba4bbc076ce"
+    },
+    {
+      "path": "src/m2-command.ts",
+      "sha256": "da0511a7f4a64287113d88cb475ff9da34da3aa67977bdbe7594d9b012f9a585"
+    },
+    {
+      "path": "src/m2-scene.ts",
+      "sha256": "bc5699cbfac572df81a0d0250a597ef9c49d34e9b2418751e2e63a4996d4ebb1"
+    },
+    {
+      "path": "src/m2.ts",
+      "sha256": "94a8ebcff98538d7475fbd09e7944a1bb3a96c97d1cd7a68a272b4fbd9808537"
+    },
+    {
+      "path": "test/v17-card-rolls.test.mjs",
+      "sha256": "7ce176938138b94c41054c8a6c505f51d4ddc375cd53323a552b9e9ce6549f26"
+    },
+    {
+      "path": "test/v17-invoker.test.mjs",
+      "sha256": "89418be8443e8a4a55d773358a68da0028492b3994c78e4f62d196f43e3a453a"
+    }
+  ]
+}

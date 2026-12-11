@@ -1,4 +1,8 @@
 import source from "../../../docs/rules/divine-books.json" with { type: "json" };
+import books from "../v17/divine-books.json" with { type: "json" };
+
+export const divineForms = books.forms;
+export const fixedDivineBooks = new Map(Object.entries(books.fixed));
 
 type Profile = { effective: Record<string, readonly (number | string)[]> };
 const profiles: Readonly<Record<string, Profile>> = { ...source.formProfiles, ...source.auxiliaryProfiles };
@@ -11,7 +15,7 @@ export function divineField(id: string, field: string, rank: number) {
 }
 
 export function isDivineBook(id: string) {
-  return id === "i258" || id === "i259" || id === "i260" || id === "i264";
+  return id === "i258" || id === "i259" || id === "i260" || id === "i264" || id === "i286" || fixedDivineBooks.has(id);
 }
 
 export function divineStars(percent: number, six: number) {

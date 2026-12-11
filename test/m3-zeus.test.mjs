@@ -45,11 +45,13 @@ test("Zeus applies Static Field before Arc Lightning and only the primary consum
   const next = { ...enemy, id: 911, x: enemy.x + 500, abilities: ["N535"] };
   const outside = { ...enemy, id: 912, x: next.x + 501 };
   state.enemies = [next, enemy, outside];
+  // Native H031 has 36 INT and mana0=100, leaving a 332-point birth deficit.
   const at = cast(state, tower, "arc", "A104", { targetId: enemy.id });
   assert.equal(tower.heroSpellReady.A104, at + 3_500_000);
-  assert.equal(tower.manaMaximum - tower.mana, 20);
+  assert.equal(tower.manaRegen, 28.81);
+  assert.ok(Math.abs(tower.manaMaximum - tower.mana - (332 + 20 - .4 * 28.81)) < 1e-8);
   assert.deepEqual(state.recentHits.map(hit => [hit.targetId, hit.sourceTemplate]),
-    [[enemy.id, "H031"], [enemy.id, "H031"], [next.id, "H031"], [next.id, "H031"],
+    [[enemy.id, "H031"], [next.id, "H031"],
       [enemy.id, "q001"], [next.id, "q001"]]);
   assert.equal(next.spellShieldReadyUs, undefined);
   assert.equal(outside.hp, outside.maxHp);
@@ -99,7 +101,7 @@ test("Zeus scepter only grants Cloud on pickup, and restored overlapping clouds 
   advance(restored, start + 10_000_000);
   const pulses = restored.recentHits.filter(hit => hit.sourceTemplate === "q001");
   assert.deepEqual(pulses.reduce((counts, hit) => ({ ...counts, [hit.ownerId]: (counts[hit.ownerId] ?? 0) + 1 }), {}),
-    { [tower.id]: 8, [elder.id]: 10 });
+    { [tower.id]: 20, [elder.id]: 20 });
   assert.ok(!restored.queue.pending.some(event => event.payload.type === "zeus-cloud"));
 });
 
@@ -110,10 +112,10 @@ test("Thundergod's Wrath uses distinct boss centers and applies a delayed cooldo
   const other = { ...center, id: 911, x: tower.x + 1500 };
   state.enemies = [center, other];
   const at = cast(state, tower, "wrath", "A107", {});
-  assert.equal(tower.heroSpellReady.A107, at + 16_000_000);
+  assert.equal(tower.heroSpellReady.A107, at + 15_000_000);
   assert.equal(state.recentHits.length, 4);
   assert.ok(Math.abs(state.recentHits[2].amount / state.recentHits[0].amount - 300 / 850) < 1e-9);
   const restored = structuredClone(state);
   advance(restored, at + 100_000);
-  assert.equal(restored.structures[0].heroSpellReady.A107, at + 14_100_000);
+  assert.equal(restored.structures[0].heroSpellReady.A107, at + 13_100_000);
 });

@@ -87,9 +87,9 @@ test("Tidebringer spends only its own raw attack bonus on impact and restores th
   assert.equal(tower.templateId, "G042");
   assert.equal(tower.hero.ranks.T082, undefined);
   assert.equal(tower.permanentAttack, 37);
-  advance(state, impactAt + 6_499_999);
+  advance(state, impactAt + 4_999_999);
   assert.equal(tower.permanentAttack, 37);
-  advance(state, impactAt + 6_500_000);
+  advance(state, impactAt + 5_000_000);
   assert.equal(tower.hero.ranks.T082, 1);
   assert.equal(tower.permanentAttack, 837);
 });

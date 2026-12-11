@@ -108,6 +108,25 @@ try {
       ribbon.endFrame();
     }
     ribbon.dispose();
+    const bindings = (await import('/src/assets/m2/bindings.json')).default;
+    const denseRibbon = await loadM2Model(bindings['phoenix-ray-end-ice'].asset, gl);
+    const denseRibbonRows = [];
+    for (const time of [0, 100, 250, 500, 1000, 1500]) {
+      denseRibbon.beginFrame(); clear();
+      const state = denseRibbon(camera, 0, 0, .3, time, 'Stand', 1, 0, undefined, false,
+        {instanceId:'dense-ribbon', timeMs:time});
+      denseRibbonRows.push({time, ribbons:state.ribbons, lit:lit(pixels()), gl:gl.getError()});
+      denseRibbon.endFrame();
+    }
+    const denseBefore = pixels();
+    await new Promise(resolve => setTimeout(resolve, 100));
+    denseRibbon.beginFrame(); clear();
+    denseRibbon(camera, 0, 0, .3, 1500, 'Stand', 1, 0, undefined, false,
+      {instanceId:'dense-ribbon', timeMs:1500});
+    const denseAfter = pixels();
+    const denseRibbonPausedSame = denseBefore.every((value, index) => value === denseAfter[index]);
+    denseRibbon.endFrame();
+    denseRibbon.dispose();
     const nestedRows=[];
     for(const [id,clip] of [['map625-e8763f8b86c78ffd-effect','Stand'],['map625-13c5a1228c369978','Death'],['map625-2efc04dd0a32eeac','Stand']]) {
       const nested=await loadM2Model(id,gl);
@@ -127,8 +146,36 @@ try {
       nested.dispose();
       nestedRows.push({id,samples,pausedSame:before.every((value,index)=>value===after[index]),live:{buffers:buffers.size,textures:textures.size}});
     }
+    const {createM2Lightning} = await import('/src/m2-lightning.ts');
+    const beamCanvas = document.createElement('canvas');
+    const beamRenderer = new THREE.WebGLRenderer({canvas:beamCanvas,preserveDrawingBuffer:true});
+    beamRenderer.setSize(800,400);
+    const beamScene = new THREE.Scene();
+    const beamCamera = new THREE.PerspectiveCamera(46,2,.1,100);
+    beamCamera.position.set(0,6,14); beamCamera.lookAt(0,0,0); beamCamera.updateMatrixWorld();
+    const beam = await createM2Lightning(beamScene);
+    const beamGl = beamRenderer.getContext();
+    const beamPixels = () => {const data=new Uint8Array(800*400*4);beamGl.readPixels(0,0,800,400,beamGl.RGBA,beamGl.UNSIGNED_BYTE,data);return data;};
+    const beamRows = [];
+    let firePixels;
+    for(const templateId of ['H065','G089']) {
+      const state={queue:{nowUs:500000},structures:[{id:42,x:-690,y:0,sunRay:{templateId,angle:0}}]};
+      beam.draw(beamCamera,state); beamRenderer.render(beamScene,beamCamera);
+      const before = beamPixels();
+      await new Promise(resolve=>setTimeout(resolve,100));
+      beam.draw(beamCamera,state); beamRenderer.render(beamScene,beamCamera);
+      const after = beamPixels();
+      beamRows.push({templateId,lit:lit(before),pausedSame:before.every((value,index)=>value===after[index]),gl:beamGl.getError()});
+      if(templateId==='H065')firePixels=before;
+      else beamRows[1].differentTexturePixels=before.filter((value,index)=>value!==firePixels[index]).length;
+      beam.draw(beamCamera,undefined);
+    }
+    beam.dispose();
+    const beamAfterDispose={...beamRenderer.info.memory};
+    beamRenderer.dispose();
     return {rows,pausedSame,pausedParticles:paused.particles,createdBefore,afterReplacement,afterDispose,ribbonRows,
-      nestedRows,finalLive:{buffers:buffers.size,textures:textures.size},error:gl.getError()};
+      denseRibbonRows,denseRibbonPausedSame,
+      nestedRows,beamRows,beamAfterDispose,finalLive:{buffers:buffers.size,textures:textures.size},error:gl.getError()};
   })()`);
   console.log(JSON.stringify(result));
   assert.ok(result.rows.some(row => row.a.particles > 0 && row.lit > 0));
@@ -139,6 +186,9 @@ try {
   assert.deepEqual(result.afterDispose, { buffers: 0, textures: 0 });
   assert.ok(result.ribbonRows.some(row => row.ribbons > 1 && row.lit > 0));
   assert.ok(result.ribbonRows.every(row => row.gl === 0));
+  assert.ok(result.denseRibbonRows.some(row => row.ribbons > 200 && row.lit > 0));
+  assert.ok(result.denseRibbonRows.every(row => row.gl === 0));
+  assert.ok(result.denseRibbonPausedSame, "dense ribbons must retain identical paused pixels");
   for (const row of result.nestedRows) {
     assert.ok(row.samples.some(sample => sample.children > 0 && sample.lit > 0), row.id);
     assert.ok(row.samples.every(sample => sample.gl === 0), row.id);
@@ -146,6 +196,9 @@ try {
     assert.deepEqual(row.live, { buffers: 0, textures: 0 });
   }
   assert.deepEqual(result.finalLive, { buffers: 0, textures: 0 });
+  assert.ok(result.beamRows.every(row=>row.lit>0&&row.pausedSame&&row.gl===0));
+  assert.ok(result.beamRows[1].differentTexturePixels>0);
+  assert.deepEqual(result.beamAfterDispose,{geometries:0,textures:0});
   assert.equal(result.error, 0);
   assert.deepEqual(errors, []);
   const directory = process.env.M2_PLAYBACK_EVIDENCE ?? "/tmp/td3-model-playback";

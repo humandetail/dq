@@ -1,0 +1,849 @@
+{
+  "head": "6148fdce4ec0569dc727ddf5ec17f0f51ef60269",
+  "node": "v24.22.1",
+  "npm": "11.19.1",
+  "checks": {
+    "typecheck": "PASS (npm run check reached test phase)",
+    "targetedTests": {
+      "result": "PASS",
+      "tests": 80,
+      "versionTests": 78,
+      "existingHeroExchange": 2
+    },
+    "productionBuild": "PASS",
+    "selectedModelsWebGL": {
+      "result": "PASS",
+      "bindings": 16,
+      "actualNativeScaleAndOrigin": true
+    },
+    "modelPlaybackAndTexturedLightning": "PASS",
+    "actualMapBrowserRestore": {
+      "result": "PASS",
+      "skills": 3,
+      "scope": "legal opening and pre-wave controlled snapshots, main UI validation, reload, resume/stop/rebirth"
+    },
+    "npmRunCheck": {
+      "result": "FAIL",
+      "tests": 612,
+      "pass": 590,
+      "fail": 19,
+      "skip": 3
+    },
+    "fullMigrationAcceptance": "INCOMPLETE"
+  },
+  "knownGaps": [
+    "A259 Abyss percentage suppression waits for actual Abyss mode integration",
+    "T1212 missing AZModel/AZ_TSW01.mdx child explicitly omitted in derived asset; raw source retained",
+    "Remaining heroes/modes/progression/resources and 19 full regression failures remain"
+  ],
+  "build": {
+    "directory": "/private/tmp/td3-v17-phoenix-build",
+    "m2HtmlSha256": "f1f9d4748ad647a1b9863449271cbb6e00e928504a9f2f396ad2d2246ac13ded"
+  },
+  "files": [
+    {
+      "path": "checks/m2-model-playback.mjs",
+      "sha256": "a6857ed16e644c7435f71d32c22042a7da6ae1cb1e3524a24960c39e082f7a5c"
+    },
+    {
+      "path": "checks/v17-models.mjs",
+      "sha256": "306ee93e3a19db84cf5f1ae6f67ad1d07957bb3309f61c8d34163e6c6aa0e0dc"
+    },
+    {
+      "path": "checks/v17-phoenix-restore.mjs",
+      "sha256": "f53205792ce85b6802cd5a7dc1091c5debac323372a77a4ac3826f61b9d8b588"
+    },
+    {
+      "path": "docs/evidence/map-17.2.6/phoenix-build.log",
+      "sha256": "cafee50c9bb8523c8df7c5ad970e21791f801348992fbbc6825f779626adc306"
+    },
+    {
+      "path": "docs/evidence/map-17.2.6/phoenix-check.log",
+      "sha256": "e48c96c33b23353f9ec90aba23e289665c65a9738da62565dbe206439aebbafe"
+    },
+    {
+      "path": "docs/evidence/map-17.2.6/phoenix-import.log",
+      "sha256": "1f2947a681b4ef1e62930a823ac430ab6185f2075d6dae31b58a6f9b5fa39959"
+    },
+    {
+      "path": "docs/evidence/map-17.2.6/phoenix-playback/results.json",
+      "sha256": "4608eb90a401463bd1e9ab57369d6dead516f3b5839b05b008189bf18eaac181"
+    },
+    {
+      "path": "docs/evidence/map-17.2.6/phoenix-playback.log",
+      "sha256": "cc86464f08c464dc2bd679ea1f70ead8ba58b3036f8f1393f9a441e449c698d4"
+    },
+    {
+      "path": "docs/evidence/map-17.2.6/phoenix-restore-browser.json",
+      "sha256": "c6fad3a65c97aa5e1a6085a50631dcf3217fcaebaa09eb5bd7395458feb73605"
+    },
+    {
+      "path": "docs/evidence/map-17.2.6/phoenix-restore-browser.log",
+      "sha256": "6e0cdd43044e6e0af42ed63c88a4e0b444769e108d31c4d035be3e9f122ef477"
+    },
+    {
+      "path": "docs/evidence/map-17.2.6/phoenix-targeted-tests.log",
+      "sha256": "67a352f186a31978e2847d1e798a8d894fa710187437d5409be11a1c9c737d69"
+    },
+    {
+      "path": "docs/evidence/map-17.2.6/phoenix-webgl.json",
+      "sha256": "66fa37c20b036be6e4134082166dde8595bea00d3a5f5160133bcd7bb0a015f3"
+    },
+    {
+      "path": "docs/evidence/map-17.2.6/phoenix-webgl.log",
+      "sha256": "8d46c109ab664bd3f36b9587375691c7a3876965363ddad7e0494863641a9ab9"
+    },
+    {
+      "path": "docs/m3-work-state.md",
+      "sha256": "da65f774c71fb083ff2a626753eeea806d17232c012ad93bfa8832ef829e554a"
+    },
+    {
+      "path": "docs/map-17.2.6-implementation-status.md",
+      "sha256": "da83a2c9f165e5d0926a57c7c0f78e515e600a12fe86aef04c868c2d2e830562"
+    },
+    {
+      "path": "reference/map-17.2.6/audit/phoenix-import-report.json",
+      "sha256": "a93c12f093c7ecafd9eb536f9cc24bf41c29fab8f48749b67fc272e7c2e07124"
+    },
+    {
+      "path": "reference/map-17.2.6/audit/phoenix-model-bindings.json",
+      "sha256": "e46b37559f3dcd03951dfa04b2544035e047f95715b11235b743ae6821ecfcc3"
+    },
+    {
+      "path": "reference/map-17.2.6/audit/phoenix-model-dependencies.json",
+      "sha256": "14ecd5e105d2d471b398bec49e7ea95a97b11f1e103d344119fa9b97c640bc37"
+    },
+    {
+      "path": "reference/map-17.2.6/audit/phoenix-rules.json",
+      "sha256": "02698ebec949a736220a64f4c3fe48c2d9046948d8a119ddb104dd9a6dfa42a4"
+    },
+    {
+      "path": "reference/map-17.2.6/files/scripts/model/model_change.lua",
+      "sha256": "3cee196a0443c461d7fe98c6c494e55d18bf812fb1a04b4db543cc228e7a9ce0"
+    },
+    {
+      "path": "reference/map-17.2.6/files/scripts/model/skill/a258.lua",
+      "sha256": "7f2555e46d6b929c68ec242f8f70666a23c8ebaa36cf57b41e59b4a18cd3416a"
+    },
+    {
+      "path": "reference/map-17.2.6/files/scripts/model/skill/a259.lua",
+      "sha256": "9ccbe8de4a62abe92c69b004eede2a38583d9253f0eb29468be1babae9706708"
+    },
+    {
+      "path": "reference/map-17.2.6/files/scripts/model/skill/a260.lua",
+      "sha256": "f83f1b1939d6fc660ae9dac35fd8a6f394c1f360cb52e28ebb322e07b357a350"
+    },
+    {
+      "path": "reference/map-17.2.6/files/scripts/model/skill.lua",
+      "sha256": "a43e3c51a575e561c275ad56207831516fabcd012622e01a9e522ffbb53630be"
+    },
+    {
+      "path": "reference/map-17.2.6/files/scripts/model/unit/h065.lua",
+      "sha256": "13f34a5b9d501b77f3be83435ebbe89e90b14b3dcb1e62e9159c68ba98363287"
+    },
+    {
+      "path": "reference/map-17.2.6/files/scripts/utils/util.lua",
+      "sha256": "d3378d7bba5c2f2e16a1d2c9d6b96f8d6c0ba0e279749d2b3ebec0d95f00604e"
+    },
+    {
+      "path": "reference/map-17.2.6/files/splats/lightningdata.slk",
+      "sha256": "c0e3537f5152e207ebac971e2dbc152b834bc03a4d242a5a9321d525ae97180a"
+    },
+    {
+      "path": "src/assets/m2/bindings.json",
+      "sha256": "7c0fcc615c35efeec50f39e5ec0737187fec0022d24904482c18f37a071c7e07"
+    },
+    {
+      "path": "src/assets/m2/lightning/03634bf5a2fe7cf7d0d5.png",
+      "sha256": "e2a82bcd22db5c45ec32349b87a696b93712b5a9647bd56c01e50ee74a999f82"
+    },
+    {
+      "path": "src/assets/m2/lightning/093ea5f7841eaab6badb.png",
+      "sha256": "ff6f9ec053864111bb09896ed5a97a3b3da2a92cc6e435c0ba1ddbad4ba326ce"
+    },
+    {
+      "path": "src/assets/m2/lightning/14fc2e3f7be521a7cf15.png",
+      "sha256": "f16a00eef513dd53d68335e60610f4dccf9e62c0935dec037da2b47b4332140d"
+    },
+    {
+      "path": "src/assets/m2/lightning/2b64d1829218c640a851.png",
+      "sha256": "78e61784161610f0ded3f999cb032dcf427cea4b8c72003128ee24505608230e"
+    },
+    {
+      "path": "src/assets/m2/lightning/671549a9993e188ab63c.png",
+      "sha256": "3aec2c9ab8f82725d198df690d7548cb901a078e9da74e29eb65d999ad48aec0"
+    },
+    {
+      "path": "src/assets/m2/lightning/6e1eb6189bbb05710a82.png",
+      "sha256": "b292ade5d4620b541cb883a2d9ebca7ae77f462359e603506e40f29821a81be3"
+    },
+    {
+      "path": "src/assets/m2/lightning/8a38a39bd53f7e8f7b0f.png",
+      "sha256": "e711971d3fdfae4d4b6abbed2c93669fc883ac9807e21a8e64280824a324aa09"
+    },
+    {
+      "path": "src/assets/m2/lightning/a23bef1667b8a03c3655.png",
+      "sha256": "228cc99715fde32f8b7ffff2f7a353d17b3d468a36947ad6a398d952d53d239e"
+    },
+    {
+      "path": "src/assets/m2/lightning/a798c26ee28169a36bc6.png",
+      "sha256": "a823a17133761643650988f906aa8ae96dfa8ae6a9f351a69baf875eac733f56"
+    },
+    {
+      "path": "src/assets/m2/lightning/bd56073db035493f50e5.png",
+      "sha256": "69465ce3b0402910f51483e5d0a06b481359036fd5f1058729f0bd1da33faa72"
+    },
+    {
+      "path": "src/assets/m2/lightning/c90af6eb5b1a106cac5c.png",
+      "sha256": "32810495536e8bf16b4df6c3205c61ffe7f287d7efa87120ec7a96e19b93a748"
+    },
+    {
+      "path": "src/assets/m2/lightning/dd679e244b06e935ba00.png",
+      "sha256": "4fc3a1250cdea77555842fb741cf982c608b8caa1b3466d482362eba3e89d211"
+    },
+    {
+      "path": "src/assets/m2/lightning/de7a458a43d0e5b1c751.png",
+      "sha256": "433d266c488133318fca2167f678be126ff0d7e4daba047acf147ff7dbba9675"
+    },
+    {
+      "path": "src/assets/m2/lightning/e7af790f50a2834c5d78.png",
+      "sha256": "3a6d76dfdd5b6045b99746b7f026a89df2bc84bd92477211530857c2bc8de4de"
+    },
+    {
+      "path": "src/assets/m2/lightning/ea62dde728528fbb2502.png",
+      "sha256": "f0ef643eb41ab651a7018267242715c3399519036f8ba5332a36f784cb832366"
+    },
+    {
+      "path": "src/assets/m2/lightning/index.json",
+      "sha256": "f98fc00fdb612d67338362f615467b20dd19f1578b57bedef4f61c99dd1e096a"
+    },
+    {
+      "path": "src/assets/m2/map1726-10ab81a15734bf0a-effect/model.mdx",
+      "sha256": "10ab81a15734bf0a67fc7cc40eb44552c02aff06bed7d4e270898895e2ba4634"
+    },
+    {
+      "path": "src/assets/m2/map1726-10ab81a15734bf0a-effect/texture-0.blp",
+      "sha256": "14949e6875fee8dcdc0ab3000f4c4c17aaa671a5a98a4d0ff459f9e917d974da"
+    },
+    {
+      "path": "src/assets/m2/map1726-10ab81a15734bf0a-effect/texture-1.blp",
+      "sha256": "b05e048d80e56f51cd4741ce4c041b02bdc1fe8fd2eaf8f0aa8bd1d44683b64c"
+    },
+    {
+      "path": "src/assets/m2/map1726-10ab81a15734bf0a-effect/texture-2.blp",
+      "sha256": "e2d02637d2505a9486877fb96a1b0a427d6d21726b4353e0483f1452da791fef"
+    },
+    {
+      "path": "src/assets/m2/map1726-10ab81a15734bf0a-effect/texture-3.blp",
+      "sha256": "2ca1787ccab6eab90c8f665bd23aac6e2194b828426a9be701d7f7dc43572993"
+    },
+    {
+      "path": "src/assets/m2/map1726-10ab81a15734bf0a-effect/texture-4.blp",
+      "sha256": "6ce87e14a5f129cf390531660803694f13e44fc25dba05ff2853c7a622f0fc56"
+    },
+    {
+      "path": "src/assets/m2/map1726-10ab81a15734bf0a-effect/texture-5.blp",
+      "sha256": "2ccbdc98f744a621e01c016a50c206077f238695ade3cc43dd40abf2239bbec4"
+    },
+    {
+      "path": "src/assets/m2/map1726-10ab81a15734bf0a-effect/texture-6.blp",
+      "sha256": "28d653b45bfded226167cfb0d97b3119c8cf929cd437e950424f9fa7c54cab07"
+    },
+    {
+      "path": "src/assets/m2/map1726-10ab81a15734bf0a-effect/texture-7.blp",
+      "sha256": "ceca75d1a1f06150440a93386e9e0a6759a64879ea5972be1b92dbc0f27700f4"
+    },
+    {
+      "path": "src/assets/m2/map1726-18bb658689ed3099-effect/model.mdx",
+      "sha256": "18bb658689ed30999130c7a10d585b234a90140ae3a235753020a3d84e5841c1"
+    },
+    {
+      "path": "src/assets/m2/map1726-18bb658689ed3099-effect/texture-0.blp",
+      "sha256": "393627314d09fe521c8f59a26d2bee083d83f9a5888d63fbb8bb65198c0388da"
+    },
+    {
+      "path": "src/assets/m2/map1726-382276dbb606f2dd-effect/model.mdx",
+      "sha256": "382276dbb606f2dd113ba904a9eb28772ec932117f20f3dbd14eb3b5bfaca28d"
+    },
+    {
+      "path": "src/assets/m2/map1726-382276dbb606f2dd-effect/texture-0.blp",
+      "sha256": "c866d565f468b27c0bbcd06f0484d7f57c35d7aac2ccd58f0e84c818a3abdad2"
+    },
+    {
+      "path": "src/assets/m2/map1726-382276dbb606f2dd-effect/texture-1.blp",
+      "sha256": "69553befe8f96f239fea6cc7a97de9c60aea3d7a81648cf62279377938f85721"
+    },
+    {
+      "path": "src/assets/m2/map1726-382276dbb606f2dd-effect/texture-2.blp",
+      "sha256": "d0169a8f94d2a0b3eff637b1ca1b1b4308ecce88e89d82b85cdb49faa0d06ff6"
+    },
+    {
+      "path": "src/assets/m2/map1726-382276dbb606f2dd-effect/texture-3.blp",
+      "sha256": "4dcf7d2d6468f765277f84a7cfb1df4eb5995e6feb5e5ff43a6ed199841d96e8"
+    },
+    {
+      "path": "src/assets/m2/map1726-382276dbb606f2dd-effect/texture-4.blp",
+      "sha256": "c4c160bf93862e7ad2a74d448b7d65d777e32496e3858755816c6e200b5caebf"
+    },
+    {
+      "path": "src/assets/m2/map1726-382276dbb606f2dd-effect/texture-5.blp",
+      "sha256": "ee0f8987b619f4616abb137bf80739607f6a6af7951a14b9baabf063997cfc78"
+    },
+    {
+      "path": "src/assets/m2/map1726-382276dbb606f2dd-effect/texture-6.blp",
+      "sha256": "4da7e1aebb2f58e2acfcb3b91fb3fe679d06d79fbcee0a1773c02b123f31e2e0"
+    },
+    {
+      "path": "src/assets/m2/map1726-382276dbb606f2dd-effect/texture-7.blp",
+      "sha256": "d37ce9e1607db87f5e7004c6e7d4f08bf977bcc21ba2a62eca2d5eef1c8dce5a"
+    },
+    {
+      "path": "src/assets/m2/map1726-382276dbb606f2dd-effect/texture-8.blp",
+      "sha256": "a910ce8709305a414f0e01797b60dfe853422760d5ab21bd60b1dcbdb166a54a"
+    },
+    {
+      "path": "src/assets/m2/map1726-3a895babcb1fdac2-effect/model.mdx",
+      "sha256": "3a895babcb1fdac2875f73a74af7b8ec848459f118286930787f6ec79d74b941"
+    },
+    {
+      "path": "src/assets/m2/map1726-3a895babcb1fdac2-effect/texture-0.blp",
+      "sha256": "dc1e170ee1f6a606a3f11a768e0c5652b2e96c2aebb305dfb68b3aa23277366c"
+    },
+    {
+      "path": "src/assets/m2/map1726-3a895babcb1fdac2-effect/texture-1.blp",
+      "sha256": "8e6c572e8077f6246397a68c62e65364502e5faf10e6e773e28240a0b18462be"
+    },
+    {
+      "path": "src/assets/m2/map1726-3a895babcb1fdac2-effect/texture-2.blp",
+      "sha256": "bea724e221fcbc81b275cc545d6c63a4bf4d21635b73d7f013cdd29a86283822"
+    },
+    {
+      "path": "src/assets/m2/map1726-54a8c5da98a02b50-effect/model.mdx",
+      "sha256": "54a8c5da98a02b503f8159cbd0ac98405daafd906920aca00386a6e21d1deef7"
+    },
+    {
+      "path": "src/assets/m2/map1726-54a8c5da98a02b50-effect/texture-0.blp",
+      "sha256": "6ce87e14a5f129cf390531660803694f13e44fc25dba05ff2853c7a622f0fc56"
+    },
+    {
+      "path": "src/assets/m2/map1726-54a8c5da98a02b50-effect/texture-1.blp",
+      "sha256": "26df51c4809a1d89511cef95064802745292070a38a8d2486fc6fbc3383d0f92"
+    },
+    {
+      "path": "src/assets/m2/map1726-54a8c5da98a02b50-effect/texture-2.blp",
+      "sha256": "60fe3fe1938e3452384e0dc25b390825e58ec8b9957d4b713cd3592c4d074212"
+    },
+    {
+      "path": "src/assets/m2/map1726-54a8c5da98a02b50-effect/texture-3.blp",
+      "sha256": "a05f52be1487c09a9d67057f16b10c3d0a46bf2ccbce3130a492be850514ebcd"
+    },
+    {
+      "path": "src/assets/m2/map1726-574dabb94211c39b-effect/model.mdx",
+      "sha256": "574dabb94211c39b49849c6a11b3e85decba3e77c505c293085ea8a5d27d9c27"
+    },
+    {
+      "path": "src/assets/m2/map1726-574dabb94211c39b-effect/texture-0.blp",
+      "sha256": "39e25e7c8439b811313303889fe7a1b05c6517f12fe69350095a65f0a69e3038"
+    },
+    {
+      "path": "src/assets/m2/map1726-574dabb94211c39b-effect/texture-1.blp",
+      "sha256": "9e873b349d63091da0fc42041e8b00276c5a914f272257c166c7de0fb1e0b79a"
+    },
+    {
+      "path": "src/assets/m2/map1726-574dabb94211c39b-effect/texture-2.blp",
+      "sha256": "eee0fa72bdc07c8c64d74afdf8f8dc1b7232f226d2b78f0307cb46dd7cef38fa"
+    },
+    {
+      "path": "src/assets/m2/map1726-574dabb94211c39b-effect/texture-3.blp",
+      "sha256": "339c746aa6d54a4ea901ce3eb47aa717e1170a97d91b0c6ed4ec28facca6be39"
+    },
+    {
+      "path": "src/assets/m2/map1726-5ac9060f186f7b33-effect/model.mdx",
+      "sha256": "5ac9060f186f7b33a2bd3d8daf2c9cee4cd7303be16aeb667b51afc3807ccfc6"
+    },
+    {
+      "path": "src/assets/m2/map1726-5ac9060f186f7b33-effect/texture-0.blp",
+      "sha256": "dc1e170ee1f6a606a3f11a768e0c5652b2e96c2aebb305dfb68b3aa23277366c"
+    },
+    {
+      "path": "src/assets/m2/map1726-5ac9060f186f7b33-effect/texture-1.blp",
+      "sha256": "8e6c572e8077f6246397a68c62e65364502e5faf10e6e773e28240a0b18462be"
+    },
+    {
+      "path": "src/assets/m2/map1726-5ac9060f186f7b33-effect/texture-2.blp",
+      "sha256": "bea724e221fcbc81b275cc545d6c63a4bf4d21635b73d7f013cdd29a86283822"
+    },
+    {
+      "path": "src/assets/m2/map1726-669d22d45b605b69-effect/model.mdx",
+      "sha256": "669d22d45b605b69b275742d089be9290d446e0d79d8937bcdc05805284abcd1"
+    },
+    {
+      "path": "src/assets/m2/map1726-669d22d45b605b69-effect/texture-0.blp",
+      "sha256": "8e6c572e8077f6246397a68c62e65364502e5faf10e6e773e28240a0b18462be"
+    },
+    {
+      "path": "src/assets/m2/map1726-669d22d45b605b69-effect/texture-1.blp",
+      "sha256": "c7364340c5d649d936e45e3996d434889c8a797b6704cf6be7cec5c667ac230b"
+    },
+    {
+      "path": "src/assets/m2/map1726-669d22d45b605b69-effect/texture-2.blp",
+      "sha256": "c8517658812785d583954ac6b4dba5560ac4a7d1dad0136dd5ec85b13aa18c4e"
+    },
+    {
+      "path": "src/assets/m2/map1726-669d22d45b605b69-effect/texture-3.blp",
+      "sha256": "6ba7f7e54ce57c1a835238db0e76391420c43b8ffbb027951cc7d5ecaba7f906"
+    },
+    {
+      "path": "src/assets/m2/map1726-669d22d45b605b69-effect/texture-4.blp",
+      "sha256": "ec7214bb551df15c769faa89fea905b32356eea6f827ec538d99ed5704a8b0dc"
+    },
+    {
+      "path": "src/assets/m2/map1726-669d22d45b605b69-effect/texture-5.blp",
+      "sha256": "60fe3fe1938e3452384e0dc25b390825e58ec8b9957d4b713cd3592c4d074212"
+    },
+    {
+      "path": "src/assets/m2/map1726-669d22d45b605b69-effect/texture-6.blp",
+      "sha256": "172a49889b2470415c5e571d3ac21d7adca19756703aff6f02f71d481bf32e58"
+    },
+    {
+      "path": "src/assets/m2/map1726-669d22d45b605b69-effect/texture-7.blp",
+      "sha256": "85a5ae72a347cf0ab14fadfe26cea7949b70825cfffeb2e72f115dcdb9796d00"
+    },
+    {
+      "path": "src/assets/m2/map1726-669d22d45b605b69-effect/texture-8.blp",
+      "sha256": "bea724e221fcbc81b275cc545d6c63a4bf4d21635b73d7f013cdd29a86283822"
+    },
+    {
+      "path": "src/assets/m2/map1726-69d3e0d27436a1c9-effect/model.mdx",
+      "sha256": "69d3e0d27436a1c9de7b7ac5358455e7f9df81f1a23fb2bbd681274cd288a945"
+    },
+    {
+      "path": "src/assets/m2/map1726-69d3e0d27436a1c9-effect/texture-0.blp",
+      "sha256": "14949e6875fee8dcdc0ab3000f4c4c17aaa671a5a98a4d0ff459f9e917d974da"
+    },
+    {
+      "path": "src/assets/m2/map1726-69d3e0d27436a1c9-effect/texture-1.blp",
+      "sha256": "b05e048d80e56f51cd4741ce4c041b02bdc1fe8fd2eaf8f0aa8bd1d44683b64c"
+    },
+    {
+      "path": "src/assets/m2/map1726-69d3e0d27436a1c9-effect/texture-2.blp",
+      "sha256": "e2d02637d2505a9486877fb96a1b0a427d6d21726b4353e0483f1452da791fef"
+    },
+    {
+      "path": "src/assets/m2/map1726-69d3e0d27436a1c9-effect/texture-3.blp",
+      "sha256": "2ca1787ccab6eab90c8f665bd23aac6e2194b828426a9be701d7f7dc43572993"
+    },
+    {
+      "path": "src/assets/m2/map1726-69d3e0d27436a1c9-effect/texture-4.blp",
+      "sha256": "6ce87e14a5f129cf390531660803694f13e44fc25dba05ff2853c7a622f0fc56"
+    },
+    {
+      "path": "src/assets/m2/map1726-75f39434efd86872-effect/model.mdx",
+      "sha256": "75f39434efd86872bb27b1980571942a3b429a36fd4347dc25caccc4f5046316"
+    },
+    {
+      "path": "src/assets/m2/map1726-75f39434efd86872-effect/texture-0.blp",
+      "sha256": "39e25e7c8439b811313303889fe7a1b05c6517f12fe69350095a65f0a69e3038"
+    },
+    {
+      "path": "src/assets/m2/map1726-75f39434efd86872-effect/texture-1.blp",
+      "sha256": "9e873b349d63091da0fc42041e8b00276c5a914f272257c166c7de0fb1e0b79a"
+    },
+    {
+      "path": "src/assets/m2/map1726-75f39434efd86872-effect/texture-2.blp",
+      "sha256": "eee0fa72bdc07c8c64d74afdf8f8dc1b7232f226d2b78f0307cb46dd7cef38fa"
+    },
+    {
+      "path": "src/assets/m2/map1726-75f39434efd86872-effect/texture-3.blp",
+      "sha256": "339c746aa6d54a4ea901ce3eb47aa717e1170a97d91b0c6ed4ec28facca6be39"
+    },
+    {
+      "path": "src/assets/m2/map1726-92063bf0937b26b3/model.mdx",
+      "sha256": "92063bf0937b26b3fc045dd31034c112f298367dcf5b44ffdffacfd0c55dfe03"
+    },
+    {
+      "path": "src/assets/m2/map1726-92063bf0937b26b3/texture-0.blp",
+      "sha256": "41f2ce63e7f05e94f3f2c33152cb6f6870a24d9ed2c398969b2751578504c04b"
+    },
+    {
+      "path": "src/assets/m2/map1726-92063bf0937b26b3/texture-1.blp",
+      "sha256": "237495e44a1c5fe4d90005e5521dafed948d4c27157392dd4383d14f85f876be"
+    },
+    {
+      "path": "src/assets/m2/map1726-92063bf0937b26b3/texture-10.blp",
+      "sha256": "a45356de8e41f93b5d9df76a8fcda95bc4cf502956c49ccb7b7b2469f0bdbdbc"
+    },
+    {
+      "path": "src/assets/m2/map1726-92063bf0937b26b3/texture-11.blp",
+      "sha256": "89b869e195490f6d1fedd80dbf4e3a649768f9046fc317d5afb98802de6d06f2"
+    },
+    {
+      "path": "src/assets/m2/map1726-92063bf0937b26b3/texture-2.blp",
+      "sha256": "15d533fdda519906a7835feedae9b816805e9e56c471e9641e18230347d84268"
+    },
+    {
+      "path": "src/assets/m2/map1726-92063bf0937b26b3/texture-3.blp",
+      "sha256": "cd998f5a91a18644bd074a9a5e6923cd280dcdf5242f5d9b9c84b5f9fbaf70f5"
+    },
+    {
+      "path": "src/assets/m2/map1726-92063bf0937b26b3/texture-4.blp",
+      "sha256": "3d4b28c51fba02ca86263699dfe54ba3fd65e7d8ef47fb3e130e816814282e61"
+    },
+    {
+      "path": "src/assets/m2/map1726-92063bf0937b26b3/texture-5.blp",
+      "sha256": "fd0e51b5fa371b03e7099c3c2c3595bfd83df8b07d37a9829b3f50af90c9d43d"
+    },
+    {
+      "path": "src/assets/m2/map1726-92063bf0937b26b3/texture-6.blp",
+      "sha256": "03bda7de82fd22baf9e2f3497cc1ba34adcd564b60b160e9a8b26d4f18da70c1"
+    },
+    {
+      "path": "src/assets/m2/map1726-92063bf0937b26b3/texture-7.blp",
+      "sha256": "15c76391ecaece831a009c651cfb1b2a84afa7a90d58c72d054120534f9ff198"
+    },
+    {
+      "path": "src/assets/m2/map1726-92063bf0937b26b3/texture-8.blp",
+      "sha256": "f9bd9e7db1b7b232089a01fe03ae4cba917ebb1303644e4dff8dc94a9eb9b38c"
+    },
+    {
+      "path": "src/assets/m2/map1726-92063bf0937b26b3/texture-9.blp",
+      "sha256": "e3c33b9bd2246054589492b0126d2344b2b1ac5d46e5f6a91d25cb51448a2bff"
+    },
+    {
+      "path": "src/assets/m2/map1726-d6052b0250ba7823-effect/model.mdx",
+      "sha256": "d6052b0250ba78235ba736063a703b404be6edfbb9b07e5ba0f043940a8a96f5"
+    },
+    {
+      "path": "src/assets/m2/map1726-d6052b0250ba7823-effect/texture-0.blp",
+      "sha256": "18595b75baa4cab6a86418dd8fe9c55d3a46d503ee9bbe25824891689b909767"
+    },
+    {
+      "path": "src/assets/m2/map1726-d6052b0250ba7823-effect/texture-1.blp",
+      "sha256": "2f2804d708f0af1da44d8cf5304dc8aa14e224b5da2cb1ed525fe495f2a28f5b"
+    },
+    {
+      "path": "src/assets/m2/map1726-d6052b0250ba7823-effect/texture-2.blp",
+      "sha256": "7e70ffe32f1880474f2a28cd5ed0fbfb346e0d8778c22c78c8c8e1e927aecf0a"
+    },
+    {
+      "path": "src/assets/m2/map1726-e31ba960b4c976d0-effect/model.mdx",
+      "sha256": "e31ba960b4c976d048e5f7e67ffb14f8b0d377bbfbbadfbb301f304df9d4e008"
+    },
+    {
+      "path": "src/assets/m2/map1726-e31ba960b4c976d0-effect/texture-0.blp",
+      "sha256": "0e07abf3289320564628e4359652e738c015cd7930d840b68e4d24b096ea88ea"
+    },
+    {
+      "path": "src/assets/m2/map1726-e31ba960b4c976d0-effect/texture-1.blp",
+      "sha256": "77ccc03ef285192e0d306f0c297eaf24034ee3ad12b2c05b3b077f4c28f2a802"
+    },
+    {
+      "path": "src/assets/m2/map1726-e31ba960b4c976d0-effect/texture-2.blp",
+      "sha256": "0225ffcefdfe95fd308cf12881b142cd8a1656dbfc282748a73a01d82987c18c"
+    },
+    {
+      "path": "src/assets/m2/map1726-e31ba960b4c976d0-effect/texture-3.blp",
+      "sha256": "c8517658812785d583954ac6b4dba5560ac4a7d1dad0136dd5ec85b13aa18c4e"
+    },
+    {
+      "path": "src/assets/m2/map1726-e6dc9498e2cccd0c-effect/model.mdx",
+      "sha256": "e6dc9498e2cccd0cc9535a801391754a60cb760e9cca9e073c7d5c26be895daf"
+    },
+    {
+      "path": "src/assets/m2/map1726-e6dc9498e2cccd0c-effect/texture-0.blp",
+      "sha256": "c7364340c5d649d936e45e3996d434889c8a797b6704cf6be7cec5c667ac230b"
+    },
+    {
+      "path": "src/assets/m2/map1726-e6dc9498e2cccd0c-effect/texture-1.blp",
+      "sha256": "c8517658812785d583954ac6b4dba5560ac4a7d1dad0136dd5ec85b13aa18c4e"
+    },
+    {
+      "path": "src/assets/m2/map1726-e6dc9498e2cccd0c-effect/texture-2.blp",
+      "sha256": "dcbf0770aa792883d3d7ad0b93052d5a9a1b264ac841dae43b7876f26cbfd793"
+    },
+    {
+      "path": "src/assets/m2/map1726-e6dc9498e2cccd0c-effect/texture-3.blp",
+      "sha256": "67a5754d666e8d460a9bf796c2c9bc8ec10fcb5d24545c935c2435d3ca2ea19b"
+    },
+    {
+      "path": "src/assets/m2/map1726-e6dc9498e2cccd0c-effect/texture-4.blp",
+      "sha256": "f9bd15552bc93816cab331de864d6df39b51250dae0da483e4f859a58c52f00b"
+    },
+    {
+      "path": "src/assets/m2/map1726-e6dc9498e2cccd0c-effect/texture-5.blp",
+      "sha256": "f18474c6b6e3b292398c5fcc7d0200fe681aa34f2aa03193e0e41c80430ca610"
+    },
+    {
+      "path": "src/assets/m2/map625-1b8241c8af7af534/model.mdx",
+      "sha256": "1b8241c8af7af53492d1a96acef1a86a2c378e0dbeb5e20d1c731fbeed009a07"
+    },
+    {
+      "path": "src/assets/m2/map625-1b8241c8af7af534/texture-0.blp",
+      "sha256": "b1a6bd8cd04bef1ae5ce20de1bbe89c9f38eadf61762b472bee5d1e34784e11d"
+    },
+    {
+      "path": "src/assets/m2/map625-1b8241c8af7af534/texture-1.blp",
+      "sha256": "a1b87bb8c1cd66c4f01e4edc601b81f12b26ba314a37f3fceaba9fea0581b44b"
+    },
+    {
+      "path": "src/assets/m2/map625-1b8241c8af7af534/texture-2.blp",
+      "sha256": "415fe9bf99a531673b50e47d17e9b1c72e1c912280dc2a3070f64aa2b256c2da"
+    },
+    {
+      "path": "src/assets/m2/map625-1b8241c8af7af534/texture-3.blp",
+      "sha256": "1a72b5e392268349a3eab060b3203f4307ea950b16d02a92aa7c0a4a2cd4eb0a"
+    },
+    {
+      "path": "src/assets/m2/map625-1b8241c8af7af534/texture-4.blp",
+      "sha256": "9082810e624b97bbaacd14e9e40e511cd84c19bb46549918c89c1bdcbe2fa7d0"
+    },
+    {
+      "path": "src/assets/m2/map625-1b8241c8af7af534/texture-5.blp",
+      "sha256": "02a845639f7dfb8ae53b3498d84ba15acb273d3165bf1701d03f2bdc10ee9710"
+    },
+    {
+      "path": "src/assets/m2/map625-1b8241c8af7af534/texture-6.blp",
+      "sha256": "26df51c4809a1d89511cef95064802745292070a38a8d2486fc6fbc3383d0f92"
+    },
+    {
+      "path": "src/assets/m2/map625-1b8241c8af7af534/texture-7.blp",
+      "sha256": "3086a7e8faf5c0a72566cca7be8996dfc7dea724511c2575c51e621a5eedccff"
+    },
+    {
+      "path": "src/assets/m2/map625-1b8241c8af7af534/texture-8.blp",
+      "sha256": "6552120d77a2e3a71d8fa9d1f996aa32965ec3fbc1c5eafe4f7d2e4ce78f6b66"
+    },
+    {
+      "path": "src/assets/m2/map625-1b8241c8af7af534/texture-9.blp",
+      "sha256": "b05e048d80e56f51cd4741ce4c041b02bdc1fe8fd2eaf8f0aa8bd1d44683b64c"
+    },
+    {
+      "path": "src/assets/m2/map625-6e4ee10ed7154328-effect/model.mdx",
+      "sha256": "6e4ee10ed7154328cc600e5161bb9bc2db8056d0a4bc5dc71a03793a7d92f6c1"
+    },
+    {
+      "path": "src/assets/m2/map625-6e4ee10ed7154328-effect/texture-0.blp",
+      "sha256": "0e07abf3289320564628e4359652e738c015cd7930d840b68e4d24b096ea88ea"
+    },
+    {
+      "path": "src/assets/m2/models.json",
+      "sha256": "40eedb68475ff7000333982767860134d5a4e74b7f4214e9ff941eb332467321"
+    },
+    {
+      "path": "src/game/m2/appearance.ts",
+      "sha256": "78f2c855b9aefcac9637773264ab0a25f7a8d8b22da543de10bac2615383d305"
+    },
+    {
+      "path": "src/game/m2/combat.ts",
+      "sha256": "7f6a98021627f8440a29014e5efbf9d3526e644fbd262daeaed479146118e891"
+    },
+    {
+      "path": "src/game/m2/content.ts",
+      "sha256": "47e43d97c482d0a2c10c031036e71ed0c79979a241e86f7097958bd7c1aa426e"
+    },
+    {
+      "path": "src/game/m2/divine.ts",
+      "sha256": "3c02791a3edc6b5f473aa7236b245d351b5fe3df8fabe80aeb1611c32f883f33"
+    },
+    {
+      "path": "src/game/m2/enemy-effects.ts",
+      "sha256": "6af9752331c3aa30a193e2343d347c38add1792d31fdc9c2cffadd3fd70f6986"
+    },
+    {
+      "path": "src/game/m2/event-boxes.ts",
+      "sha256": "97f715e7df090e26b8981834dd4dedb71c86debc2cddda63b405b41cea8ead78"
+    },
+    {
+      "path": "src/game/m2/evidence.ts",
+      "sha256": "891b650efc30e3ef4f7a3150014f58605a99d5d10c665a23e08297caea613854"
+    },
+    {
+      "path": "src/game/m2/hero-exchange.ts",
+      "sha256": "0c4a44026ed9d63418772fd42dae9ab6150a87960cc8fc0468e88ed5c96e5e44"
+    },
+    {
+      "path": "src/game/m2/hero-spells.ts",
+      "sha256": "3f6450fdc141c720324153d6dceebe566fa99bafe05c24d3f3a5a1c972bba489"
+    },
+    {
+      "path": "src/game/m2/hero.ts",
+      "sha256": "299ea948bd2730076a8ec6eb189e149cf0729c0ddb97ee7ef9f9577dc541bf3f"
+    },
+    {
+      "path": "src/game/m2/legacy-battlefield.ts",
+      "sha256": "faa18d1b120fdd4a0ff689e1300ad18583556a630c39350c37985ad0e305900b"
+    },
+    {
+      "path": "src/game/m2/m3-version.ts",
+      "sha256": "a45cad174f402c6ef91208341c75927f84a07f8fbe8e55e958bea4cce536f232"
+    },
+    {
+      "path": "src/game/m2/map.ts",
+      "sha256": "2994df0fda89fe95c58f0569e3fb65bb5c286bd6352e3304e099bde4f81ff351"
+    },
+    {
+      "path": "src/game/m2/match.ts",
+      "sha256": "aefcfd446ce3ba3d83475d1c86aa14493ad6c09d6d0524685f6ab2508a01c6b1"
+    },
+    {
+      "path": "src/game/m2/movement.ts",
+      "sha256": "b73f7252c165fc2475172b25b9d603fbbea2161457587ad03f2b19dcc09c77e3"
+    },
+    {
+      "path": "src/game/m2/original-battlefield.ts",
+      "sha256": "34c1ca8c351b8cfbdba67d79240509751e9bc3cb2dddbcb55d49fad89fb374cd"
+    },
+    {
+      "path": "src/game/m2/pathfinding.ts",
+      "sha256": "a8f88f554a0ccc9fdf2627319fba3c23eb3e0bd0b8afe24665f3bb31200be5ae"
+    },
+    {
+      "path": "src/game/m2/save.ts",
+      "sha256": "3c5b7a3f970d037bf73296b8b28637706faff2f1101f9ffd468cac55a07d117a"
+    },
+    {
+      "path": "src/game/m2/seasons.ts",
+      "sha256": "ecfd7afb9d20e146944e106c0a503b4b5cbab3c98fd7dba64c104a3925e38215"
+    },
+    {
+      "path": "src/game/m2/shops.ts",
+      "sha256": "91bd0654f93919eaec78cbcd63ffb984168309f0131f516d9872060b32a858ef"
+    },
+    {
+      "path": "src/game/m2/spell-geometry.ts",
+      "sha256": "b57452839fde3cf709ff596684f58f02cba976b7107535619a93575084ef32b3"
+    },
+    {
+      "path": "src/game/m2/talents.ts",
+      "sha256": "04556712b7904aac9465fda01ee5ee7e2153b801409a46aa738a82a12d6a6d2a"
+    },
+    {
+      "path": "src/game/m2/tower-spells.ts",
+      "sha256": "87c7b914a183ea6a544749d58c829a94a52dab5c7ca38c4c3311dae9cb480088"
+    },
+    {
+      "path": "src/game/m2/wave-contact.ts",
+      "sha256": "036e004dd72d4dc2995abc32c4f976786349ded862b59c00d4737ae280ea4fd2"
+    },
+    {
+      "path": "src/game/m2/waves.ts",
+      "sha256": "950562e619e5030de8745093a1b8f00fef63e61a74b72635ad78722614071165"
+    },
+    {
+      "path": "src/game/v17/buff-labels.json",
+      "sha256": "51c1e8d177067f49fc8a13943ed0c8a70002862db01b514a9b7a891b6d445135"
+    },
+    {
+      "path": "src/game/v17/challenges.json",
+      "sha256": "c49b31738162e4f8676c83795f152b19699d62d301f1a53f8362cee351d5bf08"
+    },
+    {
+      "path": "src/game/v17/hotkeys.json",
+      "sha256": "c875b05d38ce536cdc437404925a54e795e973f30b79938eb4245c5d01d77123"
+    },
+    {
+      "path": "src/game/v17/item-descriptions.json",
+      "sha256": "9792c089b07de356253261f31f4a9b80b2db712f336ed78b56ea1efb27e98acc"
+    },
+    {
+      "path": "src/game/v17/item-fields.json",
+      "sha256": "ac128ebd71f4d04ec8537d87db0bf825238041233799432477f6e4670f863f76"
+    },
+    {
+      "path": "src/game/v17/item-lifecycle.json",
+      "sha256": "ee0340adbf0ea68bac0668d1ac5a1b3bb9c44e7a0e429523e568d6143b6ec345"
+    },
+    {
+      "path": "src/game/v17/items.json",
+      "sha256": "e34969bc50b6d4b8d5fb7c1ac15460a82fe7a2bbac1add3d2b0b9a3afb35a67a"
+    },
+    {
+      "path": "src/game/v17/objects.json",
+      "sha256": "78cc8b1ab727ac8d1f7c28d92134d097438b5c45af8256cb6720d362f3fc51dc"
+    },
+    {
+      "path": "src/game/v17/skill-descriptions.json",
+      "sha256": "adb7645ece88999636d69678fe10edd979db25e6b82349bd94dd4017b64acd6f"
+    },
+    {
+      "path": "src/game/v17/spell-parameters.json",
+      "sha256": "d30b3b366f115a7967becf6f3e298c4ec43d72bada55ba28133d2918750dc503"
+    },
+    {
+      "path": "src/game/v17/unit-names.json",
+      "sha256": "1823f6bb350d621e5f229f8aa6adcd6493d18c6f4f8a300590ae0e5a57742173"
+    },
+    {
+      "path": "src/game/v17/weapon-changes.json",
+      "sha256": "a07e4cc5eda89e522541c868c48fc5447a2cf23e480296c3b4d4cc39da3f0069"
+    },
+    {
+      "path": "src/m2-command.ts",
+      "sha256": "6005f825df1749350d253297b50fcf98a8096b1339f34b2f12673da002369536"
+    },
+    {
+      "path": "src/m2-lightning.ts",
+      "sha256": "b0f80e1d8fa64ccef232d9d008180e336852f63429944758a32a9b5aeac1d7fb"
+    },
+    {
+      "path": "src/m2-model-playback.ts",
+      "sha256": "204cff057c9dfefc4fdddea54f914ca4aaa14f380c7ea5fd7c14444224e48b61"
+    },
+    {
+      "path": "src/m2-models.ts",
+      "sha256": "e16d9e88467c0c0bd7d5ea5b02d1622bd8155fdb6198493be7bf3df15711dde5"
+    },
+    {
+      "path": "src/m2-scene.ts",
+      "sha256": "44aaac8ea5e2afa2fa2730bfd78bc5881a535389d5d77876466f8f39e8f3eba4"
+    },
+    {
+      "path": "src/m2.ts",
+      "sha256": "d7ddadf831bc62946382cc5f3d92ab4cfc82d059fa7f3e7574a8ca0248902272"
+    },
+    {
+      "path": "test/v17-challenges.test.mjs",
+      "sha256": "3d923cce2161e46c23cf1e11bb3b83ec6a95422d2292e32b6e9809faf113a500"
+    },
+    {
+      "path": "test/v17-content.test.mjs",
+      "sha256": "78fc7297aa4e5479d7b30c93437a392c28af77e51ff282619ac17487a5c3c355"
+    },
+    {
+      "path": "test/v17-earthshaker.test.mjs",
+      "sha256": "b1888eb58787d63c91fb2c06e998a3e8b20c337867976be819c996548e0e9354"
+    },
+    {
+      "path": "test/v17-items.test.mjs",
+      "sha256": "031c58e0f39ab8000777c412973b16ed10d393d04d982a98ffb389c2dfb0a040"
+    },
+    {
+      "path": "test/v17-phoenix.test.mjs",
+      "sha256": "fbaf2c8911fc4d30b82ff856253ccbac5603c25e81e333b9f46d534995f2fa82"
+    },
+    {
+      "path": "test/v17-sniper.test.mjs",
+      "sha256": "2e90a8bd1709b2adafb2c0b7ec1a84aa69a3b51a2a6a735d9b0b4b3b0c811530"
+    },
+    {
+      "path": "test/v17-storm-spirit.test.mjs",
+      "sha256": "398891ba8c93e330b1074ba5be4a5e0a5a39b5a5a8a0aebff7d734073d99dc0f"
+    },
+    {
+      "path": "tools/audit-client-model-dependencies.mjs",
+      "sha256": "2e206ce530238e185a129385c37daf6fcff7739726f0e5bee4e5a368cb6b96d9"
+    },
+    {
+      "path": "tools/build-v17-content.py",
+      "sha256": "204f1bc4e919c5ab81714615445f33be76d5d91e51068d03469b09bb2b85cab2"
+    },
+    {
+      "path": "tools/import-original-assets.mjs",
+      "sha256": "8286870d47d8a3f40a963a947e02981f4f8e01a970bdd21066d980a775ba26ea"
+    },
+    {
+      "path": "tools/import-v17-lightning.mjs",
+      "sha256": "afb3ea54539b6f7ff9add9a5da4a57d00a64f1a00e7a5a7fef05c9e67964b0e4"
+    }
+  ]
+}

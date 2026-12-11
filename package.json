@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "typecheck": "tsc --noEmit",
-    "test": "node --conditions=td3-legacy-battlefield --test && node --test test/m3-original-battlefield.test.mjs",
+    "test": "node --conditions=td3-legacy-battlefield --test && node --test test/m3-original-battlefield.test.mjs test/v17-modes.test.mjs",
     "build": "vite build",
     "check": "npm run typecheck && npm test && npm run build",
     "preview": "vite preview --host 127.0.0.1"

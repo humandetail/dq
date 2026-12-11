@@ -37,7 +37,7 @@ function fixture() {
   return { state, tower, enemy, learn };
 }
 
-test("A043 uses native ground targeting for five pulses and keeps the carrier after owner recycling", () => {
+test("A043 hits ground and air with six divine pulses and keeps its fixed packet after owner recycling", () => {
   const { state, tower, enemy, learn } = fixture();
   state.enemies = [enemy(1, 600, "fly", ["N535"]), enemy(2, 600.001),
     { ...enemy(3, 100, "fly"), unitId: "ehpr" }];
@@ -45,12 +45,19 @@ test("A043 uses native ground targeting for five pulses and keeps the carrier af
   assert.ok(issue(state, "storm", { type: "cast-hero", towerId: tower.id, skillId: "A043" }).ok);
   const castUs = state.queue.nowUs;
   assert.equal(tower.bladeStormHasteUs, castUs + 5 * second);
-  assert.equal(state.recentHits[0].sourceTemplate, "q008");
+  assert.equal(state.recentHits[0].sourceTemplate, "H013");
+  const initialLife = state.enemies.map(enemy => enemy.hp);
+  const raw = Object.values(state.bladeStorms)[0].raw;
   assert.ok(issue(state, "remove-owner", { type: "recycle-tower", towerId: tower.id }).ok);
   const restored = JSON.parse(JSON.stringify(state));
   advance(restored, castUs + 6 * second);
-  assert.deepEqual(restored.recentHits.map(hit => hit.targetId), [1, 1, 1, 1, 1]);
-  assert.deepEqual(restored.recentHits.map(hit => hit.atUs - castUs), [0, second, 2 * second, 3 * second, 4 * second]);
+  assert.deepEqual(restored.recentHits.map(hit => hit.targetId), [1, 3]);
+  assert.deepEqual(restored.recentHits.map(hit => hit.atUs - castUs), [0, 0]);
+  // The retired owner cannot supply current hero bonuses or new hit ownership,
+  // but each of the five remaining source packets still subtracts life.
+  assert.equal(restored.enemies[0].hp, initialLife[0] - 5 * raw);
+  assert.equal(restored.enemies[1].hp, initialLife[1]);
+  assert.equal(restored.enemies[2].hp, initialLife[2] - 5 * raw);
   assert.equal(restored.enemies[0].spellShieldReadyUs, undefined);
   assert.deepEqual(restored.bladeStorms, {});
 });

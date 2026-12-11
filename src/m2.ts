@@ -1,30 +1,36 @@
+import { newProgression, masteryHeroes, extremeAttributeFragments, type Progression } from "./game/m2/progression.ts";
+import choiceRewards from "./game/v17/choice-rewards.json" with { type: "json" };
+import activities from "./game/v17/activities.json" with { type: "json" };
+import { gameModes, modeWave, type ModeSelection, type GameMode } from "./game/m2/modes.ts";
 import type { OverBudgetSlice, SimulationInput, SimulationOutput } from "./m2-simulation-protocol.ts";
 import { createCommandUI } from "./m2-command.ts";
 import battleMusicUrl from "./assets/original-map/audio/BG_1.mp3";
+import abyssBattleMusicUrl from "./assets/original-map/audio/BG_2.mp3";
 import { prependOriginalIcon, setCommandIcon } from "./m2-icons.ts";
 import { isDivineBook } from "./game/m2/divine.ts";
 import { appearanceChoice, appearanceChoices, appearanceSlots, appearanceUnlocked, type Appearance, type AppearanceSlot } from "./game/m2/appearance.ts";
-import { configuration, cardTemplates, directBuilds, firelordSkin, itemFields, items, openingChoices, ordinaryGoods, prayerBooks, qualificationChains, towerLevels, waveRewards, workerTowers } from "./game/m2/content.ts";
+import { blackWeightPrice, configuration, cardTemplates, directBuilds, firelordSkin, itemFields, items, openingChoices, ordinaryGoods, prayerBooks, qualificationChains, towerLevels, waveRewards, workerTowers } from "./game/m2/content.ts";
 import { alchemistForms, dragonForms, lycanFormRanks } from "./game/m2/content.ts";
 import { weapons } from "./game/m2/combat.ts";
-import { activeHeroSkill, artilleryItems, attackOrb, bearAbilities, bloodlustTargets, canChooseOpening, canMoveItem, circleId, containmentLimit, containmentPoints, controlEquipmentTargets, flameArrowTargets, heroAllySpellTargets, heroSkins, heroSpellTargets, inspectBuildPlacement, isActiveTowerEquipment, isKnowledgeBook, isTargetedEquipment, creditTime, doomAbilities, drain, enqueue, eventInProgress, newMatch, purgeTargets, qualified, restoreHeroState, spendableScore, towerSpellTargets, transmuteTargets, usableWorkerItem, wolfTargets, type Action, type Match } from "./game/m2/match.ts";
+import { activeHeroSkill, artilleryItems, attackOrb, bearAbilities, bloodlustTargets, canChooseOpening, canMoveItem, circleId, containmentLimit, containmentPoints, controlEquipmentTargets, flameArrowTargets, heroAllySpellTargets, heroSkins, heroSpellTargets, inspectBuildPlacement, mysteryRefreshLimit, isActiveTowerEquipment, isKnowledgeBook, isTargetedEquipment, creditTime, doomAbilities, drain, enqueue, eventInProgress, newMatch, purgeTargets, qualified, restoreHeroState, spendableScore, towerSpellTargets, transmuteTargets, usableWorkerItem, wolfTargets, type Action, type Match } from "./game/m2/match.ts";
 import { createM3SaveStore, StaleM3Checkpoint, withM2Archive, type Checkpoint } from "./game/m2/save.ts";
 import { learnableSkills, learningLevel } from "./game/m2/hero.ts";
 import { talentChoices, talentRules } from "./game/m2/talents.ts";
-import { challengeTemplates } from "./game/m2/shops.ts";
+import { challengeFamilyCount, challengeTemplates } from "./game/m2/shops.ts";
 import { heroExchangeOffers, mallHeroLimit } from "./game/m2/hero-exchange.ts";
 import { eventBoxes, eventBoxCost, eventBoxOffers } from "./game/m2/event-boxes.ts";
-import { emptySeasons, seasonDefinitions, seasonNames, startSeasons, type Seasons } from "./game/m2/seasons.ts";
+import { emptySeasons, seasonDefinitions, seasonNames, seasonTitles, startSeasons, type Seasons } from "./game/m2/seasons.ts";
 import { pointTowerSpell, towerSpells } from "./game/m2/tower-spells.ts";
-import { heroAutoCastOrder, heroSpellTargetMode, isCastableHeroSkill, type HeroSpell } from "./game/m2/hero-spells.ts";
+import { heroAutoCastOrder, heroSpellTargetMode, isCastableHeroSkill, invokerSkillNames, type HeroSpell } from "./game/m2/hero-spells.ts";
 import { waves } from "./game/m2/waves.ts";
 import { mapVersion } from "./game/m2/map.ts";
 import { createM2Scene } from "./m2-scene.ts";
+import { createM2Portrait } from "./m2-portrait.ts";
 import { readAsset, subscribeAssets } from "./m2-loading.ts";
 import simulationWorkerUrl from "./m2-simulation-worker.ts?worker&url";
 import "./m2.css";
 
-type Profile = { score: number; claims: string[]; seasons?: Seasons; enabledSkins?: string[]; appearance?: Appearance; activityScore?: number; fragments?: number; openGiftNum?: number };
+type Profile = { progression?: Progression; score: number; claims: string[]; seasons?: Seasons; enabledSkins?: string[]; appearance?: Appearance; activityScore?: number; fragments?: number; openGiftNum?: number };
 type Saved = Checkpoint<Profile, Match>;
 type Head = Pick<Saved, "revision" | "activeMatchId">;
 type Placement = Extract<Action, { type: "build-worker-tower" | "build-card" }>;
@@ -32,6 +38,10 @@ type Build = { key: string; label: string; action: Omit<Extract<Placement, { typ
   Omit<Extract<Placement, { type: "build-card" }>, "point"> };
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+const weightEffectContainer = el("black-weight-effect");
+const weightEffectView = createM2Portrait(weightEffectContainer, () => undefined, { uiPlane: true });
+let weightEffect: { id: string; startedMs?: number } | undefined;
+window.addEventListener("pagehide", () => weightEffectView.dispose(), { once: true });
 
 const loadingScreen = el("loading-screen");
 const loadingProgress = el<HTMLProgressElement>("loading-progress");
@@ -97,12 +107,46 @@ function record(value: unknown): value is Record<string, unknown> {
 
 const nonnegativeInteger = (value: unknown) =>
   typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
-const finite = (value: unknown) => typeof value === "number" && Number.isFinite(value);
+const finite = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
 const point = (value: unknown) => record(value) && finite(value.x) && finite(value.y);
+
+function validPriestessState(unit: Record<string, unknown>) {
+  const rank = (value: unknown) => nonnegativeInteger(value) && Number(value) >= 1 && Number(value) <= 6;
+  return (unit.priestessAuras === undefined || record(unit.priestessAuras) && Object.entries(unit.priestessAuras).every(([skill, aura]) =>
+    ["A290", "A291"].includes(skill) && record(aura) && rank(aura.rank) && [aura.untilUs, aura.token].every(nonnegativeInteger))) &&
+    (unit.priestessBuffs === undefined || record(unit.priestessBuffs) && Object.entries(unit.priestessBuffs).every(([skill, buffs]) =>
+      ["A290", "A291"].includes(skill) && record(buffs) && Object.entries(buffs).every(([id, buff]) =>
+        nonnegativeInteger(Number(id)) && record(buff) && rank(buff.rank) && nonnegativeInteger(buff.untilUs)))) &&
+    (unit.priestessLeap === undefined || record(unit.priestessLeap) && nonnegativeInteger(unit.priestessLeap.token) &&
+      finite(unit.priestessLeap.height) && Number(unit.priestessLeap.height) >= 0 && Number(unit.priestessLeap.height) <= 200);
+}
+
+function validOmniState(unit: Record<string, unknown>) {
+  return [unit.trollFervor,unit.trollFocus].every(buffs=>buffs===undefined || record(buffs) && Object.entries(buffs).every(([id,buff])=>
+    nonnegativeInteger(Number(id)) && record(buff) && nonnegativeInteger(buff.untilUs) && finite(buff.amount) && Number(buff.amount)>=0 && Number(buff.amount)<=1)) &&
+    (unit.livingArmor===undefined || record(unit.livingArmor) && Object.entries(unit.livingArmor).every(([id,buff])=>nonnegativeInteger(Number(id)) && record(buff) && nonnegativeInteger(buff.untilUs) && finite(buff.attack) && Number(buff.attack)>=100 && Number(buff.attack)<=600)) &&
+    [unit.abyssStunUntilUs,unit.abyssDegenerationUntilUs,unit.abyssWingUntilUs,unit.abyssBanishUntilUs,unit.natureAuraUntilUs,unit.livingArmorTargetId].every(value=>value===undefined||nonnegativeInteger(value)) &&
+    (unit.trollFervorFxUntilUs===undefined || nonnegativeInteger(unit.trollFervorFxUntilUs)) && [unit.purificationTargetId,unit.heavenlyGraceTargetId].every(value=>value===undefined||nonnegativeInteger(value)) &&
+    (unit.purification === undefined || record(unit.purification) &&
+      [unit.purification.token,unit.purification.untilUs,unit.purification.bonus].every(nonnegativeInteger)) &&
+    (unit.heavenlyGrace === undefined || record(unit.heavenlyGrace) &&
+      [unit.heavenlyGrace.token,unit.heavenlyGrace.untilUs].every(nonnegativeInteger) &&
+      [unit.heavenlyGrace.amount,unit.heavenlyGrace.armor].every(value=>finite(value)&&Number(value)>=0) &&
+      (unit.heavenlyGrace.attribute===undefined||["STR","AGI","INT"].includes(String(unit.heavenlyGrace.attribute)))) &&
+    [unit.centaurStrength,unit.centaurInnerFire,unit.centaurBerserk].every(buff => buff === undefined ||
+      record(buff) && [buff.token,buff.untilUs].every(nonnegativeInteger)) &&
+    (unit.centaurStrength === undefined || record(unit.centaurStrength) && nonnegativeInteger(unit.centaurStrength.amount) &&
+      Number(unit.centaurStrength.amount) >= 5 && Number(unit.centaurStrength.amount) <= 120) &&
+    (unit.centaurInnerFire === undefined || record(unit.centaurInnerFire) && unit.centaurInnerFire.armor === 5) &&
+    (unit.centaurBerserk === undefined || record(unit.centaurBerserk) && unit.centaurBerserk.damageTaken === 2) &&
+    (unit.guardianAngel===undefined||record(unit.guardianAngel)&&Object.entries(unit.guardianAngel).every(([id,buff])=>
+      nonnegativeInteger(Number(id))&&record(buff)&&nonnegativeInteger(buff.rank)&&Number(buff.rank)>=1&&Number(buff.rank)<=6&&nonnegativeInteger(buff.untilUs)));
+}
 
 function validSeasons(value: unknown) {
   return value === undefined || record(value) && seasonNames.every(name => {
     const progress = value[name];
+    if (progress === undefined && name !== "spring" && name !== "summer") return true;
     return record(progress) && nonnegativeInteger(progress.points) && Number(progress.points) <= 300 &&
       record(progress.counts) && Object.entries(progress.counts).every(([id, count]) =>
         /^[1-9]$/.test(id) && nonnegativeInteger(count)) &&
@@ -117,8 +161,17 @@ function validAppearance(value: unknown): value is Appearance | undefined {
     appearanceSlots.includes(slot as AppearanceSlot) && typeof choice === "string" && !!appearanceChoice(slot as AppearanceSlot, choice));
 }
 
+function validProgression(value: unknown) {
+  if (value === undefined) return true;
+  return record(value) && [value.masteryPool,value.extremeCleared,value.extremeBossKills,value.eliteCleared,value.endlessBest,value.abyssBest].every(nonnegativeInteger) &&
+    Number(value.extremeCleared)<=80 && Number(value.extremeBossKills)<=150 && Number(value.eliteCleared)<=9 && typeof value.firePortrait==="boolean" &&
+    record(value.heroMastery) && Object.entries(value.heroMastery).every(([id,points])=>masteryHeroes.some(hero=>hero.id===id) && nonnegativeInteger(points) && Number(points)<=5500) &&
+    Array.isArray(value.eliteItems) && new Set(value.eliteItems).size===value.eliteItems.length && value.eliteItems.every(id=>nonnegativeInteger(id) && Number(id)>=1 && Number(id)<=54) &&
+    record(value.elitePity) && Object.entries(value.elitePity).every(([level,chance])=>Number.isInteger(Number(level)) && Number(level)>=1 && Number(level)<=9 && nonnegativeInteger(chance) && Number(chance)>=30 && Number(chance)<=105);
+}
+
 function validProfile(value: unknown): value is Profile {
-  return record(value) && nonnegativeInteger(value.score) && validAppearance(value.appearance) &&
+  return record(value) && validProgression(value.progression) && nonnegativeInteger(value.score) && validAppearance(value.appearance) &&
     [value.activityScore, value.fragments, value.openGiftNum].every(amount => amount === undefined || nonnegativeInteger(amount)) &&
     Array.isArray(value.claims) && value.claims.every(claim => typeof claim === "string") && validSeasons(value.seasons) && (value.enabledSkins === undefined ||
       Array.isArray(value.enabledSkins) && value.enabledSkins.every(id => typeof id === "string"));
@@ -127,6 +180,16 @@ function validProfile(value: unknown): value is Profile {
 function validHero(value: unknown) {
   return record(value) && nonnegativeInteger(value.level) && Number(value.level) >= 1 && Number(value.level) <= 30 &&
     nonnegativeInteger(value.xp) && nonnegativeInteger(value.points) &&
+    (value.masteryLevel===undefined || nonnegativeInteger(value.masteryLevel) && Number(value.masteryLevel)<=10) &&
+    (value.skinAttributeBonus===undefined || [10,30,40].includes(Number(value.skinAttributeBonus))) &&
+    (value.awakening===undefined || ["STR","AGI","INT","attack"].includes(String(value.awakening))) &&
+    (value.scepterStone===undefined || value.scepterStone===true) &&
+    (value.mapBenefitsApplied===undefined || value.mapBenefitsApplied===true) &&
+    (value.extremeFragmentsApplied===undefined || value.extremeFragmentsApplied===true) &&
+    (value.penetrationAgility === undefined || nonnegativeInteger(value.penetrationAgility)) &&
+    (value.centaurStrengthGranted === undefined || nonnegativeInteger(value.centaurStrengthGranted)) &&
+    (value.morphTrainingGranted === undefined || nonnegativeInteger(value.morphTrainingGranted)) &&
+    (value.ownedGrowthBonus===undefined || nonnegativeInteger(value.ownedGrowthBonus) && Number(value.ownedGrowthBonus)<=90) &&
     (value.talentAttributes === undefined || nonnegativeInteger(value.talentAttributes)) &&
     (value.divineForm === undefined || record(value.divineForm) && typeof value.divineForm.id === "string" &&
       (value.divineForm.id === "P200" ? value.divineForm.stars === 1 :
@@ -136,6 +199,7 @@ function validHero(value: unknown) {
       finite(value.growthBonus.modelScale) && Number(value.growthBonus.modelScale) > 0 &&
       (value.growthBonus.learnedIn === undefined || ["H021", "G059"].includes(String(value.growthBonus.learnedIn)))) &&
     record(value.ranks) && Object.values(value.ranks).every(nonnegativeInteger) &&
+    (value.ranks.I424 === undefined || Number(value.ranks.I424) <= 6) &&
     Array.isArray(value.paid) && value.paid.every(id => typeof id === "string") &&
     record(value.natural) && [value.natural.STR, value.natural.AGI, value.natural.INT].every(finite);
 }
@@ -159,13 +223,27 @@ function validWeaponTiming(attack: unknown) {
       Number(phase.dueUs) >= Number(phase.recordedUs)));
 }
 
-const PLAYER_COMMAND_TYPES = new Set(["attack-ground", "attack-ground-item", "attack-with-wolf", "build-card", "build-worker-tower", "buy-book", "buy-event-box", "buy-item", "buy-special", "buy-weight", "cancel-construction", "cast-equipment", "cast-flame-arrow", "cast-hero", "cast-scepter-swap", "cast-talent", "cast-tower", "choose-appearance", "choose-opening", "choose-skin", "choose-talent", "claim-wave", "claim-worker-benefit", "draw", "drop-card", "drop-item", "exchange", "exchange-hero", "focus-target", "learn-skill", "move-wolf", "move-worker", "overdraft", "pick-up-card", "pick-up-item", "place-scout-ward", "recycle-tower", "reserve-challenge", "sell-item", "set-auto-mode", "set-snow-duration", "stop-tower-cast", "stop-wolf", "stop-worker", "swap-worker-slots", "toggle-flame-arrows", "toggle-morph", "toggle-worker-sharing", "transfer-item", "unit-order", "upgrade-tower", "use-book", "use-item"]);
+const PLAYER_COMMAND_TYPES = new Set(["buy-mystery-refresh", "exchange-fragments", "upgrade-lumber-mill", "forge-equipment", "spin-roulette", "buy-kill-reward", "choose-item-reward", "claim-owned-choice", "buy-hero-upgrade", "awaken-hero", "evolve-sword", "train-mastery", "set-mastery-portrait", "select-endless-wave", "select-abyss-hero", "detonate-mine", "set-invoker-sequence", "attack-ground", "attack-ground-item", "attack-with-wolf", "build-card", "build-worker-tower", "buy-book", "buy-event-box", "buy-item", "buy-special", "buy-weight", "cancel-construction", "cast-equipment", "cast-flame-arrow", "cast-hero", "cast-scepter-swap", "cast-talent", "cast-tower", "choose-appearance", "choose-opening", "choose-skin", "choose-talent", "claim-wave", "claim-worker-benefit", "draw", "drop-card", "drop-item", "exchange", "exchange-hero", "focus-target", "learn-skill", "move-wolf", "move-worker", "overdraft", "pick-up-card", "pick-up-item", "place-scout-ward", "recycle-tower", "reserve-challenge", "sell-item", "set-auto-mode", "set-snow-duration", "stop-tower-cast", "stop-wolf", "stop-worker", "swap-worker-slots", "toggle-flame-arrows", "toggle-morph", "toggle-worker-sharing", "transfer-item", "unit-order", "upgrade-tower", "use-book", "use-item"]);
 function validPlayerCommand(value: unknown): boolean {
   if (!record(value) || typeof value.id !== "string" || typeof value.matchId !== "string" || !record(value.action)) return false;
   const action = value.action;
   if (!PLAYER_COMMAND_TYPES.has(String(action.type)) ||
       (action.queued !== undefined && typeof action.queued !== "boolean") ||
       (action.point !== undefined && !point(action.point))) return false;
+  if (action.type === "train-mastery") return typeof action.heroId==="string";
+  if (action.type === "choose-item-reward") return nonnegativeInteger(action.itemId) && typeof action.resultId === "string";
+  if (action.type === "claim-owned-choice") return ["SR","divine","artifact"].includes(String(action.kind)) && typeof action.resultId === "string";
+  if (action.type === "buy-kill-reward") return typeof action.offer === "string";
+  if (action.type === "forge-equipment") return typeof action.offer === "string";
+  if (action.type === "set-mastery-portrait") return typeof action.enabled==="boolean";
+  if (action.type === "select-endless-wave") return [1,50,100,150,200,250,300].includes(Number(action.wave));
+  if (action.type === "buy-hero-upgrade") return ["i284","i285","i292","i297"].includes(String(action.itemId));
+  if (action.type === "buy-mystery-refresh") return action.tier === 1 || action.tier === 2;
+  if (action.type === "awaken-hero") return [action.itemId,action.towerId].every(nonnegativeInteger) && ["STR","AGI","INT","attack","scepter"].includes(String(action.direction));
+  if (action.type === "evolve-sword") return [action.itemId,action.swordId].every(nonnegativeInteger) && typeof action.resultId === "string";
+  if (action.type === "select-abyss-hero") return nonnegativeInteger(action.towerId);
+  if (action.type === "detonate-mine") return [action.towerId,action.mineId].every(nonnegativeInteger);
+  if (action.type === "set-invoker-sequence") return nonnegativeInteger(action.towerId) && typeof action.sequence === "string";
   if (action.type === "unit-order") return Number.isSafeInteger(action.unitId) &&
     ["hold", "patrol", "follow", "attack-move"].includes(String(action.order)) &&
     (action.order !== "follow" || Number.isSafeInteger(action.targetId)) &&
@@ -175,6 +253,60 @@ function validPlayerCommand(value: unknown): boolean {
 
 function validRun(value: unknown): value is Match {
   if (!record(value) || typeof value.matchId !== "string" || !record(value.queue) || !record(value.clock)) return false;
+  if (!validProgression(value.progression)) return false;
+  if (value.eliteBonuses!==undefined && (!record(value.eliteBonuses) || !Object.values(value.eliteBonuses).every(amount=>finite(amount) && Number(amount)>=0))) return false;
+  if (![value.extremeStartingClears,value.extremeStartingBossKills].every(amount=>amount===undefined||nonnegativeInteger(amount))) return false;
+  if (value.progressionBossRewarded!==undefined && value.progressionBossRewarded!==true) return false;
+  if (value.walrusFlights !== undefined && (!record(value.walrusFlights) || !Object.entries(value.walrusFlights).every(([key, flight]) =>
+    nonnegativeInteger(Number(key)) && record(flight) && point(flight) &&
+    [flight.towerId, flight.targetId, flight.height, flight.step, flight.timerId].every(nonnegativeInteger) && Number(flight.step) < 80 &&
+    finite(flight.attack) && Number(flight.attack) >= 0))) return false;
+  if (value.iceBarriers !== undefined && (!Array.isArray(value.iceBarriers) || !value.iceBarriers.every(barrier =>
+    record(barrier) && point(barrier) && [barrier.id, barrier.towerId, barrier.rank, barrier.untilUs, barrier.timerId].every(nonnegativeInteger) &&
+    Number(barrier.rank) >= 1 && Number(barrier.rank) <= 6 && typeof barrier.skin === "boolean" &&
+    Array.isArray(barrier.points) && barrier.points.length === 7 && barrier.points.every(point)))) return false;
+  if (value.abyss!==undefined && (!record(value.abyss) ||
+      ![value.abyss.round,value.abyss.dragonLayer,value.abyss.tries,value.abyss.timerId,value.abyss.deadlineUs,value.abyss.rankTimeUs,value.abyss.damage].every(nonnegativeInteger) ||
+      Number(value.abyss.round)<1 || Number(value.abyss.round)>4 || Number(value.abyss.tries)>4 ||
+      !["preparing","fighting","intermission","rebirth"].includes(String(value.abyss.phase)) ||
+      ![value.abyss.heroId,value.abyss.bossId].every(id=>id===undefined||nonnegativeInteger(id)) ||
+      value.abyss.remainingHp!==undefined && (!finite(value.abyss.remainingHp)||Number(value.abyss.remainingHp)<=0) ||
+      value.abyss.helps!==undefined && !nonnegativeInteger(value.abyss.helps) ||
+      value.abyss.musicStartedUs!==undefined && !nonnegativeInteger(value.abyss.musicStartedUs) ||
+      !record(value.abyss.positions) || !Object.entries(value.abyss.positions).every(([id,position])=>(Number(id)===-1 || nonnegativeInteger(Number(id)))&&point(position)))) return false;
+  if (value.mode!==undefined && (!record(value.mode) || !Object.hasOwn(gameModes,String(value.mode.mode)) || !nonnegativeInteger(value.mode.level) || Number(value.mode.level)>80 || !["finish","endless","abyss"].includes(String(value.mode.continuation)))) return false;
+  if (value.battleStage!==undefined && !["main","endless","abyss"].includes(String(value.battleStage))) return false;
+  if (![value.endlessWave,value.bossKills].every(value=>value===undefined||nonnegativeInteger(value))) return false;
+  if (value.endlessStartWave !== undefined && ![1,50,100,150,200,250,300].includes(Number(value.endlessStartWave))) return false;
+  if (value.extremeChallengeUsed !== undefined && value.extremeChallengeUsed !== true) return false;
+  if (value.workerHidden !== undefined && value.workerHidden !== true) return false;
+  if (![value.knifeUpgradePurchased,value.knifeUpgradeUsed].every(flag=>flag===undefined || flag===true)) return false;
+  if (![value.starStoneUsed,value.breakthroughVoucherUsed].every(flag=>flag===undefined || flag===true)) return false;
+  if (value.itemRewardClaims !== undefined && (!Array.isArray(value.itemRewardClaims) || !value.itemRewardClaims.every(id=>["i287","i298","i299"].includes(String(id))))) return false;
+  if (value.ownedChoiceClaims !== undefined && (!Array.isArray(value.ownedChoiceClaims) || !value.ownedChoiceClaims.every(id=>["SR","divine","artifact"].includes(String(id))))) return false;
+  if (value.spentKills!==undefined && !nonnegativeInteger(value.spentKills)) return false;
+  if (value.mysteryRefreshUsed !== undefined && !nonnegativeInteger(value.mysteryRefreshUsed)) return false;
+  if (value.mysteryRefreshTokens !== undefined && value.mysteryRefreshTokens !== 0 && value.mysteryRefreshTokens !== 1) return false;
+  if (value.mysteryRefreshClaims !== undefined && (!Array.isArray(value.mysteryRefreshClaims) || value.mysteryRefreshClaims.length > 2 ||
+      new Set(value.mysteryRefreshClaims).size !== value.mysteryRefreshClaims.length || !value.mysteryRefreshClaims.every(tier=>tier===1 || tier===2))) return false;
+  if (value.lumberMill !== undefined && (!record(value.lumberMill) || !nonnegativeInteger(value.lumberMill.research) ||
+      Number(value.lumberMill.research) > 20 || value.lumberMill.readyUs !== undefined && !nonnegativeInteger(value.lumberMill.readyUs))) return false;
+  if (![value.forgingPurchases,value.forgingTokens].every(entry=>entry===undefined || nonnegativeInteger(entry))) return false;
+  if (![value.lanternRewarded].every(flag=>flag===undefined || flag===true)) return false;
+  if (![value.drumGoldRemaining,value.drumLumberRemaining].every(count=>count===undefined || nonnegativeInteger(count))) return false;
+  if (value.lanterns!==undefined && (!Array.isArray(value.lanterns) || value.lanterns.length!==2 || !value.lanterns.every(flag=>record(flag) &&
+      point(flag) && nonnegativeInteger(flag.id) && ["q094","q095"].includes(String(flag.templateId)) && (flag.lit===undefined || flag.lit===true)))) return false;
+  if (value.roulette!==undefined && (!record(value.roulette) ||
+      ![value.roulette.tier,value.roulette.tokens,value.roulette.position].every(nonnegativeInteger) ||
+      Number(value.roulette.tier)<1 || Number(value.roulette.tier)>6 || Number(value.roulette.position)<1 || Number(value.roulette.position)>10 ||
+      !Array.isArray(value.roulette.offers) || value.roulette.offers.length!==10 || !value.roulette.offers.every(reward=>record(reward) &&
+        ["item","gold","lumber","score"].includes(String(reward.kind)) && nonnegativeInteger(reward.amount) &&
+        (reward.kind!=="item" || typeof reward.itemId==="string" && (items.has(reward.itemId)||cardTemplates.has(reward.itemId)))) ||
+      value.roulette.spin!==undefined && (!record(value.roulette.spin) || ![value.roulette.spin.step,value.roulette.spin.max,value.roulette.spin.timerId].every(nonnegativeInteger)))) return false;
+  if (![value.awakeningPurchases,value.scepterStonePurchases].every(count=>count===undefined || nonnegativeInteger(count))) return false;
+  if (value.endlessSelection !== undefined && (!record(value.endlessSelection) ||
+      ![value.endlessSelection.opensUs,value.endlessSelection.deadlineUs,value.endlessSelection.timerId].every(nonnegativeInteger))) return false;
+  if (value.endlessUnitId!==undefined && (typeof value.endlessUnitId!=="string" || !/^mw(?:0[1-4]|1[1-7])$/.test(value.endlessUnitId))) return false;
   if (value.rulesMode !== undefined && value.rulesMode !== "personal" && value.rulesMode !== "team-one") return false;
   if (value.playerOrders !== undefined && (!record(value.playerOrders) || !Object.entries(value.playerOrders).every(([key, orders]) =>
     Number.isSafeInteger(Number(key)) && record(orders) && Array.isArray(orders.waiting) && orders.waiting.length <= 35 &&
@@ -186,10 +318,33 @@ function validRun(value: unknown): value is Match {
     (!["patrol", "attack-move"].includes(String(stance.kind)) || point(stance.point))))) return false;
   const { queue, clock } = value;
   const eventTypes = new Set([
+    "abyss-enemy-channel", "abyss-blast", "abyss-drain", "abyss-storm", "abyss-swarm", "abyss-swarm-return", "abyss-guard-end", "abyss-unit-debuff-end",
+    "abyss-prepare", "abyss-fight", "abyss-birth", "abyss-timeout", "abyss-rebirth", "abyss-chicken", "abyss-contact",
+    "endless-start", "endless-next", "endless-spawn", "endless-stop", "endless-choice-end", "endless-shop-close", "sword-armor-end", "feather-arrow", "giant-ring", "roulette-spin", "templar-buff-end", "death-coil", "aphotic-end", "elder-stomp", "elder-spirit-cast", "nethertoxin",
+    "whirling-end", "timber-overload-end", "chakram", "nature-tree-end", "nature-aura-end", "tree-cut-end", "living-armor-end", "overgrowth-tick",
+    "demon-form-end",
+    "napalm-end", "flamebreak", "bat-burn", "firefly-intro", "firefly-start", "firefly-pulse",
+    "cold-feet", "chilling-touch-end", "ice-vortex", "ice-vortex-end", "ice-blast-flight", "ice-blast-impact", "ice-blast-tick",
+    "ghoul-rage-end", "open-wounds-end",
+    "troll-speed-end", "troll-bash",
+    "pudge-hook", "hook-soul-expire", "pudge-rot", "pudge-rot-aura", "pudge-regen", "dismember",
+    "queen-poison-end", "sonic-rebate", "queen-blink",
+    "techies-scan", "land-mine-explode",
+    "arc-flux", "flux-slow-end", "magnetic-field",
+    "midnight-pulse", "black-hole", "eidolon-split",
+    "burrow-impact", "burrow-lift", "sand-storm", "epicenter",
+    "arcane-bolt", "ancient-seal-end", "mystic-flare",
+    "purification-hit", "omni-buff-end", "guardian-angel-end",
+    "chronosphere", "time-lock-end",
+    "riki-tricks",
+    "priestess-aura", "priestess-buff-end", "priestess-leap",
+    "earthshaker-aftershock", "assassinate-projectile", "storm-remnant", "ball-lightning", "overload-end",
+    "phoenix-spirits", "phoenix-ray", "phoenix-supernova", "natures-aid", "frozen-sigil", "ice-shards", "ice-barrier",
     "untouchable-carrier-expire",
-    "impale-lift", "lion-hex-tail", "lion-carrier-expire",
+    "walrus-flight", "walrus-slow-end", "invoker-cooldown", "invoker-prepare", "sun-strike", "alacrity-end", "ghost-walk-end", "cold-snap-end", "cold-snap-stun", "emp-charge", "meteor-land", "meteor-roll", "ice-wall-tick", "forge-corrosion-end", "tornado-lift", "blast-control", "blast-slow-end", "priestess-star-hit", "priestess-star-second", "impale-lift", "lion-hex-tail", "lion-carrier-expire",
     "pit-pulse", "firestorm-impact", "firestorm-projectile", "firestorm-burn", "pit-net-end", "death-aura-end",
     "tide-wave-expire", "morph-shift", "morph-bolt",
+    "lumber-mill-income", "lumber-mill-upgraded", "demon-image-sync", "will-o-wisp",
     "wild-axes", "boar-venom-end", "world-night-change", "dark-ascension-end", "void-slow", "void-carrier-expire", "void-slow-end",
     "tide-projectile", "tide-carrier-expire", "tide-corrosion-end", "ravage-step", "vacuum-tick", "vacuum-carrier-expire", "ion-shell-tick", "replica-expire",
     "razor-plasma", "razor-static-tick", "razor-static-end", "razor-storm-shot", "razor-storm-impact",
@@ -200,7 +355,7 @@ function validRun(value: unknown): value is Match {
     "oracle-flame-end", "oracle-edict-end", "oracle-promise", "oracle-purge-step", "oracle-pause-end", "oracle-carrier-expire",
     "alchemist-restore-range", "alchemist-end", "lycan-restore-range", "lycan-end", "acid-cloud-tick", "acid-cloud-end", "goblin-greed-end",
     "focus-restore", "focus-carrier-expire", "shackle-projectile", "phantom-spear", "phantom-slow-end", "phantom-illusion",
-    "nether-blast", "decrepify-end", "life-drain-tick",
+    "nether-blast", "light-strike-intelligence", "decrepify-end", "life-drain-tick",
     "march-robot-launch", "rearm-finish",
     "bounty-projectile", "bounty-mark-end", "bounty-armor-end", "shadow-wind-boundary", "bounty-track-scan", "shadow-wind-expire",
     "cask-projectile", "witch-curse", "death-ward-area",
@@ -217,7 +372,7 @@ function validRun(value: unknown): value is Match {
     Object.entries(stock).every(([id, count]) => items.has(id) && nonnegativeInteger(count) && Number(count) <= 4);
   return validSeasons(value.seasons) && validAppearance(value.appearance) &&
     [value.seasonScore, value.seasonRevision, value.seasonalChallengeUnlocks, value.transmuteReadyUs].every(entry => entry === undefined || nonnegativeInteger(entry)) &&
-    [value.seasonalFourHeroes, value.seasonalOverdraftSurvival].every(entry => entry === undefined || entry === true) &&
+    [value.seasonalFourHeroes, value.seasonalOverdraftSurvival, value.seasonalSacrificeMax].every(entry => entry === undefined || entry === true) &&
     validStock(value.mysteryStock) && validStock(value.challengeStock) &&
     (value.waveRewardSlots === undefined || Array.isArray(value.waveRewardSlots) &&
       value.waveRewardSlots.length === waveRewards.length && value.waveRewardSlots.every(status => nonnegativeInteger(status) && status <= 3)) &&
@@ -242,6 +397,11 @@ function validRun(value: unknown): value is Match {
     (value.razorStorms === undefined || record(value.razorStorms) && Object.values(value.razorStorms).every(storm =>
       record(storm) && point(storm) && [storm.id, storm.towerId, storm.intervalUs, storm.untilUs, storm.inFlight].every(nonnegativeInteger) &&
       (storm.targetId === undefined || nonnegativeInteger(storm.targetId)))) &&
+    (value.iceWalls === undefined || record(value.iceWalls) && Object.values(value.iceWalls).every(wall => record(wall) &&
+      [wall.towerId,wall.startedUs,wall.untilUs,wall.iceRank,wall.fireRank].every(nonnegativeInteger) &&
+      Number(wall.iceRank)<=7 && Number(wall.fireRank)<=7 && ["q081","q090"].includes(String(wall.visual)) &&
+      Array.isArray(wall.segments) && [7,11].includes(wall.segments.length) &&
+      wall.segments.every(segment=>record(segment)&&point(segment)&&nonnegativeInteger(segment.id)))) &&
     (value.shadowWindAuras === undefined || record(value.shadowWindAuras) && Object.values(value.shadowWindAuras).every(aura =>
       point(aura) && record(aura) && nonnegativeInteger(aura.untilUs))) &&
     (value.fatalBonds === undefined || record(value.fatalBonds) && Object.values(value.fatalBonds).every(group =>
@@ -283,11 +443,18 @@ function validRun(value: unknown): value is Match {
           finite(sample.amount) && Number(sample.amount) >= 0))) &&
     (value.killScore === undefined || nonnegativeInteger(value.killScore)) &&
     (value.kills === undefined || nonnegativeInteger(value.kills)) &&
-    (value.battleAnimations === undefined || Array.isArray(value.battleAnimations) && value.battleAnimations.length <= 64 &&
+    (value.battleAnimations === undefined || Array.isArray(value.battleAnimations) &&
       value.battleAnimations.every(effect => record(effect) && point(effect) && nonnegativeInteger(effect.atUs) &&
         (effect.enemyId === undefined || nonnegativeInteger(effect.enemyId)) &&
+        (effect.allyId === undefined || nonnegativeInteger(effect.allyId)) &&
+        (effect.opacity === undefined || finite(effect.opacity) && Number(effect.opacity)>=0 && Number(effect.opacity)<=1) &&
+        (effect.scale === undefined || finite(effect.scale) && Number(effect.scale) > 0) &&
+        (effect.instanceId === undefined || nonnegativeInteger(effect.instanceId)) &&
+        (effect.attachment === undefined || ["origin","head","overhead","chest","hand left","hand right"].includes(String(effect.attachment)) &&
+          (nonnegativeInteger(effect.allyId)||nonnegativeInteger(effect.enemyId))) &&
         (effect.durationUs === undefined || nonnegativeInteger(effect.durationUs)) &&
-        typeof effect.unitId === "string" && (effect.kind === "death" || effect.kind === "revive" || effect.kind === "artillery-impact" || effect.kind === "stomp-impact" ||
+        (effect.unitId !== "T583" || effect.kind !== "model-effect" || point(effect.target) && nonnegativeInteger(effect.durationUs) && Number(effect.durationUs)>0) &&
+        typeof effect.unitId === "string" && (effect.kind === "walrus-caption" || effect.kind === "death" || effect.kind === "revive" || effect.kind === "artillery-impact" || effect.kind === "stomp-impact" ||
           effect.kind === "relocation-impact" || effect.kind === "model-effect" || effect.kind === "ice-shard" ||
           (effect.kind === "heal-link" || effect.kind === "weapon-link" || effect.kind === "spell-link") && point(effect.target)))) &&
     (value.damageEvents === undefined || Array.isArray(value.damageEvents) && value.damageEvents.every(hit =>
@@ -298,7 +465,7 @@ function validRun(value: unknown): value is Match {
     (value.swordRainImpacts === undefined || Array.isArray(value.swordRainImpacts) && value.swordRainImpacts.every(entry =>
       record(entry) && point(entry) && nonnegativeInteger(entry.atUs))) &&
     (value.challengeReadyUs === undefined || nonnegativeInteger(value.challengeReadyUs)) &&
-    (value.challengeStages === undefined || Array.isArray(value.challengeStages) && value.challengeStages.length === 8 &&
+    (value.challengeStages === undefined || Array.isArray(value.challengeStages) && value.challengeStages.length === challengeFamilyCount &&
       value.challengeStages.every(stage => nonnegativeInteger(stage) && stage <= 3)) &&
     (value.challenges === undefined || record(value.challenges) && Object.values(value.challenges).every(entry =>
       record(entry) && challengeTemplates.some(template => template.unitId === entry.unitId) &&
@@ -317,12 +484,30 @@ function validRun(value: unknown): value is Match {
         Number(event.payload.rank) >= 1 && Number(event.payload.rank) <= 3 && event.periodUs === 0) &&
       (event.payload.type !== "nether-blast" || point(event.payload.point) && nonnegativeInteger(event.payload.towerId) && finite(event.payload.damage) &&
         (event.payload.visual === "WispExplode" || event.payload.visual === "PsiWave")) &&
+      (event.payload.type !== "light-strike-intelligence" || point(event.payload.point) && record(event.payload.source) &&
+        point(event.payload.source) && nonnegativeInteger(event.payload.source.id) &&
+        typeof event.payload.source.templateId === "string" && towerLevels.has(event.payload.source.templateId) &&
+        finite(event.payload.damage) && Number(event.payload.damage) >= 0 &&
+        finite(event.payload.radius) && [300,350,400,450,500,600].includes(event.payload.radius) && event.periodUs === 0) &&
       (event.payload.type !== "decrepify-end" || [event.payload.enemyId, event.payload.untilUs].every(nonnegativeInteger)) &&
       (event.payload.type !== "life-drain-tick" || nonnegativeInteger(event.payload.towerId)) &&
       (event.payload.type !== "march-robot-launch" || point(event.payload.point) && point(event.payload.direction) &&
         [event.payload.towerId, event.payload.sourceId, event.payload.index].every(nonnegativeInteger) &&
         Number(event.payload.index) <= 143 && finite(event.payload.amount)) &&
       (event.payload.type !== "rearm-finish" || nonnegativeInteger(event.payload.towerId)) &&
+      (event.payload.type !== "earthshaker-aftershock" || nonnegativeInteger(event.payload.towerId) && event.periodUs === 0) &&
+      (event.payload.type !== "storm-remnant" || [event.payload.towerId, event.payload.remnantId].every(nonnegativeInteger) && event.periodUs === 200000) &&
+      (event.payload.type !== "ball-lightning" || nonnegativeInteger(event.payload.towerId) && Number(event.periodUs) > 0) &&
+      (event.payload.type !== "overload-end" || [event.payload.enemyId, event.payload.untilUs].every(nonnegativeInteger) && event.periodUs === 0) &&
+      (event.payload.type !== "ice-shards" || nonnegativeInteger(event.payload.towerId) && event.periodUs === 50000) &&
+      (event.payload.type !== "ice-barrier" || nonnegativeInteger(event.payload.barrierId) && event.periodUs === 1000000) &&
+      (!["natures-aid", "frozen-sigil"].includes(event.payload.type) || nonnegativeInteger(event.payload.towerId) && event.periodUs === 1000000) &&
+      (!["phoenix-spirits", "phoenix-ray", "phoenix-supernova"].includes(event.payload.type) ||
+        nonnegativeInteger(event.payload.towerId) && event.periodUs === (event.payload.type === "phoenix-spirits" ? 30000 : event.payload.type === "phoenix-ray" ? 100000 : 1000000)) &&
+      (event.payload.type !== "assassinate-projectile" || point(event.payload.position) && record(event.payload.source) && point(event.payload.source) &&
+        [event.payload.source.id, event.payload.towerId, event.payload.targetId, event.payload.travelUs, event.payload.rank].every(nonnegativeInteger) &&
+        Number(event.payload.rank) >= 1 && Number(event.payload.rank) <= 6 &&
+        ["T414", "T418", "T397"].includes(String(event.payload.missile)) && event.periodUs === 0) &&
       (event.payload.type !== "bounty-projectile" || point(event.payload.position) && point(event.payload.source) && record(event.payload.source) &&
         [event.payload.source.id, event.payload.towerId, event.payload.targetId, event.payload.travelUs, event.payload.rank, event.payload.throwId].every(nonnegativeInteger) &&
         (event.payload.expiresUs === undefined || nonnegativeInteger(event.payload.expiresUs)) &&
@@ -392,6 +577,145 @@ function validRun(value: unknown): value is Match {
       (event.payload.type !== "firestorm-burn" || nonnegativeInteger(event.payload.enemyId)) &&
       (event.payload.type !== "pit-net-end" || [event.payload.enemyId, event.payload.untilUs].every(nonnegativeInteger)) &&
       (event.payload.type !== "death-aura-end" || [event.payload.towerId, event.payload.amount].every(nonnegativeInteger)) &&
+      (event.payload.type !== "walrus-flight" || nonnegativeInteger(event.payload.flightId) && event.periodUs === 20000) &&
+      (event.payload.type !== "invoker-prepare" || [event.payload.towerId,event.payload.token,event.payload.step].every(nonnegativeInteger) && Number(event.payload.step)<=4 && event.periodUs===0) &&
+      (event.payload.type !== "invoker-cooldown" || nonnegativeInteger(event.payload.towerId) && event.periodUs === 0) &&
+      (event.payload.type !== "sun-strike" || nonnegativeInteger(event.payload.towerId) && point(event.payload.point) &&
+        finite(event.payload.damage) && Number(event.payload.damage) >= 0 && typeof event.payload.skin === "boolean" && event.periodUs === 0) &&
+      (event.payload.type !== "priestess-star-hit" || nonnegativeInteger(event.payload.towerId) && finite(event.payload.damage) && Number(event.payload.damage) >= 0 &&
+        Array.isArray(event.payload.targets) && event.payload.targets.every(nonnegativeInteger) && event.periodUs === 0) &&
+      (event.payload.type !== "priestess-star-second" || nonnegativeInteger(event.payload.towerId) && finite(event.payload.damage) && Number(event.payload.damage) >= 0 &&
+        point(event.payload.point) && event.periodUs === 0) &&
+      (event.payload.type !== "priestess-aura" || [event.payload.towerId,event.payload.token].every(nonnegativeInteger) &&
+        ["A290","A291"].includes(String(event.payload.skillId)) && event.periodUs === 0) &&
+      (event.payload.type !== "priestess-buff-end" || nonnegativeInteger(event.payload.targetId) &&
+        ["A290","A291"].includes(String(event.payload.skillId)) && event.periodUs === 0) &&
+      (event.payload.type !== "priestess-leap" || [event.payload.towerId,event.payload.token,event.payload.step].every(nonnegativeInteger) &&
+        Number(event.payload.step)>=1 && Number(event.payload.step)<=41 && event.periodUs === 0) &&
+      (event.payload.type !== "riki-tricks" || nonnegativeInteger(event.payload.towerId) && event.periodUs === 1000000) &&
+      (event.payload.type !== "chronosphere" || nonnegativeInteger(event.payload.sphereId) && event.periodUs === 50000) &&
+      (event.payload.type !== "time-lock-end" || [event.payload.enemyId,event.payload.token].every(nonnegativeInteger) && event.periodUs === 0) &&
+      (event.payload.type!=="abyss-enemy-channel" || [event.payload.enemyId,event.payload.untilUs].every(nonnegativeInteger) && ["N550","N563"].includes(String(event.payload.skill)) && event.periodUs===0) &&
+      (event.payload.type!=="abyss-blast" || point(event.payload.point) && ["pugna","sun","meteor"].includes(String(event.payload.kind)) && [0,1].includes(Number(event.payload.stage)) && event.periodUs===0) &&
+      (event.payload.type!=="abyss-drain" || [event.payload.enemyId,event.payload.targetId,event.payload.remaining].every(nonnegativeInteger) && Number(event.payload.remaining)>=1 && Number(event.payload.remaining)<=80 && event.periodUs===0) &&
+      (event.payload.type!=="abyss-storm" || [event.payload.enemyId,event.payload.token,event.payload.step].every(nonnegativeInteger) && Number(event.payload.step)>=1 && Number(event.payload.step)<=81 && [event.payload.elapsed,event.payload.interval].every(finite) && Number(event.payload.elapsed)>=0 && Number(event.payload.interval)>=.1 && Number(event.payload.interval)<=1 && event.periodUs===0) &&
+      (event.payload.type!=="abyss-swarm" || [event.payload.enemyId,event.payload.token,event.payload.step,event.payload.count].every(nonnegativeInteger) && Number(event.payload.count)>=11 && Number(event.payload.count)<=30 && Number(event.payload.step)>=1 && Number(event.payload.step)<=Number(event.payload.count) && event.periodUs===0) &&
+      (event.payload.type!=="abyss-swarm-return" || [event.payload.enemyId,event.payload.token].every(nonnegativeInteger) && typeof event.payload.remove==="boolean" && event.periodUs===0) &&
+      (event.payload.type!=="abyss-guard-end" || [event.payload.enemyId,event.payload.untilUs].every(nonnegativeInteger) && event.periodUs===0) &&
+      (event.payload.type!=="abyss-unit-debuff-end" || [event.payload.towerId,event.payload.untilUs].every(nonnegativeInteger) && ["wing","banish"].includes(String(event.payload.kind)) && event.periodUs===0) &&
+      (!["abyss-prepare","abyss-fight","abyss-birth","abyss-timeout"].includes(event.payload.type) || event.periodUs===0) &&
+      (event.payload.type!=="abyss-rebirth" || point(event.payload.point) && event.periodUs===0) &&
+      (event.payload.type!=="abyss-chicken" || event.periodUs===800000) &&
+      (event.payload.type!=="abyss-contact" || event.periodUs===3000000) &&
+      (!["endless-start","endless-next","endless-stop","endless-choice-end","endless-shop-close"].includes(event.payload.type) || event.periodUs===0) &&
+      (event.payload.type!=="endless-spawn" || event.periodUs===2000000) &&
+      (event.payload.type!=="sword-armor-end" || [event.payload.enemyId,event.payload.untilUs].every(nonnegativeInteger) && event.periodUs===0) &&
+      (event.payload.type!=="giant-ring" || nonnegativeInteger(event.payload.towerId) && event.periodUs===0) &&
+      (event.payload.type!=="roulette-spin" || event.periodUs===0 && record(value.roulette) && record(value.roulette.spin)) &&
+      (event.payload.type!=="templar-buff-end" || [event.payload.towerId,event.payload.untilUs].every(nonnegativeInteger) && ["A383","A384"].includes(String(event.payload.skillId)) && event.periodUs===0) &&
+      (event.payload.type!=="death-coil" || [event.payload.towerId,event.payload.step].every(nonnegativeInteger) && Number(event.payload.step)<=5 &&
+        finite(event.payload.damage) && Array.isArray(event.payload.targets) && event.payload.targets.every(nonnegativeInteger) &&
+        record(event.payload.source) && point(event.payload.source) && nonnegativeInteger(event.payload.source.id) && typeof event.payload.source.templateId==="string" && event.periodUs===0) &&
+      (event.payload.type!=="aphotic-end" || [event.payload.towerId,event.payload.untilUs].every(nonnegativeInteger) && event.periodUs===0) &&
+      (event.payload.type!=="elder-stomp" || nonnegativeInteger(event.payload.towerId) && finite(event.payload.damage) &&
+        Array.isArray(event.payload.targets) && event.payload.targets.every(nonnegativeInteger) && record(event.payload.source) &&
+        point(event.payload.source) && nonnegativeInteger(event.payload.source.id) && typeof event.payload.source.templateId==="string" && event.periodUs===0) &&
+      (event.payload.type!=="elder-spirit-cast" || nonnegativeInteger(event.payload.unitId) && ["A390","A392"].includes(String(event.payload.skillId)) && event.periodUs===0) &&
+      (event.payload.type!=="nethertoxin" || [event.payload.towerId,event.payload.step].every(nonnegativeInteger) && Number(event.payload.step)<=5 && point(event.payload.point) && event.periodUs===0) &&
+      (event.payload.type!=="feather-arrow" || [event.payload.towerId,event.payload.targetId,event.payload.sourceId,event.payload.travelUs].every(nonnegativeInteger) &&
+        point(event.payload.source) && point(event.payload.position) && event.periodUs===0) &&
+      (event.payload.type !== "whirling-end" || [event.payload.enemyId,event.payload.towerId,event.payload.token].every(nonnegativeInteger) && event.periodUs===0) &&
+      (!["timber-overload-end","tree-cut-end"].includes(event.payload.type) || [event.payload.towerId,event.payload.untilUs].every(nonnegativeInteger) && event.periodUs===0) &&
+      (event.payload.type !== "chakram" || nonnegativeInteger(event.payload.towerId) && event.periodUs===20000) &&
+      (event.payload.type !== "nature-tree-end" || nonnegativeInteger(event.payload.id) && event.periodUs===0) &&
+      (event.payload.type !== "nature-aura-end" || nonnegativeInteger(event.payload.towerId) && event.periodUs===0) &&
+      (event.payload.type !== "living-armor-end" || [event.payload.towerId,event.payload.token].every(nonnegativeInteger) && event.periodUs===0) &&
+      (event.payload.type !== "overgrowth-tick" || [event.payload.towerId,event.payload.token,event.payload.step].every(nonnegativeInteger) && Number(event.payload.step)>=1 && Number(event.payload.step)<=5 && Array.isArray(event.payload.targets) && event.payload.targets.every(nonnegativeInteger) && event.periodUs===0) &&
+      (event.payload.type !== "demon-form-end" || [event.payload.towerId,event.payload.untilUs].every(nonnegativeInteger) && event.periodUs===0) &&
+      (event.payload.type !== "demon-image-sync" || nonnegativeInteger(event.payload.towerId) && event.periodUs===0) &&
+      (event.payload.type !== "will-o-wisp" || point(event.payload.point) &&
+        [event.payload.towerId, event.payload.token, event.payload.remaining].every(nonnegativeInteger) && Number(event.payload.remaining) <= 3 && event.periodUs === 0) &&
+      (event.payload.type !== "zeus-cloud" || point(event.payload.point) &&
+        [event.payload.cloudId, event.payload.towerId, event.payload.remaining, event.payload.visualUntilUs].every(nonnegativeInteger) &&
+        Number(event.payload.remaining) >= 1 && Number(event.payload.remaining) <= 20 &&
+        ["A106H031", "A106G048"].includes(String(event.payload.visualModelId)) && event.periodUs === 0) &&
+      (event.payload.type !== "napalm-end" || [event.payload.enemyId,event.payload.sourceId].every(nonnegativeInteger) && event.periodUs===0) &&
+      (event.payload.type !== "flamebreak" || nonnegativeInteger(event.payload.towerId) && event.periodUs===20000) &&
+      (event.payload.type !== "firefly-intro" || nonnegativeInteger(event.payload.towerId) && event.periodUs===18000) &&
+      (event.payload.type !== "firefly-start" || [event.payload.towerId,event.payload.rank].every(nonnegativeInteger) && Number(event.payload.rank)>=1 && Number(event.payload.rank)<=6 && event.periodUs===0) &&
+      (event.payload.type !== "firefly-pulse" || nonnegativeInteger(event.payload.id) && event.periodUs===1000000) &&
+      (event.payload.type !== "bat-burn" || [event.payload.towerId,event.payload.targetId,event.payload.remaining].every(nonnegativeInteger) && Number(event.payload.remaining)>=1 && Number(event.payload.remaining)<=9 && record(event.payload.source) && point(event.payload.source) && nonnegativeInteger(event.payload.source.id) && event.periodUs===0) &&
+      (event.payload.type !== "cold-feet" || [event.payload.towerId,event.payload.step].every(nonnegativeInteger) && Number(event.payload.step)>=1 && Number(event.payload.step)<=4 &&
+        Array.isArray(event.payload.targets) && event.payload.targets.every(nonnegativeInteger) && event.periodUs===0) &&
+      (event.payload.type !== "chilling-touch-end" || [event.payload.towerId,event.payload.untilUs].every(nonnegativeInteger) && event.periodUs===0) &&
+      (event.payload.type !== "ice-vortex" || nonnegativeInteger(event.payload.towerId) && event.periodUs===100000) &&
+      (event.payload.type !== "ice-vortex-end" || nonnegativeInteger(event.payload.enemyId) && event.periodUs===0) &&
+      (!["ice-blast-flight","ice-blast-impact"].includes(event.payload.type) || nonnegativeInteger(event.payload.towerId) && point(event.payload.point) && finite(event.payload.distance) &&
+        Number(event.payload.distance)>=0 && (event.payload.type!=="ice-blast-flight"||nonnegativeInteger(event.payload.travelUs)) && event.periodUs===0) &&
+      (event.payload.type !== "ice-blast-tick" || [event.payload.towerId,event.payload.step].every(nonnegativeInteger) && Number(event.payload.step)>=1 && Number(event.payload.step)<=8 &&
+        [event.payload.damage,event.payload.threshold].every(value=>finite(value)&&Number(value)>=0) &&
+        Array.isArray(event.payload.targets) && event.payload.targets.every(nonnegativeInteger) && event.periodUs===0) &&
+      (event.payload.type !== "ghoul-rage-end" || [event.payload.towerId,event.payload.untilUs].every(nonnegativeInteger) && event.periodUs===0) &&
+      (event.payload.type !== "open-wounds-end" || [event.payload.enemyId,event.payload.untilUs].every(nonnegativeInteger) && event.periodUs===0) &&
+      (event.payload.type !== "troll-speed-end" || [event.payload.towerId,event.payload.token].every(nonnegativeInteger) &&
+        ["trollFervor","trollFocus"].includes(String(event.payload.kind)) && event.periodUs===0) &&
+      (event.payload.type !== "troll-bash" || nonnegativeInteger(event.payload.enemyId) && event.periodUs===0) &&
+      (event.payload.type !== "pudge-hook" || nonnegativeInteger(event.payload.towerId) && event.periodUs===20000) &&
+      (event.payload.type !== "hook-soul-expire" || nonnegativeInteger(event.payload.enemyId) && event.periodUs===0) &&
+      (!["pudge-rot","pudge-rot-aura","pudge-regen"].includes(event.payload.type) || nonnegativeInteger(event.payload.towerId) &&
+        event.periodUs===(event.payload.type==="pudge-rot"?1000000:event.payload.type==="pudge-regen"?500000:100000)) &&
+      (event.payload.type !== "dismember" || [event.payload.towerId,event.payload.token,event.payload.step].every(nonnegativeInteger) &&
+        [1,2].includes(Number(event.payload.step)) && finite(event.payload.damage) && Number(event.payload.damage)>=0 &&
+        Array.isArray(event.payload.targets) && event.payload.targets.every(nonnegativeInteger) && event.periodUs===0) &&
+      (event.payload.type !== "queen-poison-end" || [event.payload.enemyId,event.payload.untilUs].every(nonnegativeInteger) && event.periodUs===0) &&
+      (event.payload.type !== "sonic-rebate" || nonnegativeInteger(event.payload.towerId) && event.periodUs===0) &&
+      (event.payload.type !== "queen-blink" || nonnegativeInteger(event.payload.towerId) && point(event.payload.point) && event.periodUs===0) &&
+      (event.payload.type !== "techies-scan" || event.periodUs===100000) &&
+      (event.payload.type !== "land-mine-explode" || nonnegativeInteger(event.payload.mineId) && event.periodUs===0) &&
+      (event.payload.type !== "arc-flux" || [event.payload.towerId,event.payload.targetId,event.payload.step].every(nonnegativeInteger) &&
+        Number(event.payload.step)>=1 && Number(event.payload.step)<=50 && ["A334","A357"].includes(String(event.payload.skillId)) && point(event.payload.point) && event.periodUs===0) &&
+      (event.payload.type !== "flux-slow-end" || [event.payload.enemyId,event.payload.untilUs].every(nonnegativeInteger) && event.periodUs===0) &&
+      (event.payload.type !== "magnetic-field" || nonnegativeInteger(event.payload.id) && event.periodUs===100000) &&
+      (event.payload.type !== "midnight-pulse" || [event.payload.towerId,event.payload.rank,event.payload.step].every(nonnegativeInteger) &&
+        Number(event.payload.rank)>=1 && Number(event.payload.rank)<=6 && Number(event.payload.step)>=1 && Number(event.payload.step)<=8 &&
+        record(event.payload.source) && point(event.payload.source) && nonnegativeInteger(event.payload.source.id) && event.periodUs===0) &&
+      (event.payload.type !== "black-hole" || nonnegativeInteger(event.payload.id) && event.periodUs===100000) &&
+      (event.payload.type !== "eidolon-split" || nonnegativeInteger(event.payload.unitId) && event.periodUs===0) &&
+      (event.payload.type !== "burrow-impact" || [event.payload.towerId,event.payload.token].every(nonnegativeInteger) && point(event.payload.point) && event.periodUs===0) &&
+      (event.payload.type !== "burrow-lift" || [event.payload.token,event.payload.step].every(nonnegativeInteger) &&
+        Number(event.payload.step)>=1 && Number(event.payload.step)<=60 && Array.isArray(event.payload.targets) && event.payload.targets.every(nonnegativeInteger) && event.periodUs===0) &&
+      (event.payload.type !== "sand-storm" || nonnegativeInteger(event.payload.towerId) && event.periodUs===1000000) &&
+      (event.payload.type !== "epicenter" || [event.payload.towerId,event.payload.token,event.payload.step].every(nonnegativeInteger) &&
+        Number(event.payload.step)>=1 && Number(event.payload.step)<=12 && event.periodUs===0) &&
+      (event.payload.type !== "arcane-bolt" || [event.payload.towerId,event.payload.targetId].every(nonnegativeInteger) &&
+        point(event.payload.position) && ["q097","q107"].includes(String(event.payload.visual)) && event.periodUs===20000) &&
+      (event.payload.type !== "ancient-seal-end" || [event.payload.enemyId,event.payload.untilUs].every(nonnegativeInteger) && event.periodUs===0) &&
+      (event.payload.type !== "mystic-flare" || [event.payload.towerId,event.payload.token,event.payload.step].every(nonnegativeInteger) &&
+        [1,2].includes(Number(event.payload.lane)) && Number(event.payload.step)<20 && point(event.payload.point) &&
+        finite(event.payload.damage) && Number(event.payload.damage)>=0 && event.periodUs===100000) &&
+      (event.payload.type !== "purification-hit" || nonnegativeInteger(event.payload.towerId) && point(event.payload.point) &&
+        finite(event.payload.damage) && Number(event.payload.damage)>=0 && event.periodUs===0) &&
+      (event.payload.type !== "omni-buff-end" || [event.payload.targetId,event.payload.token].every(nonnegativeInteger) &&
+        ["purification","heavenlyGrace","centaurStrength","centaurInnerFire","centaurBerserk"].includes(String(event.payload.kind)) && event.periodUs===0) &&
+      (event.payload.type !== "guardian-angel-end" || [event.payload.targetId,event.payload.sourceId,event.payload.untilUs].every(nonnegativeInteger) && event.periodUs===0) &&
+      (event.payload.type !== "alacrity-end" || [event.payload.targetId,event.payload.sourceId,event.payload.untilUs].every(nonnegativeInteger) && event.periodUs === 0) &&
+      (event.payload.type !== "ghost-walk-end" || [event.payload.towerId,event.payload.untilUs].every(nonnegativeInteger) && event.periodUs === 0) &&
+      (event.payload.type !== "cold-snap-end" || [event.payload.towerId,event.payload.untilUs].every(nonnegativeInteger) && event.periodUs === 0) &&
+      (event.payload.type !== "cold-snap-stun" || point(event.payload.position) &&
+        [event.payload.targetId,event.payload.travelUs,event.payload.expiresUs].every(nonnegativeInteger) && event.periodUs === 0) &&
+      (event.payload.type !== "emp-charge" || nonnegativeInteger(event.payload.towerId) && event.periodUs === 100000) &&
+      (event.payload.type !== "meteor-land" || nonnegativeInteger(event.payload.towerId) && point(event.payload.point) &&
+        [event.payload.dx,event.payload.dy].every(finite) && [event.payload.wexRank,event.payload.fireRank].every(value=>nonnegativeInteger(value)&&Number(value)<=7) &&
+        typeof event.payload.skin === "boolean" && event.periodUs===0) &&
+      (event.payload.type !== "meteor-roll" || nonnegativeInteger(event.payload.towerId) && event.periodUs===100000) &&
+      (event.payload.type !== "ice-wall-tick" || nonnegativeInteger(event.payload.wallId) && event.periodUs===0) &&
+      (event.payload.type !== "tornado-lift" || [event.payload.towerId,event.payload.targetId,event.payload.token,event.payload.step].every(nonnegativeInteger) &&
+        Number(event.payload.step)>=1 && Number(event.payload.step)<=80 && event.periodUs===0) &&
+      (event.payload.type !== "blast-control" || nonnegativeInteger(event.payload.targetId) &&
+        [event.payload.iceRank,event.payload.wexRank].every(value=>nonnegativeInteger(value)&&Number(value)<=7) && event.periodUs===0) &&
+      (event.payload.type !== "forge-corrosion-end" || [event.payload.targetId,event.payload.untilUs].every(nonnegativeInteger) && event.periodUs===0) &&
+      (event.payload.type !== "blast-slow-end" || [event.payload.targetId,event.payload.untilUs].every(nonnegativeInteger) && event.periodUs===0) &&
+      (event.payload.type !== "walrus-slow-end" || [event.payload.enemyId,event.payload.untilUs].every(nonnegativeInteger) && event.periodUs === 0) &&
       (event.payload.type !== "impale-lift" || [event.payload.token, event.payload.step].every(nonnegativeInteger) &&
         Array.isArray(event.payload.targets) && event.payload.targets.every(nonnegativeInteger)) &&
       (event.payload.type !== "lion-hex-tail" || nonnegativeInteger(event.payload.towerId) && point(event.payload.point)) &&
@@ -417,6 +741,8 @@ function validRun(value: unknown): value is Match {
       (event.payload.type !== "razor-storm-shot" && event.payload.type !== "razor-storm-impact" || nonnegativeInteger(event.payload.stormId)) &&
       (event.payload.type !== "razor-storm-impact" || [event.payload.targetId, event.payload.travelUs].every(nonnegativeInteger) && point(event.payload.position)) &&
       (event.payload.type !== "spell-sweep" || record(event.payload.sweep) &&
+        (event.payload.sweep.sourceTemplate === undefined || typeof event.payload.sweep.sourceTemplate === "string" && towerLevels.has(event.payload.sweep.sourceTemplate)) &&
+        (event.payload.sweep.visual === undefined || typeof event.payload.sweep.visual === "string") &&
         (event.payload.sweep.lightCarrier === undefined || ["q001", "q062", "q064"].includes(String(event.payload.sweep.lightCarrier))) &&
         (event.payload.sweep.tide === undefined || record(event.payload.sweep.tide) && nonnegativeInteger(event.payload.sweep.tide.rank) &&
           (event.payload.sweep.tide.excludeId === undefined || nonnegativeInteger(event.payload.sweep.tide.excludeId)))) &&
@@ -449,7 +775,7 @@ function validRun(value: unknown): value is Match {
         (event.payload.stage === "first" || event.payload.stage === "second")) &&
       (event.payload.type !== "calldown-damage" || point(event.payload.source) && record(event.payload.source) &&
         nonnegativeInteger(event.payload.source.id) && point(event.payload.point) && finite(event.payload.amount) &&
-        (event.payload.sourceTemplate === "H051" || event.payload.sourceTemplate === "G080")) &&
+        ["H051","G080","G111"].includes(String(event.payload.sourceTemplate))) &&
       (event.payload.type !== "calldown-carrier-expire" ||
         [event.payload.sourceId, event.payload.towerId, event.payload.targetId, event.payload.mana].every(nonnegativeInteger) &&
         (event.payload.skillId === "T218" || event.payload.skillId === "T219")) &&
@@ -469,6 +795,7 @@ function validRun(value: unknown): value is Match {
       (event.payload.type !== "tidebringer-ready" || nonnegativeInteger(event.payload.towerId)) &&
       (event.payload.type !== "fleet-release" && event.payload.type !== "fleet-expire" || nonnegativeInteger(event.payload.fleetId)) &&
       (event.payload.type !== "weapon-impact" || record(event.payload.shot) &&
+        (event.payload.shot.impetusPaid === undefined || event.payload.shot.impetusPaid === true) &&
         (event.payload.shot.arcaneOrbPaid === undefined || event.payload.shot.arcaneOrbPaid === true) &&
         [event.payload.shot.blademasterCritRank, event.payload.shot.coupCritRank, event.payload.shot.moonGlaiveRank].every(rank =>
           rank === undefined || nonnegativeInteger(rank) && Number(rank) <= 6) &&
@@ -497,6 +824,32 @@ function validRun(value: unknown): value is Match {
       (enemy.oraclePauseUntilUs === undefined || nonnegativeInteger(enemy.oraclePauseUntilUs)) &&
       (enemy.searingChainsUntilUs === undefined || nonnegativeInteger(enemy.searingChainsUntilUs)) &&
       (enemy.voidSlowUntilUs === undefined || nonnegativeInteger(enemy.voidSlowUntilUs)) &&
+      (enemy.ancientSealUntilUs === undefined || nonnegativeInteger(enemy.ancientSealUntilUs)) &&
+      [enemy.abyssRageUntilUs,enemy.abyssStormToken,enemy.swarmOwnerId].every(value=>value===undefined||nonnegativeInteger(value)) &&
+      (enemy.abyssGuard===undefined || record(enemy.abyssGuard) && ["magic","physical"].includes(String(enemy.abyssGuard.kind)) && nonnegativeInteger(enemy.abyssGuard.untilUs)) &&
+      (enemy.abyssRefraction===undefined || record(enemy.abyssRefraction) && [enemy.abyssRefraction.charges,enemy.abyssRefraction.untilUs].every(nonnegativeInteger) && Number(enemy.abyssRefraction.charges)<=90) &&
+      (enemy.dragonSwarm===undefined || record(enemy.dragonSwarm) && nonnegativeInteger(enemy.dragonSwarm.token) && typeof enemy.dragonSwarm.returning==="boolean" && Array.isArray(enemy.dragonSwarm.ids) && enemy.dragonSwarm.ids.every(nonnegativeInteger)) &&
+      (enemy.overgrowthUntilUs===undefined || nonnegativeInteger(enemy.overgrowthUntilUs)) &&
+      (enemy.chakramSlow===undefined || record(enemy.chakramSlow) && nonnegativeInteger(enemy.chakramSlow.untilUs) && finite(enemy.chakramSlow.factor) && Number(enemy.chakramSlow.factor)>=.5 && Number(enemy.chakramSlow.factor)<=.8) &&
+      (enemy.whirling===undefined || record(enemy.whirling) && Object.entries(enemy.whirling).every(([id,mark])=>nonnegativeInteger(Number(id)) && record(mark) && [mark.amount,mark.token].every(nonnegativeInteger))) &&
+      (enemy.swordArmor===undefined || record(enemy.swordArmor) && finite(enemy.swordArmor.amount) && nonnegativeInteger(enemy.swordArmor.untilUs)) &&
+      (enemy.meldArmor===undefined || record(enemy.meldArmor) && nonnegativeInteger(enemy.meldArmor.untilUs) && nonnegativeInteger(enemy.meldArmor.rank) && Number(enemy.meldArmor.rank)>=1 && Number(enemy.meldArmor.rank)<=6) &&
+      (enemy.frostmourne===undefined || record(enemy.frostmourne) && [enemy.frostmourne.rank,enemy.frostmourne.highestRank,enemy.frostmourne.untilUs].every(nonnegativeInteger) &&
+        Number(enemy.frostmourne.rank)<=6 && Number(enemy.frostmourne.highestRank)>=1 && Number(enemy.frostmourne.highestRank)<=6) &&
+      (enemy.naturalOrder===undefined || record(enemy.naturalOrder) && [enemy.naturalOrder.rank,enemy.naturalOrder.untilUs].every(nonnegativeInteger) && Number(enemy.naturalOrder.rank)>=1 && Number(enemy.naturalOrder.rank)<=6) &&
+      (enemy.batBurn===undefined || record(enemy.batBurn) && nonnegativeInteger(enemy.batBurn.timerId)) &&
+      (enemy.napalm===undefined || record(enemy.napalm) && Object.entries(enemy.napalm).every(([id,mark])=>nonnegativeInteger(Number(id)) && record(mark) && [mark.stacks,mark.untilUs,mark.timerId].every(nonnegativeInteger) && Number(mark.stacks)>=1 && Number(mark.stacks)<=10 && finite(mark.intelligence))) &&
+      (enemy.iceVortex===undefined || record(enemy.iceVortex) && Object.entries(enemy.iceVortex).every(([id,buff])=>
+        nonnegativeInteger(Number(id)) && record(buff) && nonnegativeInteger(buff.untilUs) && nonnegativeInteger(buff.rank) && Number(buff.rank)>=1 && Number(buff.rank)<=6)) &&
+      (enemy.openWounds===undefined || record(enemy.openWounds) && nonnegativeInteger(enemy.openWounds.untilUs) &&
+        finite(enemy.openWounds.factor) && Number(enemy.openWounds.factor)>=.45 && Number(enemy.openWounds.factor)<=.7) &&
+      (enemy.hookSoul===undefined || record(enemy.hookSoul) && [enemy.hookSoul.ownerId,enemy.hookSoul.targetId,enemy.hookSoul.damage].every(nonnegativeInteger) &&
+        finite(enemy.hookSoul.scale) && Number(enemy.hookSoul.scale)>=.2 && Number(enemy.hookSoul.scale)<=1 &&
+        (enemy.hookSoul.linked===undefined || enemy.hookSoul.linked===true)) &&
+      (enemy.rotSlowUntilUs===undefined || nonnegativeInteger(enemy.rotSlowUntilUs)) &&
+      (enemy.queenPoisonUntilUs === undefined || nonnegativeInteger(enemy.queenPoisonUntilUs)) &&
+      (enemy.fluxSlowUntilUs === undefined || nonnegativeInteger(enemy.fluxSlowUntilUs)) &&
+      (enemy.overloadSlowUntilUs === undefined || nonnegativeInteger(enemy.overloadSlowUntilUs)) &&
       (enemy.pitNetUntilUs === undefined || nonnegativeInteger(enemy.pitNetUntilUs)) &&
       (enemy.firestormBurn === undefined || record(enemy.firestormBurn) && record(enemy.firestormBurn.source) && point(enemy.firestormBurn.source) &&
         [enemy.firestormBurn.source.id, enemy.firestormBurn.towerId, enemy.firestormBurn.rank, enemy.firestormBurn.untilUs,
@@ -505,12 +858,22 @@ function validRun(value: unknown): value is Match {
       (enemy.hexForm === undefined || ["nsno", "npig", "nsea", "ncrb", "nhmc", "nrat", "nfro", "necr", "nrac", "nsha", "nshw"].includes(String(enemy.hexForm))) &&
       (enemy.tideCorrosion === undefined || record(enemy.tideCorrosion) && finite(enemy.tideCorrosion.armor) && nonnegativeInteger(enemy.tideCorrosion.untilUs)) &&
       (enemy.ravageLift === undefined || record(enemy.ravageLift) && [enemy.ravageLift.token, enemy.ravageLift.height].every(nonnegativeInteger)) &&
+      (enemy.forgeCorrosionUntilUs === undefined || nonnegativeInteger(enemy.forgeCorrosionUntilUs)) &&
+      (enemy.walrusSlowUntilUs === undefined || nonnegativeInteger(enemy.walrusSlowUntilUs)) &&
+      (enemy.tornadoLift === undefined || record(enemy.tornadoLift) && [enemy.tornadoLift.token,enemy.tornadoLift.height].every(nonnegativeInteger)) &&
+      (enemy.timePause === undefined || record(enemy.timePause) && nonnegativeInteger(enemy.timePause.frozenFrameUs) &&
+        Array.isArray(enemy.timePause.tokens) && enemy.timePause.tokens.length>0 && enemy.timePause.tokens.every(nonnegativeInteger)) &&
+      (enemy.blastSlow === undefined || record(enemy.blastSlow) && nonnegativeInteger(enemy.blastSlow.untilUs) && finite(enemy.blastSlow.factor) && Number(enemy.blastSlow.factor)>0 && Number(enemy.blastSlow.factor)<=1) &&
+      (enemy.walrusLift === undefined || record(enemy.walrusLift) && nonnegativeInteger(enemy.walrusLift.height) &&
+        Array.isArray(enemy.walrusLift.tokens) && enemy.walrusLift.tokens.length > 0 && enemy.walrusLift.tokens.every(nonnegativeInteger)) &&
+      (enemy.sandLift === undefined || record(enemy.sandLift) && [enemy.sandLift.token,enemy.sandLift.height].every(nonnegativeInteger)) &&
       (enemy.impaleLift === undefined || record(enemy.impaleLift) && [enemy.impaleLift.token, enemy.impaleLift.height].every(nonnegativeInteger)) &&
       (enemy.boarVenom === undefined || record(enemy.boarVenom) && Object.values(enemy.boarVenom).every(mark =>
         record(mark) && nonnegativeInteger(mark.untilUs) && finite(mark.rate))) &&
       (enemy.illuminateBlindUntilUs === undefined || nonnegativeInteger(enemy.illuminateBlindUntilUs)) &&
       (enemy.magnusPush === undefined || record(enemy.magnusPush) && finite(enemy.magnusPush.dx) && finite(enemy.magnusPush.dy) &&
         [enemy.magnusPush.timerId, enemy.magnusPush.remaining].every(nonnegativeInteger)) &&
+      (enemy.iceWallSlow === undefined || finite(enemy.iceWallSlow) && Number(enemy.iceWallSlow)>0 && Number(enemy.iceWallSlow)<=1) &&
       (enemy.upheavalSlow === undefined || finite(enemy.upheavalSlow)) &&
       (enemy.quills === undefined || record(enemy.quills) && Object.values(enemy.quills).every(layer => record(layer) &&
         nonnegativeInteger(layer.timerId) && nonnegativeInteger(layer.stacks) && Number(layer.stacks) >= 1 && Number(layer.stacks) <= 12)) &&
@@ -532,6 +895,9 @@ function validRun(value: unknown): value is Match {
         [enemy.bountyArmor.untilUs, enemy.bountyArmor.timerId].every(nonnegativeInteger)) &&
       (enemy.shadowWindTimer === undefined || nonnegativeInteger(enemy.shadowWindTimer)) &&
       (enemy.shadowWindSlow === undefined || enemy.shadowWindSlow === true) &&
+      (enemy.coldSnap === undefined || record(enemy.coldSnap) &&
+        [enemy.coldSnap.towerId,enemy.coldSnap.untilUs,enemy.coldSnap.readyUs].every(nonnegativeInteger)) &&
+      (enemy.ghostWalkSlow === undefined || finite(enemy.ghostWalkSlow) && Number(enemy.ghostWalkSlow)>0 && Number(enemy.ghostWalkSlow)<=1) &&
       (enemy.lifeBreakSlowUs === undefined || nonnegativeInteger(enemy.lifeBreakSlowUs)) &&
       (enemy.nativeSlow === undefined || record(enemy.nativeSlow) &&
         nonnegativeInteger(enemy.nativeSlow.untilUs) && finite(enemy.nativeSlow.factor) && finite(enemy.nativeSlow.attackPenalty)) &&
@@ -568,6 +934,10 @@ function validRun(value: unknown): value is Match {
       (enemy.iceBindingUntilUs === undefined || nonnegativeInteger(enemy.iceBindingUntilUs)) &&
       (enemy.freezingFieldSlow === undefined || enemy.freezingFieldSlow === true) &&
       (enemy.wraithMarkUntilUs === undefined || nonnegativeInteger(enemy.wraithMarkUntilUs)) &&
+      (enemy.ogreBlastUntilUs === undefined || nonnegativeInteger(enemy.ogreBlastUntilUs)) &&
+      (enemy.zeusCloudUntilUs === undefined || nonnegativeInteger(enemy.zeusCloudUntilUs)) &&
+      (enemy.willOWispFacing === undefined || record(enemy.willOWispFacing) && point(enemy.willOWispFacing) && nonnegativeInteger(enemy.willOWispFacing.token)) &&
+      (enemy.frostNovaUntilUs === undefined || nonnegativeInteger(enemy.frostNovaUntilUs)) &&
       (enemy.soulBurn === undefined || record(enemy.soulBurn) &&
         [enemy.soulBurn.timerId, enemy.soulBurn.untilUs, enemy.soulBurn.casterId].every(nonnegativeInteger) &&
         typeof enemy.soulBurn.casterTemplate === "string" && point(enemy.soulBurn.casterPoint) &&
@@ -584,7 +954,24 @@ function validRun(value: unknown): value is Match {
       (enemy.diseaseClouds === undefined || record(enemy.diseaseClouds) &&
         Object.entries(enemy.diseaseClouds).every(([source, cloud]) => /^\d+$/.test(source) && record(cloud) &&
           nonnegativeInteger(cloud.expiresUs) && nonnegativeInteger(cloud.nextUs))) && finite(enemy.speed) && finite(enemy.radius) && Array.isArray(enemy.initialOverlaps)) &&
-    Array.isArray(value.structures) && value.structures.every(tower => record(tower) && point(tower) &&
+    (value.techiesScan===undefined || nonnegativeInteger(value.techiesScan)) &&
+    (value.techiesMines===undefined || record(value.techiesMines) && Object.entries(value.techiesMines).every(([id,mine])=>
+      nonnegativeInteger(Number(id)) && record(mine) && point(mine) && [mine.towerId,mine.rank,mine.placedUs].every(nonnegativeInteger) &&
+      Number(mine.rank)>=1 && Number(mine.rank)<=6 && ["land","remote","stasis"].includes(String(mine.kind)) &&
+      (mine.detonating===undefined || mine.detonating===true))) &&
+    (value.magneticFields===undefined || record(value.magneticFields) && Object.entries(value.magneticFields).every(([id,field])=>
+      nonnegativeInteger(Number(id)) && record(field) && point(field) && [field.towerId,field.untilUs].every(nonnegativeInteger) &&
+      ["A335","A358"].includes(String(field.skillId)) && finite(field.haste) && Number(field.haste)>=0 && Number(field.haste)<=1.5)) &&
+    (value.natureTrees===undefined || record(value.natureTrees) && Object.entries(value.natureTrees).every(([id,tree])=>nonnegativeInteger(Number(id)) && record(tree) && point(tree) && nonnegativeInteger(tree.untilUs))) &&
+    (value.fireflyZones===undefined || record(value.fireflyZones) && Object.entries(value.fireflyZones).every(([id,zone])=>nonnegativeInteger(Number(id)) && record(zone) && point(zone) && [zone.towerId,zone.rank,zone.pulses,zone.carrierId].every(nonnegativeInteger) && Number(zone.rank)>=1 && Number(zone.rank)<=6 && Number(zone.pulses)<15)) &&
+    (value.blackHoles === undefined || record(value.blackHoles) && Object.entries(value.blackHoles).every(([id,hole]) =>
+      nonnegativeInteger(Number(id)) && record(hole) && point(hole) && [hole.towerId,hole.timerId,hole.step].every(nonnegativeInteger) &&
+      finite(hole.damage) && Number(hole.damage)>=0 && Array.isArray(hole.targets) && hole.targets.every(nonnegativeInteger))) &&
+    (value.chronospheres === undefined || record(value.chronospheres) && Object.entries(value.chronospheres).every(([id,sphere]) =>
+      nonnegativeInteger(Number(id)) && record(sphere) && point(sphere) &&
+      [sphere.towerId,sphere.timerId,sphere.startedUs,sphere.step].every(nonnegativeInteger) &&
+      Array.isArray(sphere.targets) && sphere.targets.every(nonnegativeInteger))) &&
+    Array.isArray(value.structures) && value.structures.every(tower => record(tower) && point(tower) && validPriestessState(tower) && validOmniState(tower) &&
       nonnegativeInteger(tower.id) && typeof tower.templateId === "string" && towerLevels.has(tower.templateId) &&
       (tower.autoModes === undefined || record(tower.autoModes) && Object.values(tower.autoModes).every(value => typeof value === "boolean")) &&
       (tower.focusTarget === undefined || nonnegativeInteger(tower.focusTarget)) &&
@@ -592,7 +979,9 @@ function validRun(value: unknown): value is Match {
       (tower.scepterWard === undefined || typeof tower.scepterWard === "boolean") &&
       (tower.hero === undefined || validHero(tower.hero)) &&
       [tower.bountyTrackTimer, tower.bountyTrackingGold, tower.deathWardId, tower.rearmTimer].every(entry => entry === undefined || nonnegativeInteger(entry)) &&
+      (tower.deathWardIds === undefined || Array.isArray(tower.deathWardIds) && tower.deathWardIds.length <= 2 && tower.deathWardIds.every(nonnegativeInteger)) &&
       (tower.berserkerBlood === undefined || record(tower.berserkerBlood) &&
+        (tower.berserkerBlood.attack === undefined || nonnegativeInteger(tower.berserkerBlood.attack) && Number(tower.berserkerBlood.attack) <= 1260) &&
         [tower.berserkerBlood.timerId, tower.berserkerBlood.tier].every(nonnegativeInteger) && Number(tower.berserkerBlood.tier) <= 20) &&
       (tower.innerVitality === undefined || record(tower.innerVitality) &&
         [tower.innerVitality.timerId, tower.innerVitality.remaining].every(nonnegativeInteger) && Number(tower.innerVitality.remaining) <= 8) &&
@@ -608,6 +997,105 @@ function validRun(value: unknown): value is Match {
       [tower.doomDigestTimer, tower.doomScorchToken, tower.doomInfernalToken, tower.doomChakraTargetId].every(value => value === undefined || nonnegativeInteger(value)) &&
       (tower.doomFrost === undefined || record(tower.doomFrost) && [tower.doomFrost.token, tower.doomFrost.targetId].every(nonnegativeInteger)) &&
       (tower.doomDrain === undefined || record(tower.doomDrain) && finite(tower.doomDrain.bonus) && nonnegativeInteger(tower.doomDrain.untilUs)) &&
+      (tower.aftershockTimer === undefined || nonnegativeInteger(tower.aftershockTimer)) &&
+      (tower.overload === undefined || tower.overload === true) &&
+      (tower.walrusArmReadyUs === undefined || nonnegativeInteger(tower.walrusArmReadyUs)) &&
+      (tower.alacrity === undefined || record(tower.alacrity) &&
+        [tower.alacrity.sourceId,tower.alacrity.untilUs].every(nonnegativeInteger) &&
+        [tower.alacrity.attack,tower.alacrity.speed].every(value=>finite(value)&&Number(value)>=0)) &&
+      (tower.rikiTricks === undefined || record(tower.rikiTricks) &&
+        [tower.rikiTricks.timerId,tower.rikiTricks.step].every(nonnegativeInteger) && Number(tower.rikiTricks.step)<=7) &&
+      [tower.abyssHidden,tower.abyssMobile].every(value=>value===undefined||value===true) &&
+      [tower.timberOverloadUntilUs,tower.overgrowthToken].every(value=>value===undefined||nonnegativeInteger(value)) &&
+      (tower.soulBladeCharges===undefined || nonnegativeInteger(tower.soulBladeCharges) && Number(tower.soulBladeCharges)<=3) &&
+      [tower.giantRingTimer,tower.bladelessHasteUs].every(value=>value===undefined || nonnegativeInteger(value)) &&
+      (tower.festivalReady===undefined || record(tower.festivalReady) && Object.entries(tower.festivalReady).every(([key,value])=>["i341","i343"].includes(key) && nonnegativeInteger(value))) &&
+      (tower.wanxiang===undefined || record(tower.wanxiang) && [tower.wanxiang.untilUs,tower.wanxiang.readyUs,tower.wanxiang.stackReadyUs].every(nonnegativeInteger)) &&
+      (tower.refraction===undefined || record(tower.refraction) && [tower.refraction.attack,tower.refraction.untilUs].every(nonnegativeInteger)) &&
+      (tower.psiCarrier===undefined || record(tower.psiCarrier) && [tower.psiCarrier.id,tower.psiCarrier.untilUs].every(nonnegativeInteger)) &&
+      (tower.psiBladesUntilUs===undefined || nonnegativeInteger(tower.psiBladesUntilUs)) &&
+      (tower.psiBladeDamage===undefined || finite(tower.psiBladeDamage)) &&
+      (tower.meld===undefined || record(tower.meld) && nonnegativeInteger(tower.meld.rank) && Number(tower.meld.rank)>=1 && Number(tower.meld.rank)<=6) &&
+      (tower.aphotic===undefined || record(tower.aphotic) && nonnegativeInteger(tower.aphotic.untilUs) && nonnegativeInteger(tower.aphotic.rank) && Number(tower.aphotic.rank)>=1 && Number(tower.aphotic.rank)<=6) &&
+      (tower.mistCurseReadyUs===undefined || nonnegativeInteger(tower.mistCurseReadyUs)) &&
+      (tower.elderSpiritId===undefined || nonnegativeInteger(tower.elderSpiritId)) &&
+      (tower.treeCut===undefined || record(tower.treeCut) && [tower.treeCut.stacks,tower.treeCut.untilUs].every(nonnegativeInteger) && Number(tower.treeCut.stacks)>=1 && Number(tower.treeCut.stacks)<=6) &&
+      (tower.chakram===undefined || record(tower.chakram) && point(tower.chakram) && [tower.chakram.timerId,tower.chakram.step,tower.chakram.idle,tower.chakram.startedUs,tower.chakram.rank].every(nonnegativeInteger) && Number(tower.chakram.rank)>=1 && Number(tower.chakram.rank)<=6 && [tower.chakram.dx,tower.chakram.dy,tower.chakram.remaining,tower.chakram.damage].every(finite) && Number(tower.chakram.damage)>=0 && typeof tower.chakram.returning==="boolean") &&
+      (tower.demonForm===undefined || record(tower.demonForm) && [tower.demonForm.untilUs,tower.demonForm.rank].every(nonnegativeInteger) && Number(tower.demonForm.rank)>=1 && Number(tower.demonForm.rank)<=6 && typeof tower.demonForm.skin==="boolean") &&
+      (tower.flamebreak===undefined || record(tower.flamebreak) && point(tower.flamebreak) && [tower.flamebreak.dx,tower.flamebreak.dy,tower.flamebreak.height].every(finite) && [tower.flamebreak.timerId,tower.flamebreak.remaining,tower.flamebreak.total].every(nonnegativeInteger) && Number(tower.flamebreak.remaining)>=1 && Number(tower.flamebreak.remaining)<=Number(tower.flamebreak.total) && Number(tower.flamebreak.height)>=0 && Number(tower.flamebreak.height)<=300) &&
+      (tower.fireflyIntro===undefined || record(tower.fireflyIntro) && [tower.fireflyIntro.timerId,tower.fireflyIntro.step].every(nonnegativeInteger) && Number(tower.fireflyIntro.step)<55) &&
+      (tower.chillingTouch===undefined || record(tower.chillingTouch) && nonnegativeInteger(tower.chillingTouch.untilUs) &&
+        finite(tower.chillingTouch.damage) && Number(tower.chillingTouch.damage)>=500 && Number(tower.chillingTouch.damage)<=1500) &&
+      (tower.iceVortexTimer===undefined || nonnegativeInteger(tower.iceVortexTimer)) &&
+      (tower.ghoulRage===undefined || record(tower.ghoulRage) && nonnegativeInteger(tower.ghoulRage.untilUs) &&
+        finite(tower.ghoulRage.attack) && Number(tower.ghoulRage.attack)>=500 && Number(tower.ghoulRage.attack)<=1000) &&
+      (tower.pudgeHook===undefined || record(tower.pudgeHook) && [tower.pudgeHook.timerId,tower.pudgeHook.rank].every(nonnegativeInteger) &&
+        Number(tower.pudgeHook.rank)>=1 && Number(tower.pudgeHook.rank)<=6 && point(tower.pudgeHook.origin) && point(tower.pudgeHook.head) &&
+        [tower.pudgeHook.dx,tower.pudgeHook.dy].every(finite) && typeof tower.pudgeHook.returning==="boolean" &&
+        Array.isArray(tower.pudgeHook.segments) && tower.pudgeHook.segments.length>=1 && tower.pudgeHook.segments.length<=43 && tower.pudgeHook.segments.every(point) &&
+        (tower.pudgeHook.caught===undefined || tower.pudgeHook.caught===true)) &&
+      ([tower.hookSoulId,tower.dismemberToken].every(value=>value===undefined||nonnegativeInteger(value))) &&
+      (tower.rot===undefined || record(tower.rot) && [tower.rot.timerId,tower.rot.auraTimer].every(nonnegativeInteger)) &&
+      (tower.rotRegen===undefined || record(tower.rotRegen) && [tower.rotRegen.timerId,tower.rotRegen.ticks].every(nonnegativeInteger) && Number(tower.rotRegen.ticks)<3) &&
+      (tower.fleshKills===undefined || nonnegativeInteger(tower.fleshKills) && Number(tower.fleshKills)<=1400) &&
+      (tower.painStacks===undefined || nonnegativeInteger(tower.painStacks)) &&
+      (tower.magneticTarget===undefined || point(tower.magneticTarget)) &&
+      ([tower.arcDoubleId,tower.blackHoleId,tower.burrowToken,tower.epicenterToken].every(value=>value===undefined||nonnegativeInteger(value))) &&
+      (tower.sandStorm===undefined || record(tower.sandStorm) && [tower.sandStorm.timerId,tower.sandStorm.pulses].every(nonnegativeInteger) && Number(tower.sandStorm.pulses)<=6) &&
+      (tower.mysticFlareIds === undefined || record(tower.mysticFlareIds) && Object.entries(tower.mysticFlareIds).every(([lane,id])=>
+        ["1","2"].includes(lane) && nonnegativeInteger(id))) &&
+      (tower.chronosphereId === undefined || nonnegativeInteger(tower.chronosphereId)) &&
+      (tower.ghostWalk === undefined || record(tower.ghostWalk) &&
+        [tower.ghostWalk.untilUs,tower.ghostWalk.iceRank].every(nonnegativeInteger) && Number(tower.ghostWalk.iceRank)<=7) &&
+      (tower.emp === undefined || record(tower.emp) && point(tower.emp) &&
+        [tower.emp.timerId,tower.emp.step].every(nonnegativeInteger) && Number(tower.emp.step)<20 &&
+        ["q083","q092"].includes(String(tower.emp.visual))) &&
+      (tower.meteor === undefined || record(tower.meteor) && point(tower.meteor) &&
+        [tower.meteor.timerId,tower.meteor.remaining,tower.meteor.step].every(nonnegativeInteger) &&
+        Number(tower.meteor.remaining)>0 && Number(tower.meteor.remaining)<=18 && Number(tower.meteor.step)<18 &&
+        [tower.meteor.dx,tower.meteor.dy,tower.meteor.damage].every(finite) && Number(tower.meteor.damage)>=0 &&
+        ["q079","q088"].includes(String(tower.meteor.visual))) &&
+      (tower.invoker === undefined || record(tower.invoker) && Array.isArray(tower.invoker.balls) &&
+        tower.invoker.balls.length <= 3 && tower.invoker.balls.every(ball => ["A285", "A286", "A287"].includes(String(ball))) &&
+        (tower.invoker.inactiveBalls === undefined || Array.isArray(tower.invoker.inactiveBalls) &&
+          tower.invoker.inactiveBalls.every(i => nonnegativeInteger(i) && Number(i) < 3) &&
+          new Set(tower.invoker.inactiveBalls).size === tower.invoker.inactiveBalls.length) &&
+        nonnegativeInteger(tower.invoker.nextBall) && Number(tower.invoker.nextBall) <= 2 &&
+        Array.isArray(tower.invoker.slots) && tower.invoker.slots.length <= 2 &&
+        tower.invoker.slots.every(skill => /^A(29[2-9]|30[01])$/.test(String(skill))) &&
+        new Set(tower.invoker.slots).size === tower.invoker.slots.length &&
+        ((tower.invoker.sequence === undefined && tower.invoker.sequenceIndex === undefined && tower.invoker.preparing === undefined) ||
+          typeof tower.invoker.sequence === "string" && /^[0-9]+$/.test(tower.invoker.sequence) &&
+          nonnegativeInteger(tower.invoker.sequenceIndex) && Number(tower.invoker.sequenceIndex)<tower.invoker.sequence.length &&
+          (tower.invoker.preparing === undefined || nonnegativeInteger(tower.invoker.preparing))) &&
+        (tower.invoker.alacrityTargetId === undefined || nonnegativeInteger(tower.invoker.alacrityTargetId)) &&
+        nonnegativeInteger(tower.invoker.nextSlot) && Number(tower.invoker.nextSlot) <= 1) &&
+      (tower.walrusPunchRank === undefined || nonnegativeInteger(tower.walrusPunchRank) && Number(tower.walrusPunchRank) >= 1 && Number(tower.walrusPunchRank) <= 6) &&
+      (tower.iceShards === undefined || record(tower.iceShards) && point(tower.iceShards) &&
+        [tower.iceShards.timerId, tower.iceShards.step].every(nonnegativeInteger) && Number(tower.iceShards.step) <= 15 &&
+        [tower.iceShards.dx, tower.iceShards.dy].every(finite)) &&
+      (tower.frozenSigil === undefined || record(tower.frozenSigil) &&
+        point(tower.frozenSigil) && /^b(19[6-9]|20[013-8])$/.test(String(tower.frozenSigil.visual)) &&
+        [tower.frozenSigil.timerId, tower.frozenSigil.untilUs].every(nonnegativeInteger)) &&
+      (tower.naturesAid === undefined || record(tower.naturesAid) &&
+        [tower.naturesAid.timerId, tower.naturesAid.untilUs].every(nonnegativeInteger)) &&
+      (tower.fireSpirits === undefined || record(tower.fireSpirits) && point(tower.fireSpirits.origin) && point(tower.fireSpirits.point) &&
+        [tower.fireSpirits.timerId, tower.fireSpirits.step].every(nonnegativeInteger) && Number(tower.fireSpirits.step) <= 20 &&
+        finite(tower.fireSpirits.lifeCost) && Number(tower.fireSpirits.lifeCost) > 0 && ["q076", "q077"].includes(String(tower.fireSpirits.visual))) &&
+      (tower.sunRay === undefined || record(tower.sunRay) && nonnegativeInteger(tower.sunRay.timerId) && finite(tower.sunRay.angle) &&
+        typeof tower.sunRay.templateId === "string" && towerLevels.has(tower.sunRay.templateId)) &&
+      (tower.supernova === undefined || record(tower.supernova) &&
+        [tower.supernova.timerId, tower.supernova.pulses, tower.supernova.untilUs].every(nonnegativeInteger) &&
+        Number(tower.supernova.pulses) >= 1 && Number(tower.supernova.pulses) <= 4 && ["A260", "A263"].includes(String(tower.supernova.skillId)) &&
+        ["b186", "b187"].includes(String(tower.supernova.visual))) &&
+      (tower.stormRemnants === undefined || Array.isArray(tower.stormRemnants) && tower.stormRemnants.every(remnant =>
+        record(remnant) && point(remnant) && [remnant.id, remnant.timerId, remnant.checks].every(nonnegativeInteger) &&
+        Number(remnant.checks) < 60 && ["q070", "q073"].includes(String(remnant.visual)))) &&
+      (tower.ballLightning === undefined || record(tower.ballLightning) && point(tower.ballLightning) &&
+        [tower.ballLightning.dx, tower.ballLightning.dy].every(finite) &&
+        [tower.ballLightning.timerId, tower.ballLightning.steps, tower.ballLightning.total].every(nonnegativeInteger) &&
+        Array.isArray(tower.ballLightning.hit) && tower.ballLightning.hit.every(nonnegativeInteger) &&
+        ["q071", "q072"].includes(String(tower.ballLightning.visual))) &&
       (tower.doomTotem === undefined || record(tower.doomTotem) && finite(tower.doomTotem.scale) && nonnegativeInteger(tower.doomTotem.untilUs)) &&
       (tower.doomBloodlust === undefined || record(tower.doomBloodlust) &&
         nonnegativeInteger(tower.doomBloodlust.untilUs) && finite(tower.doomBloodlust.amount)) &&
@@ -633,7 +1121,7 @@ function validRun(value: unknown): value is Match {
         Number(tower.alchemistShape.rank) >= 1 && Number(tower.alchemistShape.rank) <= 6 &&
         typeof tower.alchemistShape.lance === "boolean" && Number.isSafeInteger(tower.alchemistShape.rangeDelta)) &&
       (tower.lycanShape === undefined || record(tower.lycanShape) && lycanFormRanks.has(String(tower.templateId)) &&
-        tower.lycanShape.normal === "H043" && nonnegativeInteger(tower.lycanShape.timerId) &&
+        ["H043","G107"].includes(String(tower.lycanShape.normal)) && nonnegativeInteger(tower.lycanShape.timerId) &&
         (tower.lycanShape.rangeTimerId === undefined || nonnegativeInteger(tower.lycanShape.rangeTimerId)) &&
         typeof tower.lycanShape.lance === "boolean" && Number.isSafeInteger(tower.lycanShape.rangeDelta)) &&
       [tower.goblinGreedGold, tower.focusCycleReductionUs, tower.focusRestoreTimer, tower.focusRecoveryUntilUs].every(entry => entry === undefined || nonnegativeInteger(entry)) &&
@@ -648,7 +1136,10 @@ function validRun(value: unknown): value is Match {
         (tower.morphShift.attribute === "STR" || tower.morphShift.attribute === "AGI") && nonnegativeInteger(tower.morphShift.timerId)) &&
       [tower.pit, tower.firestorm].every(area => area === undefined || record(area) && point(area) && [area.timerId, area.remaining].every(nonnegativeInteger)) &&
       (tower.deathAuraCount === undefined || nonnegativeInteger(tower.deathAuraCount)) &&
-      (tower.fingerStacks === undefined || nonnegativeInteger(tower.fingerStacks) && Number(tower.fingerStacks) <= 800) &&
+      (tower.fingerStacks === undefined || nonnegativeInteger(tower.fingerStacks) && Number(tower.fingerStacks) <= 998) &&
+      (tower.zeusFeedbackInt === undefined || nonnegativeInteger(tower.zeusFeedbackInt) && Number(tower.zeusFeedbackInt) <= 600) &&
+      (tower.essenceCapacityGranted === undefined || nonnegativeInteger(tower.essenceCapacityGranted) && Number(tower.essenceCapacityGranted) <= 8000) &&
+      (tower.willOWispToken === undefined || nonnegativeInteger(tower.willOWispToken)) &&
       (tower.fingerDisplayUntilUs === undefined || nonnegativeInteger(tower.fingerDisplayUntilUs)) &&
       (tower.fingerDisplayPoint === undefined || point(tower.fingerDisplayPoint)) &&
       (tower.razorStormUntilUs === undefined || nonnegativeInteger(tower.razorStormUntilUs)) &&
@@ -673,7 +1164,8 @@ function validRun(value: unknown): value is Match {
       (tower.searingChains === undefined || record(tower.searingChains) &&
         [tower.searingChains.timerId, tower.searingChains.remaining].every(nonnegativeInteger) &&
         Array.isArray(tower.searingChains.targets) && tower.searingChains.targets.length <= 6 && tower.searingChains.targets.every(nonnegativeInteger)) &&
-      (tower.flameGuard === undefined || record(tower.flameGuard) && [tower.flameGuard.timerId, tower.flameGuard.remaining].every(nonnegativeInteger)) &&
+      (tower.flameGuard === undefined || record(tower.flameGuard) && [tower.flameGuard.timerId, tower.flameGuard.remaining].every(nonnegativeInteger) &&
+        (tower.flameGuard.startedUs === undefined || nonnegativeInteger(tower.flameGuard.startedUs))) &&
       (tower.sleight === undefined || record(tower.sleight) && point(tower.sleight) &&
         [tower.sleight.next, tower.sleight.timerId].every(nonnegativeInteger) && Number.isSafeInteger(tower.sleight.cycleDeltaUs) &&
         Array.isArray(tower.sleight.targets) && tower.sleight.targets.every(nonnegativeInteger) &&
@@ -683,6 +1175,7 @@ function validRun(value: unknown): value is Match {
       (tower.fleetAura === undefined || record(tower.fleetAura) &&
         [tower.fleetAura.layers, tower.fleetAura.untilUs].every(nonnegativeInteger)) &&
       (tower.pressTheAttack === undefined || record(tower.pressTheAttack) && nonnegativeInteger(tower.pressTheAttack.untilUs) &&
+        (tower.pressTheAttack.startedUs === undefined || nonnegativeInteger(tower.pressTheAttack.startedUs)) &&
         nonnegativeInteger(tower.pressTheAttack.rank) && Number(tower.pressTheAttack.rank) >= 1 && Number(tower.pressTheAttack.rank) <= 6) &&
       (tower.duelWins === undefined || nonnegativeInteger(tower.duelWins) && Number(tower.duelWins) <= 150) &&
       (tower.duel === undefined || record(tower.duel) && point(tower.duel.point) && typeof tower.duel.skin === "boolean" &&
@@ -710,7 +1203,7 @@ function validRun(value: unknown): value is Match {
         finite(tower.spectreRefraction.total)) &&
       (tower.spectreDesolateReadyUs === undefined || nonnegativeInteger(tower.spectreDesolateReadyUs)) &&
       (tower.bloodlust === undefined || record(tower.bloodlust) &&
-        nonnegativeInteger(tower.bloodlust.untilUs) && finite(tower.bloodlust.amount)) &&
+        nonnegativeInteger(tower.bloodlust.untilUs) && finite(tower.bloodlust.amount) && (tower.bloodlust.modelScale===undefined || finite(tower.bloodlust.modelScale) && Number(tower.bloodlust.modelScale)>0)) &&
       (tower.ogreMulticast === undefined || record(tower.ogreMulticast) &&
         [tower.ogreMulticast.count, tower.ogreMulticast.atUs].every(nonnegativeInteger)) &&
       (tower.wispLink === undefined || record(tower.wispLink) && nonnegativeInteger(tower.wispLink.targetId) &&
@@ -723,20 +1216,35 @@ function validRun(value: unknown): value is Match {
       [tower.wispOverloadReadyUs, tower.wispRelocateTimer, tower.novaTimer, tower.freezingFieldId].every(value => value === undefined || nonnegativeInteger(value)) &&
       (tower.jingu === undefined || record(tower.jingu) && nonnegativeInteger(tower.jingu.count) &&
         [tower.jingu.rank, tower.jingu.untilUs, tower.jingu.displayUntilUs].every(value => value === undefined || nonnegativeInteger(value))) &&
+      (tower.jinguWaveDamage === undefined || finite(tower.jinguWaveDamage) && Number(tower.jinguWaveDamage) >= 0) &&
       (tower.accuracy === undefined || record(tower.accuracy) && typeof tower.accuracy.templateId === "string" &&
         [tower.accuracy.attack, tower.accuracy.agility, tower.accuracy.armor, tower.accuracy.untilUs].every(nonnegativeInteger)) &&
       (tower.spellImmunity === undefined || record(tower.spellImmunity) &&
         [tower.spellImmunity.sourceId, tower.spellImmunity.carrierUntilUs, tower.spellImmunity.untilUs].every(nonnegativeInteger)) &&
       (tower.teleportReadyUs === undefined || record(tower.teleportReadyUs) &&
         Object.entries(tower.teleportReadyUs).every(([key, due]) =>
-          (key === "i207" || key === "i230") && nonnegativeInteger(due))) &&
+          (key === "i207" || key === "i230" || key === "i236") && nonnegativeInteger(due))) &&
       [tower.flameTarget, tower.swordRainToken, tower.blackKingBarReadyUs, tower.teleportTimer, tower.soulBurnReadyUs, tower.mirrorReadyUs, tower.accuracyReadyUs, tower.accuracySelfUntilUs, tower.axeBloodlustUntilUs, tower.axeHelixUntilUs, tower.axeFailures, tower.axeRebateTimer].every(entry => entry === undefined || nonnegativeInteger(entry)) &&
       (tower.pending === null || record(tower.pending) && nonnegativeInteger(tower.pending.timer))) &&
     (value.summons === undefined || Array.isArray(value.summons) && value.summons.every(summon =>
-      record(summon) && point(summon) && nonnegativeInteger(summon.id) && summon.pending === null &&
+      record(summon) && point(summon) && validPriestessState(summon) && validOmniState(summon) && nonnegativeInteger(summon.id) && summon.pending === null &&
       validWeaponTiming(summon.attack) &&
       typeof summon.templateId === "string" && record(summon.summon) &&
       (/^(?:b10[0-9]|b110|b11[7-9]|b12[0-7]|b13[2-79]|b140|b14[4-9]|b15[0-9]|b16[0-9]|b17[0-3])$/.test(summon.templateId) ||
+        ["G119","G329"].includes(summon.templateId) && record(summon.summon.arcDouble) &&
+          finite(summon.summon.arcDouble.baseAttack) && validHero(summon.hero) ||
+        /^b23[5-8]$/.test(summon.templateId) && summon.summon.skillId==="A372" && record(summon.summon.spiritImage) && finite(summon.summon.spiritImage.baseAttack) && nonnegativeInteger(summon.summon.spiritImage.expiresUs) ||
+        /^b23[0-4]$|^b229$/.test(summon.templateId) && summon.summon.skillId === "A326" &&
+          record(summon.summon.eidolon) && nonnegativeInteger(summon.summon.eidolon.hits) &&
+          nonnegativeInteger(summon.summon.eidolon.expiresUs) && typeof summon.summon.eidolon.canSplit === "boolean" ||
+        /^b22[12]$/.test(summon.templateId) && summon.summon.skillId === "A294" ||
+        /^q(?:096|106)$/.test(summon.templateId) && summon.summon.skillId === "A314" ||
+        /^q08[56]$/.test(summon.templateId) && summon.summon.skillId === "I292" ||
+        /^b(?:17[4-9]|18[0-5])$/.test(summon.templateId) && summon.summon.skillId === "A250" ||
+        /^b(?:189|19[0-4])$/.test(summon.templateId) && ["A271","A051"].includes(String(summon.summon.skillId)) ||
+        /^b22[3-8]$/.test(summon.templateId) && summon.summon.skillId === "A308" ||
+        /^b(?:209|21[0-9]|220)$/.test(summon.templateId) && ["A303","A304"].includes(String(summon.summon.skillId)) ||
+        /^b2(?:39|40)$/.test(summon.templateId) && summon.summon.skillId === "A393" && validHero(summon.hero) ||
         /^n26[1-6]$/.test(summon.templateId) && summon.summon.skillId === "A175" ||
         /^q01[12]$/.test(summon.templateId) && record(summon.spiritOrder) && point(summon.spiritOrder.birth) &&
           [summon.spiritOrder.token, summon.spiritOrder.nextRoamUs].every(nonnegativeInteger) && typeof summon.spiritOrder.sureHit === "boolean" &&
@@ -749,12 +1257,30 @@ function validRun(value: unknown): value is Match {
           record(summon.bear.gear) && Object.values(summon.bear.gear).every(amount => amount === .2 || amount === .3 || amount === .5) ||
         summon.summon.illusion === true && !!weapons[summon.templateId]?.length) && nonnegativeInteger(summon.summon.ownerId) &&
       (summon.summon.independent === undefined || summon.summon.independent === true && /^b10[3-6]$/.test(summon.templateId)) &&
-      (summon.wolfOrder === undefined || summon.summon.independent === true && record(summon.wolfOrder) &&
+      (summon.summon.birthBenefits === undefined || record(summon.summon.birthBenefits) &&
+        [summon.summon.birthBenefits.attack, summon.summon.birthBenefits.speed].every(finite)) &&
+      (summon.summon.illusionStats === undefined || summon.summon.illusion === true && record(summon.summon.illusionStats) &&
+        finite(summon.summon.illusionStats.lifeMaximum) && Number(summon.summon.illusionStats.lifeMaximum) >= 1 &&
+        finite(summon.summon.illusionStats.lifeRegenBonus) &&
+        (summon.summon.illusionStats.manaMaximum === undefined || finite(summon.summon.illusionStats.manaMaximum) && Number(summon.summon.illusionStats.manaMaximum) >= 0) &&
+        (summon.summon.illusionStats.manaRegen === undefined || finite(summon.summon.illusionStats.manaRegen)) &&
+        (summon.summon.illusionStats.masteryManaAura === undefined || summon.summon.illusionStats.masteryManaAura === 5) &&
+        (summon.summon.illusionStats.attributes === undefined || record(summon.summon.illusionStats.attributes) &&
+          [summon.summon.illusionStats.attributes.STR, summon.summon.illusionStats.attributes.AGI, summon.summon.illusionStats.attributes.INT].every(finite))) &&
+      [summon.abyssHidden,summon.abyssMobile].every(value=>value===undefined||value===true) &&
+      (summon.summon.soulEdge===undefined || record(summon.summon.soulEdge) && nonnegativeInteger(summon.summon.soulEdge.rank) && Number(summon.summon.soulEdge.rank)>=1 && Number(summon.summon.soulEdge.rank)<=6 && finite(summon.summon.soulEdge.agility)) &&
+      (summon.summon.feastRank===undefined || nonnegativeInteger(summon.summon.feastRank) && Number(summon.summon.feastRank)<=6) &&
+      (summon.summon.voidRanks === undefined || record(summon.summon.voidRanks) &&
+        [summon.summon.voidRanks.walk,summon.summon.voidRanks.lock].every(rank=>nonnegativeInteger(rank)&&Number(rank)<=6)) &&
+      (summon.summon.voidWalker === undefined || record(summon.summon.voidWalker) &&
+        (summon.summon.voidWalker.used === undefined || summon.summon.voidWalker.used === true)) &&
+      (summon.wolfOrder === undefined || (summon.summon.independent === true || summon.summon.mobile === true) && record(summon.wolfOrder) &&
         Array.isArray(summon.wolfOrder.path) && summon.wolfOrder.path.every(point) &&
         (summon.wolfOrder.type === "move" && point(summon.wolfOrder.point) ||
           summon.wolfOrder.type === "attack" && nonnegativeInteger(summon.wolfOrder.targetId))) &&
       (summon.walkDirection === undefined || point(summon.walkDirection)) &&
       (summon.summon.phantom === undefined || record(summon.summon.phantom) &&
+        (summon.summon.phantom.agilityGift === undefined || summon.summon.phantom.agilityGift === 50) &&
         [summon.summon.phantom.forkRank, summon.summon.phantom.edgeRank].every(nonnegativeInteger) &&
         finite(summon.summon.phantom.agility) && typeof summon.summon.phantom.counted === "boolean") &&
       (summon.summon.wildHowlRank === undefined || nonnegativeInteger(summon.summon.wildHowlRank) &&
@@ -762,6 +1288,9 @@ function validRun(value: unknown): value is Match {
       (summon.summon.beastmasterHasteRank === undefined || nonnegativeInteger(summon.summon.beastmasterHasteRank) &&
         Number(summon.summon.beastmasterHasteRank) >= 1 && Number(summon.summon.beastmasterHasteRank) <= 6) &&
       (summon.spawnOverlaps === undefined || Array.isArray(summon.spawnOverlaps) && summon.spawnOverlaps.every(nonnegativeInteger)) &&
+      (summon.summon.range === undefined || finite(summon.summon.range) && Number(summon.summon.range)>0) &&
+      (summon.summon.mobile === undefined || summon.summon.mobile === true) &&
+      (summon.summon.mobileLayer === undefined || ["ground","fly"].includes(String(summon.summon.mobileLayer))) &&
       [summon.summon.attack, summon.summon.speed, summon.summon.green, summon.summon.blue].every(finite) &&
       (summon.summon.shadowDance === undefined || record(summon.summon.shadowDance) &&
         nonnegativeInteger(summon.summon.shadowDance.rank) && finite(summon.summon.shadowDance.attributes)) &&
@@ -779,11 +1308,11 @@ function validRun(value: unknown): value is Match {
     (value.chestReadyUs === undefined || nonnegativeInteger(value.chestReadyUs)) &&
     (value.openedChests === undefined || nonnegativeInteger(value.openedChests)) &&
     (value.inventory === undefined || Array.isArray(value.inventory) && value.inventory.every(item =>
-      record(item) && nonnegativeInteger(item.id) && typeof item.itemId === "string" && (items.has(item.itemId) || eventBoxes.has(item.itemId)) &&
+      record(item) && (item.eternalAttribute === undefined || ["STR", "AGI", "INT"].includes(String(item.eternalAttribute))) && nonnegativeInteger(item.id) && typeof item.itemId === "string" && (items.has(item.itemId) || eventBoxes.has(item.itemId)) &&
       (item.slot === null || nonnegativeInteger(item.slot) && Number(item.slot) < 6) &&
       (item.towerId === undefined || item.slot !== null && (item.towerId === circleId ||
         (value.structures as Array<{ id: number }>).some(tower => tower.id === item.towerId) ||
-        Array.isArray(value.summons) && value.summons.some(unit => unit.id === item.towerId && unit.bear))) &&
+        Array.isArray(value.summons) && value.summons.some(unit => unit.id === item.towerId && (unit.bear || record(unit.summon) && record(unit.summon.arcDouble))))) &&
       (item.invulnerable === undefined || item.invulnerable === true) &&
       (item.pawnable === undefined || typeof item.pawnable === "boolean") &&
       (item.hp === undefined || finite(item.hp) && Number(item.hp) > 0) &&
@@ -1043,20 +1572,20 @@ function showSeasonTasks() {
     const progress = seasons?.[name];
     const section = document.createElement("section");
     const heading = document.createElement("h3");
-    heading.textContent = `${name === "spring" ? "春节" : "夏季"} · ${progress?.points ?? 0}/300`;
+    heading.textContent = `${seasonTitles[name]} · ${progress?.points ?? 0}/300`;
     section.append(heading);
     const tasks = document.createElement("ul");
     for (const [id, task] of Object.entries(definition.tasks)) {
       const row = document.createElement("li");
-      row.textContent = task["1"].slice(1, -1) + (configuration.deferredSeasonTasks[name].includes(Number(id))
-        ? " · 后续开放" : ` · ${progress?.counts[Number(id)] ?? 0}/${task["4"]}`);
+      row.textContent = `${task["1"].slice(1, -1)} · ${progress?.counts[Number(id)] ?? 0}/${task["4"]}`;
+      row.title = task["2"];
       tasks.append(row);
     }
     section.append(tasks);
     for (const [node, reward] of Object.entries(definition.rewards)) {
       if (reward["1"] !== 2 || !("3" in reward) || !progress?.unlocks.includes(String(reward["3"]))) continue;
       const entry = document.createElement("p");
-      entry.textContent = `已解锁 ${reward["2"].slice(1, -1)}` + (Number(node) === 25 && name === "summer" ? " · 对应英雄后续开放" : "");
+      entry.textContent = `已解锁 ${reward["2"].slice(1, -1)}`;
       section.append(entry);
     }
     container.append(section);
@@ -1065,7 +1594,7 @@ function showSeasonTasks() {
 
 function showControls() {
   showSeasonTasks();
-  const wolves = run?.summons?.filter(unit => unit.summon?.independent) ?? [];
+  const wolves = run?.summons?.filter(unit => unit.summon?.independent || unit.summon?.mobile) ?? [];
   const bears = run?.summons?.filter(unit => unit.bear) ?? [];
   const availableWolfTargets = wolves.map(unit => wolfTargets(run!, unit.id));
   const arrowTargets = new Map(run?.structures.flatMap(tower => {
@@ -1101,13 +1630,15 @@ function showControls() {
   }
   const key = JSON.stringify([
     goldTargets?.map(enemy => enemy.id), goldReady, run?.talent, talentReady, challengeReady, run?.challengeShopOpen, run?.challengeStages, run?.challengeStock,
-    run?.waveRewardSlots, run?.overdraftOpen, run?.overdraftPoints, run?.mysteryShopOpen, run?.mysteryRefreshed, run?.mysteryStock, run?.matchId, run?.phase, run?.openingCard, run?.openingCandidates, run?.openingChoicesUnlocked, run?.inventory, run?.qualificationShopOpen, run?.cards, run?.books, run?.structures.map(({ id, x, y, templateId, pending, qualification, hero, flameArrows, swordRainToken, snow, scepterSwap, scepterWard, doomBorrowed, autoModes }) =>
+    run?.progression, run?.abyss?.phase, run?.abyss?.round, run?.abyss?.heroId, run?.extremeChallengeUsed,
+    run?.knifeUpgradePurchased,run?.awakeningPurchases,run?.scepterStonePurchases,run?.workerHidden,run?.ownedChoiceClaims,run?.roulette && [run.roulette.tier,run.roulette.tokens,run.roulette.position,!!run.roulette.spin],run?.kills,run?.spentKills,run?.forgingPurchases,run?.forgingTokens,
+    run?.waveRewardSlots, run?.overdraftOpen, run?.overdraftPoints, run?.mysteryShopOpen, run?.mysteryRefreshUsed, run?.mysteryRefreshTokens, run?.mysteryRefreshClaims, run?.mysteryStock, run?.matchId, run?.phase, run?.openingCard, run?.openingCandidates, run?.openingChoicesUnlocked, run?.inventory, run?.qualificationShopOpen, run?.cards, run?.books, run?.structures.map(({ id, x, y, templateId, pending, qualification, hero, flameArrows, swordRainToken, snow, scepterSwap, scepterWard, doomBorrowed, autoModes }) =>
       [id, x, y, templateId, pending, qualification, hero, flameArrows, swordRainToken, snow?.token, scepterSwap?.grant, scepterWard, doomBorrowed, autoModes, arrowTargets.get(id)?.map(enemy => enemy.id)]),
     bears.map(unit => [unit.id, unit.autoModes]),
     wolves.map((unit, index) => [unit.id, unit.wolfOrder?.type, availableWolfTargets[index].map(enemy => enemy.id)]),
     run?.workerSharing, run && run.queue.nowUs >= (run.workerBenefitReadyUs ?? 0),
-    run?.snowDuration, run?.activityScore, run?.fragments,
-    run?.mallHeroClaims, run?.scoreHeroClaimed, run && spendableScore(run), run?.wave, pendingTransaction?.id, run?.appearance, run?.seasons?.spring.unlocks, run?.seasons?.summer.unlocks,
+    run?.snowDuration, run?.activityScore, run?.fragments, run?.blackWeights, run?.gold, run?.lumberMill,
+    run?.mallHeroClaims, run?.scoreHeroClaimed, run && spendableScore(run), run?.wave, pendingTransaction?.id, run?.appearance, run && seasonNames.map(season=>run?.seasons?.[season].unlocks),
     writer !== undefined, busy, build?.key, wolfMoveId, scoutWard, pointSpell, artilleryTowerId,
     run?.structures.map(tower => [tower.id, tower.autoModes?.nativeSlow, tower.autoModes?.nativeBloodlust]),
     [...aimedSpells].map(([id, enemies]) => [id, enemies.map(enemy => enemy.id)]),
@@ -1117,7 +1648,9 @@ function showControls() {
   lastControls = key;
   const locked = !writable();
   el("opening").hidden = !run || !canChooseOpening(run);
-  el("exchanges").hidden = !run?.qualificationShopOpen;
+  const voucher = run?.inventory?.some(item=>item.itemId==="v099" && item.slot!==null && item.towerId===undefined);
+  el("exchanges").hidden = !run?.qualificationShopOpen && !voucher;
+  el("exchange-cost").textContent = voucher ? "消耗一张突破协助，每局限用一次。" : "每次消耗背包中前五张 R 卡，第15波开放。";
   el<HTMLButtonElement>("exchange").disabled = locked;
   el<HTMLButtonElement>("buy-ordinary").disabled = locked;
   el<HTMLSelectElement>("ordinary-goods").disabled = locked;
@@ -1137,7 +1670,7 @@ function showControls() {
   overdraft.textContent = `透支 ${run?.overdraftPoints ?? 0}/20`;
   overdraft.onclick = () => send({ type: "overdraft" });
   el("mystery-shop").hidden = !run?.mysteryShopOpen;
-  el("challenge-shop").hidden = !run?.challengeShopOpen;
+  el("challenge-shop").hidden = !run?.challengeShopOpen && !(run?.mode?.mode === "extreme" && run.battleStage === "main");
   const mystery = el("mystery-stock");
   const challenge = el("challenge-stock");
   mystery.replaceChildren();
@@ -1153,22 +1686,79 @@ function showControls() {
         () => send({ type: "buy-special", shop, itemId }), locked, itemId);
     }
   }
-  if (run?.mysteryShopOpen && !run.mysteryRefreshed) {
-    addButton(mystery, items.get("i399")!.name, () => send({ type: "buy-special", shop: "mystery", itemId: "i399" }));
+  if (run?.mysteryShopOpen) {
+    const remaining = Math.max(0, mysteryRefreshLimit(run) - run.mysteryRefreshUsed!);
+    const tokens = run.mysteryRefreshTokens!;
+    addButton(mystery, `${items.get("i399")!.name} · 普通 ${remaining} 次 · 令牌 ${tokens} 枚`,
+      () => send({ type: "buy-special", shop: "mystery", itemId: "i399" }), locked || remaining + tokens === 0);
   }
-  for (const template of challengeTemplates.filter(entry => entry.stage === (run?.challengeStages?.[entry.family] ?? 0))) {
+  if (run?.mode?.mode === "extreme" && run.battleStage === "main") {
+    addButton(challenge, '挑战毁灭守卫 · 每局一次', () => send({type:"reserve-challenge",unitId:"m409"}), locked || !!run.extremeChallengeUsed);
+  }
+  for (const template of challengeTemplates.filter(entry => run?.challengeShopOpen && entry.stage === (run?.challengeStages?.[entry.family] ?? 0))) {
     addButton(challenge, `预约${template.name} ${template.stage + 1} 阶`, () =>
       send({ type: "reserve-challenge", unitId: template.unitId }), locked || !challengeReady);
   }
   const talents = el("talents");
+  const upgrades = el("hero-upgrade-stock");
+  upgrades.replaceChildren();
+  for (const id of ["i284","i285","i292","i297"] as const) {
+    const crystal = id === "i284" || id === "i285";
+    const price = id === "i284" ? 1300 : id === "i285" ? 80000 :
+      100000 * 2 ** (id === "i292" ? run?.awakeningPurchases ?? 0 : run?.scepterStonePurchases ?? 0);
+    addButton(upgrades,`${items.get(id)!.name} · ${price} 金`,()=>send({type:"buy-hero-upgrade",itemId:id}),
+      locked || !!run?.workerHidden || crystal && !!run?.knifeUpgradePurchased || id === "i285" && (run?.wave ?? 0) < 36,id);
+  }
+  talents.closest<HTMLElement>("section")!.hidden = !!run?.battleStage && run.battleStage !== "main";
   talents.replaceChildren();
+  const owned = el("owned-choice-stock");
+  owned.replaceChildren();
+  for (const kind of ["SR","divine","artifact"] as const) {
+    const row = document.createElement("div");
+    const select = document.createElement("select");
+    const label = kind === "SR" ? "自选SR · 消耗1张SR" : kind === "divine" ? "自选天赋书 · 第11波 · 1500金" : "自选神器 · 第6波";
+    select.setAttribute("aria-label",label);
+    for (const id of choiceRewards.owned[kind]) select.add(new Option(kind === "SR" ? cardName(id) : items.get(id)!.name,id));
+    row.append(select);
+    addButton(row,run?.ownedChoiceClaims?.includes(kind) ? "已兑换" : label,()=>send({type:"claim-owned-choice",kind,resultId:select.value}),
+      locked || !!run?.workerHidden || run?.battleStage!=="main" || !!run?.ownedChoiceClaims?.includes(kind) || (run?.wave??0)<(kind==="divine"?11:kind==="artifact"?6:0));
+    owned.append(row);
+  }
+  const roulette=run?.roulette;
+  el("roulette-shop").hidden=!roulette;
+  const wheel=el("roulette-stock");wheel.replaceChildren();
+  if (roulette) {
+    const status=document.createElement("p");
+    status.textContent=`剩余 ${roulette.tokens} 次 · 奖励等级 ${Math.min(5,roulette.tier)}`;
+    wheel.append(status);
+    const rewards=document.createElement("ol");
+    for (const [index,reward] of roulette.offers.entries()) {
+      const row=document.createElement("li");
+      row.textContent=reward.kind==="item" ? `${items.get(reward.itemId!)?.name ?? cardName(reward.itemId!)}${reward.amount>1?` ×${reward.amount}`:""}` :
+        `${reward.kind==="gold"?"金币":reward.kind==="lumber"?"木材":"积分"} +${reward.amount}`;
+      if (roulette.position===index+1) {row.style.fontWeight="bold";row.setAttribute("aria-current","true");}
+      rewards.append(row);
+    }
+    wheel.append(rewards);
+    addButton(wheel,roulette.spin?"转动中…":"转动",()=>send({type:"spin-roulette"}),locked || !!roulette.spin || roulette.tokens<1 || roulette.tier>5 || run?.battleStage!=="main");
+  }
+  const killStock=el("kill-reward-stock");killStock.replaceChildren();
+  const killTokens=2*(run?.kills??0)-(run?.spentKills??0);
+  const killStatus=document.createElement("p");killStatus.textContent=`可用杀敌数 ${killTokens}`;killStock.append(killStatus);
+  const killLabels:Record<string,string>={i362:"2000金币",i363:"一级宝箱与钥匙",i364:"5000金币",i365:"二级宝箱与钥匙",i366:"三级宝箱与钥匙",i367:"四级宝箱与钥匙",i368:"随机完美妖刀",i753:"永恒闪电",i754:"力量宝石",i755:"敏捷宝石",i756:"智慧宝石",i757:"湮灭之眼",i758:"净魂之魄"};
+  for (const [offer,price] of Object.entries(activities.killPrices)) addButton(killStock,`${killLabels[offer]} · ${price}杀敌`,()=>send({type:"buy-kill-reward",offer}),locked || !!run?.workerHidden || (run?.wave??0)<1 || killTokens<price);
   const talent = run?.talent;
+  const forging=el("forging-stock");forging.replaceChildren();
+  const forgePrice=30000+5000*(run?.forgingPurchases??0);
+  const forgeStatus=document.createElement("p");forgeStatus.textContent=`剩余 ${run?.forgingTokens??0} 次 · ${forgePrice}金币 · 第25波起每5波增加一次`;
+  forging.append(forgeStatus);
+  for (const [offer,reward] of Object.entries(activities.forging)) addButton(forging,items.get(reward)!.name,()=>send({type:"forge-equipment",offer}),locked || !!run?.workerHidden || !(run?.forgingTokens??0),reward);
   if (talent) {
     const name = talentChoices.find(entry => entry.id === talent.id)!.name;
     const status = document.createElement("span");
     status.textContent = `${name} Lv${talent.rank}`;
     talents.append(status);
-    if (talentRules.get(talent.id)?.cooldown && talent.id !== "W018") {
+    if (talentRules.get(talent.id)?.cooldown && !["W018","W020"].includes(talent.id)) {
       addButton(talents, "施放", () => send({ type: "cast-talent" }), locked || !talentReady);
     }
   } else {
@@ -1197,7 +1787,48 @@ function showControls() {
   const draws = el("draws");
   draws.replaceChildren();
   for (const draw of Object.keys(drawNames) as Array<keyof typeof drawNames>) {
-    addButton(draws, `${drawNames[draw]} · ${configuration.cardRolls[draw].gold} 金`, () => send({ type: "draw", draw }));
+    const definition = configuration.cardRolls[draw];
+    const button = addButton(draws, `${drawNames[draw]} · ${definition.gold} 金`, () => send({ type: "draw", draw }));
+    button.title = definition.ranges.map(([min, max, rarity]) => `${rarity} ${Number(max) - Number(min) + 1}%`).join(" · ");
+  }
+
+  const weightStock = el("black-weight-stock");
+  const selectedWeightCard = weightStock.querySelector("select")?.value;
+  weightStock.replaceChildren();
+  if (run) {
+    const weights = run.blackWeights;
+    const total = configuration.cardPools.SR.reduce((sum, card) => sum + weights[card], 0);
+    const srPercent = configuration.cardRolls.i005.ranges.filter(range => range[2] === "SR")
+      .reduce((sum, [min, max]) => sum + Number(max) - Number(min) + 1, 0);
+    const select = document.createElement("select");
+    select.setAttribute("aria-label", "提升黑卡权重的英雄");
+    for (const card of configuration.cardPools.SR) select.append(new Option(cardName(card), card));
+    if (selectedWeightCard) select.value = selectedWeightCard;
+    select.disabled = locked;
+    const status = document.createElement("span");
+    const buy = addButton(weightStock, "提升权重", () => send({type:"buy-weight",card:select.value}));
+    const updateWeight = () => {
+      const weight = weights[select.value];
+      const price = blackWeightPrice(weight);
+      status.textContent = `权重 ${weight} · SR池内 ${(100 * weight / total).toFixed(2)}% · 黑卡总体 ${(srPercent * weight / total).toFixed(2)}%`;
+      buy.textContent = `提升权重 · ${price} 金`;
+      buy.disabled = locked || run!.gold < price;
+    };
+    select.onchange = updateWeight;
+    weightStock.prepend(select, status);
+    updateWeight();
+  }
+
+  const lumberMill = el("lumber-mill");
+  lumberMill.replaceChildren();
+  if (run?.lumberMill) {
+    const mill = run.lumberMill;
+    const status = document.createElement("span");
+    status.textContent = `等级 ${Math.min(20, mill.research + 1)} · 每20秒 +${Math.floor(Math.min(20, mill.research + 1) * 1.5)} 木`;
+    lumberMill.append(status);
+    const price = 700 + 300 * mill.research;
+    addButton(lumberMill, mill.research >= 20 ? "已完成研究" : mill.readyUs !== undefined ? "升级中…" : `升级 · ${price} 金`,
+      () => send({type:"upgrade-lumber-mill"}), locked || mill.research >= 20 || mill.readyUs !== undefined || run.gold < price);
   }
 
   const prayer = el("prayer");
@@ -1247,6 +1878,17 @@ function showControls() {
       addButton(eventShop, `${box.name} · ${eventBoxCost} 活动积分`,
         () => send({ type: "buy-event-box", offer }), locked || !!pendingTransaction || (run.activityScore ?? 0) < eventBoxCost, offer);
     }
+    for (const tier of [1,2] as const) {
+      const claimed = run.mysteryRefreshClaims?.includes(tier);
+      const fragments = 40 * tier;
+      const score = 150 * tier;
+      const price = (run.fragments ?? 0) >= fragments ? `${fragments} 碎片` : `${score} 积分`;
+      addButton(eventShop, `刷新次数 +1 · ${price}${claimed ? " · 已兑换" : ""}`,
+        () => send({type:"buy-mystery-refresh",tier}), locked || !!run.workerHidden || !!claimed ||
+          ((run.fragments ?? 0) < fragments && spendableScore(run) < score));
+    }
+    addButton(eventShop, "20 碎片换100积分", () => send({type:"exchange-fragments"}),
+      locked || !!run.workerHidden || (run.fragments ?? 0) < 20);
   }
 
   const heroExchange = el("hero-exchange");
@@ -1262,7 +1904,7 @@ function showControls() {
 
   const inventory = el("worker-items");
   inventory.replaceChildren();
-  for (const item of run?.inventory?.filter(entry => entry.towerId === undefined) ?? []) {
+  if (run) for (const item of run.inventory?.filter(entry => entry.towerId === undefined) ?? []) {
     const name = (eventBoxes.get(item.itemId) ?? items.get(item.itemId))!.name + (item.charges > 1 ? ` ×${item.charges}` : "");
     const row = document.createElement("div");
     row.className = "controls";
@@ -1277,6 +1919,21 @@ function showControls() {
         row.append(targets);
         addButton(row, "使用点金手", () => send({ type: "use-item", itemId: item.id, targetId: Number(targets.value) }),
           locked || !goldReady || !goldTargets?.length).setAttribute("data-item-id", item.itemId);
+      } else if (item.itemId === "i329") {
+        const targets = document.createElement("select");
+        targets.setAttribute("aria-label", "无尽魔石使用目标");
+        for (const sword of run.inventory!.filter(entry => ["i131","i133","i262"].includes(entry.itemId)))
+          targets.append(new Option(`${items.get(sword.itemId)!.name} · ${sword.charges}/1400`, String(sword.id)));
+        row.append(targets);
+        addButton(row, "注入100魂魄", () => send({type:"use-item",itemId:item.id,targetId:Number(targets.value)}),locked || !targets.options.length);
+      } else if (item.itemId === "i724") {
+        const targets = document.createElement("select");
+        targets.setAttribute("aria-label", "巨魔飞斧转化目标");
+        for (const unit of run.structures.filter(unit => unit.templateId === "n182" && !unit.pending))
+          targets.append(new Option(`树魔狂战士 Max #${unit.id}`, String(unit.id)));
+        row.append(targets);
+        addButton(row, "转化为巨魔战将", () => send({ type: "use-item", itemId: item.id, targetId: Number(targets.value) }),
+          locked || targets.options.length===0 || run.population+20>run.populationLimit).setAttribute("data-item-id", item.itemId);
       } else if (usableWorkerItem(item.itemId)) {
         addButton(row, `使用${name}`, () => send({ type: "use-item", itemId: item.id }))
           .setAttribute("data-item-id", item.itemId);
@@ -1318,7 +1975,7 @@ function showControls() {
       gear.textContent = `${name}${item.charges > 1 ? " ×" + item.charges : ""} `;
       prependOriginalIcon(gear, item.itemId);
       if (towerId !== circleId && isActiveTowerEquipment(item.itemId) && item.slot !== null) {
-        const label = item.itemId === "i330" ? "熄灭魔焰" : item.itemId === "i332" ? "点燃魔焰" : "施放" + name;
+        const label = "施放" + name;
         addButton(gear, label, () => send({ type: "cast-equipment", itemId: item.id, towerId }), locked);
       }
       const eligible = equipmentTargets.get(item.id);
@@ -1342,7 +1999,7 @@ function showControls() {
           scoutWard = { itemId: item.id, towerId, mode: "snow" };
         }, locked);
       }
-      if ((item.itemId === "i207" || item.itemId === "i230") && towerId !== circleId) {
+      if ((item.itemId === "i207" || item.itemId === "i230" || item.itemId === "i236") && towerId !== circleId) {
         addButton(gear, "使用" + name, () => {
           clearPlacement();
           scoutWard = { itemId: item.id, towerId, mode: "teleport" };
@@ -1372,11 +2029,13 @@ function showControls() {
 
   const structures = el("structures");
   structures.replaceChildren();
-  for (const tower of run?.structures ?? []) {
+  for (const tower of run?.structures.filter(unit=>!unit.abyssHidden) ?? []) {
     const row = document.createElement("div");
     const label = document.createElement("span");
     label.textContent = `${structureName(tower.templateId)} · ${tower.templateId}${tower.qualification ? " · " + tower.qualification : ""}`;
     row.append(label);
+    if (run?.abyss?.phase==="preparing" && tower.hero && !tower.pending)
+      addButton(row,"深渊出战",()=>send({type:"select-abyss-hero",towerId:tower.id}),locked);
     if (tower.pending) {
       addButton(row, "取消", () => send({ type: "cancel-construction", towerId: tower.id }));
     } else {
@@ -1405,6 +2064,9 @@ function showControls() {
       if (talent?.id === "W018") {
         addButton(row, "神兵天降", () => send({ type: "cast-talent", towerId: tower.id }), locked || !talentReady);
       }
+      if (talent?.id === "W020" && tower.hero) {
+        addButton(row, "醍醐灌顶", () => send({type:"cast-talent",towerId:tower.id}), locked || !talentReady || tower.hero.level===30);
+      }
       const upgrade = towerLevels.get(tower.templateId)?.upgrade;
       if (upgrade) addButton(row, `升级 · ${upgrade.gold} 金`, () => send({ type: "upgrade-tower", towerId: tower.id }));
       const activeMatch = run!;
@@ -1426,13 +2088,14 @@ function showControls() {
             locked || hero.points < 1 || required === undefined || hero.level < required);
           prependOriginalIcon(learn, skill.skillId, true);
           if (rank) addHeroCast(activeHeroSkill(tower, skill.skillId), skill.name);
-          if (rank && skill.skillId === "A091") {
-            const enabled = tower.autoModes?.A091 === true;
+          if (rank && ["A091","A059"].includes(skill.skillId)) {
+            const enabled = tower.autoModes?.[skill.skillId] === true;
             const toggle = addButton(skills, `${enabled ? "关闭" : "开启"}自动${skill.name}`,
-              () => send({ type: "set-auto-mode", towerId: tower.id, key: "A091", enabled: !enabled }), locked);
+              () => send({ type: "set-auto-mode", towerId: tower.id, key: skill.skillId, enabled: !enabled }), locked);
             toggle.setAttribute("aria-pressed", String(enabled));
           }
         }
+        for (const id of tower.invoker?.slots ?? []) addHeroCast(id, invokerSkillNames[id]);
         if (hero.ranks.A225) for (const [attribute, name] of [["STR", "力量"], ["AGI", "敏捷"]] as const) {
           const active = tower.morphShift?.attribute === attribute;
           const toggle = addButton(skills, active ? `停止转${name}` : `转为${name}`,
@@ -1459,7 +2122,7 @@ function showControls() {
           if (!isCastableHeroSkill(skillId)) return;
           const mode = heroSpellTargetMode(skillId);
           if (mode === "point") {
-            const label = skillId === "A094" && tower.scepterWard ? "强化群蛇守卫" : name;
+            const label = ["A094","A303"].includes(skillId) && tower.scepterWard ? "强化群蛇守卫" : name;
             addButton(skills, `施放${label}`, () => {
               clearPlacement();
               pointSpell = { action: { type: "cast-hero", towerId: tower.id, skillId: skillId as HeroSpell }, label };
@@ -1475,6 +2138,17 @@ function showControls() {
               targetId: Number(targets.value) }), locked || targets.options.length === 0, skillId);
           } else {
             addButton(skills, `施放${name}`, () => send({ type: "cast-hero", towerId: tower.id, skillId }), locked, skillId);
+          }
+        }
+        if (hero.ranks.A350) addHeroCast("A350", "闪烁");
+        if (hero.ranks.A345) stat.textContent += ` · 腐肉堆积 ${tower.fleshKills ?? 0}/1400`;
+        if (tower.painStacks !== undefined) stat.textContent += ` · 痛苦 ${tower.painStacks} 层`;
+        if (hero.ranks.A340) {
+          addHeroCast("A340", "全部引爆");
+          for (const [mineId, mine] of Object.entries(activeMatch.techiesMines ?? {})) {
+            if (mine.towerId !== tower.id || mine.kind !== "remote") continue;
+            addButton(skills, `引爆炸弹（${Math.round(mine.x)}, ${Math.round(mine.y)}）`, () =>
+              send({ type: "detonate-mine", towerId: tower.id, mineId: Number(mineId) }), locked);
           }
         }
         if (hero.ranks.A106) {
@@ -1695,26 +2369,81 @@ setCommandIcon(el("reset-view"), "recenter", "复位视角");
 setCommandIcon(el("cancel-placement"), "close", "取消放置");
 setCommandIcon(el("cancel-save-wait"), "close", "取消等待");
 setCommandIcon(el("retry-save"), "retry", "重试存档");
+const nextModeControls=document.createElement("div");
+nextModeControls.className="mode-controls";
+const nextModeLabel=document.createElement("label");nextModeLabel.textContent="新局模式 ";
+const nextMode=document.createElement("select");nextMode.title="重新开局时应用";
+for (const [id,name] of Object.entries(gameModes)) {const option=document.createElement("option");option.value=id;option.textContent=name;nextMode.append(option);}
+nextModeLabel.append(nextMode);
+const nextLevelLabel=document.createElement("label");nextLevelLabel.textContent=" 层级 ";
+const nextLevel=document.createElement("input");nextLevel.type="number";nextLevel.min="0";nextLevel.max="80";nextLevel.value="1";nextLevel.style.width="5em";nextLevelLabel.append(nextLevel);
+const nextContinuationLabel=document.createElement("label");nextContinuationLabel.textContent=" 肉山之后 ";
+const nextContinuation=document.createElement("select");
+for (const [id,name] of [["endless","无尽"],["abyss","深渊"]]) {const option=document.createElement("option");option.value=id;option.textContent=name;nextContinuation.append(option);}
+nextContinuationLabel.append(nextContinuation);
+const extremeBenefit = document.createElement("span");
+extremeBenefit.textContent = `永久碎片：力量、敏捷、智力各 ${extremeAttributeFragments}`;
+nextModeControls.append(nextModeLabel,nextLevelLabel,nextContinuationLabel,extremeBenefit);el("restart").after(nextModeControls);
+function updateModeControls() {
+  const growth = run?.progression ?? profile.progression ?? newProgression();
+  const extremeLevel = Math.min(80, growth.extremeCleared + 1);
+  const eliteOption=nextMode.querySelector<HTMLOptionElement>('option[value="elite"]')!;
+  eliteOption.disabled = extremeLevel < 50;
+  eliteOption.textContent=extremeLevel < 50 ? "精锐（需要极限50）" : "精锐";
+  if (nextMode.value === "elite" && extremeLevel < 50) nextMode.value = "extreme";
+  nextLevelLabel.hidden=nextMode.value!=="extreme" && nextMode.value!=="elite";
+  extremeBenefit.hidden = nextMode.value !== "extreme";
+  nextLevel.min=nextMode.value==="elite"?"1":String(extremeLevel);
+  nextLevel.max=nextMode.value==="elite"?String(Math.min(9,growth.eliteCleared+1)):String(extremeLevel);
+  nextLevel.disabled=nextMode.value==="extreme";
+  nextLevel.value=String(Math.max(Number(nextLevel.min),Math.min(Number(nextLevel.max),Number(nextLevel.value))));
+  nextContinuationLabel.hidden=nextMode.value!=="nightmare";
+}
+nextMode.onchange=updateModeControls;updateModeControls();
+function selectedMode(): ModeSelection {
+  updateModeControls();
+  const mode=nextMode.value as GameMode;
+  return {mode,level:mode==="extreme" || mode==="elite"?Number(nextLevel.value):1,
+    continuation:mode==="hard" || mode==="fast"?"endless":mode==="hell"?"abyss":mode==="nightmare"?nextContinuation.value as "endless"|"abyss":"finish"};
+}
 const music = new Audio();
 music.preload = "none";
 music.loop = true;
 music.volume = .3;
 music.src = battleMusicUrl;
 const musicControl = el<HTMLButtonElement>("battle-music");
-music.addEventListener("playing", () => {
-  musicControl.textContent = "静音背景音乐";
-  musicControl.setAttribute("aria-pressed", "true");
-});
-music.addEventListener("pause", () => {
-  musicControl.textContent = "开启背景音乐";
-  musicControl.setAttribute("aria-pressed", "false");
-});
-musicControl.onclick = () => {
-  if (music.error) music.load();
-  if (music.paused) void music.play().catch(() => {
+let musicEnabled = false;
+let musicCue = "";
+function syncBattleMusic() {
+  if (!musicEnabled) { music.pause(); return; }
+  const abyss = run?.abyss;
+  let track: 0 | 1 | 2 = 1;
+  let cycle = 0;
+  if (abyss?.musicStartedUs !== undefined) {
+    track = abyss.phase === "preparing" ? 1 : abyss.phase === "intermission" ? 0 : 2;
+    if (run!.phase !== "running") track = 0;
+    const elapsedUs = run!.queue.nowUs - abyss.musicStartedUs;
+    const periodUs = (abyss.phase === "preparing" ? 160 : 120) * 1e6;
+    cycle = Math.floor(elapsedUs / periodUs);
+    if (elapsedUs % periodUs < 2e6) track = 0;
+  }
+  const cue = `${run?.matchId}:${abyss?.musicStartedUs}:${track}:${cycle}`;
+  if (cue === musicCue) return;
+  musicCue = cue;
+  music.pause();
+  if (track === 0) return;
+  music.src = track === 2 ? abyssBattleMusicUrl : battleMusicUrl;
+  void music.play().catch(() => {
     if (music.error) musicControl.textContent = "背景音乐加载失败，点按重试";
   });
-  else music.pause();
+}
+musicControl.onclick = () => {
+  if (music.error) { musicEnabled = true; music.load(); }
+  else musicEnabled = !musicEnabled;
+  musicControl.textContent = musicEnabled ? "静音背景音乐" : "开启背景音乐";
+  musicControl.setAttribute("aria-pressed", String(musicEnabled));
+  musicCue = "";
+  syncBattleMusic();
 };
 const commandUI = createCommandUI({ match: () => compatibleMap() ? run : undefined, scene: () => draw, send, writable, placeCard,
   refreshManagement: showControls, cancel: clearPlacement, placing: () => !!build || !!pointSpell || !!scoutWard || wolfMoveId !== undefined || artilleryTowerId !== undefined });
@@ -1743,8 +2472,10 @@ function showFailure(state: Match) {
   if (failureMatch === state.matchId) return;
   failureMatch = state.matchId;
   for (const dialog of document.querySelectorAll<HTMLDialogElement>("dialog[open]")) if (dialog !== failureDialog) dialog.close();
+  const stage = state.battleStage === "endless" ? `无尽第 ${state.endlessWave} 波` :
+    state.abyss ? `深渊第 ${state.abyss.round} 关` : `第 ${state.wave} 波`;
   failureDialog.querySelector("#failure-details")!.textContent =
-    `第 ${state.wave} 波 · 圈内 ${state.result?.points ?? containmentPoints(state)} / ${containmentLimit(state)} 容怪点\n` +
+    `${stage} · 圈内 ${state.result?.points ?? containmentPoints(state)} / ${containmentLimit(state)} 容怪点\n` +
     `怪物数量超过容纳上限。\n本局击杀 ${state.kills ?? 0} · 结算积分 +${state.killScore ?? 0}`;
   failureDialog.showModal();
 }
@@ -1826,7 +2557,7 @@ function createMatch(initialProfile = profile) {
   const value = new URLSearchParams(location.search).get("seed");
   const requested = value === null || !/^\d+$/.test(value) ? NaN : Number(value);
   const seed = requested >= 0 && requested <= 0xffffffff ? requested : crypto.getRandomValues(new Uint32Array(1))[0];
-  const match = newMatch(crypto.randomUUID(), seed, initialProfile.seasons ?? emptySeasons());
+  const match = newMatch(crypto.randomUUID(), seed, initialProfile.seasons ?? emptySeasons(),selectedMode(),initialProfile.progression ?? newProgression());
   match.startingScore = initialProfile.score;
   match.activityScore = initialProfile.activityScore ?? 0;
   match.fragments = initialProfile.fragments ?? 0;
@@ -1867,7 +2598,7 @@ function matchScore(match: Match) {
 }
 
 function checkpointProfile(match: Match): Profile {
-  return { ...profile, seasons: match.seasons, appearance: match.appearance, score: profile.score + matchScore(match),
+  return { ...profile, progression: match.progression ?? profile.progression, seasons: match.seasons, appearance: match.appearance, score: profile.score + matchScore(match),
     activityScore: match.activityScore ?? 0, fragments: match.fragments ?? 0,
     enabledSkins: [...new Set([...(profile.enabledSkins ?? []), firelordSkin.unlock])] };
 }
@@ -2152,6 +2883,11 @@ function showCompleted(state: Match) {
     const outcomes = completed.map(id => results[id]);
     el("feedback").textContent = outcomes.map(outcome => {
       if (!outcome.ok) return rejection[outcome.reason];
+      if (outcome.weightMultiplier) {
+        weightEffectView.update(undefined, performance.now());
+        weightEffect = outcome.weightMultiplier > 1 ? { id: `buy-weight-x${outcome.weightMultiplier}` } : undefined;
+        return outcome.weightMultiplier > 1 ? `权重已提升（${outcome.weightMultiplier}倍）` : "权重已提升。";
+      }
       const result = outcome.divineBook;
       if (result === "ineligible") return "目标的神能形态不符合条件，道具已返还。";
       if (result === "max-stars") return "神能已达十星，道具已返还。";
@@ -2171,6 +2907,13 @@ function frame() {
   const performanceFlag = framePerformanceProbe();
   const frameStarted = performanceFlag ? performance.now() : 0;
   tickClock();
+  syncBattleMusic();
+  const effectTime = performance.now();
+  weightEffectView.update(weightEffect?.id, effectTime);
+  if (weightEffect && weightEffectContainer.dataset.portraitStatus === "animated") {
+    weightEffect.startedMs ??= effectTime;
+    if (effectTime - weightEffect.startedMs >= 1000) weightEffect = undefined;
+  }
   if (writer && run && !busy && compatibleMap()) {
     if (simulation?.held && pendingTransaction && pendingTransaction.dueUs <= run.clock.targetUs) {
       advanceTransaction(run, pendingTransaction);
@@ -2196,11 +2939,11 @@ function frame() {
     const result = run.phase === "failed" ? " · 容怪超限" : run.result?.reason === "boss-killed" ? " · 已击杀肉山" :
       run.phase === "won" ? " · 超时结算" : recoveryStartedMs === undefined ? "" : " · 正在补算";
     showText(el("resources"), `${run.gold} 金 · ${run.lumber} 木 · 人口 ${run.population}/${run.populationLimit} · 积分 ${spendableScore(run)}${run.killScore ? `（结算 +${run.killScore}）` : ""}`);
-    el("wave").title = run.rulesMode === "team-one" ? "普通难度 · 团队模式 · 1 名玩家 · 容怪上限 70" : "普通难度 · 原个人模式 · 容怪上限 100";
+    el("wave").title = run.rulesMode === "team-one" ? `${gameModes[run.mode?.mode ?? "normal"]} · 团队模式 · 1 名玩家 · 容怪上限 70` : `${gameModes[run.mode?.mode ?? "normal"]} · 个人模式 · 容怪上限 100`;
     showText(el("event-balance"), `${run.activityScore ?? 0} 活动积分 · ${run.fragments ?? 0} 碎片`);
     showText(el("wave"), run.wave === 0
-      ? `${timer} · 首波将在 ${Math.max(0, Math.ceil((waves[0].startUs - run.queue.nowUs) / 1_000_000))} 秒后出怪`
-      : `${timer} · 第 ${run.wave}/55 波 · 容怪 ${containmentPoints(run)}/${containmentLimit(run)} · 击杀 ${run.kills ?? 0}${result}`);
+      ? `${timer} · 首波将在 ${Math.max(0, Math.ceil((modeWave(0,run.mode).startUs - run.queue.nowUs) / 1_000_000))} 秒后出怪`
+      : `${timer} · ${run.abyss?`深渊第 ${run.abyss.round} 关${run.abyss.round===4?` · 巨龙 ${run.abyss.dragonLayer} 层`:""} · ${run.abyss.phase==="preparing"?"选择出战英雄":"剩余"} ${Math.max(0,Math.ceil((run.abyss.deadlineUs-run.queue.nowUs)/1e6))} 秒`:run.battleStage==="endless"?`无尽第 ${run.endlessWave} 波`:`第 ${run.wave}/55 波`} · 容怪 ${containmentPoints(run)}/${containmentLimit(run)} · 击杀 ${run.kills ?? 0}${result}`);
     const latestHit = run.recentHits?.at(-1);
     const hitStatus = el("last-hit");
     hitStatus.hidden = latestHit === undefined;
@@ -2234,7 +2977,7 @@ function frame() {
   if (scoutWard && (!run?.inventory?.some(item => item.id === scoutWard?.itemId && item.towerId === scoutWard?.towerId && item.slot !== null) ||
     !run.structures.some(tower => tower.id === scoutWard?.towerId && !tower.pending))) scoutWard = undefined;
   const graphicsUnavailable = Boolean(el("field").dataset.contextStatus && el("field").dataset.contextStatus !== "ready");
-  if ((!graphicsUnavailable && !writable()) || !run?.summons?.some(unit => unit.id === wolfMoveId && unit.summon?.independent)) wolfMoveId = undefined;
+  if ((!graphicsUnavailable && !writable()) || !run?.summons?.some(unit => unit.id === wolfMoveId && (unit.summon?.independent || unit.summon?.mobile))) wolfMoveId = undefined;
   if ((!graphicsUnavailable && !writable()) || !run?.structures.some(tower => tower.id === artilleryTowerId && !tower.pending)) artilleryTowerId = undefined;
   const controlStarted = performanceFlag ? performance.now() : 0;
   const locked = !writable();

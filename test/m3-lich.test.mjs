@@ -37,20 +37,42 @@ function fixture() {
   return { state, tower, enemy };
 }
 
-test("Dark Ritual uses normal kill ownership and restores the skill's mana gain, excluding map bosses", () => {
+test("A198 Frost Nova hits a boss and the closed500 splash, slows for three seconds and does not sacrifice or refund mana", () => {
   const { state, tower, enemy } = fixture();
   tower.hero.ranks.A198 = 6;
-  const boss = { ...enemy, id: 911, unitId: "m005", abilities: ["N534"] };
-  state.enemies.push(boss);
-  assert.equal(command(state, "boss", { type: "cast-hero", towerId: tower.id, skillId: "A198", targetId: boss.id }).reason, "range");
-  assert.ok(command(state, "sacrifice", { type: "cast-hero", towerId: tower.id, skillId: "A198", targetId: enemy.id }).ok);
-  tower.mana = 20;
-  const started = state.queue.nowUs;
-  advance(state, started + 500_000);
-  assert.equal(enemy.hp, 0);
-  assert.equal(state.recentHits.at(-1).sourceTemplate, "q025");
-  assert.equal(tower.mana, Math.min(tower.manaMaximum, 3020 + tower.manaRegen * .5));
-  assert.equal(boss.hp, boss.maxHp);
+  enemy.unitId = "m005";
+  enemy.abilities = ["N534"];
+  const edge = { ...enemy, id: 911, x: enemy.x + 500, unitId: "m001", abilities: ["N535"] };
+  const outside = { ...edge, id: 912, x: edge.x + .01 };
+  const immune = { ...edge, id: 913, x: enemy.x + 100, abilities: ["Amim"] };
+  state.enemies.push(edge, outside, immune);
+  const at = cast(state, tower, "nova", "A198", enemy);
+  assert.deepEqual(state.recentHits.map(hit => hit.targetId), [enemy.id, edge.id]);
+  assert.ok(Math.abs(enemy.hp - (100000 - 2400 * .8 * 1.2 * 1.05 * 1.1 * 1.1)) < 1e-8);
+  assert.ok(Math.abs(edge.hp - (100000 - 1300 * .8 * 1.2 * 1.05 * 1.1)) < 1e-8);
+  assert.equal(outside.hp, outside.maxHp);
+  assert.equal(immune.hp, immune.maxHp);
+  assert.equal(edge.spellShieldReadyUs, undefined);
+  assert.equal(enemy.frostNovaUntilUs, at + 3_000_000);
+  const mana = tower.mana;
+  const restored = structuredClone(state);
+  advance(restored, at + 3_000_000);
+  assert.equal(restored.enemies[0].frostNovaUntilUs, undefined);
+  assert.equal(restored.enemies[1].frostNovaUntilUs, undefined);
+  assert.equal(restored.structures[0].mana, mana);
+});
+
+test("A198 primary spell shield prevents the entire nova without consuming a second target's shield", () => {
+  const { state, tower, enemy } = fixture();
+  tower.hero.ranks.A198 = 1;
+  enemy.abilities = ["N535"];
+  const side = { ...enemy, id: 911, x: enemy.x + 100 };
+  state.enemies.push(side);
+  const at = cast(state, tower, "shielded-nova", "A198", enemy);
+  assert.equal(enemy.spellShieldReadyUs, at + 6_000_000);
+  assert.equal(side.spellShieldReadyUs, undefined);
+  assert.equal(state.recentHits, undefined);
+  assert.ok(state.enemies.every(unit => unit.hp === unit.maxHp && unit.frostNovaUntilUs === undefined));
 });
 
 test("Frost Armor submits its first and four future damage packets while the slow independently checks N535", () => {
@@ -113,8 +135,8 @@ test("A real Scepter widens each Chain Frost contact to a 300-area packet", () =
   assert.equal(outside.hp, outside.maxHp);
 });
 
-test("Dark Ritual and stolen Dark Ritual exclude the real welfare unit identities from manual and automatic targeting", () => {
-  for (const [skillId, template] of [["A198", "H052"], ["T317", "H042"]]) {
+test("Stolen Dark Ritual excludes the real welfare unit identities from manual and automatic targeting", () => {
+  for (const [skillId, template] of [["T317", "H042"]]) {
     const { state, tower, enemy } = fixture();
     tower.templateId = template;
     tower.hero = newHero(template);
@@ -127,11 +149,6 @@ test("Dark Ritual and stolen Dark Ritual exclude the real welfare unit identitie
     for (const target of welfare) {
       const rejected = command(state, target.unitId, { type: "cast-hero", towerId: tower.id, skillId, targetId: target.id });
       assert.equal(rejected.reason, "range");
-    }
-    if (skillId === "A198") {
-      scheduleEvent(state.queue, 1, { type: "weapon-ready", towerId: tower.id });
-      advance(state, state.queue.nowUs + 1);
-      assert.equal(state.queue.pending.find(event => event.payload.type === "hero-spell").payload.targetId, enemy.id);
     }
     for (const target of welfare) assert.equal(target.hp, target.maxHp);
   }

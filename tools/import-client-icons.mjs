@@ -5,9 +5,9 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { crc32, deflateSync } from 'node:zlib';
 import { decodeBLP, getBLPImageData } from 'war3-model';
-const map = join(process.argv[2], '原始路径');
 const client = process.argv[3] ?? 'reference/warcraft-client';
 const option = name => process.argv.find(argument => argument.startsWith(`--${name}=`))?.slice(name.length + 3);
+const map = option('source-root') ?? join(process.argv[2], '原始路径');
 const selectedIds = option('only')?.split(',');
 const reportPath = option('report') ?? 'docs/warcraft-client-icons.json';
 const root = 'src/assets/original-icons';
@@ -22,6 +22,15 @@ for (const path of readdirSync(map, { recursive: true, withFileTypes: true }).fi
   files.set(full.slice(map.length + 1).toLowerCase(), full);
 }
 const objects = new Map();
+if (option("catalog")) {
+  const catalog = json(option("catalog"));
+  for (const group of ["units", "items", "abilities"]) {
+    for (const [id, value] of Object.entries(catalog[group])) {
+      objects.set(id, Object.fromEntries(Object.entries(value.profile).map(([key, text]) => [key.toLowerCase(), String(text)])));
+    }
+  }
+}
+if (!option("catalog")) {
 for (const name of readdirSync('reference/map-6.25').filter(name => name.endsWith('strings.txt'))) {
   let current;
   for (const line of readFileSync(`reference/map-6.25/${name}`, 'utf8').split(/\r?\n/)) {
@@ -38,6 +47,7 @@ for (const [name, keys] of [['w3u', { uico: 'art' }], ['w3t', { iico: 'art' }], 
     for (const mod of row.mods) if (keys[mod.key]) object[keys[mod.key]] = mod.value;
     objects.set(id, object);
   }
+}
 }
 function chunk(type, data) {
   const out = Buffer.alloc(data.length + 12); out.writeUInt32BE(data.length); out.write(type, 4); data.copy(out, 8);

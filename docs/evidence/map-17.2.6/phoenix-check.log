@@ -1,0 +1,1149 @@
+
+> check
+> npm run typecheck && npm test && npm run build
+
+
+> typecheck
+> tsc --noEmit
+
+
+> test
+> node --conditions=td3-legacy-battlefield --test && node --test test/m3-original-battlefield.test.mjs
+
+✔ Vite serves the application page and its TypeScript entry (1264.860415ms)
+✔ economy commits in sequence and each operation handles retry and restore (13.701014ms)
+✔ last shop stock and shared recipe materials can be committed only once (0.698293ms)
+✔ C01 accepts equality, applies upgrades before attacks, and stops before attacks on overrun (11.391139ms)
+✔ later batches permit temporary overrun and later clears wait for the progress prefix (6.911574ms)
+✔ a later first batch checks residual enemies and counts only in-bounds containment points (4.102038ms)
+✔ real content clears mainline, continues past endless wave five and restores deterministically (1446.390819ms)
+✔ clock replay matches at 1×, 4× and after paused or chunked recovery (135.117354ms)
+✔ official batches spawn without overlap and avoid collisions while moving (5.719427ms)
+✔ M1 content has valid placement, versions, and wave references (6.942912ms)
+✔ opening gold and first-wave rewards fund all five economy actions for either draw (4.404357ms)
+✔ every M1 unit ships a linked MDX, a BLP1 texture, and a moving attack clip (35.635697ms)
+✔ same-time callbacks keep enqueue order, including cancellation and zero delay (31.452045ms)
+✔ periodic timers keep their cadence and identity across sliced snapshot recovery (1.099296ms)
+✔ terminal dispatch stops catch-up at the event before another same-time callback (0.473608ms)
+✔ a suspended dispatch claims its event once and leaves later same-time work queued (0.573671ms)
+✔ client portraits reference real cameras and original unit scales exclude substitutions (1565.711813ms)
+✔ all active items, cards and event boxes have registered ground models (1.545245ms)
+✖ M2-03 tower and mainline samples match catalog files and decode every material texture and required sequence (2.796062ms)
+✔ command auto modes survive snapshot and default on in a new match (22.177957ms)
+✔ worker move uses approach path and stop cancels it (17.106495ms)
+✔ fixed tower focus accepts only reachable enemies and releases invalid targets (56.002019ms)
+✔ ground drop uses the requested point and fixed towers cannot drop beyond the original 1000 range (16.481839ms)
+✔ selected buyer receives purchases even with a full worker inventory, including after restore (3.741754ms)
+✔ DNC uses the existing simulated day clock and original distinct ambient intensities (5.804067ms)
+✔ exported source Hermite lighting agrees with the pinned MDX interpolator (37.089616ms)
+✔ all 36 source attachments inherit their parent node transforms with independent visibility (28.930411ms)
+✔ native death PREM emits complete child models, moves with gravity and expires without replay (110.863748ms)
+✔ a visible attachment keeps its identity and age when the parent changes animation (22.434291ms)
+✔ the previous zero-delta path leaves a real pure-particle asset invisible (7.451905ms)
+✔ pure particles and global sequences advance with game time and remain paused (39.428842ms)
+✔ instances keep independent particles, clocks and transforms without allocating a renderer (4.175412ms)
+✔ restoring an old continuous effect warms only its surviving history and retains global phase (14.209311ms)
+✔ ribbon lifetime follows game time, including 4x and time reset (64.273033ms)
+✔ a long hidden interval samples only its final surviving animation window (19.086748ms)
+✖ Historical M2 content and the active pools resolve their qualification providers, skills, worker chains and recipes (10.810849ms)
+✔ M2 opening, construction, cancellation and refund are ordered and survive a snapshot (65.959858ms)
+✔ all 13 M2 qualification chains consume five cards at the exchange and require completed Max construction (120.389418ms)
+✖ M2 bounded queue drains equivalently at 1×, 4×, paused and restored in slices (283.118893ms)
+✔ the M2 scheduler executes 2300 regular arrivals and cancels the tied last batch before timeout (2742.325358ms)
+✖ ordinary and final-boss C01 use the first batch atomically, permit equality, and ignore the outside (20.463071ms)
+✔ M2 placement respects disk boundaries and route sweeps avoid crossing occupied disks (0.781672ms)
+✔ A02 head-on traffic replans and passes on the same layer without overlap (16.317316ms)
+✔ A02 detours static terrain, waits when boxed in, and resumes after removal (19.48454ms)
+✔ A02 following units keep their spacing and complete multiple laps (81.601131ms)
+✔ A02 actual waves keep live residual enemies, save the route, and obey next-wave C01 (29191.959607ms)
+✔ A02 far build approaches without spending, then commits after snapshot recovery (5.012326ms)
+✔ A02 placement rejects an unaffordable or over-capacity build without partial state (3.217196ms)
+✔ reference layout has usable building plots, keeps roads clear, and connects all rings (5.314768ms)
+✔ horizontal connectors match the vertical outer-middle-inner chains and stop before the centre (0.919793ms)
+✔ M2 hero learning spends one point, requires the next rank level, and resumes without replay (3.658475ms)
+✔ M2 last prerequisite recycle immediately removes qualification and the next level strips to twenty (2.153675ms)
+✔ M2 recycling a completed level-two arrow tower pays object points only once (1.43641ms)
+✔ M2 prayer books share six worker slots, stack on an open slot purchase and grant XP only once (5.121405ms)
+✔ starter gifts keep item order, defer the choice until use and survive retry (12.123895ms)
+✔ chest use consumes the oldest slotted matching box and one key before reward delivery (2.023553ms)
+✔ worker auto-craft uses separate copies, re-enters on pickup and cannot consume twice (1.693911ms)
+✔ normal shop materials craft a real recipe at the source prices (1.982217ms)
+✔ worker talent book is one-time and wave milestones preserve the active cooldown across resume (2.853271ms)
+✔ talent card transactions use exact slots and eligible pools, and relocation keeps instance identity (3.274685ms)
+✔ equipment transfer preserves the instance and enforces new admission after qualification is lost (3.701857ms)
+✔ the displayed attack range matches acquisition and equipment, with a separate windup buffer (13.177111ms)
+✔ W013 applies only to heroes and W019 grows on an actual level or promotion (1.036039ms)
+✔ mystery stock uses seven draws, caps duplicates, refreshes only once manually and survives failed buys (1.347877ms)
+✖ 24 challenge stages retain source templates and grant stage rewards once after actual death callbacks (5.895471ms)
+✔ m523 reward book purchases once, crafts i265 and wave 54 removes both living and pending challenge units (1.420331ms)
+✔ ordinary attacks and immolation earn repeatable bounty and XP on a real wave (1038.96097ms)
+✔ full worker inventory can buy immediate lumber, and wave reward retries keep one instance (0.699697ms)
+✔ stage-45 charm uses the no-killer death route once, including a live Boss (0.897321ms)
+✔ overdraft applies to subsequent mainline spawn at closure and preserves its welfare multiplier points (0.699291ms)
+✔ each circle sword converts at 1400 only after an attributed monster death (1.090632ms)
+✔ a real tower weapon commits the fatal Boss hit and stops scheduled events (2.033385ms)
+✔ Shadow Shaman casts eight independent wards with attacks and expiry surviving a snapshot (275.709825ms)
+✔ season points credit restored tasks and cross each original reward node once (0.876854ms)
+✔ Q22 applies absent solo support on restore without crediting the same reward twice (0.455863ms)
+✔ all 13 M2 season tasks honor thresholds, eligible nodes and refresh without reissuing rewards (0.514572ms)
+✔ season counters respond to real welfare, terminal, overdraft, draw, construction and challenge callbacks (4.465811ms)
+✔ A18 fixture distinguishes the forged sword and chest paths for all three items (20.043905ms)
+✔ i256 uses a live selected target, rewards the worker without a kill and recovers its cooldown (0.900219ms)
+✔ N116 commits the target at effect time, clears positive effects and restores staged movement (5.790389ms)
+✔ N116 skips an immune target at selection and never replaces an invalidated target at effect time (2.123556ms)
+✔ N001 and N002 keep their ordinary projectile and lock the armed bonus before windup (2.24565ms)
+✔ N041 through N044 summon two independent wolves with tiered Feedback and finite duration (11.611754ms)
+✔ a single wolf takes a routed move, an explicit attack and a stop across a saved order (43.073778ms)
+✔ A18 real death dispatch drops the four-tier chest or key once at the death point (3.378939ms)
+✔ N045 through N047 retain a fixed field, stage 120 arrows, and resume deterministically (94.566193ms)
+✔ sword rain hits enemy structures and unit debris without destroying terrain or hitting air (1.301085ms)
+✔ Q20 transforms a real Tiny tower in place and persists the skill slots and equipment transaction (3.735035ms)
+✔ Max Necromancy uses live gear and mana, shares the cooldown and expires its two registered entities (2.91253ms)
+✔ Q46 growth attack survives qualification downgrade, restore and form change (5.052838ms)
+✔ manual self-buff settles without a target and shares automatic cooldown after restore (2.040637ms)
+✔ mana restoration settles charges and independent Soul Ring debt across a snapshot (0.92192ms)
+✔ H005 actual casts settle every rank and A021 multiplies their nonlethal magic hits (11.86041ms)
+✖ H012 ranks drive arrow costs, Strafe duration and Devour's independent timed attack contribution (1.634354ms)
+✔ H012 manual orb uses its 1300 range and charges only after a valid windup (1.209971ms)
+✔ H012 automatic flame yields to eligible corrosion while a manually aimed arrow uses only its own orb (1.395669ms)
+✔ N001 manual flame runs one equipment spell effect at release and its auto toggle produces none (1.162351ms)
+✔ T03 gear changes preserve elapsed weapon work across windup, cooldown and saved backswing (1.627412ms)
+✔ T03 a rate change ordered before a due windup preserves its timer and uses the new rate for recovery (0.745044ms)
+✔ T03 i304 changes only the remaining fraction of a running cooldown (2.544853ms)
+✔ T03 restores a b106 cooldown that finishes before its windup without launching twice (2.358093ms)
+✔ N061–N063 frenzy uses the bound spell cost, preserves its rank through an upgrade, and replaces on recast (3.721451ms)
+✔ N088 has a closed aura radius, does not stack equal sources, and updates movement and running attack timing (2.015193ms)
+✔ N517 chills the melee striker's active recovery and cooldown, then restores its rate after a saved tick (3.016397ms)
+✔ A067 avalanche uses a distinct same-clock source and interrupts only eligible ground targets (1.830584ms)
+✔ N003 applies physical bash to magic-immune ground and adds damage without stunning structures (1.434418ms)
+✔ N006 stomp damages structures but filters immune units before applying stun (2.177696ms)
+✔ N007 selects visible side targets by creation ID and keeps one shared raw weapon amount (1.64247ms)
+✔ N020–N022 manual fire uses closed weapon range, fixed flight and splash without attacking nearby items (3.313827ms)
+✔ N020–N022 a targeted ground item and same-time pickup keep their queue order across restore (2.768776ms)
+✔ N020 removes a destroyed ground card and finishes the worker's obsolete pickup order (0.876702ms)
+✔ B03 entry zero skips reactions while N533 zero still consumes an existing N526 shield (1.084683ms)
+✔ ordinary weapons reject protected targets before acquisition and before hit rolls (0.939304ms)
+✔ i204 assigns one actual q007 source to the volley and retains its owning tower (0.995686ms)
+✔ q007 queues one capped volley, keeps captured attack, and rechecks its primary after a saved handoff (1.185218ms)
+✔ N068 reads unclamped attack speed and zeros the parent after its separate range damage (1.308415ms)
+✔ the two infernal checks and Q36/Q37 each roll on attack damage without a matching ability (0.90366ms)
+✔ N017 T038 hits at sweep contact, preserves its q001 after retirement, and survives reload past the caster lifetime (1.827183ms)
+✔ N054 commits its closed-area child packets in creation order before the original hit (1.101795ms)
+✔ Q45 applies a cold-arrow slot without overwriting equipped frost and leaves immune targets slowed by neither arrow (2.342816ms)
+✔ N058 submits a separate T039 chain in range order with one actual source and only a primary shield check (1.557987ms)
+✔ Alit presents the ordinary lizard attack after its visual delay independently of T039 (0.916951ms)
+✔ i322 reads the owner's current raw attack speed when the sweep hits (0.83883ms)
+✔ a serpent ward arrow survives natural expiry and resolves with no attribution after its owner leaves (1.180784ms)
+✔ N525 checks the owner position only for actual temporary sources and skips the absent owner (0.790868ms)
+✔ a naturally expired ward preserves green and blue contracts on an already committed arrow after reload (0.896534ms)
+✔ B03 i263 executes its divine child before committing the unchanged parent amount (0.498086ms)
+✔ q025 respects the first N521 protection and bypasses an existing grave and T202 (1.060277ms)
+✔ N582–N584 reanimate in place on strict overkill without registering a death (3.391514ms)
+✔ N536 dispels frost above ten percent, while an independent BPSE survives the purge (1.238449ms)
+✔ dispelling or killing one A093 target ends its channel without releasing a different target (3.1998ms)
+✔ N709 reads the previous resistance for a magic packet and updates at the current life threshold (1.400248ms)
+✖ Demonflame toggles in its original slot and restores the next self-damage tick (1.363628ms)
+✔ A069 applies the template multiplier at the time of each real learning event (0.383508ms)
+✔ i310 grants A154 only at pickup, gives its initial cooldown and revokes it on transfer (2.552305ms)
+✔ i312–i314 grant their own experience values and keep independent 180 second cooldowns (2.718414ms)
+✔ N518 hides after its fade and i206 reveals it only while an equipped source is in range (3.374908ms)
+✔ N519 chooses the first nearby tower, survives a cast snapshot, and reduces its next weapon shot (2.976323ms)
+✔ N511 taunts only towers that can accept an ordinary attack order (1.632455ms)
+✔ N576 uses one independent egg and resolves surviving and destroyed snapshots differently (3.450061ms)
+✔ N706–N708 apply two-second attack slows once per active mark (1.680094ms)
+✔ N710–N712 spend mana at effect and apply their distinct low-life or summon behavior (1.679931ms)
+✔ i235 rejects an out-of-range site and preserves a placed detector after its caster is recycled (1.069784ms)
+✔ P000 learning installs P200 and the divine book reads the saved form independently of the rank (1.493969ms)
+✔ divine crystal failure consumes its charge and a max-star gem refunds via ordinary delivery (1.384492ms)
+✔ a ground rune bypasses a full bag and a no-killer charm records the Boss death (2.06934ms)
+✔ manual spell targets distinguish empty ground from a missing unit and survive the windup snapshot (1.78606ms)
+✔ A092 reserves the first slot for the shielded primary target and orders eligible fork links by creation (1.92697ms)
+✔ i310 changes the learned ward slot at pickup and existing A095 wards outlive the item transfer (2.51547ms)
+✔ i200 and i265 compose their documented magic-resistance penetration in the live damage path (0.809452ms)
+✔ i276 seals life directly and returns eighty percent of the amount after a saved six-second window (0.989601ms)
+✔ i276 accounts for N532 regeneration before sealing and before returning life (1.026315ms)
+✔ i276 automatic order saves the exact item and does not spend after an earlier same-clock transfer (1.531841ms)
+✔ i281 starts the shared lock on launch and waits for actual missile contact after restore (1.765088ms)
+✔ i325 completes only the elapsed whole seconds when stopped after restoring the channel (1.520323ms)
+✔ i325 queues the selected ground point at 800 outside weapon range and rechecks the exact item (2.79989ms)
+✔ i325 applies i327 then P222 to the remaining cooldown when a saved channel ends early (1.310966ms)
+✔ Q18 J006 pays at 5 and 120 battle seconds without granting manual J001 income (0.822076ms)
+✔ serpent contracts run inside B03, skip an entry-zero parent, and resolve green before blue (2.553222ms)
+✔ T044 pulses without damage and T045 casts a targetless shell only when its caster can act (2.311185ms)
+✔ T049 interrupts the windup, overrides movement and leaves its delayed physical packet independent of hex (1.563747ms)
+✔ i279 consumes two eligible casts and keeps its own flame source after recycling and restoration (1.289718ms)
+✔ P217 runs before the ash hood on an eligible instant cast and expires after restoring (1.023863ms)
+✔ ash hood saves charges without a center and rechecks current health between magic and divine waves (1.555195ms)
+✔ A151 scepter arrow takes the first same-time shield or restores its own life debit after reload (6.360182ms)
+✔ A151 a saved partial homing step uses the elapsed flight when its target moves (1.411661ms)
+✔ A020 scepter can select the same still-living unit for two separately sourced bolts (0.711213ms)
+✔ restored spell windup cancels before effect without mana, cooldown or item callbacks (0.854969ms)
+✔ A093 stopping the primary link leaves the independently sourced link running after reload (0.977241ms)
+✔ A171 queues each discovered target once and its launched hammer can hit after the caster is recycled (1.58405ms)
+✔ A172 keeps separate zone casters and resolves touching circles after its owner leaves (1.733175ms)
+✔ m052 death marks nearby actual units; its weakened owner does not halve a distant ward arrow (0.684947ms)
+✔ i327 grows maximum mana without healing, then reads actual cooldown at ENDCAST before P222 (0.75202ms)
+✔ i722 copies weapon inputs once and keeps the illusion's own prior critical instances (1.927964ms)
+✔ automatic Alchemist casts Acid Spray before Chemical Rage when both are ready (59.037203ms)
+✔ A110 enters all six original templates immediately and restores intact hero, HP and both weapons after twenty seconds (43.167278ms)
+✔ A108 divides captured gold by the two actual alchemists, then applies the independent armor zone around six fixed pulses (15.912ms)
+✔ A109 rewards first learning and live credited kills with a dynamic transformation cap, then expires only its own streak (9.79336ms)
+✔ A158 independently caps mana drain and excludes the real Scepter bonus from A159 (49.38961ms)
+✔ A159 scalar grants expire independently after changing skin, losing ranks and reading a save (8.211811ms)
+✔ A159 halves the real illusion grant and leaves the source's full mana drain (4.791156ms)
+✔ A160 refills first and resolves the closed range independently of its later N535-blocked projectile (25.63319ms)
+✔ A160 manually controls zero-deficit targets, and real Scepter doubles only the scripted damage (6.991927ms)
+✔ A160 automatic selection is only the current attack target strictly below half mana (52.123234ms)
+✔ Berserker's Call stuns immediately and tracks ten independent damage ticks after refresh (53.692746ms)
+✔ Counter Helix's active does not silence attack-triggered Helix during its cooldown (10.383833ms)
+✖ Culling Blade preserves failed Scepter attempts, then halves the live cooldown on success (20.838313ms)
+✔ DPS aggregates same-time packets, counts actual HP loss, expires at one second and survives restore (30.60199ms)
+✔ welfare spawns both gold units, records effective damage and settles exactly once after 20 seconds (3.876762ms)
+✔ independent summon packets aggregate under their owning tower without depending on floating hit history (12.973767ms)
+✔ A214 samples both actual axes independently at .03s and rereads a scepter on return at 1.92s (98.071033ms)
+✔ A215 grants actual paired templates, detector and persistent birth haste; groups coexist for two seconds (17.009759ms)
+✔ hawk weapon damage becomes a real lightning chain while boar venom applies only to main impacts (23.591984ms)
+✔ A043 uses native ground targeting for five pulses and keeps the carrier after owner recycling (88.252336ms)
+✔ A045 moves its proxy instead of the hero, changes packet with a live scepter and resumes without repeating the first hit (28.249186ms)
+✔ A044 native hit rolls full 20% and 2.3× once, separate from the slash (29.856646ms)
+✔ i127 transfers, restores and returns without use; only use-book grants experience (26.487653ms)
+✔ i128 transfers, restores and returns without use; only use-book grants experience (1.671511ms)
+✔ a dropped prayer book preserves its identity and charges through pickup and reload (10.646153ms)
+✔ rejected prayer-book transfers and drops leave the carried book intact (2.991337ms)
+✔ distant prayer-book handoff and drop approach before converting, including after restore (51.489896ms)
+✔ a tower uses its held book without joining the worker movement queue (4.013148ms)
+✔ Shadow Wind resolves its closed stomp, independent nonstacking aura and all six Scepter-marked rebounds across restore (168.517782ms)
+✔ Tracking armor and visibility obey the native shield while the script marker pays the mark owner's live rank (6.838499ms)
+✔ Tracking starts in manual mode and its own native toggle can start a chosen long-range target without an attack (3.71849ms)
+✔ A089 gives the earlier T090 packet its own N535 check before the zero-damage outer stun (3.583255ms)
+✔ Shadow Wind leaves the exact route boundary between movement frames (9.745587ms)
+✔ A181 writes T203 at the closed radius and N535 protects only against the tracked T204 slow (84.973301ms)
+✔ A181 caps each caster, selects the shared encoded armor stage and expires it on any source timer (8.262574ms)
+✔ A181 automated self cast checks 450 and precedes the ordinary quill order (6.11295ms)
+✔ A182 samples its closed circle in engine order and only positive physical packets write independent layers (10.082592ms)
+✔ A183 executes the fifth, seventh, tenth and repeating twelfth layers in order with live attributes (19.184675ms)
+✔ rank-five execution is a q025 packet below the threshold and the capped eleventh cast does not retrigger (17.106049ms)
+✔ A016 keeps a fixed center, replays seven ordered waves and separate frost shards without combat random draws (67.667254ms)
+✔ interrupting A016 ends later damage pulses but leaves its independent slow through the natural deadline (9.139538ms)
+✔ A017 commits B116 before its own closed-circle pulse and applies no spell shield check (2.039421ms)
+✔ A016 Scepter uses the cast rank for T063 without learning A017 and consumes the target shield on the child only (11.012957ms)
+✔ A018 applies both native ranks and stronger nearby choices without adding them together (6.492144ms)
+✔ S082 retains learned crystal skills, cooldown and the A018 state after G039 restore (1.649286ms)
+✔ A070 uses 3 mana only at committed flight and applies target-specific frost on arrival (149.224745ms)
+✔ A071 and A072 survive forms and reload without replaying paid gains (16.486081ms)
+✔ A201 freezes the target list, consumes N535 only for T228 and hits at 0.52 after 25 exact positions (84.034847ms)
+✔ A201 a forced second commit abandons the previous timer without its finishing damage (15.241808ms)
+✔ A202 commits a live scepter amount, follows the receiver and executes all 50 real shield-free pulses (20.660907ms)
+✔ A202 replaces by actual receiver and retains an independently timed corpse point after native summon death (6.056995ms)
+✔ A203 creates clean individual receivers from the source template and ignores replicas for capacity and unowned expiry rewards (17.091672ms)
+✔ A203's replica is independently killed by an actual A201 and awards a normal player kill before natural expiry (9.803622ms)
+✔ Carrion Swarm expands continuously and does not consume a target's spell shield (92.180087ms)
+✔ Spirit Siphon creates separate shielded links with captured intervals and retracts its exact temporary intelligence (8.916962ms)
+✔ Exorcism uses each live flying spirit to attack, submits a separate magic hit and returns mana (33.069959ms)
+✔ Exorcism captures count once, samples each birth's skin and Scepter, then retires and removes at fifteen/sixteen seconds (9.369527ms)
+✔ Exorcism control returns only spirits beyond 900, and surviving idle spirits receive an Atwa roam (35.41375ms)
+✔ Devour's pending reward survives round-trip; Steal has a separate slot and digest lock (80.110191ms)
+✔ Scorched Earth pulses immediately, samples dynamic ranks, and includes the exact radius (11.837404ms)
+✔ Doom consumes a spell shield before the curse and its tenth tick clears only its own state (4.360803ms)
+✔ Borrowing replaces the prior actionable slot and Sacrifice restores mana from target maximum life (4.359364ms)
+✔ Stomp's hit and strength-scaled auxiliary stun stay within the exact 1200 radius (3.541026ms)
+✔ Mystic Snake carries only the actual extracted mana through both hops and the restored return flight (20.625463ms)
+✔ Chaos Bolt holds its launch stun after Steal changes and skips the late rank-based damage (1.757141ms)
+✔ Tidal Surge keeps two independent projectiles through one shield and applies the later armor window (3.295144ms)
+✔ Battle shout locks ground movement independently and loads its poison only after the carrier windup (1.556511ms)
+✔ Frost Shield observes its recipient's later position and has no effect before the first scheduled pulse (1.72911ms)
+✔ Life Drain keeps an immutable pulse amount while crediting only the currently borrowed rank (12.712515ms)
+✔ Borrowed wolves use their exact template, count and contract before normal expiry (5.48616ms)
+✔ Borrowed native crit respects the exact 10% threshold and Force deals the actual wielder's maximum-life splash (22.396769ms)
+✔ Borrowed Dragon Blood grows maximum life only, and Track rewards its actual marked owner and current rank (2.392194ms)
+✔ Borrowed Fury and ordinary Bloodlust have their distinct lifetimes and can overlap (2.166297ms)
+✔ Infernal Blade reads each pulse's health and live rank, with a separately shielded stun (1.928324ms)
+✔ Weave only reduces armor inside its closed radius and holds its own expiry (2.182467ms)
+✔ Overwhelming Odds weights each mapped boss fivefold and excludes a target just outside 400 (2.791152ms)
+✔ The strongest closed-radius spell aura wins, and damage updates when the emitter leaves (1.500555ms)
+✔ Borrowed Overpower shares the carrier and rate, and Totem releases on the first accepted hit (12.650381ms)
+✔ Slithereen Crush stuns for the specified duration and Whirlwind reads health before the first packet (7.267789ms)
+✔ Doom's skin preserves the stolen slot and Blink uses its selected rank, windup and delayed relocation (3.510047ms)
+✔ both dragon abilities learn and enter every actual ranked template, then return the same hero and inventory (68.697767ms)
+✔ lance removal and transformation restore range at exact times, with independent scepter cooldown and bloodline max life (12.146282ms)
+✔ scepter with Octarine Core shortens the cooldown but cannot refresh an occupied dragon shape (3.446404ms)
+✔ breath creates two fixed centers using bloodline lifetime, and neither same-time expiry nor reload adds a pulse (73.848485ms)
+✔ a real green-dragon projectile keeps poison through return and a blue dragon chills splash without consuming spell shields (24.629913ms)
+✔ Nether Blast captures its dose and uses form-specific .8/.2 second commits on a closed 500 radius (57.743854ms)
+✔ Decrepify has independent shield checks and gives exact half weapon and one-and-a-half magic until expiry (11.528277ms)
+✔ Life Drain applies sixteen timed life and mana packets and preserves its ordinary rank across reload (5.920352ms)
+✔ A Scepter auxiliary owns one target, converts only with live B100 and stops on actual stop command (42.269267ms)
+✔ A shield prevents the whole main channel and leaving 1000 cancels pending packets (2.876666ms)
+✔ A178 snapshots the first four members, shields only control, and keeps ticking moved targets at live rank (111.118628ms)
+✔ A179 follows the live tower and advances exactly 15 independent pulses through a reload (4.37417ms)
+✔ A180 holds a real attack queue, advances each listed enemy and restores the saved position after the last target (29.577301ms)
+✔ A195 fires exactly 30 independent contacts, while N535 remains untouched and JSON restores the repeating timer (96.226308ms)
+✔ A195 a blank interval skips the draw and never delays the next voluntary firing opportunity (15.536819ms)
+✔ A196 starts instantly and emits 1600-speed side rockets through the actual closed 1000 radius (21.542763ms)
+✔ A196 automatically spends its first allowance and cancelling that windup does not refund it (7.208652ms)
+✔ A196 late secondary keeps the gear's physical multiplier but does not roll its T217 special (36.898905ms)
+✔ A196 a base-form rocket already in flight reads live T217 and i132 after S402 (28.316997ms)
+✔ A196 the last reserved round still launches, then the next start clears the marker without a fourth rocket (3.725669ms)
+✔ A197 separates area from individual shield/slow, uses live second rank and preserves saved S402 effects (3.81557ms)
+✔ A197 replaces only unfired impacts and keeps the first impact's prior slow (10.336247ms)
+✔ i546 checks score and material before delivering and binding the i506 fallback exactly once (21.02416ms)
+✔ i549 uses real opening SR once and shares the wave 41 cap without ordinary score debit (2.351978ms)
+✔ actual H034 weapon damage costs one percent before learning and keeps each spear's six ticks independent (39.988862ms)
+✔ a low-life attack starts one eight-tick recovery and no self cost before the first tick (2.781277ms)
+✔ A116 preserves one periodic timestamp across level changes and writes the live HP tier after a reload (2.460811ms)
+✔ A117's shielded cast still pays current life and damages, while Roche's fraction halves (34.108469ms)
+✔ L05 pawns a bought instance once at the real vendor without changing other resources or stock (33.77009ms)
+✔ L05 settles current charges and instance permission at commit time (11.874863ms)
+✔ Soul Ring is bought as ordinary materials, crafted, and repaid after transfer and snapshot (24.865909ms)
+✖ Dragon Lance retains both copies of its repeated recipe material and expands artillery range (0.990923ms)
+✔ Black King Bar pays mana once, blocks hostile control, and expires after a saved handoff (88.013567ms)
+✔ Force Staff uses bought materials, replaces an invalid cast's item, then teleports after a snapshot (17.532748ms)
+✖ Boots of Travel replaces the same tower's queued Force Staff cast and has its own cooldown (0.572141ms)
+✔ Bloodthorn shares Orchid cooldown and settles exactly one final-damage window after handoff (12.625528ms)
+✔ Mirror items snapshot their count, output, independent lifetime and common cooldown (149.934049ms)
+✔ Red summon contract replaces the parent with separate armor-ignoring child packets (15.122593ms)
+✔ Boundless Strike hits at contact, then activates Jingu without changing the activating hit (82.833908ms)
+✖ Monkey formation creates independent two-ring members, current skin and current scepter (8.125791ms)
+✔ Jingu counts ordinary attack start and applies live sure-hit to the primary (46.385007ms)
+✔ Monkey hits count once, apply the native hero modifier only, and survive owner removal (5.57518ms)
+✔ A189 holds the committed point and Q76 continuous amount, including real staff transfer and exact blind lifetime (75.963157ms)
+✔ A189 zero release writes only a legal blind, safe with shield and immunity, and windup cancellation produces no wave (4.013727ms)
+✔ A191 late launch reads live rank, aim, and staff, while staff contact reads live natural INT and independently ordered blind (39.628691ms)
+✔ A190 ordinary Chakra uses only a pre-commit token, consumes it on ENDCAST, and preserves its new self grant (2.47331ms)
+✔ A190 staff restores target max-mana fraction and seven-second haste does not stack with i327 (4.160316ms)
+✔ ordinary Spirit Form reads but does not refresh the real blind left by Illuminate (1.670113ms)
+✔ Torrent damages at the closed radius and restores its shield-independent two-second lift (32.228075ms)
+✔ Tidebringer spends only its own raw attack bonus on impact and restores the new learned rank across S102 (33.157431ms)
+✔ Ghost Fleet retains three captured scepter waves without counting repeats as fresh aura collisions (59.6521ms)
+✔ Tidebringer uses the stronger equipped cleave first and keeps its own closed-circle damage (9.892648ms)
+✔ A132 counts living Player 11 heroes as five and applies one synchronous physical snapshot (136.281834ms)
+✔ A133 purges a target before rank comparison and preserves the strongest seven-second buff on save (3.573265ms)
+✔ A134 rejects ordinary units, observes a shielded Boss killed by another source, and keeps the capped gain through skin (9.10779ms)
+✔ A134 locks only movement for five seconds without charging mana or reducing failed cooldown (1.866627ms)
+✖ Dark Ritual uses normal kill ownership and restores the skill's mana gain, excluding map bosses (27.526359ms)
+✔ Frost Armor submits its first and four future damage packets while the slow independently checks N535 (39.314583ms)
+✔ Chain Frost has ten real ordered contacts, revisits candidates, and stuns only its first target (6.167531ms)
+✔ A real Scepter widens each Chain Frost contact to a 300-area packet (3.525795ms)
+✔ Dark Ritual and stolen Dark Ritual exclude the real welfare unit identities from manual and automatic targeting (5.166334ms)
+✔ A236 uses six fixed circles, hits once, and owns an independent 80-step pause (100.709838ms)
+✔ A237 creates each T406 carrier, sets native form and independently reevaluates the tail radius (4.372312ms)
+✔ A237 latest BOhx owns expiry and an empty casting circle still issues the tail (11.452333ms)
+✔ A238 rewrites the actual q059 parent using rank-one max HP and rank-two current HP (6.725151ms)
+✔ A238 scepter candidates and N535 are per carrier, with live kill stacks and permanent cap (52.136175ms)
+✔ A238 grants no stack until the original q059 packet gets past actual death protection (4.474572ms)
+✔ concurrent readers share one download and later reads use HTTP cache without double counting (457.453253ms)
+✔ only production hashed URLs force HTTP cache; development files revalidate normally (26.030457ms)
+✔ a cacheable HTTP failure remains visible and retries bypass cache before recovering (30.30389ms)
+✔ a cached 404 is checked once against the network and can succeed after a page reload (8.08383ms)
+✔ persistent 503 errors stop after one cache revalidation instead of retrying forever (18.530024ms)
+✔ a stalled response header aborts after 30 seconds and direct read retries it (19.537889ms)
+✔ body progress resets the timeout, but a stalled stream fails without marking completion (24.866537ms)
+✔ A052 launches at most three 500-radius hops with the firing rank preserved across reload (62.417684ms)
+✔ A053 contributes the strongest flat blessing once, without replacing other spell rules (5.465729ms)
+✔ A054 ends before tick ten, restores nine pulses and uses a separate zero-damage T120 (55.602181ms)
+✔ A169 uses all six native weapons and one life rebase, then returns the original hero after exactly 18 seconds (65.573695ms)
+✔ A167 snapshots only its true summoner's A168, then replaces that owner's old group and preserves rank on reload (6.29105ms)
+✔ A169 ENDCAST clamps both cooldown reductions and a released ranked weapon preserves its crit after return (31.631509ms)
+✔ A168 increases both actual self weapon submissions and leaves an adjacent ally's weapon unchanged (24.536462ms)
+✔ A186 actual wave reaches the expanded disk at the analytical instant, then moves 40 on impact and three more times (59.455832ms)
+✔ A186 effective i310 commits T205's staff rank and keeps doubled wave after removal (5.881241ms)
+✔ A187 timed strength is only upgraded or refreshed by an equal/higher rank and cleaves from actual melee damage (4.928429ms)
+✔ A187 gives the same attack channel to a real ranged tower without adding melee cleave (11.021753ms)
+✔ A188 preserves dynamic nearest-anchor shifts and cancels prior A186 displacement before the no-owner stomp (10.763094ms)
+✔ A188 staff's closed 1400 growth cap affects relocation independently of the actual stomp circle (2.459619ms)
+✔ A187 automatic issue reuses its last living ally and falls back to self when the ally is recycled (7.924723ms)
+✔ A006 grants its independent T002 rank, and the two engineering forms preserve the split-arrow slot without resetting locks (30.762892ms)
+✔ A098/A100 add exactly two fixed attack without split-arrow learning or percentage amplification (29.309303ms)
+✔ A005 fires two ordered secondary arrows at 1200, includes the 1300 edge and starts one two-second lock (4.218052ms)
+✔ A007 exact probability and shared pause survive replay, and an old end releases a later record (16.842599ms)
+✔ A007 table membership doubles the actual T302 projectile, independently of Shell's early pause release (52.375962ms)
+✔ A223 does not displace the tower, launches the q057 wave, and executes the equipment and physical child before its magic mother (54.831568ms)
+✔ A224 stamps stun at release but uses live attributes, rank and boss-only life scale at arrival (5.697151ms)
+✔ A225 applies paid ranks, reverses a running shift, rebases S352 growth, and stops at one donor point (6.036554ms)
+✔ A225 enforces strict life and mana gates and does not retain T299 after level gains (3.341732ms)
+✔ A225 mirror-copy protection gives each actual i272 image the full temporary health and leaves the original intact (35.217314ms)
+✔ A224 then A223 are considered in native auto-cast order from an actual attack step (3.291149ms)
+✔ transverse contact solves along and lateral motion within the same movement interval (4.934493ms)
+✔ a target traveling along the transverse plane contacts when its lateral displacement fits (0.436124ms)
+✔ a moving disk contact retains both crossing roots and detects closed tangency (0.629551ms)
+✔ a separate teleport discontinuity has endpoints with no interpolated contact (0.408376ms)
+✔ stationary intervals and exact terminal boundaries use the same B05 microsecond rounding (0.472324ms)
+✔ published movement yields exact longitudinal/lateral wave contacts and survives JSON mid-flight (60.330452ms)
+✔ interposed N006 stun commits earlier travel and cancels a now-impossible lateral hit (33.361804ms)
+✔ a planned waypoint consumes its route draw only when the unit actually enters (3.622711ms)
+✔ synchronously crossing circular trajectories cannot reserve the same path (0.742156ms)
+✔ two transverse waves crossing on the same microsecond keep creation order after replanning (1.899367ms)
+✔ a solid ground blocker prevents a predicted premature crossing (2.015259ms)
+✔ N105–107 updates armor before its own hit and the latest source can weaken BIcb (33.716187ms)
+✔ BIcb remains distinct from equipment B032, persists after source removal and expires (9.720214ms)
+✔ corrosion isn't applied by secondary shots or to ethereal targets (1.35527ms)
+✔ A046 uses 640-speed missiles, current intelligence, strict carrier range and independent shields (141.838428ms)
+✔ A047 maintains one timer per source, reads the current stats and reaches a closed boundary (3.671308ms)
+✔ A048 keeps half credit through skin and reload, respects the cap and only adds earned integers (18.967665ms)
+✔ A046 uses the skin projectile and doubles at the true effective-scepter branch (7.86457ms)
+✔ A192 day deals one physical packet before its saved zero-delay carrier command (109.84304ms)
+✔ A192 still attempts slow if its damage kills and pays for a shielded slow on a living target (4.404224ms)
+✔ A193 natural B05 edges and saved marker state implement Q43 and skip absent or dead units (3.599352ms)
+✔ A194 refresh replaces its timer, keeps skin identity and colors separate from natural night (2.563836ms)
+✔ A192 night hits the closed circle in B04 order and reevaluates separate live slow targets (6.255334ms)
+✔ N089–92 share latest Bloodlust, start after real windup, consume mana once and expire (42.12731ms)
+✔ native Bloodlust chooses the nearest active ally before the caster, ignores a nearer idle ally and can be disabled (3.398448ms)
+✔ A058 multicast reads the live rank for additional T053, uses its own source and survives reload (39.198664ms)
+✔ A059 main selection is hero-only, multicast can add an ordinary ally at the closed 600 boundary (1.946265ms)
+✔ A155 uses live physical HP formula per target, shares stacks across two legitimate casters, and refreshes exactly five seconds (37.102501ms)
+✔ A156 expires independently, blocks mitigable magic without changing movement or preventing native control, and boosts physical (11.145449ms)
+✔ A157 removes B100 before the next purge's independent shield, then measures net health and the living 425 radius (5.412163ms)
+✔ A157 preserves a genuinely dead marked receiver until expiry and uses the current tower's live scepter for the 500 radius (8.032367ms)
+✔ A155 live scepter extends the normal cap while an actual shop boss stays at one stack (18.080345ms)
+✔ A156 uses its distinct 25% physical welfare bonus without creating HP damage (2.308439ms)
+✔ A157 a forced successful recast settles only the source's previous promise before taking the next HP baseline (2.047642ms)
+﹣ 6.25 battlefield uses the original terrain vertices, slot-zero starts and ordered route triggers (4.130985ms) # SKIP
+﹣ 6.25 pathing reproduces every WPM point and rejects footprints crossing blocked cells (0.682323ms) # SKIP
+﹣ 6.25 live mainline builds near the original worker and advances to the original route (0.394112ms) # SKIP
+✔ Arcane Orb pays on its actual weapon commit and only that homing shot gains intelligence after restore (89.390122ms)
+✔ Essence Aura changes current and maximum mana once per learning and uses fallback and exact 30/31 across the boundary (34.238937ms)
+✔ Sanity's Eclipse counts shield and immune targets for separate Scepter gains, reads the gained intelligence, and expires each cast independently (10.162067ms)
+✔ Arcane Orb with a live Scepter delivers one 285-circle packet before its sole Essence recovery draw (3.496311ms)
+✔ A025 learns one real T008 auxiliary, keeps it after the parent rank is removed and preserves it on S152 (44.493793ms)
+✔ A026 restores the matching positive armor fraction on the amount and leaves the target's armor intact (11.714251ms)
+✖ A027 six native multipliers use 10% exactly and remain independent from the later q025 roll (4.512254ms)
+✖ A027 crit cannot bypass evasion while I215 can, and adds I185's fixed +1 after the highest multiplier (3.204867ms)
+✔ A027 q025 succeeds without a crit, retains its timed source and renders the active form's effects (6.052534ms)
+✔ q025 consumes first N521, then bypasses only the already present grave fallback (5.660991ms)
+✔ A027 still consumes the 0–1000 roll on the protected gold target (2.843595ms)
+✖ a real i274 illusion keeps its A027 snapshot and independent kill threshold after the source learns (46.027134ms)
+✔ Spear's three captured contacts can revisit the first target, and its replicas survive loading with separate lifetimes (193.690826ms)
+✔ The paid spear can be shielded, while a lethal unshielded hit still produces a replica at its corpse position (7.602709ms)
+✔ Juxtapose reserves one available place across simultaneous successful attacks and uses A124's inclusive bonus (11.517614ms)
+✔ Real Manta illusions each take a fresh agility snapshot and deal divine damage from that actual snapshot (4.999968ms)
+✔ The first spear image applies the exact A124 2/3 threshold for its own spell-origin attacks (5.994369ms)
+✔ A233 schedules six fixed damage waves while T403 shares one refreshed two-second burn per real target (159.248287ms)
+✔ A234 submits damage first, then separate short nets run through the eighth pulse (8.923557ms)
+✔ A234 survives a mass-death visual burst and restores its original expiry (18.824492ms)
+✔ A235 rewards nearby living towers without the killing blow and only each temporary amount expires (12.595675ms)
+✔ A049 and A130 replace only the active treant formation and keep birth stats after reloading (46.252534ms)
+✔ A050 relocates at +.1 after commit, and an in-flight teleport is not replayed (3.617587ms)
+✔ A051 applies N535 only to the primary and captures a distinct increasing random chain (50.017285ms)
+✔ A051 scepter creates its own temporary treants on hits, with live rank and separate expiry (8.523667ms)
+✔ A06 concurrent exchanges consume five actual card instances once and preserve other slots (47.679839ms)
+✔ A06 failed upgrade debits neither resource, and two simultaneous upgrades debit only once (21.569841ms)
+✔ A07 a carried provider card and a provider under construction or at zero life grant no qualification (1.667251ms)
+✔ A07 a zero-life hero has no B015, while restoring the holder preserves its assignment and RNG (4.843696ms)
+✔ A204 uses four independent shell visits, legal edge 1120 and a captured live weapon field through restore (119.920271ms)
+✔ A205 collects five live-rank beats, keeps independent stopped channels, preserves empty recast and expires the exact S18 bonus (17.815045ms)
+✔ A206 lands after native travel, only strips the selected target, and keeps the final projectile past carrier expiry (45.836818ms)
+✔ A206 captures staff cadence, retains cooldown floor, and A204 uses live B210 equipment entry without an extra weapon packet (6.354124ms)
+✔ A001 cancellation before effect costs nothing; twenty fixed rays keep traveling after follow-through stops (67.439305ms)
+✔ the independent q014 carrier retains native damage after ownership is removed (5.034499ms)
+✔ A001's eastbound ray meets a continuously approaching enemy between anchors (10.524495ms)
+✔ A002 resolves ordinary versus map boss awards, caps each grant, respects actual Scepter and retains gains on S162 (8.891129ms)
+✔ A003 picks the strongest aura at the closed radius and leaves magic-immune targets untouched (14.095218ms)
+✔ N076–78 separates native autocast, permits mechanical targets and respects spell shield at commit (35.550907ms)
+✔ single boulders hit only at impact with the proper hero stun (25.724876ms)
+✔ N082–85 snapshot center and launch distinct q001 carriers retaining targets after owner recycle (11.073477ms)
+✔ N087 preserves ground-only circular geometry and applies separate two-channel slow after damage (1.543913ms)
+✔ N086 uses actual source current maximum life, damage circle centered on target, and retains parent attack (8.234435ms)
+✔ R04 ledger accepts the five restored tasks at their exact goals and each chain closes at 300 once (4.264218ms)
+✔ R04 Spring 2 is awarded only on the actual A112 tick that grants 1680 (75.509236ms)
+✔ N108 uses true point aim, timed contact, and ground/air geometry (71.114175ms)
+✔ N109 uses true point aim, timed contact, and ground/air geometry (2.321182ms)
+✔ N110 uses true point aim, timed contact, and ground/air geometry (6.694337ms)
+✔ I230 begins on completed upgrade, uses a closed radius and removes only its own group (10.521518ms)
+✔ N096–102 use the checked 20% cutoff and each native level's multiplier (37.667818ms)
+✔ A034 is boss-only, launches after .5 s, and restores its delayed marker and actual-source amplification (26.004947ms)
+✔ A034 spell shield intercepts the mark only on projectile contact, including the G046 form (1.642323ms)
+✔ A035 and the independent A036 rating use separate rolls and child damage precedes the main packet (4.627216ms)
+✔ S112 keeps the actual hero and all learned skeleton ranks across G046 transformation and restore (2.90624ms)
+✔ A031 hits the closed 800 radius and separates the magic control mask from physical damage (47.234209ms)
+✔ A032 adds flat damage after its ordinary critical roll and applies no shield or stun to mechanical targets (45.991163ms)
+✔ A033 and item B008 use the strongest slot while I269 contributes a separate 50 armor reduction (12.55134ms)
+✔ I269 grant and revocation use the actual A033 rank at Scepter transfer (11.725516ms)
+✔ S202 changes H009 to G044 without resetting its learned armor aura or actual auxiliary grant (8.839709ms)
+✔ A037 is instant and persists eleven independently sampled closed-radius pulses (85.576718ms)
+✔ A038 heals and expires one independent layer, and A039 reads the layer in the same weapon event (17.444894ms)
+✔ disease clouds independently infect eligible ground units and restore tick order (247.593189ms)
+✔ disease caps at two life before event modifiers and recycling immediately removes its infections (14.714867ms)
+✔ N133 buffs actual physical damage at 500 once, even with two sources, and stops when they leave (8.66143ms)
+✔ N093/N095 refresh and stack their damage but not attack slow, preserving phases through restore (3.258329ms)
+✔ N093/N095 never poison secondary, ethereal or dead targets, and drop on source recycle (4.326497ms)
+✔ N135 buffs actual divine direct damage and ignores temporary sources and physical packets (4.059172ms)
+✔ Desolate rechecks isolation at the closed 150 radius and keeps a separate 0.5s source lock (34.18483ms)
+✔ Refraction saves pre-lethal committed damage and resolves the 900 boundary once (133.03054ms)
+✔ Haunt creates one full-output image per qualifying boss and images can feed an existing Refraction (15.766944ms)
+✔ A125 learns without replacing the bearer, then transfers original items and preserves engine timers across a reload (51.70538ms)
+✔ Q70 withdraws only the matching birth instance, and frenzy waits on the captured bear (3.860873ms)
+✖ form keeps stable IDs and absolute mana, and Q59 roar restrains movement without stunning (12.32359ms)
+✔ a real birth tick applies and removes the owner's scepter without copying bearer equipment (2.501865ms)
+✔ N136 comes from the bear's real melee hit and holds a separate movement lock (87.090801ms)
+✔ automatic Sven casts God's Strength before Storm Hammer when both are ready (37.499627ms)
+✔ A061 commits to a closed point and each hammer can survive independent dispel and restore (51.551684ms)
+✔ S013 remaps three skill slots and cooldown while S014 remaps only Storm Hammer (5.215234ms)
+✔ A062 uses the primary event and max radius, and A063 only amplifies during its twelve-second window (142.819982ms)
+✔ A217 primary twin projectiles follow independent shields and the truncated side wave keeps attribution (83.996509ms)
+✔ Physical i310 swaps the active slot and keeps paid rank and cooldown while its full wave rereads rank (5.629557ms)
+✔ A111 scepter grants and withdrawal swap the same wave slot (2.169079ms)
+✔ A221 hits magic-immune targets at the physical radius and A222 separates lift and native injury (14.372684ms)
+✔ H057 base night regeneration begins at exact dusk and retains strength regeneration in daylight (1.529362ms)
+✔ A073 makes a path first and a blocked segment keeps later independently admitted laser targets (80.198675ms)
+✔ A074 emits exactly 144 independent robots across 24 tracks with restored absolute birth cadence (26.065232ms)
+✖ A074 detonates at contact time with independent ground and closed area checks (5.544791ms)
+✔ A075 cancels independently before and after effect and only natural completion clears the three live cooldowns (41.005283ms)
+✔ A028 uses native ground targeting, a .7 second commit and closed radius without consuming N535 (38.415575ms)
+✔ A029 visits no more than six distinct targets at rank one and gates the whole chain on the first shield (10.408149ms)
+✔ A030 learns one renewing timer and restores live scepter thresholds without duplicate pulses (3.428537ms)
+✔ five active N cards carry the source upgrade routes and terminal aura bindings (2.326342ms)
+✔ N016/N103/N104 affect live melee and ranged weapon bases with closed range and no duplicate bonus (47.354247ms)
+✔ A022 rolls exact level thresholds and keeps T007's shorter lifetime independent (40.589222ms)
+✔ A022 consumes the closed-gate roll, refreshes with actual Scepter and keeps a rejected carrier (17.46129ms)
+✔ A023 accumulates the gain from each recorded release rank and reuses one timer at the cap (4.086015ms)
+✔ a real Mirror Image copies A022's rank but leaves A023 growth and B005 behind (13.91364ms)
+✔ A024 is instant and reads this attack's current rank, life and armor in a separate packet (18.214587ms)
+✔ A024 true Scepter casts N015 from the paid q001 and preserves N535 (2.736693ms)
+✔ new matches use team one-player capacity and the source team welfare curve (4.408008ms)
+✔ shift moves execute in order after a JSON snapshot, and a normal stop clears the queue (25.778516ms)
+✔ patrol survives a snapshot, changes direction, and hold cancels movement (3.634517ms)
+✔ following a removed ally terminates without moving to a stale target (2.734636ms)
+✔ the 35-order limit rejects overflow and replacement cancels every pending command (2.206794ms)
+✔ mainline bear movement stays locked while hold remains available (9.719647ms)
+✔ Fatal Bonds forwards each overlap at the same 25% through the latest actual q039 and expires groups independently (80.278528ms)
+✔ Upheaval stops growing on command, keeps its independent aura for five seconds, and uses the G070 presentation (3.984789ms)
+✔ Rain of Chaos lands as two independent T189 orders at one second, and each unit pulses until its own expiry (13.622969ms)
+✔ Infernal rolls use inclusive 25 and 10, with the second effect reading life after the first, and precede ordinary attack draws (18.360511ms)
+✔ water bounce rank 1 propagates after lethal main hit, with independent contact times and 15% raw falloff (43.368244ms)
+✔ water bounce rank 2 propagates after lethal main hit, with independent contact times and 15% raw falloff (8.081917ms)
+✔ water bounce rank 3 propagates after lethal main hit, with independent contact times and 15% raw falloff (2.583482ms)
+✔ an invalidated next target stops the chain instead of choosing a replacement (1.334623ms)
+✔ recycling the real source cancels an in-flight bounce (5.006363ms)
+✔ N134 boosts nearby actual magical sources once without borrowing aura from another owner (4.390425ms)
+✔ A019 contacts at the calculated time, in ID order, including a closed terminal tangent (45.518727ms)
+✔ A152 uses its own carrier after the owner is removed and preserves the exact queue time on restore (2.765217ms)
+✔ A170 fire and ice have separate wave times and only ice consumes spell shields (3.841137ms)
+✔ i279 expands from its source to a closed 600-unit terminal plane (1.687733ms)
+✔ A019 updates contact when a prior event relocates a live target (2.96447ms)
+✔ A019 cancels an already launched cast when the actual source is removed (1.600551ms)
+✔ ordinary shockwaves spend the last partial budget in contact and creation order (22.494327ms)
+✔ A161 links a selected ally as a waypoint without harming it and delivers separate native carrier stuns (71.983144ms)
+✔ A161 preserves the non-wrapping strict angle test near the western seam (1.823962ms)
+✔ A162 uses the closed transverse wave, live fields and capped raw attack rate for each successive hit (17.80251ms)
+✔ A163 accepted alternate cast unwinds the preparatory windup, rejected command does not, and S332 uses H120 (17.11883ms)
+✔ A163 original cooldown table retains a forced stale callback, restores one C decrement, and keeps B060 separate (2.543724ms)
+✔ A163 uses actual live i310 qualification at impact and applies its separate +5 R and −0.2 C (40.629329ms)
+✔ A163 continues auto selection and a subsequent accepted A162 replaces its uncommitted command (1.864931ms)
+✔ A162 lands at its analytical contact when a flying target enters the width between movement events (6.258838ms)
+✖ A163 magic immunity blocks T171 without undoing committed resource, cycle reduction or restoration (2.881298ms)
+✔ wisp links use a delayed commit, live scepter, segmented stat contribution and exact cutoff (40.707599ms)
+✔ wisp skin swaps the paid slot, keeps old overload until shutoff, and restores allied relocation (6.232686ms)
+✔ A207 reuses prior enemies, reads live rank and adds exactly two jumps with a real equipped scepter (164.612811ms)
+✔ A207 consumes N535 at T231 contact and stops without choosing a different bounce (1.824717ms)
+✔ A207 a carrier whose caster lost the learned spell retains only its ordinary 100-point native packet (3.191693ms)
+✔ A208 snapshots only the original closed circle and includes the first pulse in the second loss calculation (3.477974ms)
+✔ A209 captures its scepter aura at birth, uses live INT for each guard arrow and keeps damage centered on the victim (19.943129ms)
+✔ A207 a forced second throw maintains an independent chain alongside the first (2.936576ms)
+✔ A209 forced replacement removes an existing guard and its arrows, and recycling later leaves the replacement alive (13.531032ms)
+✔ Zeus applies Static Field before Arc Lightning and only the primary consumes N535 (60.332591ms)
+✔ Zeus scepter only grants Cloud on pickup, and restored overlapping clouds run every pulse (13.58086ms)
+✖ Thundergod's Wrath uses distinct boss centers and applies a delayed cooldown even with overlap (4.380511ms)
+✔ restoring an older complete snapshot upgrades its content version and rejects malformed records (27.860706ms)
+✔ all ten challenge families have three source templates and a defined final reward (9.816087ms)
+✔ m501 reserves, survives a snapshot, spawns and rewards only after the full group dies (31.938421ms)
+✔ m502 reserves, survives a snapshot, spawns and rewards only after the full group dies (1.307647ms)
+✔ m503 reserves, survives a snapshot, spawns and rewards only after the full group dies (2.505805ms)
+✔ m511 reserves, survives a snapshot, spawns and rewards only after the full group dies (0.913146ms)
+✔ m512 reserves, survives a snapshot, spawns and rewards only after the full group dies (0.937851ms)
+✔ m513 reserves, survives a snapshot, spawns and rewards only after the full group dies (0.802765ms)
+✔ m521 reserves, survives a snapshot, spawns and rewards only after the full group dies (9.630967ms)
+✔ m522 reserves, survives a snapshot, spawns and rewards only after the full group dies (3.324647ms)
+✔ m523 reserves, survives a snapshot, spawns and rewards only after the full group dies (5.463892ms)
+✔ m531 reserves, survives a snapshot, spawns and rewards only after the full group dies (2.225245ms)
+✔ m532 reserves, survives a snapshot, spawns and rewards only after the full group dies (4.121795ms)
+✔ m533 reserves, survives a snapshot, spawns and rewards only after the full group dies (0.62317ms)
+✔ m541 reserves, survives a snapshot, spawns and rewards only after the full group dies (0.59229ms)
+✔ m542 reserves, survives a snapshot, spawns and rewards only after the full group dies (0.578172ms)
+✔ m543 reserves, survives a snapshot, spawns and rewards only after the full group dies (0.509441ms)
+✔ m551 reserves, survives a snapshot, spawns and rewards only after the full group dies (0.385917ms)
+✔ m552 reserves, survives a snapshot, spawns and rewards only after the full group dies (0.385538ms)
+✔ m553 reserves, survives a snapshot, spawns and rewards only after the full group dies (0.392034ms)
+✔ m561 reserves, survives a snapshot, spawns and rewards only after the full group dies (0.413144ms)
+✔ m562 reserves, survives a snapshot, spawns and rewards only after the full group dies (0.546617ms)
+✔ m563 reserves, survives a snapshot, spawns and rewards only after the full group dies (0.475443ms)
+✔ m571 reserves, survives a snapshot, spawns and rewards only after the full group dies (0.439885ms)
+✔ m572 reserves, survives a snapshot, spawns and rewards only after the full group dies (0.383138ms)
+✔ m573 reserves, survives a snapshot, spawns and rewards only after the full group dies (0.514294ms)
+✔ m591 reserves, survives a snapshot, spawns and rewards only after the full group dies (0.457261ms)
+✔ m592 reserves, survives a snapshot, spawns and rewards only after the full group dies (0.408155ms)
+✔ m593 reserves, survives a snapshot, spawns and rewards only after the full group dies (0.450977ms)
+✔ m601 reserves, survives a snapshot, spawns and rewards only after the full group dies (0.48209ms)
+✔ m602 reserves, survives a snapshot, spawns and rewards only after the full group dies (0.407902ms)
+✔ m603 reserves, survives a snapshot, spawns and rewards only after the full group dies (0.603241ms)
+✔ a new third-tier unlock replaces the previous challenge shelf, including the new two families (1.463762ms)
+✔ wave 54 cancels remaining batches and clears new-family enemies and reward stock across restore (4.982333ms)
+✔ 17.2.6 uses actual summon identities, preserving all thirteen qualification providers (4.09373ms)
+✔ new skill parameters use level-specific instructions and binary high-level overrides (0.821806ms)
+✔ 17.2.6 inherits the newest old profile read-only and never imports old battle objects (60.243239ms)
+✔ Enchantment Totem empowers one attack and delayed Aftershock survives a snapshot at the closed 600 boundary (89.330438ms)
+✔ Echo Slam counts bosses as five and applies one impact (2.6329ms)
+✔ Echo Slam counts bosses as five and applies two scepter impacts (4.276943ms)
+✔ Totem and Echo Slam finish cast recovery through shared cooldown reduction (2.62336ms)
+✔ all 96 recipes resolve defined materials, retaining repeated components and distinct heart identities (6.056534ms)
+✔ crafting Demonflame consumes actual materials, inherits energy and keeps the same item when transferred (21.801085ms)
+✔ Demonflame pulses passively at the closed 600 radius without consuming its carrier life (13.85385ms)
+✔ Eternal picks its attribute on pickup, preserves it on restore and selects again on a new pickup (2.776224ms)
+✔ Poseidon trident applies its source hero restriction and primary attribute: H009 (1.730843ms)
+✔ Poseidon trident applies its source hero restriction and primary attribute: H011 (1.213625ms)
+✔ Poseidon trident applies its source hero restriction and primary attribute: H002 (1.075175ms)
+✔ Poseidon trident applies its source hero restriction and primary attribute: H057 (4.33216ms)
+✔ Poseidon trident applies its source hero restriction and primary attribute: G035 (1.890322ms)
+✔ Poseidon trident applies its source hero restriction and primary attribute: H003 (1.213334ms)
+✔ new mystery books are drawn from the new groups and purchased with their source price and stock (1.492504ms)
+✔ Phoenix comes from its actual i600 opening offer and keeps its innate bloodline after construction and restore (40.978498ms)
+✔ Phoenix Blood adds six permanent maximum life for owner and summoned kills without healing the gained maximum (4.190233ms)
+✔ Fire Spirits preserve actual life spent across restore, arrive after twenty travel steps and one completion tick, and heal current maximum (17.783812ms)
+✔ manual Fire Spirits with inadequate life commit native mana and cooldown but do not spend life or create spirits (0.90721ms)
+✔ Sun Ray uses eight separate 150-radius samples, preserving overlaps and the dedicated current-life formula (2.95997ms)
+✔ Sun Ray stops at ten percent life, and its actual stop action restores range and prevents later damage (2.001918ms)
+✔ Sun Ray accepts a distant focus target and turns gradually rather than snapping the eight samples (2.03705ms)
+✔ Supernova interrupts Ray, preserves five source pulses over exactly four seconds, rebirths and resets only the two specified skills (5.042288ms)
+✔ Ice Phoenix remaps Supernova and learning, keeps existing timers and removes only the original-unit ray range penalty (2.026132ms)
+✔ recycling cancels each Phoenix timer and does not deliver a late burst, heal or rebirth (1.881264ms)
+✔ Sniper is obtained from its actual offered opening card, constructed and learned without a template substitution (28.231454ms)
+✔ Take Aim learns all ranks through the command path, extends acquisition and adds its flat attack (13.907914ms)
+✔ Headshot adds a separate divine packet using current agility and weapon range; ordinary attacks remain (19.198018ms)
+✔ Assassinate H063 tracks moving targets and restores its source projectile and 500-radius splash (11.259141ms)
+✔ Assassinate G084 tracks moving targets and restores its source projectile and 500-radius splash (1.672075ms)
+✔ Assassinate G113 tracks moving targets and restores its source projectile and 500-radius splash (0.990356ms)
+✔ Assassinate cancels on a dead target and magic immunity prevents damage and splash (2.964248ms)
+✔ Assassinate automation prioritizes actual heroes and new skill instructions and hotkeys are available (1.74096ms)
+✔ Assassinate follows shared cooldown reduction after cast recovery (2.079825ms)
+✔ Storm is exchanged for exactly 100 score and an actual SR card, built and restored with its new identity (22.978592ms)
+✔ Static Remnant checks after 0.2 seconds, uses current rank, intellect and maximum mana and the closed 500 radius (18.433073ms)
+✔ independent Static Remnants expire after 60 checks and proximity consumes one even if magic immunity blocks damage (4.359966ms)
+✔ Overload arms without stacking, releases once with current mana and adds a 1.5 second 80% slow at the closed 350 radius (8.777192ms)
+✔ Ball Lightning pays startup and per-step mana, hits once, respects the closed 200 radius and truncates its path to 100-unit blocks (5.249345ms)
+✔ Ball Lightning rejects insufficient startup mana and stops at its actual position when flight mana runs out (1.689326ms)
+✔ Scepter creates a remnant each ten flight steps, and recycling cancels both flight and remnant timers (3.463172ms)
+✔ Storm skin preserves skills, grants its specified ten attributes and uses the native skin flight and remnant (2.844581ms)
+ℹ tests 612
+ℹ suites 0
+ℹ pass 590
+ℹ fail 19
+ℹ cancelled 0
+ℹ skipped 3
+ℹ todo 0
+ℹ duration_ms 42781.591138
+
+✖ failing tests:
+
+test at test/m2-assets.test.mjs:56:1
+✖ M2-03 tower and mainline samples match catalog files and decode every material texture and required sequence (2.796062ms)
+  AssertionError [ERR_ASSERTION]: H073
+      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2-assets.test.mjs:64:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/m2.test.mjs:39:1
+✖ Historical M2 content and the active pools resolve their qualification providers, skills, worker chains and recipes (10.810849ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    [
+  -   'i564',
+  -   'i581',
+  -   'i569',
+  -   'i576',
+      'i551',
+      'i552',
+      'i553',
+      'i554',
+      'i555',
+  ...
+      'i563',
+  +   'i564',
+      'i565',
+      'i566',
+      'i567',
+      'i568',
+  +   'i569',
+      'i570',
+      'i572',
+      'i573',
+      'i574',
+      'i575',
+  +   'i576',
+      'i578',
+      'i579',
+      'i580',
+  +   'i581',
+      'i582',
+      'i583',
+      'i584',
+      'i585',
+      'i586',
+  ...
+      'i597',
+  +   'i598',
+  +   'i599',
+  +   'i600',
+  +   'i601',
+  +   'i602',
+  +   'i603',
+  +   'i604',
+  +   'i605',
+  +   'i606',
+  +   'i607',
+  +   'i608',
+  +   'i609',
+  +   'i610',
+  +   'i611',
+  +   'i612',
+  +   'i613',
+  +   'i614',
+  +   'i615',
+  +   'i616',
+  +   'i617',
+  +   'i618',
+  +   'i619'
+    ]
+  
+      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:42:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [
+      'i551', 'i552', 'i553', 'i554', 'i555', 'i556',
+      'i557', 'i558', 'i559', 'i560', 'i561', 'i562',
+      'i563', 'i564', 'i565', 'i566', 'i567', 'i568',
+      'i569', 'i570', 'i572', 'i573', 'i574', 'i575',
+      'i576', 'i578', 'i579', 'i580', 'i581', 'i582',
+      'i583', 'i584', 'i585', 'i586', 'i587', 'i588',
+      'i589', 'i590', 'i591', 'i592', 'i593', 'i594',
+      'i595', 'i596', 'i597', 'i598', 'i599', 'i600',
+      'i601', 'i602', 'i603', 'i604', 'i605', 'i606',
+      'i607', 'i608', 'i609', 'i610', 'i611', 'i612',
+      'i613', 'i614', 'i615', 'i616', 'i617', 'i618',
+      'i619'
+    ],
+    expected: [
+      'i564', 'i581', 'i569', 'i576', 'i551',
+      'i552', 'i553', 'i554', 'i555', 'i556',
+      'i557', 'i558', 'i559', 'i560', 'i561',
+      'i562', 'i563', 'i565', 'i566', 'i567',
+      'i568', 'i570', 'i572', 'i573', 'i574',
+      'i575', 'i578', 'i579', 'i580', 'i582',
+      'i583', 'i584', 'i585', 'i586', 'i587',
+      'i588', 'i589', 'i590', 'i591', 'i592',
+      'i593', 'i594', 'i595', 'i596', 'i597'
+    ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/m2.test.mjs:152:1
+✖ M2 bounded queue drains equivalently at 1×, 4×, paused and restored in slices (283.118893ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  null !== 'i564'
+  
+      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:176:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: 'i564',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/m2.test.mjs:224:1
+✖ ordinary and final-boss C01 use the first batch atomically, permit equality, and ignore the outside (20.463071ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  null !== 'i564'
+  
+      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:239:14)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: 'i564',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/m2.test.mjs:806:1
+✖ 24 challenge stages retain source templates and grant stage rewards once after actual death callbacks (5.895471ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(state.activityScore >= min && state.activityScore <= max)
+  
+      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:833:14)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/m2.test.mjs:1695:1
+✖ H012 ranks drive arrow costs, Strafe duration and Devour's independent timed attack contribution (1.634354ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  1180 !== 1170
+  
+      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:1724:16)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1180,
+    expected: 1170,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/m2.test.mjs:2607:1
+✖ Demonflame toggles in its original slot and restores the next self-damage tick (1.363628ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  false !== true
+  
+      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:2611:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/m3-axe.test.mjs:77:1
+✖ Culling Blade preserves failed Scepter attempts, then halves the live cooldown on success (20.838313ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 23150002
+  - 25650002
+  
+      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-axe.test.mjs:102:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 23150002,
+    expected: 25650002,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/m3-items.test.mjs:98:1
+✖ Dragon Lance retains both copies of its repeated recipe material and expands artillery range (0.990923ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'gold')
+      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-items.test.mjs:100:41)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at test/m3-items.test.mjs:209:1
+✖ Boots of Travel replaces the same tower's queued Force Staff cast and has its own cooldown (0.572141ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'gold')
+      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-items.test.mjs:211:41)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at test/m3-jingu.test.mjs:65:1
+✖ Monkey formation creates independent two-ring members, current skin and current scepter (8.125791ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  900 !== 800
+  
+      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-jingu.test.mjs:78:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 900,
+    expected: 800,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/m3-lich.test.mjs:40:1
+✖ Dark Ritual uses normal kill ownership and restores the skill's mana gain, excluding map bosses (27.526359ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  100000 !== 0
+  
+      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-lich.test.mjs:50:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 100000,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/m3-phantom-assassin.test.mjs:87:1
+✖ A027 six native multipliers use 10% exactly and remain independent from the later q025 roll (4.512254ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  1500 !== 1000
+  
+      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-phantom-assassin.test.mjs:94:14)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1500,
+    expected: 1000,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/m3-phantom-assassin.test.mjs:100:1
+✖ A027 crit cannot bypass evasion while I215 can, and adds I185's fixed +1 after the highest multiplier (3.204867ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  4001 !== 3001
+  
+      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-phantom-assassin.test.mjs:111:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 4001,
+    expected: 3001,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/m3-phantom-assassin.test.mjs:169:1
+✖ a real i274 illusion keeps its A027 snapshot and independent kill threshold after the source learns (46.027134ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(Math.abs(state.recentHits.at(-1).amount - 750 * (1 + 12 * .0006)) < 1e-8)
+  
+      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-phantom-assassin.test.mjs:179:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/m3-spirit-bear.test.mjs:102:1
+✖ form keeps stable IDs and absolute mana, and Q59 roar restrains movement without stunning (12.32359ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  'ground' !== 'fly'
+  
+      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-spirit-bear.test.mjs:123:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'ground',
+    expected: 'fly',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/m3-tinker.test.mjs:91:1
+✖ A074 detonates at contact time with independent ground and closed area checks (5.544791ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + [
+  +   {
+  +     amount: 528,
+  +     atUs: 600003,
+  +     casterId: 4,
+  +     ownerId: 900,
+  +     sourceTemplate: 'q001',
+  +     targetId: 301,
+  +     x: -388,
+  +     y: -578
+  +   },
+  +   {
+  +     amount: 528,
+  +     atUs: 600003,
+  +     casterId: 4,
+  +     ownerId: 900,
+  +     sourceTemplate: 'q001',
+  +     targetId: 304,
+  +     x: -439,
+  +     y: -578
+  +   },
+  +   {
+  +     amount: 528,
+  +     atUs: 668633,
+  +     casterId: 4,
+  +     ownerId: 900,
+  +     sourceTemplate: 'q001',
+  +     targetId: 301,
+  +     x: -388,
+  +     y: -578
+  +   },
+  +   {
+  +     amount: 528,
+  +     atUs: 668633,
+  +     casterId: 4,
+  +     ownerId: 900,
+  +     sourceTemplate: 'q001',
+  +     targetId: 302,
+  +     x: -438.0001,
+  +     y: -278
+  +   },
+  +   {
+  +     amount: 528,
+  +     atUs: 668633,
+  +     casterId: 4,
+  +     ownerId: 900,
+  +     sourceTemplate: 'q001',
+  +     targetId: 303,
+  +     x: -438.0001,
+  +     y: -277.999
+  +   },
+  +   {
+  +     amount: 528,
+  +     atUs: 668633,
+  +     casterId: 4,
+  +     ownerId: 900,
+  +     sourceTemplate: 'q001',
+  +     targetId: 304,
+  +     x: -439,
+  +     y: -578
+  +   }
+  + ]
+  - undefined
+  
+      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-tinker.test.mjs:101:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ { atUs: 600003, x: -388, y: -578, targetId: 301, casterId: 4, ownerId: 900, sourceTemplate: 'q001', amount: 528 }, { atUs: 600003, x: -439, y: -578, targetId: 304, casterId: 4, ownerId: 900, sourceTemplate: 'q001', amount: 528 }, { atUs: 668633, x: -388, y: -578, targetId: 301, casterId: 4, ownerId: 900, sourceTemplate: 'q001', amount: 528 }, { atUs: 668633, x: -438.0001, y: -278, targetId: 302, casterId: 4, ownerId: 900, sourceTemplate: 'q001', amount: 528 }, { atUs: 668633, x: -438.0001, y: -277.999, targetId: 303, casterId: 4, ownerId: 900, sourceTemplate: 'q001', amount: 528 }, { atUs: 668633, x: -439, y: -578, targetId: 304, casterId: 4, ownerId: 900, sourceTemplate: 'q001', amount: 528 } ],
+    expected: undefined,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/m3-windranger.test.mjs:220:1
+✖ A163 magic immunity blocks T171 without undoing committed resource, cycle reduction or restoration (2.881298ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 10300002
+  - 12300002
+  
+      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-windranger.test.mjs:225:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 10300002,
+    expected: 12300002,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/m3-zeus.test.mjs:106:1
+✖ Thundergod's Wrath uses distinct boss centers and applies a delayed cooldown even with overlap (4.380511ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 15400001
+  - 16400001
+  
+      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-zeus.test.mjs:113:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 15400001,
+    expected: 16400001,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

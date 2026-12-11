@@ -56,13 +56,13 @@ test("A155 uses live physical HP formula per target, shares stacks across two le
   const shielded = enemy(23, 550, 0, { abilities: ["N535"] });
   state.enemies = [first, other, shielded];
   const start = cast("A155", first.id);
-  assert.equal(state.recentHits[0].amount, 8400);
+  assert.equal(state.recentHits[0].amount, 8400 * 1.05 * 1.1);
   assert.equal(first.oracleFlame.stacks, 1);
   const original = first.oracleFlame.timerId;
   const hpBefore = first.hp;
   const refreshed = cast("A155", first.id, secondTower);
   assert.equal(first.oracleFlame.stacks, 2);
-  assert.ok(Math.abs(state.recentHits[1].amount - 2 * (1000 + .05 * hpBefore) * 1.4) < 1e-8);
+  assert.ok(Math.abs(state.recentHits[1].amount - 2 * (1000 + .05 * hpBefore) * 1.4 * 1.05 * 1.1) < 1e-8);
   assert.equal(other.oracleFlame, undefined);
   assert.ok(!state.queue.pending.some(row => row.timerId === original));
   advance(state, start + 3_000_000);
@@ -92,8 +92,10 @@ test("A156 expires independently, blocks mitigable magic without changing moveme
   const second = cast("A156", other.id);
   assert.notEqual(other.oracleEdict.timerId, firstEdict);
   const damageEvents = () => {
-    scheduleEvent(state.queue, 1, { type: "calldown-damage", source: tower, sourceTemplate: "H039", point: first, amount: 100 });
-    scheduleEvent(state.queue, 1, { type: "calldown-damage", source: tower, sourceTemplate: "q045", point: first, amount: 100 });
+    // Calldown is divine in 17.2.6. Use a real magic wave to check Edict.
+    scheduleEvent(state.queue, 1, { type: "spell-sweep", sweep: { towerId: tower.id, sourceId: state.nextId++,
+      name: "A064", x: first.x, y: first.y, dx: 1, dy: 0, speed: 1000, range: 1,
+      radiusStart: 600, radiusEnd: 600, amount: 100, traveled: 0, hit: [], targets: ["ground", "air"], budget: 999999 } });
     const weapon = { ...weapons.H039[0], homing: false };
     scheduleEvent(state.queue, 1, { type: "weapon-impact", shot: {
       towerId: tower.id, sourceTemplate: "H039", weapon, targetId: first.id, raw: 100,
@@ -102,7 +104,8 @@ test("A156 expires independently, blocks mitigable magic without changing moveme
   };
   damageEvents();
   advance(state, second + 1);
-  assert.deepEqual(state.recentHits.map(hit => [hit.targetId, hit.amount]), [[first.id, 210]]);
+  assert.deepEqual(state.recentHits.map(hit => hit.targetId), [first.id]);
+  assert.ok(Math.abs(state.recentHits[0].amount - 210 * 1.05 * 1.1) < 1e-8);
   scheduleEvent(state.queue, 1, { type: "shackle-projectile", towerId: tower.id, targetId: first.id, position: first, travelUs: 0 });
   advance(state, second + 2);
   assert.equal(first.stunUntilUs, second + 100_002);
@@ -112,13 +115,13 @@ test("A156 expires independently, blocks mitigable magic without changing moveme
   assert.ok(checkpoint.enemies.find(unit => unit.id === other.id).oracleEdict);
 });
 
-test("A157 removes B100 before the next purge's independent shield, then measures net health and the living 425 radius", () => {
+test("A157 removes B100 before the next purge's independent shield, then measures net health and the living475 radius", () => {
   const { state, tower, enemy, command, cast } = fixture();
   tower.hero.ranks.A157 = 1;
   assert.ok(command("skin", { type: "choose-skin", towerId: tower.id, choice: "S252" }).ok);
   const target = enemy(21, 350);
-  const edge = enemy(22, 775);
-  const outside = enemy(23, 776);
+  const edge = enemy(22, 825);
+  const outside = enemy(23, 825.01);
   state.enemies = [target, edge, outside];
   const effect = cast("A157", target.id);
   assert.equal(tower.templateId, "G064");
@@ -141,18 +144,19 @@ test("A157 removes B100 before the next purge's independent shield, then measure
   assert.equal(target.purge.factor, 1 / 3);
   advance(state, effect + 3_000_000);
   assert.equal(tower.oraclePromise, undefined);
-  assert.deepEqual(state.recentHits.map(hit => [hit.targetId, hit.amount]), [[target.id, 7105], [edge.id, 7105]]);
+  assert.deepEqual(state.recentHits.map(hit => hit.targetId), [target.id, edge.id]);
+  assert.ok(state.recentHits.every(hit => Math.abs(hit.amount - 7000 * 1.4 * 1.02 * 1.05 * 1.1) < 1e-8));
   assert.equal(outside.hp, 100_000);
   assert.equal(target.oraclePauseUntilUs, effect + 6_000_000);
   assert.ok(state.battleAnimations.some(visual => visual.unitId === "HAJT2"));
 });
 
-test("A157 preserves a genuinely dead marked receiver until expiry and uses the current tower's live scepter for the 500 radius", () => {
+test("A157 preserves a genuinely dead marked receiver and uses the live Scepter at the caster's475 radius", () => {
   const { state, tower, enemy, cast, scepter } = fixture();
   tower.hero.ranks = { A155: 1, A157: 1 };
   const target = enemy(21, 750, 0, { hp: 1000, maxHp: 1000 });
-  const edge = enemy(22, 500);
-  const outside = enemy(23, 501);
+  const edge = enemy(22, 475);
+  const outside = enemy(23, 475.01);
   state.enemies = [target, edge, outside];
   const effect = cast("A157", target.id);
   advance(state, effect + 100_000);
@@ -164,7 +168,7 @@ test("A157 preserves a genuinely dead marked receiver until expiry and uses the 
   advance(saved, effect + 3_000_000);
   assert.equal(saved.structures[0].oraclePromise, undefined);
   assert.equal(saved.recentHits.at(-1).targetId, edge.id);
-  assert.equal(saved.recentHits.at(-1).amount, 3060);
+  assert.ok(Math.abs(saved.recentHits.at(-1).amount - 1000 * 1.4 * 2 * 1.5 * 1.02 * 1.05 * 1.1) < 1e-8);
   assert.equal(saved.enemies.find(unit => unit.id === outside.id).hp, 100_000);
 });
 
@@ -195,7 +199,7 @@ test("A155 live scepter extends the normal cap while an actual shop boss stays a
   assert.equal(regular.oracleFlame.stacks, 5);
 });
 
-test("A156 uses its distinct 25% physical welfare bonus without creating HP damage", () => {
+test("A156 uses its distinct35% physical welfare bonus without creating HP damage", () => {
   const { state, tower, enemy, cast } = fixture();
   tower.hero.ranks.A156 = 1;
   const target = enemy(21, 350, 0, { unitId: "m998", welfare: true });
@@ -205,7 +209,7 @@ test("A156 uses its distinct 25% physical welfare bonus without creating HP dama
   scheduleEvent(state.queue, 1, { type: "weapon-impact", shot: { towerId: tower.id, sourceTemplate: "H039", weapon,
     targetId: target.id, raw: 100, point: target, destination: target }, travelUs: 0 });
   advance(state, effect + 1);
-  assert.ok(Math.abs(state.welfareDamage - 100 * 1.4 * 1.25 * .58) < 1e-8);
+  assert.ok(Math.abs(state.welfareDamage - 100 * 1.4 * 1.35 * .58 * 1.05 * 1.1) < 1e-8);
   assert.equal(target.hp, 100_000);
 });
 
@@ -221,7 +225,8 @@ test("A157 a forced successful recast settles only the source's previous promise
   advance(state, effect + 100_000);
   tower.heroSpellReady.A157 = 0;
   const recast = cast("A157", next.id);
-  assert.deepEqual(state.recentHits.map(hit => [hit.atUs, hit.targetId, hit.amount]), [[recast, first.id, 250]]);
+  assert.deepEqual(state.recentHits.map(hit => [hit.atUs, hit.targetId]), [[recast, first.id]]);
+  assert.ok(Math.abs(state.recentHits[0].amount - 250 * 1.4 * 1.05 * 1.1) < 1e-8);
   assert.equal(tower.oraclePromise.initialHp, 82_000);
   assert.ok(!state.queue.pending.some(row => row.timerId === old));
   next.hp += 100;

@@ -23,7 +23,7 @@ assert.ok(Number.isSafeInteger(perfDurationMs) && perfDurationMs > 1000 && perfD
 if (origin && peakFixture && !m3) throw new Error("Published fixture loading uses the M3 checkpoint format");
 const server = origin ? undefined : await createServer({
   server: { host: "127.0.0.1", port: 0, watch: null },
-  resolve: { conditions: ["td3-legacy-battlefield", "module", "browser", "development|production"] },
+  resolve: { conditions: [...(m3 ? [] : ["td3-legacy-battlefield"]), "module", "browser", "development|production"] },
 });
 await server?.listen();
 const base = (origin ?? server.resolvedUrls.local[0]).replace(/\/$/, "");
@@ -129,9 +129,9 @@ try {
     await send("Page.navigate", { url });
     return {
       send, evaluate, networkFailures,
-      async restart() {
+      async restart(selector = "#restart") {
         confirmRestart = true;
-        await evaluate("document.querySelector('#restart').click()");
+        await evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
       },
       async wait(expression, attempts) {
         try {
@@ -400,6 +400,7 @@ try {
     const { firelordSkin } = await import("../src/game/m2/content.ts");
     const initialScore = startSeasons().score;
     const account = { claims: [], seasons: snapshot.seasons, appearance: snapshot.appearance,
+      progression: snapshot.progression,
       score: initialScore + (snapshot.seasonScore ?? 0) + (snapshot.eventScore ?? 0) +
         (snapshot.killScore ?? 0) - (snapshot.spentScore ?? 0),
       activityScore: snapshot.activityScore ?? 0, fragments: snapshot.fragments ?? 0, enabledSkins: [firelordSkin.unlock] };
@@ -610,6 +611,83 @@ try {
       opening: initial.run.openingCard, material, debit, reward, score: [initial.profile.score, traded.profile.score, next.profile.score],
       revisions: [initial.revision, traded.revision, restored.revision, takeover.revision, next.revision],
       ...(evidence && { inheritedEvidenceSha256: evidence.snapshotSha256 }) }));
+  } else if (process.env.V17_CONTINUATION_REPLAY) {
+    const evidence = await readReplayEvidence(process.env.V17_CONTINUATION_REPLAY, "replayed-normal-engine-continuation");
+    const snapshot = structuredClone(evidence.snapshot);
+    assert.equal(snapshot.phase, "running");
+    assert.equal(snapshot.battleStage, "endless");
+    // Pause only the presentation clock at the real replay boundary.
+    snapshot.clock.paused = true;
+    await commitReplayedSnapshot(snapshot);
+    const page = await openTab(urlForSeed(evidence.seed));
+    const available = read("#pause") + "?.disabled === false";
+    const paused = `(async()=>{return (await (${replayCheckpoint})).run.clock.paused;})()`;
+    await page.wait(available + " && " + contains("#pause", "继续"));
+    const initial = await page.evaluate(replayCheckpoint);
+    assert.equal(initial.run.matchId, snapshot.matchId);
+    assert.equal(initial.run.battleStage, "endless");
+    assert.deepEqual(initial.run.progression, snapshot.progression);
+    await page.evaluate("window.__endlessBeforeReload = true");
+    await page.send("Page.reload");
+    await page.wait("window.__endlessBeforeReload !== true && " + available);
+    assert.deepEqual((await page.evaluate(replayCheckpoint)).run, initial.run);
+    await click(page, "#pause");
+    const choice = `[...document.querySelectorAll('.unit-info button')].find(button=>button.textContent==='无尽 50 波开始')`;
+    await page.wait(choice + "?.disabled === false");
+    const beforeChoice = await page.evaluate(replayCheckpoint);
+    await page.evaluate(choice + ".click()");
+    await page.wait(`(async()=>{const {run}=await (${replayCheckpoint});return run.endlessStartWave===50&&!run.endlessSelection;})()`);
+    await page.wait(available + " && " + contains("#pause", "暂停"));
+    await click(page, "#pause");
+    await page.wait(paused);
+    const chosen = await page.evaluate(replayCheckpoint);
+    const stones = run => run.inventory.filter(item=>item.itemId==="i329").reduce((sum,item)=>sum+item.charges,0);
+    assert.equal(stones(chosen.run) - stones(beforeChoice.run), 3);
+    assert.ok(chosen.run.lumber >= beforeChoice.run.lumber + 300);
+    assert.equal(chosen.run.progression.endlessBest, snapshot.progression.endlessBest);
+    await capture(page, "endless-chosen");
+    await page.evaluate("window.__endlessBeforeReload = true");
+    await page.send("Page.reload");
+    await page.wait("window.__endlessBeforeReload !== true && " + available);
+    const restored = await page.evaluate(replayCheckpoint);
+    assert.deepEqual(restored.run, chosen.run);
+    assert.equal(stones(restored.run), stones(chosen.run));
+    await page.wait(read("#speed") + "?.disabled === false");
+    await click(page, "#speed");
+    await page.wait(contains("#speed", "4×"));
+    await page.wait(available);
+    await click(page, "#pause");
+    await page.wait(`(async()=>{const {run}=await (${replayCheckpoint});return run.endlessWave>=50&&run.enemies.some(enemy=>enemy.unitId.startsWith('mw'));})()`);
+    await page.wait(contains("#wave", "无尽第") + " && " + contains("#wave", "/40"));
+    await capture(page, "endless-combat");
+    await page.wait(read("#failure-restart") + "?.disabled === false && " + read("#failure-restart") + ".checkVisibility()", 1500);
+    const terminal = await page.evaluate(replayCheckpoint);
+    assert.equal(terminal.run.phase, "failed");
+    assert.equal(terminal.run.result.reason, "capacity");
+    assert.ok(terminal.run.result.points > 40);
+    assert.equal(terminal.run.bossKills, 1);
+    assert.ok((await page.evaluate(read("#failure-details") + ".textContent")).startsWith(`无尽第 ${terminal.run.endlessWave} 波`));
+    await capture(page, "endless-terminal");
+    await page.evaluate("window.__endlessBeforeReload = true");
+    await page.send("Page.reload");
+    await page.wait("window.__endlessBeforeReload !== true && " + read("#failure-restart") + "?.disabled === false");
+    const refreshed = await page.evaluate(replayCheckpoint);
+    assert.deepEqual(refreshed.run.result, terminal.run.result);
+    assert.deepEqual(refreshed.profile, terminal.profile);
+    await page.restart("#failure-restart");
+    await page.wait(contains("#feedback", "已重开"));
+    const restarted = await page.evaluate(replayCheckpoint);
+    assert.notEqual(restarted.activeMatchId, terminal.activeMatchId);
+    assert.equal(restarted.profile.score, terminal.profile.score);
+    assert.deepEqual(restarted.profile.progression, terminal.profile.progression);
+    assert.deepEqual(restarted.run.progression, terminal.profile.progression);
+    assert.equal(restarted.run.battleStage, "main");
+    assert.deepEqual(runtimeErrors, []);
+    console.log(JSON.stringify({status:"passed",kind:"replayed-natural-hard-to-endless-browser",seed:evidence.seed,
+      snapshotSha256:evidence.snapshotSha256,choice:50,stonesGranted:3,terminal:terminal.run.result,
+      endlessWave:terminal.run.endlessWave,
+      best:terminal.run.progression.endlessBest,score:terminal.profile.score,restarted:restarted.activeMatchId}));
+    await page.close();
   } else if (process.env.M3_TERMINAL_REPLAY) {
     const evidence = await readReplayEvidence(process.env.M3_TERMINAL_REPLAY, "replayed-normal-engine-terminal");
     const { snapshot } = evidence;
@@ -625,6 +703,7 @@ try {
     assert.equal(original.profile.score, account.score);
     assert.equal(original.run.kills, snapshot.kills);
     assert.deepEqual(original.run.result, snapshot.result);
+    assert.deepEqual(original.run.progression, snapshot.progression);
     assert.deepEqual(original.profile.seasons, snapshot.seasons);
     assert.deepEqual(original.run.seasons, snapshot.seasons);
     await page.evaluate("window.__terminalBeforeReload = true");
@@ -640,6 +719,8 @@ try {
     assert.equal(restarted.run.startingScore, account.score);
     assert.equal(restarted.run.killScore ?? 0, 0);
     assert.equal(restarted.run.phase, "running");
+    assert.deepEqual(restarted.run.progression, snapshot.progression);
+    assert.deepEqual(restarted.profile.progression, snapshot.progression);
     assert.deepEqual(restarted.profile.seasons, snapshot.seasons);
     assert.deepEqual(restarted.run.seasons, snapshot.seasons);
     assert.equal(restarted.run.seasonRevision ?? 0, 0);
@@ -937,11 +1018,14 @@ try {
       }; requestAnimationFrame(ready);` });
       await page.send("Page.navigate", { url });
       const readyMs = await page.wait("globalThis.__coldReadyMs");
-      await openManagement(page);
-      await click(page, '[data-item-id="i004"]');
       await page.wait("document.querySelectorAll('#choices button:enabled').length === 4");
-      const evidence = await page.evaluate(`({ resources: performance.getEntriesByType('resource').map(({ name, transferSize, duration, responseStatus }) =>
-        ({ name, transferSize, duration, responseStatus })), visible: !document.hidden, browser: navigator.userAgent })`);
+      const evidence = await page.evaluate(`(()=>{
+        const gl=document.querySelector('#field').getContext('webgl2');
+        const debug=gl.getExtension('WEBGL_debug_renderer_info');
+        return { resources: performance.getEntriesByType('resource').map(({ name, transferSize, duration, responseStatus }) =>
+          ({ name, transferSize, duration, responseStatus })), visible: !document.hidden, browser: navigator.userAgent,
+          gpu:{vendor:gl.getParameter(debug?debug.UNMASKED_VENDOR_WEBGL:gl.VENDOR),renderer:gl.getParameter(debug?debug.UNMASKED_RENDERER_WEBGL:gl.RENDERER)}};
+      })()`);
       runs.push({ readyMs, ...evidence, requestFailures: page.networkFailures });
       await page.close();
     }
@@ -954,7 +1038,7 @@ try {
       assert.equal(trial.resources.some(entry => entry.responseStatus >= 400), false);
     }
   } else if (process.env.M3_MIGRATION === "1") {
-    const { checkMigration } = await import("./m3-migration.mjs");
+    const { checkMigration } = await import(process.env.V17_MIGRATION === "1" ? "./v17-migration.mjs" : "./m3-migration.mjs");
     await checkMigration({ openTab, base, runtimeErrors });
   } else if (process.env.M3_UPDATE_ROOT) {
     assert.ok(m3 && origin && new URL(origin).hostname === "127.0.0.1");
@@ -2036,6 +2120,10 @@ try {
     const sampleDirectory = process.env.M3_PERF_EVIDENCE_DIR;
     if (sampleDirectory) await mkdir(sampleDirectory, { recursive: true });
     assert.equal(createHash("sha256").update(JSON.stringify(fixture)).digest("hex"), fixtureSha256);
+    // Persisted profile.score includes this run's earned score; restore()
+    // subtracts it to recover the balance held before the run started.
+    const profileScore = (fixture.startingScore ?? 0) + (fixture.seasonScore ?? 0) +
+      (fixture.eventScore ?? 0) + (fixture.killScore ?? 0) - (fixture.spentScore ?? 0);
     let publishedSetup;
     if (origin) {
       // release.json is a same-origin, inert document for IDB fixture setup.
@@ -2079,7 +2167,7 @@ try {
         if (run.approach) run.approach.command.matchId = run.matchId;
         if (command) assert.ok(enqueue(run, { ...command, matchId: run.matchId }));
         const checkpoint = { formatVersion: m3SaveFormatVersion, contentVersion, configVersion: m3ConfigVersion,
-          migration: { source: "none" }, revision: index + 1, activeMatchId: run.matchId, profile: { score: 0, claims: [] }, run };
+          migration: { source: "none" }, revision: index + 1, activeMatchId: run.matchId, profile: { score: profileScore, claims: [] }, run };
         await setup.evaluate(`new Promise((resolve, reject) => {
           const open = indexedDB.open(${JSON.stringify(m3Persistence.database)}, 1);
           open.onupgradeneeded = () => open.result.createObjectStore("profiles");
@@ -2101,7 +2189,7 @@ try {
         run.clock.paused = true;
         const command = ${JSON.stringify(command ?? null)};
         if (command) enqueue(run, { ...command, matchId: run.matchId });
-        const profile = { score: 0, claims: [] };
+        const profile = { score: ${profileScore}, claims: [] };
         const valid = value => value && typeof value === "object";
         await createM2SaveStore(valid, valid).withWriter(async session => {
           if (session.checkpoint) await session.restart(session.checkpoint, profile, run);
@@ -2184,6 +2272,10 @@ try {
         await parkingTab.close();
         await page.close();
         continue;
+      }
+      if (process.env.M3_PERF_CPU_PROFILE && index === 0) {
+        await page.send("Profiler.enable");
+        await page.send("Profiler.start");
       }
       await page.evaluate(`(() => {
         const button = document.querySelector("#pause");
@@ -2307,6 +2399,10 @@ try {
         }
       }
       await page.wait("globalThis.__m2Peak.end !== undefined", Math.ceil((perfDurationMs + 10_000) / 100));
+      if (process.env.M3_PERF_CPU_PROFILE && index === 0) {
+        const { profile: cpuProfile } = await page.send("Profiler.stop");
+        await writeFile(process.env.M3_PERF_CPU_PROFILE, JSON.stringify(cpuProfile) + "\n", { flag: "wx" });
+      }
       const result = await page.evaluate(`(() => {
         const data = globalThis.__m2Peak;
         return {
@@ -2379,6 +2475,18 @@ try {
       if (sampleDirectory) await writeFile(path.join(sampleDirectory, `sample-${index + 1}.json`), JSON.stringify({
         fixtureId, fixtureSha256, contentVersion, url, autosave: perfAutosave, perfDurationMs, sample
       }, null, 2) + "\n", { flag: "wx" });
+      if (process.env.M3_PERF_CHECKPOINT && index === 0) {
+        const { m3Persistence } = await import("../src/game/m2/m3-version.ts");
+        const row = await page.evaluate(`new Promise((resolve,reject)=>{
+          const open=indexedDB.open(${JSON.stringify(m3Persistence.database)},1);
+          open.onerror=()=>reject(open.error);open.onsuccess=()=>{
+            const db=open.result,request=db.transaction('profiles').objectStore('profiles').get(${JSON.stringify(m3Persistence.slot)});
+            request.onerror=()=>reject(request.error);request.onsuccess=()=>{db.close();resolve(request.result);};
+          };
+        })`);
+        await writeFile(process.env.M3_PERF_CHECKPOINT, JSON.stringify({ fixture: row.run, profile: row.profile,
+          checkpoint: row }, null, 2) + "\n", { flag: "wx" });
+      }
       await page.close();
     }
     assert.deepEqual(runtimeErrors, []);
@@ -2393,6 +2501,8 @@ try {
         uiProbe: interactive ? "alternate camera clicks from 1s every 10s" : null } :
         interactive ? "worker stop from 1s every 750ms while running" : null, samples: summaries }, null, 2));
     assert.ok(samples.every(sample => !sample.replayFailures?.length), "Recorded continuation diverged. All samples retained.");
+    if (!freezeSeconds) for (const sample of samples)
+      assert.match(sample.save, /已保存|已载入/, "A performance sample must retain a readable save checkpoint");
     if (freezeSeconds) for (const sample of samples) {
       assert.ok(sample.frozenMs >= freezeSeconds * 1000, "The measured freeze ended too early");
       assert.ok(sample.resumedVisibility === "visible" && sample.converged && sample.recoveryMs <= 60_000,

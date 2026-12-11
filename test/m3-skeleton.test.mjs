@@ -41,9 +41,10 @@ function seedFor(first, second = undefined) {
   const percent = state => 1 + Math.floor(state / 2 ** 32 * 100);
   for (let seed = 0; ; seed++) {
     const native = next(seed);
-    const fist = next(native);
+    const benefit = next(native);
+    const fist = next(benefit);
     const soul = next(fist);
-    if (percent(native) === first && (second === undefined || percent(next(soul)) === second)) return seed;
+    if (percent(native) === first && percent(benefit) >= 5 && (second === undefined || percent(next(soul)) === second)) return seed;
   }
 }
 
@@ -52,10 +53,10 @@ test("N096–102 use the checked 20% cutoff and each native level's multiplier",
     const { state, actor, basic } = fixture("n" + (221 + index));
     state.randomState = seedFor(20);
     weaponHit(state, actor, basic);
-    assert.ok(Math.abs(state.recentHits.at(-1).amount - expected) < 1e-8);
+    assert.ok(Math.abs(state.recentHits.at(-1).amount - expected * 1.05 * 1.1) < 1e-8);
     state.randomState = seedFor(21);
     weaponHit(state, actor, basic);
-    assert.equal(state.recentHits.at(-1).amount, 100);
+    assert.ok(Math.abs(state.recentHits.at(-1).amount - 100 * 1.05 * 1.1) < 1e-8);
   }
 });
 
@@ -72,19 +73,21 @@ test("A034 is boss-only, launches after .5 s, and restores its delayed marker an
   assert.equal(state.queue.pending.some(({ payload }) => payload.type === "wraith-projectile"), false);
   advance(state, 500_002);
   assert.equal(actor.heroSpellReady.A034, 13_500_002);
-  assert.equal(actor.mana, actor.manaMaximum);
+  assert.ok(Math.abs(actor.mana - (100 + (100 - 10) * 12 + 3.01 * .5)) < 1e-8);
   const saved = JSON.parse(JSON.stringify(state));
   advance(saved, 900_001);
   assert.equal(saved.enemies[1].wraithMarkUntilUs, undefined);
   advance(saved, 900_002);
   const restoredBoss = saved.enemies[1];
   assert.equal(restoredBoss.wraithMarkUntilUs, 5_400_002);
+  saved.randomState = 47;
   weaponHit(saved, saved.structures[0], restoredBoss);
-  assert.equal(saved.recentHits.at(-1).amount, 130);
+  assert.ok(Math.abs(saved.recentHits.at(-1).amount - 130 * 1.1 * 1.05 * 1.1) < 1e-8);
   advance(saved, 5_400_002);
   assert.equal(restoredBoss.wraithMarkUntilUs, undefined);
+  saved.randomState = 47;
   weaponHit(saved, saved.structures[0], restoredBoss);
-  assert.equal(saved.recentHits.at(-1).amount, 100);
+  assert.ok(Math.abs(saved.recentHits.at(-1).amount - 100 * 1.1 * 1.05 * 1.1) < 1e-8);
 });
 
 test("A034 spell shield intercepts the mark only on projectile contact, including the G046 form", () => {
@@ -110,7 +113,7 @@ test("A035 and the independent A036 rating use separate rolls and child damage p
   for (const [native, child, expected] of [[10, 11, [296.8, 159]], [11, 10, [445.2, 106]]]) {
     state.randomState = seedFor(native, child);
     weaponHit(state, actor, basic, { wraithCritRank: 1 });
-    assert.ok(state.recentHits.slice(-2).every(({ amount }, index) => Math.abs(amount - expected[index]) < 1e-8));
+    assert.ok(state.recentHits.slice(-2).every(({ amount }, index) => Math.abs(amount - expected[index] * 1.05 * 1.1) < 1e-8));
   }
 });
 
@@ -126,7 +129,7 @@ test("S112 keeps the actual hero and all learned skeleton ranks across G046 tran
   assert.equal(actor.templateId, "G046");
   const saved = JSON.parse(JSON.stringify(state));
   const hero = saved.structures[0].hero;
-  for (const stat of ["STR", "AGI", "INT"]) assert.equal(hero.natural[stat], start[stat] + 30);
+  for (const stat of ["STR", "AGI", "INT"]) assert.equal(hero.natural[stat], start[stat] + 40);
   assert.deepEqual(hero.ranks, { A034: 2, A035: 3, A036: 4 });
   assert.deepEqual(hero.paid, ["A034", "A035", "A036"]);
   assert.equal(saved.structures[0].heroSpellReady.A034, 8_000_000);

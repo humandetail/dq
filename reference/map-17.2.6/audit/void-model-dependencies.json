@@ -1,0 +1,525 @@
+{
+  "scope": "Required nested models only; decoded does not mean imported or rendered",
+  "bindings": [
+    {
+      "id": "H071",
+      "model": "units/creeps/facelessone/facelessone.mdx"
+    },
+    {
+      "id": "G110",
+      "model": "o009.mdx"
+    },
+    {
+      "id": "q096",
+      "model": "units/creeps/facelessone/facelessone.mdx"
+    },
+    {
+      "id": "q106",
+      "model": "o009.mdx"
+    },
+    {
+      "id": "void-walk-hit",
+      "model": "t570.mdx"
+    },
+    {
+      "id": "void-time-lock",
+      "model": "abilities/spells/undead/absorbmana/absorbmanabirthmissile.mdx"
+    },
+    {
+      "id": "chrono-sphere",
+      "model": "chronospher_fx_mediumq.mdx"
+    },
+    {
+      "id": "chrono-sphere-large",
+      "model": "chronospher_fx_mediumq.mdx"
+    },
+    {
+      "id": "chrono-sphere-skin",
+      "model": "p009.mdx"
+    },
+    {
+      "id": "chrono-sphere-skin-large",
+      "model": "p009.mdx"
+    }
+  ],
+  "models": {
+    "units/creeps/facelessone/facelessone.mdx": {
+      "original": "Units\\Creeps\\FacelessOne\\FacelessOne.mdl",
+      "source": "client",
+      "status": "decoded",
+      "nodes": [],
+      "sha256": "91762f51bb90f1051a2ffd652c44c94201f1c03da7c77613e63775efddf65f46",
+      "sequences": [
+        {
+          "name": "walk",
+          "interval": [
+            667,
+            1333
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Stand - 1",
+          "interval": [
+            1833,
+            4833
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Attack - 1",
+          "interval": [
+            5133,
+            6100
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Death",
+          "interval": [
+            6833,
+            8400
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Decay Flesh",
+          "interval": [
+            8967,
+            68967
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Attack - 2",
+          "interval": [
+            71067,
+            72033
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Spell",
+          "interval": [
+            87733,
+            89167
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Spell Slam",
+          "interval": [
+            90567,
+            91533
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Stand Ready",
+          "interval": [
+            93067,
+            94067
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Decay Bone",
+          "interval": [
+            141067,
+            201067
+          ],
+          "nonLooping": true
+        }
+      ]
+    },
+    "o009.mdx": {
+      "original": "O009.mdx",
+      "source": "map",
+      "status": "decoded",
+      "nodes": [],
+      "sha256": "9e473eb7ee736ad450032d49ad368104aa153c2a46a86a381922d3de06d5a33d",
+      "sequences": [
+        {
+          "name": "Stand",
+          "interval": [
+            1666,
+            4333
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Stand Ready",
+          "interval": [
+            7666,
+            8966
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Attack",
+          "interval": [
+            12300,
+            13500
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Walk Fast",
+          "interval": [
+            16833,
+            17633
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Attack 01",
+          "interval": [
+            25100,
+            26300
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Attack 02",
+          "interval": [
+            29633,
+            30833
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Attack 03",
+          "interval": [
+            34166,
+            35366
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "portrait -2",
+          "interval": [
+            42533,
+            43533
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "portrait -5",
+          "interval": [
+            46866,
+            47700
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Attack 04",
+          "interval": [
+            51033,
+            52233
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Channel Interact",
+          "interval": [
+            55566,
+            56900
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Stun",
+          "interval": [
+            60233,
+            62233
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Stand Victory",
+          "interval": [
+            65566,
+            66866
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Spell Omni",
+          "interval": [
+            74533,
+            75533
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Spell Forward",
+          "interval": [
+            78866,
+            79866
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Death",
+          "interval": [
+            106100,
+            110167
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Spell B",
+          "interval": [
+            118166,
+            119000
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Spell C",
+          "interval": [
+            122333,
+            124033
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Spell D",
+          "interval": [
+            154566,
+            155400
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Spell Channel",
+          "interval": [
+            202400,
+            208400
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Spell A End",
+          "interval": [
+            211733,
+            212600
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Spell F",
+          "interval": [
+            215933,
+            216766
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Spell Slam",
+          "interval": [
+            220100,
+            220766
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Taunt",
+          "interval": [
+            224100,
+            226600
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Stand S",
+          "interval": [
+            229933,
+            232600
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Stand Ready S",
+          "interval": [
+            235933,
+            237566
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "portrait -3",
+          "interval": [
+            240900,
+            241900
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "portrait -4",
+          "interval": [
+            245233,
+            248033
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Attack Slam",
+          "interval": [
+            251366,
+            251866
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Spell Slam -2",
+          "interval": [
+            263533,
+            264233
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Stand H",
+          "interval": [
+            299566,
+            302200
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Taunt Ready",
+          "interval": [
+            325866,
+            328366
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "portrait -1",
+          "interval": [
+            331700,
+            335033
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Walk",
+          "interval": [
+            338366,
+            339366
+          ],
+          "nonLooping": false
+        }
+      ]
+    },
+    "t570.mdx": {
+      "original": "T570.mdx",
+      "source": "map",
+      "status": "decoded",
+      "nodes": [],
+      "sha256": "2b2394f2c72b38dadfb8db13b87c9461b489d8f5a1924c85fcf588515f9263ad",
+      "sequences": [
+        {
+          "name": "Birth",
+          "interval": [
+            0,
+            5000
+          ],
+          "nonLooping": true
+        }
+      ]
+    },
+    "abilities/spells/undead/absorbmana/absorbmanabirthmissile.mdx": {
+      "original": "Abilities\\Spells\\Undead\\AbsorbMana\\AbsorbManaBirthMissile.mdl",
+      "source": "client",
+      "status": "decoded",
+      "nodes": [],
+      "sha256": "282b0d7cc66e4ebeff16b76bfd6ee011e078ad009a759fa44d12209339ae15d9",
+      "sequences": [
+        {
+          "name": "Death",
+          "interval": [
+            0,
+            2333
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Stand",
+          "interval": [
+            2767,
+            4367
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Birth",
+          "interval": [
+            5000,
+            5333
+          ],
+          "nonLooping": true
+        }
+      ]
+    },
+    "chronospher_fx_mediumq.mdx": {
+      "original": "chronospher_fx_mediumq.mdx",
+      "source": "map",
+      "status": "decoded",
+      "nodes": [],
+      "sha256": "43363af952d859185ab7decdc42534d00c994988ec057cf1d52439778c5cdcf5",
+      "sequences": [
+        {
+          "name": "Birth",
+          "interval": [
+            333,
+            6333
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Death",
+          "interval": [
+            6667,
+            7167
+          ],
+          "nonLooping": true
+        }
+      ]
+    },
+    "p009.mdx": {
+      "original": "P009.mdx",
+      "source": "map",
+      "status": "decoded",
+      "nodes": [],
+      "sha256": "1ddfdd4c66c66ef8ebd4908b52131f0a17b7657aae7549711810be0ecd37aa54",
+      "sequences": [
+        {
+          "name": "Birth",
+          "interval": [
+            0,
+            600
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Stand",
+          "interval": [
+            1000,
+            2000
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Death",
+          "interval": [
+            3000,
+            3800
+          ],
+          "nonLooping": true
+        }
+      ]
+    }
+  }
+}

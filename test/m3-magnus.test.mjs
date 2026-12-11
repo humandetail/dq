@@ -61,7 +61,7 @@ test("A186 actual wave reaches the expanded disk at the analytical instant, then
   advance(state, impact);
   assert.equal(state.recentHits[0].atUs, impact);
   assert.equal(state.recentHits[0].sourceTemplate, "q041");
-  assert.equal(state.recentHits[0].amount, 264);
+  assert.ok(Math.abs(state.recentHits[0].amount - 1000 * .8 * 1.1 * 1.05 * 1.1) < 1e-8);
   assert.equal(target.x, tower.x + 540);
   assert.equal(target.spellShieldReadyUs, undefined);
   const checkpoint = JSON.parse(JSON.stringify(state));
@@ -83,7 +83,7 @@ test("A186 effective i310 commits T205's staff rank and keeps doubled wave after
   assert.deepEqual([carrier.payload.skillId, carrier.payload.rank, carrier.dueUs], ["T205", 7, effect + 1_000_000]);
   assert.ok(command("drop", { type: "drop-item", itemId: 920 }).ok);
   advance(state, effect + 208_333);
-  assert.equal(state.recentHits[0].amount, 528);
+  assert.ok(Math.abs(state.recentHits[0].amount - 2000 * .8 * 1.1 * 1.05 * 1.1) < 1e-8);
 });
 
 test("A187 timed strength is only upgraded or refreshed by an equal/higher rank and cleaves from actual melee damage", () => {
@@ -100,7 +100,9 @@ test("A187 timed strength is only upgraded or refreshed by an equal/higher rank 
     weapon: { ...weapons.H048[0], attackType: "chaos" }, point: first, destination: first };
   scheduleEvent(state.queue, 1, { type: "weapon-impact", shot, travelUs: 0 });
   advance(state, effect + 1);
-  assert.deepEqual(state.recentHits.map(hit => [hit.targetId, hit.amount]), [[edge.id, 80], [first.id, 100]]);
+  assert.deepEqual(state.recentHits.map(hit => hit.targetId), [edge.id, first.id]);
+  assert.ok(Math.abs(state.recentHits[0].amount - 80 * 1.05 * 1.1) < 1e-8);
+  assert.ok(Math.abs(state.recentHits[1].amount - 100 * 1.05 * 1.1) < 1e-8);
   assert.equal(outside.hp, 100_000);
   advance(state, effect + 100_000);
   tower.hero.ranks.A187 = 3;

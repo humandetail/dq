@@ -1,0 +1,494 @@
+{
+  "scope": "Required nested models only; decoded does not mean imported or rendered",
+  "bindings": [
+    {
+      "id": "H072",
+      "model": "units/human/arthas/arthas.mdx"
+    },
+    {
+      "id": "G114",
+      "model": "hero_omniscientknight_n4.mdx"
+    },
+    {
+      "id": "omni-purification1",
+      "model": "abilities/spells/undead/frostarmor/frostarmortarget.mdx"
+    },
+    {
+      "id": "omni-purification2",
+      "model": "abilities/spells/human/resurrect/resurrecttarget.mdx"
+    },
+    {
+      "id": "omni-purification-skin1",
+      "model": "hero_omniscientknight_n4s_r_target_1.mdx"
+    },
+    {
+      "id": "omni-purification-skin2",
+      "model": "hero_omniscientknight_n4s_r_target_2.mdx"
+    },
+    {
+      "id": "omni-grace",
+      "model": "abilities/spells/human/divineshield/divineshieldtarget.mdx"
+    },
+    {
+      "id": "omni-grace-skin",
+      "model": "hero_omniscientknight_n4s_e_target.mdx"
+    },
+    {
+      "id": "omni-angel",
+      "model": "abilities/spells/human/resurrect/resurrectcaster.mdx"
+    },
+    {
+      "id": "omni-angel-skin",
+      "model": "hero_omniscientknight_n4s_g_target.mdx"
+    },
+    {
+      "id": "omni-divine-ring",
+      "model": "divinering.mdx"
+    }
+  ],
+  "models": {
+    "units/human/arthas/arthas.mdx": {
+      "original": "units\\human\\Arthas\\Arthas.mdl",
+      "source": "client",
+      "status": "decoded",
+      "nodes": [],
+      "sha256": "33ae5a8a784622aa5b86145f5c8fd67b907613a2f9fb7c7d137b6f32aa933572",
+      "sequences": [
+        {
+          "name": "Stand - 1",
+          "interval": [
+            3333,
+            6667
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Stand First",
+          "interval": [
+            10000,
+            16667
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Stand Second",
+          "interval": [
+            20000,
+            26667
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Stand Ready",
+          "interval": [
+            30000,
+            31000
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Attack - 1",
+          "interval": [
+            33333,
+            34333
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Attack - 2",
+          "interval": [
+            36667,
+            37833
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Death",
+          "interval": [
+            40000,
+            41500
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Stand Victory",
+          "interval": [
+            46667,
+            49333
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Spell",
+          "interval": [
+            53333,
+            55500
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Stand Channel",
+          "interval": [
+            60000,
+            61667
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Stand Hit",
+          "interval": [
+            66667,
+            67167
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Dissipate",
+          "interval": [
+            73333,
+            75333
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Walk",
+          "interval": [
+            126667,
+            127433
+          ],
+          "nonLooping": false
+        }
+      ]
+    },
+    "hero_omniscientknight_n4.mdx": {
+      "original": "Hero_OmniscientKnight_N4.mdx",
+      "source": "map",
+      "status": "decoded",
+      "nodes": [],
+      "sha256": "94473f66bd9c62006407cf7af3ccd03b225f8ad6a82783815fdacd2b0f11c763",
+      "sequences": [
+        {
+          "name": "stand - 1",
+          "interval": [
+            3333,
+            6667
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Stand First",
+          "interval": [
+            10000,
+            16667
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Stand Second",
+          "interval": [
+            20000,
+            26667
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Stand Ready",
+          "interval": [
+            30000,
+            31000
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Attack - 1",
+          "interval": [
+            33333,
+            34333
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Attack - 2",
+          "interval": [
+            36667,
+            37833
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Death",
+          "interval": [
+            40000,
+            41500
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Stand Victory",
+          "interval": [
+            46667,
+            49333
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Spell",
+          "interval": [
+            53333,
+            55500
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Stand Channel",
+          "interval": [
+            60000,
+            61667
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Stand Hit",
+          "interval": [
+            66667,
+            67167
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Dissipate",
+          "interval": [
+            73333,
+            75333
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Walk",
+          "interval": [
+            126667,
+            127433
+          ],
+          "nonLooping": false
+        }
+      ]
+    },
+    "abilities/spells/undead/frostarmor/frostarmortarget.mdx": {
+      "original": "Abilities\\Spells\\Undead\\FrostArmor\\FrostArmorTarget.mdl",
+      "source": "client",
+      "status": "decoded",
+      "nodes": [],
+      "sha256": "8d10ddee16abd34afee78abd647f281bf47f1a1cac0bdd1e6e4cf90c5fce7682",
+      "sequences": [
+        {
+          "name": "Stand",
+          "interval": [
+            0,
+            2100
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Birth",
+          "interval": [
+            3000,
+            3333
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Death",
+          "interval": [
+            4133,
+            4467
+          ],
+          "nonLooping": true
+        }
+      ]
+    },
+    "abilities/spells/human/resurrect/resurrecttarget.mdx": {
+      "original": "Abilities\\Spells\\Human\\Resurrect\\ResurrectTarget.mdl",
+      "source": "client",
+      "status": "decoded",
+      "nodes": [],
+      "sha256": "c0f61b41b28cedcb207c54685c1638b761104e8023274b33b2c3fc0aa9093346",
+      "sequences": [
+        {
+          "name": "Stand",
+          "interval": [
+            0,
+            2367
+          ],
+          "nonLooping": true
+        }
+      ]
+    },
+    "hero_omniscientknight_n4s_r_target_1.mdx": {
+      "original": "Hero_OmniscientKnight_N4S_R_Target_1.mdx",
+      "source": "map",
+      "status": "decoded",
+      "nodes": [],
+      "sha256": "e7b60983e61607d9ddb878fb0a3cda3110603ae636e9ea599a9f69ec108ed769",
+      "sequences": [
+        {
+          "name": "Stand",
+          "interval": [
+            0,
+            2367
+          ],
+          "nonLooping": true
+        }
+      ]
+    },
+    "hero_omniscientknight_n4s_r_target_2.mdx": {
+      "original": "Hero_OmniscientKnight_N4S_R_Target_2.mdx",
+      "source": "map",
+      "status": "decoded",
+      "nodes": [],
+      "sha256": "cdf4fbaf3bcf8d4362dec7494dce9d71db5a9b98e06e1be2a442e4deeb5446c6",
+      "sequences": [
+        {
+          "name": "Stand",
+          "interval": [
+            0,
+            2100
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Birth",
+          "interval": [
+            3000,
+            3333
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Death",
+          "interval": [
+            4133,
+            4467
+          ],
+          "nonLooping": true
+        }
+      ]
+    },
+    "abilities/spells/human/divineshield/divineshieldtarget.mdx": {
+      "original": "Abilities\\Spells\\Human\\DivineShield\\DivineShieldTarget.mdl",
+      "source": "client",
+      "status": "decoded",
+      "nodes": [],
+      "sha256": "a47f229be05e6aa96a07dde92f93d29ccad6ea8893cfeb11bf295e958989b921",
+      "sequences": [
+        {
+          "name": "Birth",
+          "interval": [
+            833,
+            1733
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Stand",
+          "interval": [
+            1967,
+            2667
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Death",
+          "interval": [
+            3200,
+            3900
+          ],
+          "nonLooping": true
+        }
+      ]
+    },
+    "hero_omniscientknight_n4s_e_target.mdx": {
+      "original": "Hero_OmniscientKnight_N4S_E_Target.mdx",
+      "source": "map",
+      "status": "decoded",
+      "nodes": [],
+      "sha256": "7448dc39c6a010e7bec4442a254860c2e6c1b3476c6e67d3c127cb6fd1d89999",
+      "sequences": [
+        {
+          "name": "Birth",
+          "interval": [
+            833,
+            1733
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Stand",
+          "interval": [
+            1967,
+            2667
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Death",
+          "interval": [
+            3200,
+            3900
+          ],
+          "nonLooping": true
+        }
+      ]
+    },
+    "abilities/spells/human/resurrect/resurrectcaster.mdx": {
+      "original": "Abilities\\Spells\\Human\\Resurrect\\ResurrectCaster.mdl",
+      "source": "client",
+      "status": "decoded",
+      "nodes": [],
+      "sha256": "7d8b8f33edd1ac205d2f95908d1393691314117268edb8a32895250466ecd822",
+      "sequences": [
+        {
+          "name": "Birth",
+          "interval": [
+            33,
+            4600
+          ],
+          "nonLooping": true
+        }
+      ]
+    },
+    "hero_omniscientknight_n4s_g_target.mdx": {
+      "original": "Hero_OmniscientKnight_N4S_G_Target.mdx",
+      "source": "map",
+      "status": "decoded",
+      "nodes": [],
+      "sha256": "422b25548f67a449a2148da2f53114dc0c8df7845a2564482e268ff811a8b790",
+      "sequences": [
+        {
+          "name": "Birth",
+          "interval": [
+            33,
+            4600
+          ],
+          "nonLooping": true
+        }
+      ]
+    },
+    "divinering.mdx": {
+      "original": "divinering.mdx",
+      "source": "map",
+      "status": "decoded",
+      "nodes": [],
+      "sha256": "a8382a80d80c30be1c1d87502cd161e3e90084ffaa228bcc09c58795d6dc228d",
+      "sequences": [
+        {
+          "name": "Stand",
+          "interval": [
+            0,
+            267
+          ],
+          "nonLooping": false
+        }
+      ]
+    }
+  }
+}

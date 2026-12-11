@@ -1,0 +1,141 @@
+{"stage":"abort-retained-archive","source":"m2"}
+{"stage":"migration-committed","source":{"source":"m2","revision":9,"activeMatchId":"archived-match","contentVersion":"m2-core-30"},"profile":"PASS","freshRun":"PASS"}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+... Skipped lines
+
+  {
+    activityScore: 151,
+    claims: [
+      'claimed'
+    ],
+...
+    openGiftNum: 4,
++   progression: {
++     abyssBest: 0,
++     eliteCleared: 0,
++     eliteItems: [],
++     elitePity: {},
++     endlessBest: 0,
++     extremeBossKills: 0,
++     extremeCleared: 0,
++     firePortrait: false,
++     heroMastery: {},
++     masteryPool: 2000
++   },
+    score: 357,
+    seasons: {
++     autumn: {
++       counts: {},
++       nodes: [],
++       points: 0,
++       unlocks: []
++     },
+      spring: {
+        counts: {
+          '7': 666
+        },
+        nodes: [
+...
+      },
++     springWar: {
++       counts: {},
++       nodes: [],
++       points: 0,
++       unlocks: []
++     },
+      summer: {
+        counts: {
+          '4': 8,
+          '7': 666
+        },
+...
+      },
++     summerWar: {
++       counts: {},
++       nodes: [],
++       points: 0,
++       unlocks: []
++     },
++     winter: {
++       counts: {},
++       nodes: [],
++       points: 0,
++       unlocks: []
++     }
+    }
+  }
+
+    at checkMigration (file:///Volumes/personal/www/td3/checks/v17-migration.mjs:120:10)
+    at async file:///Volumes/personal/www/td3/checks/m2-browser.mjs:958:5 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: {
+    claims: [ 'claimed' ],
+    score: 357,
+    activityScore: 151,
+    fragments: 7,
+    openGiftNum: 4,
+    seasons: {
+      spring: {
+        counts: { '7': 666 },
+        points: 40,
+        nodes: [ 1, 4 ],
+        unlocks: [ 'example-archive-tech' ]
+      },
+      summer: {
+        counts: { '4': 8, '7': 666 },
+        points: 30,
+        nodes: [ 1 ],
+        unlocks: []
+      },
+      autumn: { counts: {}, points: 0, nodes: [], unlocks: [] },
+      winter: { counts: {}, points: 0, nodes: [], unlocks: [] },
+      springWar: { counts: {}, points: 0, nodes: [], unlocks: [] },
+      summerWar: { counts: {}, points: 0, nodes: [], unlocks: [] }
+    },
+    enabledSkins: [ 'k157' ],
+    progression: {
+      masteryPool: 2000,
+      heroMastery: {},
+      extremeCleared: 0,
+      extremeBossKills: 0,
+      eliteCleared: 0,
+      eliteItems: [],
+      elitePity: {},
+      endlessBest: 0,
+      abyssBest: 0,
+      firePortrait: false
+    }
+  },
+  expected: {
+    claims: [ 'claimed' ],
+    score: 357,
+    activityScore: 151,
+    fragments: 7,
+    openGiftNum: 4,
+    seasons: {
+      spring: {
+        counts: { '7': 666 },
+        points: 40,
+        nodes: [ 1, 4 ],
+        unlocks: [ 'example-archive-tech' ]
+      },
+      summer: {
+        counts: { '4': 8, '7': 666 },
+        points: 30,
+        nodes: [ 1 ],
+        unlocks: []
+      }
+    },
+    enabledSkins: [ 'k157' ]
+  },
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.1

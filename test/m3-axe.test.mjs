@@ -99,7 +99,7 @@ test("Culling Blade preserves failed Scepter attempts, then halves the live cool
   const restored = structuredClone(state);
   advance(restored, successfulAt + 100_000);
   const [after] = restored.structures;
-  assert.equal(after.heroSpellReady.A057, successfulAt + 10_050_000);
+  assert.equal(after.heroSpellReady.A057, successfulAt + 7_550_000);
   assert.equal(after.axeHelixUntilUs, successfulAt + 20_100_000);
   assert.equal(after.axeRebateTimer, undefined);
 });

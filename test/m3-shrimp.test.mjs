@@ -44,8 +44,8 @@ for (const rank of [0, 1, 2]) {
     advance(state, 714_000);
     const contact = 550_003 + Math.round(180 / 1100 * 1_000_000);
     const byId = state.recentHits.filter(hit => hit.targetId === 21 || hit.targetId === 22);
-    assert.deepEqual(byId.map(({ targetId, atUs, amount }) => [targetId, atUs, amount]),
-      [21, 22].map(id => [id, contact, [400, 560, 720][rank]]));
+    assert.deepEqual(byId.map(({ targetId, atUs }) => [targetId, atUs]), [21, 22].map(id => [id, contact]));
+    assert.ok(byId.every(hit => Math.abs(hit.amount - [400, 560, 720][rank] * 1.05 * 1.1) < 1e-8));
     assert.equal(state.enemies[1].spellShieldReadyUs, undefined);
     const restored = JSON.parse(JSON.stringify(state));
     advance(restored, 550_003 + Math.round(900 / 1100 * 1_000_000));

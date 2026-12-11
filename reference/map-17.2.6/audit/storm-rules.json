@@ -1,0 +1,86 @@
+{
+  "unit": "H064",
+  "skin": "G088",
+  "acquisition": {
+    "offer": "i544",
+    "score": 100,
+    "materialSR": 1,
+    "sharedScoreHeroLimit": 1,
+    "platformLevelGateRemoved": 8
+  },
+  "A247": {
+    "sources": [
+      "scripts/model/skill/a247.lua",
+      "A247.Researchubertip"
+    ],
+    "checkPeriodUs": 200000,
+    "maximumChecks": 60,
+    "radius": 500,
+    "damage": "trunc(INT * [1,3,5,7,9,9][rank-1] + 100*rank + (rank==6 ? .1*maxMana : 0))",
+    "parametersRead": "at explosion",
+    "damageType": "magic through normal .8 native factor"
+  },
+  "A248": {
+    "sources": [
+      "scripts/model/skill/a248.lua",
+      "scripts/model/unit/h064.lua",
+      "scripts/model/item.lua:1861",
+      "A248.Researchubertip"
+    ],
+    "chosen": "dedicated tooltip",
+    "damage": "trunc(rank*(STR+AGI+INT+.05*currentMana))",
+    "scriptDifference": "Lua adds a further 100*rank, omitted by the dedicated tooltip and therefore omitted in Web.",
+    "radius": 350,
+    "slow": {
+      "factor": 0.2,
+      "durationUs": 1500000,
+      "scriptHeroDurationUs": 1000000,
+      "basis": "dedicated skill tooltip duration"
+    },
+    "stacking": "one armed charge, consumed by the next attack"
+  },
+  "A249": {
+    "sources": [
+      "scripts/model/skill/a249.lua",
+      "A249.Researchubertip"
+    ],
+    "startupMana": "40 + .05*maxMana",
+    "per50Mana": "13 + .005*maxMana",
+    "stepLength": 50,
+    "periodSeconds": ".5/(2*rank+13)",
+    "pathLength": "100*floor(requestedDistance/100)",
+    "chosenDamage": "floor(((INT+50*rank)*4+150*rank)*(1+floor(distanceBeforeStep/100)))",
+    "basis": "Dedicated tooltip complete base damage and the source linear increase structure; each additional 100 distance adds one full base packet. This per-distance reading is a Web interpretation.",
+    "scriptDifference": "Lua instead uses floor((INT+50*rank)*step*2+150*rank).",
+    "radius": 200,
+    "eachTarget": "once per flight, including across restore",
+    "scepter": "create remnant every tenth successful step, before movement",
+    "end": "at destination block or before an unaffordable step; no extra per-step debit after destination"
+  },
+  "S462": {
+    "source": "S462.Tip and model_change.lua",
+    "attributes": [
+      10,
+      10,
+      10
+    ],
+    "platformShopOwnershipGate": "removed as approved"
+  },
+  "resourceAdaptations": [
+    {
+      "ids": [
+        "H064",
+        "G088"
+      ],
+      "kind": "noDeath",
+      "reason": "Original source model has no Death sequence; keep original model and use existing renderer noDeath behavior."
+    },
+    {
+      "id": "storm-flight-skin",
+      "kind": "initial visibility keys",
+      "sourcePath": "Hero_STormSpirit_N2S_E_Target.mdx",
+      "reason": "Only an end-of-life zero exists for geoset alpha and emitter visibility. Web sampler otherwise hides all frames. Import adds visible frame 0 while retaining zero at frame 1533.",
+      "rawExtraction": "unchanged"
+    }
+  ]
+}

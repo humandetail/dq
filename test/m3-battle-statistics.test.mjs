@@ -93,6 +93,6 @@ test('independent summon packets aggregate under their owning tower without depe
   advance(state, state.queue.nowUs + 1);
   assert.equal(state.towerDamage[901], undefined);
   assert.equal(state.towerDamage[900].samples.length, 1);
-  assert.ok(Math.abs(towerDps(state, 900) - 80) < 1e-8, String(towerDps(state, 900)));
+  assert.ok(Math.abs(towerDps(state, 900) - 100) < 1e-8, String(towerDps(state, 900)));
   assert.equal(state.recentHits.length, 64);
 });

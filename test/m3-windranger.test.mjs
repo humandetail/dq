@@ -91,14 +91,14 @@ test("A162 uses the closed transverse wave, live fields and capped raw attack ra
   assert.equal(state.recentHits, undefined);
   advance(state, effectUs + 100_000);
   assert.equal(state.recentHits[0].targetId, first.id);
-  assert.ok(Math.abs(state.recentHits[0].amount - 143 * 1.2 * 1.5 * .8 * 1.1) < 1e-8);
+  assert.ok(Math.abs(state.recentHits[0].amount - 143 * 1.2 * 1.5 * .8 * 1.1 * 1.155) < 1e-8);
   assert.equal(first.spellShieldReadyUs, undefined);
   tower.hero.ranks.A162 = 2;
   tower.hero.natural.AGI = 1100;
   tower.hero.natural.INT = 200;
   const restored = JSON.parse(JSON.stringify(state));
   advance(restored, effectUs + 666_667);
-  const expected = 283 * 3 * 1.9 * .8 * 1.2;
+  const expected = 283 * 3 * 1.9 * .8 * 1.2 * 1.155;
   assert.deepEqual(restored.recentHits.map(hit => hit.targetId), [21, 22, 23, 24, 25, 26, 27, 28, 29]);
   assert.ok(restored.recentHits.slice(1).every((hit, index) => Math.abs(hit.amount -
     expected * [.9, .8, .7, .6, .5, .4, .4, .4][index]) < 1e-7));
@@ -170,7 +170,7 @@ test("A163 uses actual live i310 qualification at impact and applies its separat
   const shots = () => state.queue.pending.filter(row => row.payload.type === "weapon-impact").map(row => row.payload.shot);
   const first = shots().find(shot => shot.targetId === target.id);
   advance(state, windup + 100_000);
-  assert.ok(Math.abs(state.recentHits[0].amount - first.raw * 1.4 * .8) < 1e-8);
+  assert.ok(Math.abs(state.recentHits[0].amount - first.raw * 1.4 * .8 * 1.155) < 1e-8);
 
   const nextStartUs = tower.attack.timing.cooldown.dueUs;
   advance(state, nextStartUs);
@@ -183,7 +183,7 @@ test("A163 uses actual live i310 qualification at impact and applies its separat
   advance(state, secondWindup + 100_000);
   const enhanced = state.recentHits.at(-1);
   assert.equal(enhanced.atUs, secondWindup + 100_000);
-  assert.ok(Math.abs(enhanced.amount - second.raw * 1.4 * 1.024) < 1e-8);
+  assert.ok(Math.abs(enhanced.amount - second.raw * 1.4 * 1.024 * 1.155) < 1e-8);
   assert.equal(tower.focusFire.untilUs, effectUs + 3_000_000);
 });
 
@@ -222,7 +222,7 @@ test("A163 magic immunity blocks T171 without undoing committed resource, cycle 
   tower.hero.ranks.A163 = 1;
   tower.spellImmunity = { untilUs: 10_000_000 };
   const effect = cast("A163");
-  assert.equal(tower.heroSpellReady.A163, effect + 12_000_000);
+  assert.equal(tower.heroSpellReady.A163, effect + 10_000_000);
   assert.equal(tower.focusFire, undefined);
   assert.equal(tower.focusCycleReductionUs, 200_000);
   assert.ok(state.queue.pending.some(({ payload }) => payload.type === "focus-carrier-expire" && payload.skillId === "T171"));

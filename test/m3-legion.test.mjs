@@ -19,6 +19,7 @@ function command(state, id, action) {
 function fixture() {
   const state = newMatch("legion", 47);
   state.queue.pending.length = 0;
+  state.inventory = [];
   scheduleEvent(state.queue, 1, { type: "start-wave", index: 0 });
   advance(state, 1);
   state.queue.pending.length = 0;
@@ -50,7 +51,7 @@ test("A132 counts living Player 11 heroes as five and applies one synchronous ph
     learn("A132");
     cast("A132", { point: tower });
     assert.deepEqual(state.recentHits.map(hit => hit.targetId), [4]);
-    assert.ok(Math.abs(state.recentHits[0].amount - physicalDamage(169 * (extra ? 6 : 1) * .5, "hero", 0, false) * 1.06) < 1e-8);
+    assert.ok(Math.abs(state.recentHits[0].amount - physicalDamage(169 * (extra ? 6 : 1) * .6, "hero", 0, false) * 1.06 * 1.05 * 1.1) < 1e-8);
     return state.recentHits[0].amount;
   }
   assert.ok(Math.abs(hit(true) - hit(false) * 6) < 1e-8);
@@ -65,13 +66,13 @@ test("A133 purges a target before rank comparison and preserves the strongest se
   learn("A133", ally);
   const startUs = cast("A133", { targetId: ally.id });
   assert.equal(tower.pressTheAttackTarget, ally.id);
-  assert.deepEqual(ally.pressTheAttack, { rank: 2, untilUs: startUs + 7_000_000 });
+  assert.deepEqual(ally.pressTheAttack, { rank: 2, untilUs: startUs + 7_000_000, startedUs: startUs });
   ally.weakAttackUntilUs = startUs + 6_000_000;
   ally.spellImmunity = { sourceId: 7, carrierUntilUs: startUs + 1000, untilUs: startUs + 6_000_000 };
   cast("A133", { targetId: ally.id }, ally);
   assert.equal(ally.weakAttackUntilUs, undefined);
   assert.ok(ally.spellImmunity);
-  assert.deepEqual(ally.pressTheAttack, { rank: 2, untilUs: startUs + 7_000_000 });
+  assert.deepEqual(ally.pressTheAttack, { rank: 2, untilUs: startUs + 7_000_000, startedUs: startUs });
   const restored = JSON.parse(JSON.stringify(state));
   advance(restored, startUs + 7_000_000);
   assert.equal(restored.structures[1].pressTheAttack, undefined);
@@ -118,7 +119,7 @@ test("A134 locks only movement for five seconds without charging mana or reducin
   const castUs = cast("A134", { targetId: boss.id });
   assert.equal(boss.duelLockUntilUs, castUs + 5_000_000);
   assert.equal(boss.stunUntilUs, undefined);
-  assert.equal(tower.mana, tower.manaMaximum);
+  assert.ok(Math.abs(tower.mana - (100 + (100 - 15) * 12 + 3.01 * .5)) < 1e-8);
   advance(state, boss.duelLockUntilUs);
   assert.equal(boss.duelLockUntilUs, undefined);
   assert.equal(tower.duel, undefined);

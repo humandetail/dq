@@ -1,0 +1,504 @@
+{
+  "checks": {
+    "controlledRikiGroups": 7,
+    "originalBattlefieldRikiGroups": "PASS",
+    "legacyBattlefieldRikiGroups": "PASS",
+    "sharedInvokerPriestessRikiTests": {
+      "tests": 69,
+      "pass": 69
+    },
+    "nativeModelBindings": 8,
+    "nativeModelsAndOpacityPixels": "PASS",
+    "rikiUi": {
+      "scenarios": 5,
+      "naturalTargets": 4,
+      "controlled73EffectTargets": 1,
+      "result": "PASS",
+      "oneSkinTricksRunEnded": "capacity failure at187s after skill-state cleanup; not a victory"
+    },
+    "priestessLeapAndMoonlightUi": {
+      "scenarios": 4,
+      "result": "PASS"
+    },
+    "invokerGhostWalkUi": {
+      "scenarios": 2,
+      "result": "PASS",
+      "controlledHero": true
+    },
+    "typecheck": "PASS",
+    "productionBuild": "PASS",
+    "fullCheck": {
+      "tests": 701,
+      "pass": 679,
+      "fail": 18,
+      "skip": 4,
+      "result": "FAIL",
+      "sameFailuresAsPreviousBatch": true
+    }
+  },
+  "scope": "H070/i604 and S496/G109 three skills, owner-based Backstab for a real image, six-rank SD vertex opacity, independent triple clouds,73 concurrent timed-effect save boundary and exact Priestess Walk; normal full-match victory/global entitlement parity remain incomplete.",
+  "build": {
+    "directory": "/private/tmp/td3-v17-riki-build",
+    "m2HtmlSha256": "4aa0a732fb8024618c9eeb295ab4477cffc6ce78ba9fbdb09d8a4e0b6a9c6ff8"
+  },
+  "fullHeroAcceptance": "INCOMPLETE",
+  "fullMigrationAcceptance": "INCOMPLETE",
+  "files": [
+    {
+      "path": "checks/v17-invoker-restore.mjs",
+      "sha256": "c776337baaa6cc5d6feb09baf50e79f09860691345c59b63d5274b7157fb1727"
+    },
+    {
+      "path": "checks/v17-models.mjs",
+      "sha256": "507726b18ab91a10173a4bd292acb0b7dc0f4a40cb4e15005ae04435bc9d1055"
+    },
+    {
+      "path": "checks/v17-priestess-restore.mjs",
+      "sha256": "e7c593e9a88127c439801f601c5a8a09b9e363231e9dab37007150485e6bd960"
+    },
+    {
+      "path": "checks/v17-riki-acquisition.mjs",
+      "sha256": "6c7f0eebf95866903804d8524ca85f26a0ea5ecbc9ca40a693d61f66fedc4a87"
+    },
+    {
+      "path": "checks/v17-riki-restore.mjs",
+      "sha256": "55bf2c424b41c5c3d7d258c4480acbdce3c60cbdfb104ae6bee340c5ee241224"
+    },
+    {
+      "path": "docs/evidence/map-17.2.6/invoker-riki-alpha-restore-browser.json",
+      "sha256": "e383f93dffc9988d18f52ce690bee13af89fdd4cfdbcac2a6a079b070e60d7c2"
+    },
+    {
+      "path": "docs/evidence/map-17.2.6/priestess-riki-alpha-restore-browser.json",
+      "sha256": "34521701f2636adbb2c75ae5d2ffda3f2292d92e33fc8d2864c210073819f73d"
+    },
+    {
+      "path": "docs/evidence/map-17.2.6/riki-browser.log",
+      "sha256": "a32214771900a029b63474ffc771d72c9b7c138817a09a02877ef8627c7d99c4"
+    },
+    {
+      "path": "docs/evidence/map-17.2.6/riki-build.log",
+      "sha256": "ab696be4ea270825125a9b56770cadfb8f24e2633d5f615b18b33fcbaa55ad0f"
+    },
+    {
+      "path": "docs/evidence/map-17.2.6/riki-check.log",
+      "sha256": "20a6a8f53f771bf5a7c9c120ce3332eb97122f37e37f99c34abc896e8d34eaae"
+    },
+    {
+      "path": "docs/evidence/map-17.2.6/riki-invoker-alpha.log",
+      "sha256": "0f1bd6f047389bfaaa8a1fc3594a537d6c64f2a95c698b628373741cb04eb67e"
+    },
+    {
+      "path": "docs/evidence/map-17.2.6/riki-legacy-tests.log",
+      "sha256": "e655beeee81c56b42d10244d0b351462a34408984132a7ab83b29646fd4937ca"
+    },
+    {
+      "path": "docs/evidence/map-17.2.6/riki-many-effects-ui.png",
+      "sha256": "8423214e7a12a1759b5af2584b406e1b4e095a654dfe8b31c65c369fdd9ce839"
+    },
+    {
+      "path": "docs/evidence/map-17.2.6/riki-models-browser.json",
+      "sha256": "71cbf126b42a5b63e5d1b5b872348c86c42fe29fd5e42b6f43c9d56ec8c1fca8"
+    },
+    {
+      "path": "docs/evidence/map-17.2.6/riki-models.log",
+      "sha256": "8b25beeff25e55619b6333b35c2e61ceb3571ea5f0fa272d99261ba9ce2ad3ed"
+    },
+    {
+      "path": "docs/evidence/map-17.2.6/riki-passive-skin-ui.png",
+      "sha256": "f30c05d0e059624d48c604791cfd15384151bda723618bcdbfabb14e19ddb0df"
+    },
+    {
+      "path": "docs/evidence/map-17.2.6/riki-passive-ui.png",
+      "sha256": "7ceec028f75f97f101076fb732d75bfac43d1cee0ca70ba72b1a8be2aa6a3fa1"
+    },
+    {
+      "path": "docs/evidence/map-17.2.6/riki-priestess-walk.log",
+      "sha256": "cfb23c2f30107fca4bae1b177e57d02f8bdab89b4c8e6f08aeb6d205752dd3ee"
+    },
+    {
+      "path": "docs/evidence/map-17.2.6/riki-restore-browser.json",
+      "sha256": "3028a2f82881051507290d39326767ffe19434d90ca7ccb8930077466d1ab7c2"
+    },
+    {
+      "path": "docs/evidence/map-17.2.6/riki-shared-tests.log",
+      "sha256": "8454029017a3adb1eb2228c314a879ee3e533440a48251510739e069ed7f5fe4"
+    },
+    {
+      "path": "docs/evidence/map-17.2.6/riki-tests.log",
+      "sha256": "4e28f295bdd1aebb62163649385259a76b22483f85651f3ae0d5c255a05fcd8d"
+    },
+    {
+      "path": "docs/evidence/map-17.2.6/riki-tricks-skin-ui.png",
+      "sha256": "cc488706f0a1c894cb60734d007f44eae9065eaeee1f500087476db5dc796fde"
+    },
+    {
+      "path": "docs/evidence/map-17.2.6/riki-tricks-ui.png",
+      "sha256": "8c55654016617a603bacd1641ebf6dc38b914c347d394b528652a5cff46345df"
+    },
+    {
+      "path": "docs/evidence/map-17.2.6/riki-typecheck.log",
+      "sha256": "8fa1cf5506304e8abac55868e7f1a136c9b1dde57a3981a382da4c21ea129a6f"
+    },
+    {
+      "path": "reference/map-17.2.6/audit/riki-model-bindings.json",
+      "sha256": "20bc1d387617827df3c7604268d45e55f02ec8d8a793f9f299ab61de06bbcc61"
+    },
+    {
+      "path": "reference/map-17.2.6/audit/riki-model-dependencies.json",
+      "sha256": "d8545d1bfae637e17d4b129e0f3ca5b8c3e096609ac8dad4afbee098edb6d80b"
+    },
+    {
+      "path": "reference/map-17.2.6/audit/riki-model-import.json",
+      "sha256": "d545c06e93c606e70c73e39ac13c52008c0d7d631f41deedfe3d5204e36baeaa"
+    },
+    {
+      "path": "reference/map-17.2.6/audit/riki-rules.json",
+      "sha256": "bb09275f661bd6937c2c745c2965134091761728ac8b0e0fde878d24263279f7"
+    },
+    {
+      "path": "src/assets/m2/bindings.json",
+      "sha256": "191397c6ac057c57ef53af98c59c6235c252aa3522bcadf79a6bb8321c0e247c"
+    },
+    {
+      "path": "src/assets/m2/map1726-378b6391ac847e4f-effect/model.mdx",
+      "sha256": "378b6391ac847e4f0c4a3d513c4e3a0ac49eaec885d4cb2ed7b0de63d03bbb35"
+    },
+    {
+      "path": "src/assets/m2/map1726-378b6391ac847e4f-effect/texture-0.blp",
+      "sha256": "dcbf0770aa792883d3d7ad0b93052d5a9a1b264ac841dae43b7876f26cbfd793"
+    },
+    {
+      "path": "src/assets/m2/map1726-378b6391ac847e4f-effect/texture-1.blp",
+      "sha256": "465162610e94a7200d75058180ba9bb7252af93a076cafa2bc874335a4392c49"
+    },
+    {
+      "path": "src/assets/m2/map1726-378b6391ac847e4f-effect/texture-2.blp",
+      "sha256": "ddb78ebf4f589177fd47753572d38d28e4f83e17558fe8b5861073ba742250e7"
+    },
+    {
+      "path": "src/assets/m2/map1726-378b6391ac847e4f-effect/texture-3.blp",
+      "sha256": "977ffdfed2e71d279e017bf87b628bb18b3060515ef74b081e184a8c8aa0e429"
+    },
+    {
+      "path": "src/assets/m2/map1726-378b6391ac847e4f-effect/texture-4.blp",
+      "sha256": "cfe1340fe5ef7588d9dd0e03be495d63bec5fc0b3ac65e8d7b7cf3ff8331e606"
+    },
+    {
+      "path": "src/assets/m2/map1726-378b6391ac847e4f-effect/texture-5.blp",
+      "sha256": "34a185638fb0ab0db4df2a56f3328d62f8a455813c28f9516596975a1be09773"
+    },
+    {
+      "path": "src/assets/m2/map1726-378b6391ac847e4f-effect/texture-6.blp",
+      "sha256": "e7ce9f685ae3581efb31eb805db783cee20528f94bb061128a312b52bfaca4ce"
+    },
+    {
+      "path": "src/assets/m2/map1726-378b6391ac847e4f-effect/texture-7.blp",
+      "sha256": "85281ecf3c941fce27f6c5bd4638886aef4c2d7e32b9483b7fb5e6d8ae44f442"
+    },
+    {
+      "path": "src/assets/m2/map1726-49c6363736dcf60e/model.mdx",
+      "sha256": "49c6363736dcf60e9f191811178304cbb613d164abecb9f96df618550c96391d"
+    },
+    {
+      "path": "src/assets/m2/map1726-49c6363736dcf60e/texture-0.blp",
+      "sha256": "018a1381225ead0fd8f15cde892d4497b18c7e21f4933230208d9fe12788433d"
+    },
+    {
+      "path": "src/assets/m2/map1726-5e890b97817ea125/model.mdx",
+      "sha256": "5e890b97817ea125aefd1dbae662496765e5b4987b276773aa946cb017060823"
+    },
+    {
+      "path": "src/assets/m2/map1726-5e890b97817ea125/texture-0.blp",
+      "sha256": "018a1381225ead0fd8f15cde892d4497b18c7e21f4933230208d9fe12788433d"
+    },
+    {
+      "path": "src/assets/m2/map1726-5e890b97817ea125/texture-1.blp",
+      "sha256": "1818953da3cb65929ffebed2f6827c1d30c3e511b17c39e481cfe45f95ae5bfd"
+    },
+    {
+      "path": "src/assets/m2/map1726-5e890b97817ea125/texture-2.blp",
+      "sha256": "bc0599bdfa86b2689d6d4132b2b070345a5ababce2af613b2cf3bb4ef94ae9c4"
+    },
+    {
+      "path": "src/assets/m2/map1726-5e890b97817ea125/texture-3.blp",
+      "sha256": "c7320efede021d439583fe3bb1facd159dab83bfc61d689698af287f31a3237f"
+    },
+    {
+      "path": "src/assets/m2/map1726-5e890b97817ea125/texture-4.blp",
+      "sha256": "a910ce8709305a414f0e01797b60dfe853422760d5ab21bd60b1dcbdb166a54a"
+    },
+    {
+      "path": "src/assets/m2/map1726-61bf44e567ff0cb8-effect/model.mdx",
+      "sha256": "61bf44e567ff0cb83f2fddada6bc4284414fa8c18897697bf2f28c87471d48ad"
+    },
+    {
+      "path": "src/assets/m2/map1726-61bf44e567ff0cb8-effect/texture-0.blp",
+      "sha256": "80df4d9c5abc872287dd66a914010d79a3fa15ac93441ef080f540ba4bcff666"
+    },
+    {
+      "path": "src/assets/m2/map1726-61bf44e567ff0cb8-effect/texture-1.blp",
+      "sha256": "8558edcf75754a2db19d4fabb5b7f1c48b72a6541315256cd7db7c086fecb14b"
+    },
+    {
+      "path": "src/assets/m2/map1726-61bf44e567ff0cb8-effect/texture-2.blp",
+      "sha256": "2798878b44048c5fe34c0c7351845fca5a1fd5069afd63a02105ec379409318a"
+    },
+    {
+      "path": "src/assets/m2/map1726-61bf44e567ff0cb8-effect/texture-3.blp",
+      "sha256": "c94bdd2b7b3398c63ace8e6f123d56e7cdc84d7fe70ec51023415f619f5b9b5a"
+    },
+    {
+      "path": "src/assets/m2/map1726-83ee0e8c1147dfd7-effect/model.mdx",
+      "sha256": "83ee0e8c1147dfd7394ea3faf013c71d2ee8ead94221b1db73372f803889ea18"
+    },
+    {
+      "path": "src/assets/m2/map1726-83ee0e8c1147dfd7-effect/texture-0.blp",
+      "sha256": "dc2df478dd9834e93afdf338f87ee4225d17dbbcffdfb248d8ee5b17dc24cf05"
+    },
+    {
+      "path": "src/assets/m2/map1726-83ee0e8c1147dfd7-effect/texture-1.blp",
+      "sha256": "7c4f3b922343fe33ae8d0b33cb1d1acbd0884dfaffc45d998b2d5e7c08aea94b"
+    },
+    {
+      "path": "src/assets/m2/map1726-83ee0e8c1147dfd7-effect/texture-2.blp",
+      "sha256": "b3a2d6c5672e9e8b17044ac278ae8c420df05c3949013fc7b8edb4c862e15af0"
+    },
+    {
+      "path": "src/assets/m2/map1726-83ee0e8c1147dfd7-effect/texture-3.blp",
+      "sha256": "e9b9800dd6d98099920a68958bf99c6a825b1723369b0cc7eb785c9fe7d99c78"
+    },
+    {
+      "path": "src/assets/m2/map1726-83ee0e8c1147dfd7-effect/texture-4.blp",
+      "sha256": "91fbb16739cc553501012a6e4b44e87822c74bfb7a1dae49d3690b3ccfc967a9"
+    },
+    {
+      "path": "src/assets/m2/map1726-8ad9015ccd311087-effect/model.mdx",
+      "sha256": "8ad9015ccd3110876790a976c1f1e10ed5716679c4da8b58659fcdacb42a0cc6"
+    },
+    {
+      "path": "src/assets/m2/map1726-8ad9015ccd311087-effect/texture-0.blp",
+      "sha256": "0e07abf3289320564628e4359652e738c015cd7930d840b68e4d24b096ea88ea"
+    },
+    {
+      "path": "src/assets/m2/map1726-8ad9015ccd311087-effect/texture-1.blp",
+      "sha256": "420c9e802c84cf7708452b92d10400c6716118ee951bc2440ee38c14de5bf21c"
+    },
+    {
+      "path": "src/assets/m2/map1726-9a9245bfb48f7808-effect/model.mdx",
+      "sha256": "9a9245bfb48f780890e1ac23f273364ddc0a345db1f1081b655d802ae50b5e81"
+    },
+    {
+      "path": "src/assets/m2/map1726-9a9245bfb48f7808-effect/texture-0.blp",
+      "sha256": "6aea35276bafecf566cd9d07a307c88cc2f9a1d4c8aaa44cbdc54a9c351adf41"
+    },
+    {
+      "path": "src/assets/m2/map1726-9a9245bfb48f7808-effect/texture-1.blp",
+      "sha256": "2c88066f2626a04351b897bcdfefbf674e2e7381afa538bb630249afc1833554"
+    },
+    {
+      "path": "src/assets/m2/map1726-9a9245bfb48f7808-effect/texture-2.blp",
+      "sha256": "46088da197d476eeb6570b3e4bd88052df6e9bf8ed4475711bc29646bb95ab9d"
+    },
+    {
+      "path": "src/assets/m2/map1726-9a9245bfb48f7808-effect/texture-3.blp",
+      "sha256": "2909da769797f43ee7755b1a0d369554fd44c222c1161c4f0a24a3a6c8dc326d"
+    },
+    {
+      "path": "src/assets/m2/map1726-9a9245bfb48f7808-effect/texture-4.blp",
+      "sha256": "cc5ad1c7b1961c7352f969fe6ed734fc80ae0aeccc6ac7db6014a195a3f2645b"
+    },
+    {
+      "path": "src/assets/m2/map1726-9a9245bfb48f7808-effect/texture-5.blp",
+      "sha256": "a372f4cbb6a26096d5a6cd601e8033eb27f62ddc1aedfb2cc089924d2e56de4d"
+    },
+    {
+      "path": "src/assets/m2/map1726-9a9245bfb48f7808-effect/texture-6.blp",
+      "sha256": "3fc4c44cd4c4e42b6e4941cd4b9dfd0e6e2181facc68ae2384c9835e10b13b82"
+    },
+    {
+      "path": "src/assets/m2/map1726-9a9245bfb48f7808-effect/texture-7.blp",
+      "sha256": "6927c077403f2ae9bd72e54885a2d3c4f3767c4c3d970eb9591e260a8e9e4386"
+    },
+    {
+      "path": "src/assets/m2/map1726-ae67fd4afa0f3456-effect/model.mdx",
+      "sha256": "ae67fd4afa0f34569cca90c4ed4b1931a0629ea6a4a5aee1602c0fab2e8bf15e"
+    },
+    {
+      "path": "src/assets/m2/map1726-ae67fd4afa0f3456-effect/texture-0.blp",
+      "sha256": "465162610e94a7200d75058180ba9bb7252af93a076cafa2bc874335a4392c49"
+    },
+    {
+      "path": "src/assets/m2/map1726-ae67fd4afa0f3456-effect/texture-1.blp",
+      "sha256": "ddb78ebf4f589177fd47753572d38d28e4f83e17558fe8b5861073ba742250e7"
+    },
+    {
+      "path": "src/assets/m2/map1726-ae67fd4afa0f3456-effect/texture-2.blp",
+      "sha256": "2880e5192b9302af337f6b76ea9d2be096d2e347056d06e7ee3964a83451cbb0"
+    },
+    {
+      "path": "src/assets/m2/map1726-ae67fd4afa0f3456-effect/texture-3.blp",
+      "sha256": "4dcf7d2d6468f765277f84a7cfb1df4eb5995e6feb5e5ff43a6ed199841d96e8"
+    },
+    {
+      "path": "src/assets/m2/map1726-ae67fd4afa0f3456-effect/texture-4.blp",
+      "sha256": "4c4902ca4935af006fab50b7141f8a2d266fda1368fcdfa3df00b65369e270b7"
+    },
+    {
+      "path": "src/assets/m2/map1726-ae67fd4afa0f3456-effect/texture-5.blp",
+      "sha256": "2f2804d708f0af1da44d8cf5304dc8aa14e224b5da2cb1ed525fe495f2a28f5b"
+    },
+    {
+      "path": "src/assets/m2/map1726-ae67fd4afa0f3456-effect/texture-6.blp",
+      "sha256": "d758e6cc412ba5de8bc37cafecbd254a90796ccf3e8ae9c6765dc2b84454e8ee"
+    },
+    {
+      "path": "src/assets/m2/map1726-ae67fd4afa0f3456-effect/texture-7.blp",
+      "sha256": "b2304cb19e6f865946ac21c3d6c849e6e1c0f4657796f487e0aab2f3a924214f"
+    },
+    {
+      "path": "src/assets/m2/map1726-f1843c1c49cc348c/model.mdx",
+      "sha256": "f1843c1c49cc348c5af649e0a1bfb8fe37152c9653fe17d5bfe3f1106e1af956"
+    },
+    {
+      "path": "src/assets/m2/map1726-f1843c1c49cc348c/texture-0.blp",
+      "sha256": "bb57337c576671b7bea922fff9540d80ee87fbbc1d0c2286b9aff20bbf3e75d9"
+    },
+    {
+      "path": "src/assets/m2/map1726-f1843c1c49cc348c/texture-1.blp",
+      "sha256": "e886b5afffe9115dca5d46004bf303f3c5568c8c58f5229669c0b4f3081a2287"
+    },
+    {
+      "path": "src/assets/m2/map1726-f1843c1c49cc348c/texture-10.blp",
+      "sha256": "2c88066f2626a04351b897bcdfefbf674e2e7381afa538bb630249afc1833554"
+    },
+    {
+      "path": "src/assets/m2/map1726-f1843c1c49cc348c/texture-2.blp",
+      "sha256": "5efd57b55582551fefcaa36ab6b9ca46c59c7b7163947006ebbaf97b1f1d5640"
+    },
+    {
+      "path": "src/assets/m2/map1726-f1843c1c49cc348c/texture-3.blp",
+      "sha256": "9d41fc86e847392d98a8779b6e82580472c9fc429e5bba92a25b09c631d54510"
+    },
+    {
+      "path": "src/assets/m2/map1726-f1843c1c49cc348c/texture-4.blp",
+      "sha256": "2798878b44048c5fe34c0c7351845fca5a1fd5069afd63a02105ec379409318a"
+    },
+    {
+      "path": "src/assets/m2/map1726-f1843c1c49cc348c/texture-5.blp",
+      "sha256": "dcd923afdea6f5c7e55d5061b67568b1baf47afbdcc6538034d2d755b3ad54d3"
+    },
+    {
+      "path": "src/assets/m2/map1726-f1843c1c49cc348c/texture-6.blp",
+      "sha256": "8558edcf75754a2db19d4fabb5b7f1c48b72a6541315256cd7db7c086fecb14b"
+    },
+    {
+      "path": "src/assets/m2/map1726-f1843c1c49cc348c/texture-7.blp",
+      "sha256": "00587995878bb9a28bf658da9de2d14ac7db008bcc220f22835d5e21cfb5fe51"
+    },
+    {
+      "path": "src/assets/m2/map1726-f1843c1c49cc348c/texture-8.blp",
+      "sha256": "8918232a4c28094d87f4891d7ae8c6cccdaa09e09edcb405495f13fd75b0428d"
+    },
+    {
+      "path": "src/assets/m2/map1726-f1843c1c49cc348c/texture-9.blp",
+      "sha256": "9ea8c2ba17092e8c87e8b69e63116e0b5ed43584de4aed0e72386f7877946bf7"
+    },
+    {
+      "path": "src/assets/m2/map625-a5c522b6ce63e484/model.mdx",
+      "sha256": "a5c522b6ce63e4849bdeedbfef7ff9fece127b292bd92e638ed02518a49244d8"
+    },
+    {
+      "path": "src/assets/m2/map625-a5c522b6ce63e484/texture-0.blp",
+      "sha256": "d3e9988b6093af2349688023ded5d9a19a9c56d15915c1afd0e529ac16b888c2"
+    },
+    {
+      "path": "src/assets/m2/map625-a5c522b6ce63e484/texture-1.blp",
+      "sha256": "e60d550b8f426f2740159cafc1844c648556d1983914b2c72dfbd4843449490c"
+    },
+    {
+      "path": "src/assets/m2/map625-ac16f1e07afd8b59-effect/model.mdx",
+      "sha256": "ac16f1e07afd8b5974902d625a6ed77d9a3a464a64551ba4a0441360a53f400a"
+    },
+    {
+      "path": "src/assets/m2/map625-ac16f1e07afd8b59-effect/texture-0.blp",
+      "sha256": "1f3c0024601593540d97e9394fccf3709966ec8e158786bd20ca3fa2163f7431"
+    },
+    {
+      "path": "src/assets/m2/map625-ac16f1e07afd8b59-effect/texture-1.blp",
+      "sha256": "1baf9ca67571b9358ef40bfcab37052f718c2f2dcdc884b3e6fed35837650566"
+    },
+    {
+      "path": "src/assets/m2/map625-dc4922e103dd4387-effect/model.mdx",
+      "sha256": "dc4922e103dd4387716f322b285dc8bd1a9be5f2ab55533133a51a3aca3c63d4"
+    },
+    {
+      "path": "src/assets/m2/map625-dc4922e103dd4387-effect/texture-0.blp",
+      "sha256": "34a185638fb0ab0db4df2a56f3328d62f8a455813c28f9516596975a1be09773"
+    },
+    {
+      "path": "src/assets/m2/map625-dc4922e103dd4387-effect/texture-1.blp",
+      "sha256": "38b7b3b2bb0161aaac8b99ed46bb5083d9e43deba71d12dc2fdbe6c7b241544e"
+    },
+    {
+      "path": "src/assets/m2/map625-dc4922e103dd4387-effect/texture-2.blp",
+      "sha256": "dcbf0770aa792883d3d7ad0b93052d5a9a1b264ac841dae43b7876f26cbfd793"
+    },
+    {
+      "path": "src/assets/m2/map625-dc4922e103dd4387-effect/texture-3.blp",
+      "sha256": "aa77fb0d8d826f325b96b4f9266bb82f2d4152909ee94dd59f8b8a75a86c8f3d"
+    },
+    {
+      "path": "src/assets/m2/map625-dc4922e103dd4387-effect/texture-4.blp",
+      "sha256": "a582c2bd63768c9e4b3793936667fbd3dcf5dcc22bb8e736ae33402bb5e655ca"
+    },
+    {
+      "path": "src/assets/m2/map625-dc4922e103dd4387-effect/texture-5.blp",
+      "sha256": "e3a1777971fd4f3201b6086ad1530d70745dfdfa50a3c464a69e20e07404d871"
+    },
+    {
+      "path": "src/assets/m2/map625-dc4922e103dd4387-effect/texture-6.blp",
+      "sha256": "8e6c572e8077f6246397a68c62e65364502e5faf10e6e773e28240a0b18462be"
+    },
+    {
+      "path": "src/assets/m2/models.json",
+      "sha256": "22602cbc019ec9c2f0535fd7e5332715557fd7f90ecb7014e193cfb392eef4d6"
+    },
+    {
+      "path": "src/game/m2/hero-spells.ts",
+      "sha256": "cdcf31484f8ab98a8d05cf4d078f900c3c0b1a136fd4a192cbb7da01422a1e6e"
+    },
+    {
+      "path": "src/game/m2/match.ts",
+      "sha256": "16dbe719b1d88d9ca9f7fcd44a2050d74e97e10a2a9a96fb7a8570b07d81caa9"
+    },
+    {
+      "path": "src/game/m2/movement.ts",
+      "sha256": "baf24870bc5a84f32c2b867a0d16fc428299537a73a6029306cac26ad202bca9"
+    },
+    {
+      "path": "src/m2-command.ts",
+      "sha256": "dc0c21907222526e3525318f2297d2b7d5ec4c96bbbedf1d5cee2e6ebe96cecc"
+    },
+    {
+      "path": "src/m2-lighting.ts",
+      "sha256": "b8a0043c5ce984f8a13c921433141fe251ff8386fd05aff3d928bd6bb46490be"
+    },
+    {
+      "path": "src/m2-models.ts",
+      "sha256": "815fc99c4005c5cde47906c5aeb32e92af9565294b4577dd68aef879440dc66b"
+    },
+    {
+      "path": "src/m2-scene.ts",
+      "sha256": "9ffc8276112837c0b4d8a53a720b5c4a36eeb297166867d03ceffabef0fceb7e"
+    },
+    {
+      "path": "src/m2.ts",
+      "sha256": "1866309ce3055a77e47121d751a65ecb018739fff6de2216a2f765dccef157a0"
+    },
+    {
+      "path": "test/v17-riki.test.mjs",
+      "sha256": "5c4d6287b2e6e9c5522e293966294eacb0b882386bbf5c9671ed43d42c70c07f"
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "version": "17.2.6",
+  "source": {
+    "path": "reference/map-17.2.6/files/scripts/model/item.lua",
+    "sha256": "56ae0795b6dc576982b9c830ceb9b472edc908dc82f93728b673e9d38624b61e",
+    "function": "ItemOpenCard",
+    "lines": [
+      322,
+      391
+    ]
+  },
+  "roll": "uniform integer 1..100; strict source comparisons",
+  "probabilities": {
+    "i001": {
+      "gold": 1000,
+      "N": 79,
+      "R": 21
+    },
+    "i002": {
+      "gold": 2500,
+      "SR": 4,
+      "R": 75,
+      "N": 21
+    },
+    "i003": {
+      "gold": 5000,
+      "SSR": 3,
+      "SR": 38,
+      "R": 59
+    },
+    "i005": {
+      "gold": 13000,
+      "SSR": 6,
+      "SR": 94
+    }
+  },
+  "priorVersion": "6.25 orange SR9%, red SSR7%, black SSR13% are historical and superseded for new 17.2.6 runs",
+  "tooltipAudit": "New dedicated item descriptions use qualitative probability words without exact percentages; no conflicting numeric tooltip rule. Keep prior applicable single-player no-BAN decision and weighted SR algorithm.",
+  "checks": {
+    "purchasePercentiles": 400,
+    "result": "PASS",
+    "controlledRngAndGold": true,
+    "normalAcquisitionSeparate": "checks/v17-invoker-acquisition.mjs"
+  },
+  "pending": [
+    "Reconcile all new chest/reward pools and luck/task/weight dependencies in complete economy audit."
+  ]
+}

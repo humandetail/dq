@@ -48,14 +48,14 @@ test("R04 ledger accepts the five restored tasks at their exact goals and each c
   }
 });
 
-test("R04 Spring 2 is awarded only on the actual A112 tick that grants 1680", () => {
+test("R04 Spring2 is awarded only on the actual A112 tick that grants840, with770 below the source threshold", () => {
   const archive = startSeasons().seasons;
   for (const id of previousTasks.spring)
     creditSeason(archive, "spring", id, seasonDefinitions.spring.tasks[id]["4"]);
   const run = newMatch("r04-overcharge-controlled", 14, archive);
   run.queue.pending = [];
   const source = { ...map.worker, id: 900, templateId: "H033", pending: null, radius: 72, hero: newHero("H033") };
-  source.hero.natural.INT = 2399;
+  source.hero.natural.INT = 1199;
   source.hero.ranks = { A111: 1, A112: 6 };
   const target = { ...map.worker, x: map.worker.x + 200, id: 901, templateId: "H031", pending: null, radius: 72, hero: newHero("H031") };
   target.hero.natural = { STR: 1, AGI: 1, INT: 20 };
@@ -74,19 +74,19 @@ test("R04 Spring 2 is awarded only on the actual A112 tick that grants 1680", ()
   advance(run, 400_001);
   cast("overcharge", "A112");
   advance(run, 1_300_001);
-  assert.deepEqual(source.wispLink.boost, { stat: "INT", amount: 1610 });
+  assert.deepEqual(source.wispLink.boost, { stat: "INT", amount: 770 });
   assert.equal(run.seasons.spring.counts[2], undefined);
   assert.equal(run.seasons.spring.points, 180);
   const saved = JSON.parse(JSON.stringify(run));
   for (const state of [run, saved]) {
-    state.structures[0].hero.natural.INT = 2400;
+    state.structures[0].hero.natural.INT = 1200;
     advance(state, 2_300_001);
-    assert.equal(state.seasons.spring.counts[2], 1680);
+    assert.equal(state.seasons.spring.counts[2], 840);
     assert.equal(state.seasons.spring.points, 200);
     assert.equal(state.seasonScore, 200);
-    state.structures[0].hero.natural.INT = 2600;
+    state.structures[0].hero.natural.INT = 1400;
     advance(state, 3_300_001);
-    assert.equal(state.seasons.spring.counts[2], 1680);
+    assert.equal(state.seasons.spring.counts[2], 840);
     assert.equal(state.seasonScore, 200);
   }
   assert.deepEqual(saved, run);

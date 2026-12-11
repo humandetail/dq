@@ -35,12 +35,12 @@ function fixture(rank = 1, templateId = "H004") {
   return { state, enemy, tower, command, cast };
 }
 
-test("A016 keeps a fixed center, replays seven ordered waves and separate frost shards without combat random draws", () => {
+test("A016 keeps a fixed center, replays seven ordered waves and separate frost shards with native critical rolls", () => {
   const { state, enemy, tower, cast } = fixture(6);
   state.enemies = [enemy(22, 801), enemy(21, 800, { abilities: ["N535"] }), enemy(20, 320, { abilities: ["Amim"] })];
   assert.ok(cast("A016").ok);
   advance(state, 300_002);
-  assert.equal(tower.manaMaximum - tower.mana, 240);
+  assert.ok(Math.abs(tower.mana - (200 + (100 - 38) * 12 - 240 + 3.01 * .3)) < 1e-8);
   assert.equal(tower.heroSpellReady.A016, 14_300_002);
   const field = state.freezingFields[tower.freezingFieldId];
   assert.equal(new Set(field.carrierIds).size, 3);
@@ -55,7 +55,9 @@ test("A016 keeps a fixed center, replays seven ordered waves and separate frost 
   advance(resumed, 7_300_002);
   assert.deepEqual(resumed.recentHits.map(({ atUs, targetId, sourceTemplate, casterId }) => [atUs, targetId, sourceTemplate, casterId]),
     [1, 2, 3, 4, 5, 6, 7].map(wave => [wave * 1_000_000 + 300_002, 21, "q015", field.carrierIds[0]]));
-  assert.equal(resumed.randomState, before);
+  let expectedRandom = before;
+  for (let wave = 0; wave < 7; wave++) expectedRandom = (Math.imul(expectedRandom, 1664525) + 1013904223) >>> 0;
+  assert.equal(resumed.randomState, expectedRandom);
   assert.equal(resumed.structures[0].freezingFieldId, undefined);
   assert.deepEqual(resumed.freezingFields, {});
 });
@@ -84,11 +86,11 @@ test("A017 commits B116 before its own closed-circle pulse and applies no spell 
   state.enemies = [enemy(21, 600, { abilities: ["N535"] }), enemy(22, 601), enemy(23, 10, { abilities: ["Amim"] })];
   assert.ok(cast("A017").ok);
   advance(state, 300_002);
-  assert.equal(tower.manaMaximum - tower.mana, 320);
+  assert.ok(Math.abs(tower.mana - (200 + (100 - 38) * 12 - 320 + 3.01 * .3)) < 1e-8);
   assert.equal(tower.heroSpellReady.A017, 3_300_002);
   assert.equal(state.enemies[0].iceBindingUntilUs, 1_600_002);
   assert.equal(state.enemies[0].spellShieldReadyUs, undefined);
-  assert.ok(Math.abs(state.recentHits[0].amount - 985 * .8 * 1.2 * 1.1) < 1e-8);
+  assert.ok(Math.abs(state.recentHits[0].amount - 985 * .8 * 1.2 * 1.1 * 1.05 * 1.1) < 1e-8);
   assert.equal(state.recentHits.length, 1);
   advance(state, 1_600_002);
   assert.equal(state.enemies[0].iceBindingUntilUs, undefined);
@@ -103,7 +105,9 @@ test("A016 Scepter uses the cast rank for T063 without learning A017 and consume
     assert.ok(cast("A016").ok);
     advance(state, 1_300_001);
     for (let seed = 0; ; seed++) {
-      if (Math.floor(((Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32 * 100) + 1 === roll) {
+      const critical = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      const child = (Math.imul(critical, 1664525) + 1013904223) >>> 0;
+      if (Math.floor(child / 2 ** 32 * 100) + 1 === roll) {
         state.randomState = seed;
         break;
       }
@@ -140,8 +144,8 @@ test("S082 retains learned crystal skills, cooldown and the A018 state after G03
   const restored = JSON.parse(JSON.stringify(state));
   const ice = restored.structures[0];
   assert.equal(ice.templateId, "G039");
-  assert.equal(ice.hero.natural.INT, basicINT + 30);
+  assert.equal(ice.hero.natural.INT, basicINT + 40);
   assert.deepEqual(ice.hero.ranks, { A016: 4, A017: 4, A018: 3 });
   assert.equal(ice.heroSpellReady.A016, 10_000_000);
-  assert.ok(Math.abs(ice.manaRegen - (unitBalance.get("G039").regenMana + (basicINT + 30) * .03 + 8)) < 1e-8);
+  assert.ok(Math.abs(ice.manaRegen - (unitBalance.get("G039").regenMana + (basicINT + 40) * .03 + 8)) < 1e-8);
 });

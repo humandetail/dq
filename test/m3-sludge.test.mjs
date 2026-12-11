@@ -29,6 +29,22 @@ function setup() {
   return { state, enemy, tower, send };
 }
 
+test("v17 relic wave uses the new 1300 speed coefficient through its q018 damage callback", () => {
+  const { state, enemy, tower } = setup();
+  const actor = tower(900, "n001");
+  const target = enemy(101, 0, { armor: 0 });
+  state.structures = [actor];
+  state.enemies = [target];
+  scheduleEvent(state.queue, 1, { type: "spell-sweep", sweep: {
+    ...map.worker, name: "i322", towerId: actor.id, sourceId: 930, dx: 1, dy: 0, speed: 2500,
+    range: 900, radiusStart: 300, radiusEnd: 300, amount: 10, traveled: 0, hit: [], targets: ["ground"],
+  } });
+  advance(state, state.queue.nowUs + 1);
+  const hit = state.recentHits.find(hit => hit.sourceTemplate === "q019");
+  assert.ok(hit);
+  assert.ok(Math.abs(hit.amount - Math.floor(6300 / weapons.n001[0].cooldown + 1300) * 1.05 * 1.1) < 1e-8);
+});
+
 test("disease clouds independently infect eligible ground units and restore tick order", () => {
   const { state, enemy, tower } = setup();
   state.structures = [tower(901, "n197"), tower(900, "n196")];
@@ -44,10 +60,11 @@ test("disease clouds independently infect eligible ground units and restore tick
   advance(checkpoint, 1_000_000);
   assert.equal(checkpoint.recentHits?.length ?? 0, 0);
   advance(checkpoint, 1_000_001);
-  assert.deepEqual(checkpoint.recentHits.map(({ casterId, amount }) => [casterId, amount]), [[900, 12], [901, 24]]);
+  assert.deepEqual(checkpoint.recentHits.map(hit => hit.casterId), [900, 901]);
+  assert.ok(checkpoint.recentHits.every((hit, index) => Math.abs(hit.amount - [12, 24][index] * 1.05 * 1.1) < 1e-8));
   advance(checkpoint, 100_000_001);
   assert.deepEqual(checkpoint.enemies.find(unit => unit.id === 101).diseaseClouds, {});
-  assert.equal(checkpoint.enemies.find(unit => unit.id === 101).hp, 96_400);
+  assert.ok(Math.abs(checkpoint.enemies.find(unit => unit.id === 101).hp - (100000 - 3600 * 1.05 * 1.1)) < 1e-6);
 });
 
 test("disease caps at two life before event modifiers and recycling immediately removes its infections", () => {
@@ -58,7 +75,7 @@ test("disease caps at two life before event modifiers and recycling immediately 
   state.enemies = [target];
   scheduleEvent(state.queue, 0, { type: "movement" });
   advance(state, 1_000_001);
-  assert.equal(target.hp, 2);
+  assert.ok(Math.abs(target.hp - (7 - 5 * 1.05 * 1.1)) < 1e-8);
   advance(state, 2_000_001);
   assert.equal(state.recentHits.length, 1);
   assert.equal(send("recycle", { type: "recycle-tower", towerId: 900 }).ok, true);
@@ -73,17 +90,18 @@ test("N133 buffs actual physical damage at 500 once, even with two sources, and 
   state.structures = [actor, tower(901, "n198", 500), tower(902, "n198", 200)];
   state.enemies = [enemy(101, 0)];
   const impact = () => {
+    state.randomState = 47;
     const shot = { towerId: 900, sourceTemplate: actor.templateId, targetId: 101, raw: 100,
       weapon: { ...weapons.n001[0], attackType: "chaos" }, point: map.worker, destination: map.worker };
     scheduleEvent(state.queue, 1, { type: "weapon-impact", shot, travelUs: 0 });
     advance(state, state.queue.nowUs + 1);
     return state.recentHits.at(-1).amount;
   };
-  assert.ok(Math.abs(impact() - 110) < 1e-6);
+  assert.ok(Math.abs(impact() - 110 * 1.05 * 1.1) < 1e-6);
   assert.ok(send("recycle-first", { type: "recycle-tower", towerId: 902 }).ok);
-  assert.ok(Math.abs(impact() - 110) < 1e-6);
+  assert.ok(Math.abs(impact() - 110 * 1.05 * 1.1) < 1e-6);
   state.structures[1].x += 1;
-  assert.equal(impact(), 100);
+  assert.ok(Math.abs(impact() - 100 * 1.05 * 1.1) < 1e-8);
 });
 
 test("N093/N095 refresh and stack their damage but not attack slow, preserving phases through restore", () => {
@@ -104,7 +122,8 @@ test("N093/N095 refresh and stack their damage but not attack slow, preserving p
     [[1_000_001, 5_250_001, "N093"], [1_100_001, 5_100_001, "N095"]]);
   const restored = JSON.parse(JSON.stringify(state));
   advance(restored, 1_100_001);
-  assert.deepEqual(restored.recentHits.slice(3).map(({ amount, casterId }) => [amount, casterId]), [[60, 900], [180, 901]]);
+  assert.deepEqual(restored.recentHits.slice(3).map(hit => hit.casterId), [900, 901]);
+  assert.ok(restored.recentHits.slice(3).every((hit, index) => Math.abs(hit.amount - [60, 180][index] * 1.05 * 1.1) < 1e-8));
   advance(restored, 5_250_001);
   assert.equal(restored.enemies[0].poison, undefined);
   assert.equal(restored.enemies[0].poisonAttackSlow, undefined);
@@ -149,7 +168,8 @@ test("N135 buffs actual divine direct damage and ignores temporary sources and p
     weapon: { ...weapons.n001[0], attackType: "chaos" }, point: map.worker, destination: map.worker });
   scheduleEvent(state.queue, 1, { type: "weapon-impact", shot: shot(), travelUs: 0 });
   advance(state, 2);
-  assert.deepEqual(state.recentHits.map(({ targetId, amount }) => [targetId, Math.round(amount)]), [[102, 55], [101, 100]]);
+  assert.deepEqual(state.recentHits.map(hit => hit.targetId), [102, 101]);
+  assert.ok(state.recentHits.every((hit, index) => Math.abs(hit.amount - [55, 100][index] * 1.05 * 1.1) < 1e-8));
   scheduleEvent(state.queue, 1, { type: "spell-sweep", sweep: {
     ...map.worker, name: "i322", towerId: actor.id, sourceId: 930, dx: 1, dy: 0, speed: 2500, range: 900,
     radiusStart: 300, radiusEnd: 300, amount: 10, traveled: 0, hit: [], targets: ["ground"],

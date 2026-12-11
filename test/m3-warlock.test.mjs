@@ -54,8 +54,10 @@ function rngNext(seed) {
 
 function seedFor(first, second) {
   for (let seed = 0; ; seed++) {
-    const firstDraw = rngNext(seed);
-    if (Math.floor(firstDraw / 2 ** 32 * 100) + 1 === first &&
+    const critical = rngNext(seed);
+    const firstDraw = rngNext(critical);
+    if (Math.floor(critical / 2 ** 32 * 100) + 1 >= 7 &&
+        Math.floor(firstDraw / 2 ** 32 * 100) + 1 === first &&
         Math.floor(rngNext(firstDraw) / 2 ** 32 * 100) + 1 === second) return seed;
   }
 }
@@ -81,7 +83,7 @@ test("Fatal Bonds forwards each overlap at the same 25% through the latest actua
   assert.deepEqual(hits.map(hit => hit.sourceTemplate), ["q039", "q039", "n230"]);
   assert.ok(hits.slice(0, 2).every(hit => hit.casterId === carrier && hit.ownerId === attacker.id && hit.targetId === edge.id));
   const transmitted = physicalDamage(hits[2].amount * .25, "hero", edge.armor, false);
-  assert.deepEqual(hits.slice(0, 2).map(hit => hit.amount), [transmitted, transmitted]);
+  assert.ok(hits.slice(0, 2).every(hit => Math.abs(hit.amount - transmitted) < 1e-8));
   advance(saved, first + 6_000_000);
   weaponHit(saved, attacker, saved.enemies[0]);
   assert.equal(saved.recentHits.filter(hit => hit.sourceTemplate === "q039").length, 3);
@@ -146,7 +148,7 @@ test("Rain of Chaos lands as two independent T189 orders at one second, and each
   assert.equal(state.summons.length, 0);
 });
 
-test("Infernal rolls use inclusive 25 and 10, with the second effect reading life after the first, and precede ordinary attack draws", () => {
+test("Infernal rolls use inclusive 25 and 10 after birth critical, with the second effect reading life after the first", () => {
   const { state, tower, enemy } = fixture();
   tower.hero.ranks.A175 = 6;
   const at = cast(state, tower, "rain", "A175", { point: enemy });
@@ -165,7 +167,7 @@ test("Infernal rolls use inclusive 25 and 10, with the second effect reading lif
     const hits = run.recentHits.slice(start);
     assert.equal(hits.length, expected);
     let rng = seed;
-    for (let draw = 0; draw < 4; draw++) rng = rngNext(rng);
+    for (let draw = 0; draw < 5; draw++) rng = rngNext(rng);
     assert.equal(run.randomState, rng);
     if (expected === 3) {
       assert.ok(hits.every(hit => hit.sourceTemplate === "n266" && hit.casterId === infernal.id && hit.ownerId === tower.id));
@@ -178,7 +180,7 @@ test("Infernal rolls use inclusive 25 and 10, with the second effect reading lif
   const seed = seedFor(25, 10);
   state.randomState = seed;
   let expected = seed;
-  for (let draw = 0; draw < 4; draw++) expected = rngNext(expected);
+  for (let draw = 0; draw < 5; draw++) expected = rngNext(expected);
   const start = state.recentHits.length;
   weaponHit(state, ordinary, enemy);
   assert.equal(state.randomState, expected);

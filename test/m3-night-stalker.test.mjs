@@ -59,7 +59,7 @@ test("A192 day deals one physical packet before its saved zero-delay carrier com
   assert.equal(enemy.voidSlowUntilUs, undefined);
   assert.deepEqual(state.recentHits.map(hit => hit.targetId), [enemy.id]);
   assert.equal(other.hp, other.maxHp);
-  assert.equal(tower.mana, initialMana - 20);
+  assert.ok(Math.abs(tower.mana - (initialMana + tower.manaRegen * .3 - 20)) < 1e-8);
   const restored = JSON.parse(JSON.stringify(state));
   for (const current of [state, restored, restoredWindup]) advance(current, at);
   assert.deepEqual(restored, state);

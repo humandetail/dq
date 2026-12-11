@@ -56,12 +56,12 @@ test("Arcane Orb pays on its actual weapon commit and only that homing shot gain
   scheduleEvent(state.queue, 1, { type: "weapon-ready", towerId: tower.id });
   advance(state, state.queue.nowUs + 1);
   const fire = state.queue.pending.find(event => event.payload.type === "weapon-fire");
-  const before = tower.mana;
+  const before = tower.mana, manaTime = tower.manaLastUs, regen = tower.manaRegen;
   advance(state, fire.dueUs);
   const { shot } = state.queue.pending.find(event => event.payload.type === "weapon-impact").payload;
   assert.equal(shot.arcaneOrbPaid, true);
   assert.equal(shot.weapon.speed, 1500);
-  assert.ok(before - tower.mana > 99 && before - tower.mana <= 100);
+  assert.ok(Math.abs(tower.mana - (before + regen * (fire.dueUs - manaTime) / 1e6 - 80)) < 1e-8);
   assert.equal(tower.hero.natural.INT, 300);
   const restored = structuredClone(state);
   const flying = restored.queue.pending.find(event => event.payload.type === "weapon-impact");
@@ -69,7 +69,7 @@ test("Arcane Orb pays on its actual weapon commit and only that homing shot gain
   advance(restored, fire.dueUs + 840_000);
   const [caster] = restored.structures;
   const [target] = restored.enemies;
-  assert.equal(caster.hero.natural.INT, 301);
+  assert.equal(caster.hero.natural.INT, 303);
   const at = restored.recentHits[0].atUs;
   assert.ok(at > flying.dueUs && restored.recentHits.length >= 2);
   assert.equal(target.arcanePoisonUntilUs, at + 10_000);
@@ -78,7 +78,7 @@ test("Arcane Orb pays on its actual weapon commit and only that homing shot gain
     weapon: { ...weapons[caster.templateId][0], homing: false }, point: target, destination: target,
   } });
   advance(restored, restored.queue.nowUs);
-  assert.equal(caster.hero.natural.INT, 301);
+  assert.equal(caster.hero.natural.INT, 303);
   advance(restored, at + 10_000);
   assert.equal(target.arcanePoisonUntilUs, undefined);
   target.poisonAttackSlow = { amount: .2, expiresUs: at + 1_000_000 };
@@ -87,7 +87,7 @@ test("Arcane Orb pays on its actual weapon commit and only that homing shot gain
     weapon: { ...weapons[caster.templateId][0], homing: false }, point: target, destination: target,
   } });
   advance(restored, restored.queue.nowUs + 1);
-  assert.equal(caster.hero.natural.INT, 301);
+  assert.equal(caster.hero.natural.INT, 303);
   advance(restored, at + 70_000_000);
   assert.equal(caster.hero.natural.INT, 300);
 });
@@ -101,8 +101,8 @@ test("Essence Aura changes current and maximum mana once per learning and uses f
   tower.hero.level = 4;
   tower.hero.points = 1;
   assert.ok(command(state, "aura-learn", { type: "learn-skill", towerId: tower.id, skillId: "A084" }).ok);
-  assert.equal(tower.manaMaximum, maximum + 500);
-  assert.ok(tower.mana >= 600 && tower.mana < 600.001);
+  assert.equal(tower.manaMaximum, maximum + 3000);
+  assert.ok(tower.mana >= 3100 && tower.mana < 3100.001);
   const stronger = { ...tower, id: 902, x: tower.x + 900, hero: newHero("H026") };
   stronger.hero.ranks.A084 = 6;
   state.structures.push(stronger);
@@ -123,7 +123,7 @@ test("Essence Aura changes current and maximum mana once per learning and uses f
   state.randomState = seedFor(31);
   assert.ok(command(state, "skin", { type: "choose-skin", towerId: tower.id, choice: "S292" }).ok);
   assert.equal(tower.templateId, "G069");
-  assert.equal(tower.manaOffset, 250);
+  assert.equal(tower.manaOffset, 2500);
 });
 
 test("Sanity's Eclipse counts shield and immune targets for separate Scepter gains, reads the gained intelligence, and expires each cast independently", () => {
@@ -140,7 +140,7 @@ test("Sanity's Eclipse counts shield and immune targets for separate Scepter gai
   let castAt = state.queue.pending.find(event => event.payload.type === "hero-spell").dueUs;
   advance(state, castAt);
   const firstAt = castAt;
-  assert.equal(tower.hero.natural.INT, 304);
+  assert.equal(tower.hero.natural.INT, 308);
   assert.equal(enemy.hp < enemy.maxHp, true);
   assert.equal(enemy.spellShieldReadyUs, undefined);
   assert.equal(immune.hp, immune.maxHp);
@@ -149,12 +149,12 @@ test("Sanity's Eclipse counts shield and immune targets for separate Scepter gai
   assert.ok(command(state, "second", { type: "cast-hero", towerId: tower.id, skillId: "A085", point }).ok);
   castAt = state.queue.pending.find(event => event.payload.type === "hero-spell").dueUs;
   advance(state, castAt);
-  assert.equal(tower.hero.natural.INT, 308);
+  assert.equal(tower.hero.natural.INT, 316);
   assert.ok(state.recentHits[1].amount > state.recentHits[0].amount);
   assert.ok(command(state, "remove", { type: "transfer-item", itemId: 940 }).ok);
   const saved = structuredClone(state);
   advance(saved, firstAt + 70_000_000);
-  assert.equal(saved.structures[0].hero.natural.INT, 304);
+  assert.equal(saved.structures[0].hero.natural.INT, 308);
   advance(saved, castAt + 70_000_000);
   assert.equal(saved.structures[0].hero.natural.INT, 300);
 });
@@ -175,21 +175,22 @@ test("Arcane Orb with a live Scepter delivers one 285-circle packet before its s
   const initial = tower.manaMaximum;
   assert.equal(state.queue.pending.find(event => event.payload.type === "weapon-impact").payload.shot.arcaneOrbPaid, true);
   tower.mana = initial / 2;
-  state.randomState = seedFor(30, 3);
+  state.randomState = seedFor(30, 6);
   let expectedRandom = state.randomState;
-  // The two Infernal draws lead, followed by Essence and the two later common weapon draws.
-  for (let draw = 0; draw < 5; draw++) expectedRandom = (Math.imul(expectedRandom, 1664525) + 1013904223) >>> 0;
+  // Weapon critical, two Infernal rolls and two magic-child critical rolls
+  // precede Essence; two common weapon draws follow it.
+  for (let draw = 0; draw < 8; draw++) expectedRandom = (Math.imul(expectedRandom, 1664525) + 1013904223) >>> 0;
   advance(state, fire.dueUs + 340_000);
   assert.equal(state.randomState, expectedRandom);
-  assert.equal(tower.hero.natural.INT, 302);
-  assert.equal(tower.manaMaximum, initial + 24);
+  assert.equal(tower.hero.natural.INT, 304);
+  assert.equal(tower.manaMaximum, initial + 48);
   const edgeHits = state.recentHits.filter(hit => hit.targetId === edge.id);
   const mainHits = state.recentHits.filter(hit => hit.targetId === enemy.id);
   assert.equal(edgeHits.length, 1);
   assert.equal(mainHits.length, 2);
   assert.equal(mainHits[0].amount, edgeHits[0].amount);
   const beforeRecovery = tower.mana - .10 * tower.manaMaximum;
-  const { AGI } = effectiveAttributes(tower.hero, ["i310"]);
-  assert.ok(Math.abs(edgeHits[0].amount - beforeRecovery * .08 * (1 + .0005 * AGI)) < .001);
+  const { INT } = effectiveAttributes(tower.hero, ["i310"]);
+  assert.ok(Math.abs(edgeHits[0].amount - beforeRecovery * .08 * .8 * (1 + .001 * INT) * 1.05 * 1.1) < .001);
   assert.equal(outside.hp, outside.maxHp);
 });

@@ -1,0 +1,20 @@
+{"stage":"abort-retained-archive","source":"m2"}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+2300 !== 2000
+
+    at checkMigration (file:///Volumes/personal/www/td3/checks/v17-migration.mjs:100:10)
+    at async file:///Volumes/personal/www/td3/checks/m2-browser.mjs:958:5 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 2300,
+  expected: 2000,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.1

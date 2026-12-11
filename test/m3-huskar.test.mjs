@@ -50,10 +50,10 @@ function fixture() {
   return { state, tower, enemy, attack, learn, equipScepter };
 }
 
-test("actual H034 weapon damage costs one percent before learning and keeps each spear's six ticks independent", () => {
+test("actual H034 weapon damage costs two percent before learning and keeps each spear's three two-second ticks independent", () => {
   const { state, tower, enemy, attack, learn, equipScepter } = fixture();
   attack();
-  assert.equal(tower.life.maximum - tower.life.hp, Math.floor(tower.life.maximum * .01));
+  assert.equal(tower.life.maximum - tower.life.hp, Math.floor(tower.life.maximum * .02));
   assert.ok(!state.queue.pending.some(event => event.payload.type === "burning-spear"));
   learn("A115");
   attack();
@@ -61,12 +61,12 @@ test("actual H034 weapon damage costs one percent before learning and keeps each
   advance(state, first + 500_000);
   attack();
   assert.equal(state.queue.pending.filter(event => event.payload.type === "burning-spear").length, 2);
-  advance(state, first + 1_000_000);
+  advance(state, first + 2_000_000);
   const magicTick = state.recentHits.at(-1).amount;
   assert.ok(magicTick > 80);
   equipScepter();
   const restored = JSON.parse(JSON.stringify(state));
-  advance(restored, first + 1_500_001);
+  advance(restored, first + 2_500_001);
   assert.ok(restored.recentHits.at(-1).amount > magicTick);
   assert.equal(restored.recentHits.at(-1).targetId, enemy.id);
   advance(restored, first + 6_500_001);
@@ -108,7 +108,7 @@ test("A116 preserves one periodic timestamp across level changes and writes the 
   const restored = JSON.parse(JSON.stringify(state));
   advance(restored, firstDue);
   const current = restored.structures[0];
-  assert.equal(current.berserkerBlood.tier, 18);
+  assert.equal(current.berserkerBlood.tier, 20);
   current.life.hp = current.life.maximum;
   advance(restored, firstDue + 1_000_000);
   assert.equal(current.berserkerBlood.tier, 1);

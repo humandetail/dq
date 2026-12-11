@@ -27,6 +27,7 @@ function fixture() {
   const hero = newHero("H043");
   hero.level = 30;
   hero.points = 20;
+  hero.natural.INT = 100;
   const tower = { id: 900, templateId: "H043", hero, x: -288, y: -128, radius: 72, pending: null,
     qualification: "P001", autoModes: { A167: false, A169: false } };
   state.structures = [tower, { id: 901, templateId: "n189", x: -520, y: -128, radius: 72, pending: null }];
@@ -49,7 +50,7 @@ test("A169 uses all six native weapons and one life rebase, then returns the ori
     learn("A169", index + 1);
     const now = cast("A169");
     assert.equal(tower.templateId, template);
-    assert.equal(tower.manaMaximum - tower.mana, 20 + 10 * index);
+    assert.equal(tower.manaMaximum - tower.mana, 100 + 10 * index);
     assert.equal(tower.heroSpellReady.A169, now + (40 - 3 * index) * 1_000_000);
     assert.equal(weapons[template][0].base, 529 + 100 * index);
     assert.equal(weapons[template][0].buffer, 2000);
@@ -116,7 +117,7 @@ test("A169 ENDCAST clamps both cooldown reductions and a released ranked weapon 
       weapon, raw: 100, point: tower, destination: enemy } });
     advance(state, state.queue.nowUs + 1);
     const amount = physicalDamage(100 * ({ H043: 1, E022: 4.5, b155: 3 })[sourceTemplate], weapon.attackType, 0, false) *
-      (1 + tower.hero.natural.STR * .0006);
+      (1 + tower.hero.natural.STR * .0006) * 1.05 * 1.1;
     assert.ok(Math.abs(state.recentHits.at(-1).amount - amount) < 1e-8, sourceTemplate);
   }
 });

@@ -1,0 +1,24 @@
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: command outcome 4 at dispatch
++ actual - expected
+
++ undefined
+- {
+-   createdId: 18,
+-   ok: true
+- }
+
+    at replay (file:///Volumes/personal/www/td3/checks/m2-normal-run.mjs:1462:12)
+    at file:///Volumes/personal/www/td3/checks/m2-normal-run.mjs:1583:119 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: undefined,
+  expected: { ok: true, createdId: 18 },
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.1

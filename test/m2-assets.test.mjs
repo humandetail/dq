@@ -116,7 +116,20 @@ test("M2-03 tower and mainline samples match catalog files and decode every mate
         image = { width, height, data };
       } else image = getBLPImageData(decodeBLP(bytes), 0);
       assert.equal(image.data.length, 4 * image.width * image.height);
-      assert.ok(image.data.some((value, index) => index % 4 === 3 && value > 0), `${id}: ${name} texture alpha`);
+      // The source ice Phoenix deliberately hides its baked-in health bar.
+      if (sha256 === "f9bd9e7db1b7b232089a01fe03ae4cba917ebb1303644e4dff8dc94a9eb9b38c") {
+        assert.equal(name, "HeroModel\\ICEWOLFHPBar.blp");
+        assert.deepEqual([image.width, image.height], [64, 64]);
+        assert.ok(image.data.every((value, index) => index % 4 !== 3 || value === 0));
+        continue;
+      }
+      const hasAlpha = image.data.some((value, index) => index % 4 === 3 && value > 0);
+      // Opaque MDX layers write RGB without alpha blending (g336's source axe
+      // texture has zero alpha). Require an actual mesh using that layer.
+      const opaqueMesh = model.Geosets.some(mesh => model.Materials[mesh.MaterialID].Layers.some(layer =>
+        layer.FilterMode === 0 && typeof layer.TextureID === "number" && model.Textures[layer.TextureID].Image === name));
+      assert.ok(hasAlpha || opaqueMesh && image.data.some((value, index) => index % 4 !== 3 && value > 0),
+        `${id}: ${name} visible alpha or opaque RGB material`);
     }
   }
 });

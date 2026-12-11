@@ -1,0 +1,69 @@
+{
+  "scope": "Required nested models only; decoded does not mean imported or rendered",
+  "bindings": [
+    {
+      "id": "phoenix-ray-end-ice",
+      "model": "t1212.mdx"
+    }
+  ],
+  "models": {
+    "t1212.mdx": {
+      "original": "t1212.mdx",
+      "source": "map",
+      "status": "decoded",
+      "nodes": [
+        {
+          "type": "Attachment",
+          "objectId": 6,
+          "parentId": null,
+          "path": "AZModel\\AZ_TSW01.mdx",
+          "dependency": "azmodel/az_tsw01.mdx",
+          "visibility": {
+            "Keys": [
+              {
+                "Frame": 4000,
+                "Vector": {
+                  "0": 0
+                }
+              }
+            ],
+            "LineType": 0,
+            "GlobalSeqId": null
+          }
+        }
+      ],
+      "sha256": "0b63993524e81f6f1f3de2354c4c4d03e5e49175aa35d31fb627916f3854c243",
+      "sequences": [
+        {
+          "name": "Birth",
+          "interval": [
+            1,
+            1000
+          ],
+          "nonLooping": true
+        },
+        {
+          "name": "Stand",
+          "interval": [
+            2000,
+            3000
+          ],
+          "nonLooping": false
+        },
+        {
+          "name": "Death",
+          "interval": [
+            4000,
+            7000
+          ],
+          "nonLooping": true
+        }
+      ]
+    },
+    "azmodel/az_tsw01.mdx": {
+      "original": "AZModel\\AZ_TSW01.mdx",
+      "status": "missing",
+      "nodes": []
+    }
+  }
+}

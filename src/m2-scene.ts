@@ -1,5 +1,7 @@
-import { appearanceChoice } from "./game/m2/appearance.ts";
+import { mapObjects } from "./game/v17/catalog.ts";
+import { appearanceChoice, appearanceSlots } from "./game/m2/appearance.ts";
 import * as THREE from "three";
+import { enemyFacingVector } from "./game/m2/movement.ts";
 import { map, gridSize, terrain, type Point } from "./game/m2/map.ts";
 import { heroModelScale } from "./game/m2/hero.ts";
 import { weapons, weaponScheduleRate } from "./game/m2/combat.ts";
@@ -12,18 +14,12 @@ import groundItems from "./assets/m2/ground-items.json" with { type: "json" };
 import { loadM2Model, loadM2ModelSource, type ModelId, type ModelSource, type ModelDraw } from "./m2-models.ts";
 import { addM2Terrain } from "./m2-terrain.ts";
 import { createM2Shadows } from "./m2-shadows.ts";
+import { createM2Lightning } from "./m2-lightning.ts";
 import unitVisuals from "./assets/m2/unit-visuals.json" with { type: "json" };
 import { sampleM2Lighting } from "./m2-lighting.ts";
 
 const scale = 1 / 100;
 const toWorld = (value: number) => value * scale;
-
-const auraColors: Readonly<Record<string, string>> = {
-  S532: "#73e5a4", S533: "#ffcf90", S534: "#dca2ff", S535: "#ff624d",
-  S536: "#ffc66e", S537: "#ecf4f4", S539: "#69b9fa", S540: "#9ceafe",
-  S543: "#b6a2ff", S544: "#ff8f52", S546: "#f598bc", S548: "#9fe86f",
-  S549: "#c5eaff", S553: "#ff91b4",
-};
 
 export type CameraView = { preset: "oblique" | "top" | "custom"; yaw: number; zoom: number };
 export type M2TargetShape = { type: "circle"; center: Point; radius: number } |
@@ -135,12 +131,50 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
   canvas.addEventListener("webglcontextrestored", onContextRestored);
   async function preloadMatch(state: Match) {
     const unitIds = new Set([
+      "w031",
       appearanceChoice("worker", state.appearance?.worker)?.unitId ?? "w001",
       appearanceChoice("circle", state.appearance?.circle)?.unitId,
       state.appearance?.wings,
       state.appearance?.accent,
     ]);
-    for (const tower of state.structures) unitIds.add(tower.templateId);
+    for (const slot of appearanceSlots) for (const model of appearanceChoice(slot,state.appearance?.[slot])?.models ?? []) unitIds.add(model.id);
+    if (Object.keys(state.natureTrees ?? {}).length) unitIds.add("q143");
+    if (state.structures.some(tower=>tower.hero?.ranks.A397 && state.queue.nowUs>=(tower.mistCurseReadyUs ?? Infinity))) unitIds.add("mist-curse");
+    for (const flag of state.lanterns??[]) unitIds.add(flag.templateId);
+    for (const tower of state.structures) {
+      unitIds.add(tower.templateId);
+      if (tower.hero?.ranks.A372) unitIds.add("T583");
+      if (tower.hero?.ranks.A105) { unitIds.add("T578"); unitIds.add("T562"); }
+      if (tower.hero?.ranks.A106) unitIds.add("T2412");
+      if (tower.hero?.ranks.A191) { unitIds.add("willow-wisp"); unitIds.add("willow-wisp-skin"); }
+      if (tower.hero?.ranks.A198) unitIds.add("A198");
+      if (tower.hero?.ranks.A028) unitIds.add("light-strike-earthquake");
+      if (tower.hero?.ranks.A115) for (const id of ["A115", "A115G103", "huskar-vitality", "huskar-vitality-skin"]) unitIds.add(id);
+      if (tower.hero?.ranks.A086) unitIds.add("centaur-stomp");
+      if (tower.hero?.ranks.A087) unitIds.add("centaur-double-edge");
+      if (tower.hero?.ranks.A088) unitIds.add("centaur-inner-fire");
+      if (tower.hero?.ranks.A171) for (const id of ["jakiro-crystal", "jakiro-ice-nova", "jakiro-ice-boom-skin", "jakiro-ice-skin", "jakiro-ice-target-skin"]) unitIds.add(id);
+      if (tower.hero?.ranks.A172) for (const id of ["jakiro-fire-skin", "jakiro-fire-cast", "jakiro-fire", "jakiro-fire-embers", "jakiro-fire-target"]) unitIds.add(id);
+      if (tower.hero?.ranks.A195) for (const id of ["T216", "T398"]) unitIds.add(id);
+      if (tower.hero?.ranks.A197) for (const id of ["calldown_flyup", "calldown_flydown", "calldown_4", "jijie", "VolcanoMissile", "gyro-calldown-mark-skin", "gyro-calldown-ground-skin", "gyro-calldown-burst-skin"]) unitIds.add(id);
+      if (tower.hero?.ranks.A107) for (const id of ["zeus-wrath", "zeus-wrath-skin", "zeus-wrath-caster"]) unitIds.add(id);
+      if (tower.chakram) unitIds.add(tower.templateId==="G332"?"q145":"q142");
+      if (tower.flamebreak) unitIds.add("q141");
+      if (tower.fireflyIntro) { unitIds.add("q119"); unitIds.add("bat-plane-fire"); }
+      if (tower.iceVortexTimer!==undefined) unitIds.add("ice-vortex");
+      if (tower.pudgeHook) { unitIds.add("q111"); unitIds.add("q113"); unitIds.add("q114"); }
+      if (tower.painStacks !== undefined) { unitIds.add("q048"); unitIds.add("q049"); }
+      if (tower.ballLightning) unitIds.add(tower.ballLightning.visual);
+      if (tower.fireSpirits) unitIds.add(tower.fireSpirits.visual);
+      if (tower.supernova) unitIds.add(tower.supernova.visual);
+      if (tower.naturesAid) unitIds.add(tower.templateId === "G093" ? "b202" : "b195");
+      if (tower.frozenSigil) { unitIds.add(tower.frozenSigil.visual); unitIds.add("tusk-sigil-aura"); }
+      if (tower.iceShards) unitIds.add("q074");
+      if (tower.emp) unitIds.add(tower.emp.visual);
+      if (tower.meteor) unitIds.add(tower.meteor.visual);
+      if (tower.invoker) for (const id of ["T491", "T494", "T497", "T501", "T504", "T507"]) unitIds.add(id);
+      for (const remnant of tower.stormRemnants ?? []) unitIds.add(remnant.visual);
+    }
     for (const summon of state.summons ?? []) unitIds.add(summon.templateId);
     for (const detector of state.detectors ?? []) unitIds.add(detector.templateId);
     for (const enemy of state.enemies) {
@@ -148,6 +182,25 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
       if (enemy.hexForm) unitIds.add(enemy.hexForm);
     }
     for (const effect of state.battleAnimations ?? []) unitIds.add(effect.unitId);
+    for (const item of state.inventory ?? []) {
+      if (item.itemId === "i132") unitIds.add("muramasa-cleave");
+      if (item.itemId === "i302") unitIds.add("item-starfall");
+      if (item.itemId === "i322") unitIds.add("T077");
+      if (item.itemId === "i316") { unitIds.add("conquest-melee"); unitIds.add("conquest-ranged"); }
+    }
+    for (const barrier of state.iceBarriers ?? []) unitIds.add(barrier.skin ? "O002" : "O001");
+    for (const wall of Object.values(state.iceWalls ?? {})) unitIds.add(wall.visual);
+    for (const mine of Object.values(state.techiesMines ?? {})) unitIds.add(mine.kind === "land" ? "q337" : mine.kind === "remote" ? "q339" : "otot");
+    for (const event of state.queue.pending) if (event.payload.type === "arcane-bolt") unitIds.add(event.payload.visual);
+    for (const event of state.queue.pending) if (event.payload.type === "feather-arrow") unitIds.add("feather-arrow");
+    for (const event of state.queue.pending) if (event.payload.type === "spell-sweep" && event.payload.sweep.visual) unitIds.add(event.payload.sweep.visual);
+    for (const event of state.queue.pending) if (event.payload.type === "weapon-impact") {
+      const shot = event.payload.shot;
+      if (shot.sourceTemplate === "G115" && shot.orbBonus) unitIds.add("A333");
+      if (shot.sourceTemplate === "H066" || shot.sourceTemplate === "G093")
+        unitIds.add(shot.impetusPaid ? shot.sourceTemplate === "G093" ? "A274" : "A267" :
+          shot.sourceTemplate === "G093" ? "enchantress-missile-skin" : "enchantress-missile");
+    }
     const assets = new Set<ModelId>();
     for (const drop of [...(state.inventory ?? []).filter(item => item.slot === null).map(item => item.itemId),
       ...state.cards.filter(card => card.slot === null).map(card => card.card)]) {
@@ -167,20 +220,22 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
     if (!model) { void requestModel(binding.asset).catch(() => {}); return; }
     let drawIndex = 0;
     const nativeScale = binding.nativeScale ?? sourceUnits[unitId]?.modelScale;
+    const unit = mapObjects.units[unitId];
+    const vertexColor = ["red","green","blue"].map(channel => Number(unit?.[channel] ?? 255) / 255);
     return { model(...args: Parameters<typeof model>) {
-      args[10] = { ...args[10], instanceId: `${scope}:${unitId}:${drawIndex++}`, timeMs: (current?.queue.nowUs ?? 0) / 1000,
+      args[10] = { ...args[10], vertexColor: args[10]?.vertexColor ?? vertexColor, instanceId: `${scope}:${unitId}:${drawIndex++}`, timeMs: (current?.queue.nowUs ?? 0) / 1000,
         nativeOrigin: nativeScale !== undefined };
       return model(...args);
-    }, duration: model.duration, lift: toWorld(sourceUnits[unitId]?.flyHeight ?? 0),
+    }, duration: model.duration, lift: toWorld(unitId === "G117" ? 80 : Number(unit?.moveHeight ?? sourceUnits[unitId]?.flyHeight ?? 0)),
       size: nativeScale === undefined ? binding.size : nativeScale * scale / model.source.entry.scale! };
   }
-  function towerScale(tower: Pick<Match["structures"][number], "hero" | "templateId" | "bloodlust">, nowUs: number) {
+  function towerScale(tower: Pick<Match["structures"][number], "hero" | "templateId" | "bloodlust" | "giantRingTimer">, nowUs: number) {
     const original = sourceUnits[tower.templateId]?.modelScale;
     // A069 calls SetUnitScale with an absolute scale. Replace the source base
     // scale, then apply temporary bloodlust; do not multiply the base twice.
     const growth = heroModelScale(tower.hero, tower.templateId) /
       (tower.hero?.growthBonus && original !== undefined ? original : 1);
-    return growth * (nowUs < (tower.bloodlust?.untilUs ?? 0) ? 1.2 : 1);
+    return growth * (tower.giantRingTimer===undefined ? 1 : 1.6) * (nowUs < (tower.bloodlust?.untilUs ?? 0) ? tower.bloodlust?.modelScale ?? 1.2 : 1);
   }
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   const scene = new THREE.Scene();
@@ -210,7 +265,7 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
   const sun = new THREE.DirectionalLight();
   scene.add(ambient, sun);
   const terrainReady = addM2Terrain(scene, renderer.getContext());
-  const [surface, shadows] = await Promise.all([terrainReady, createM2Shadows(scene), initialState && preloadMatch(initialState)]);
+  const [surface, shadows, lightning] = await Promise.all([terrainReady, createM2Shadows(scene), createM2Lightning(scene), initialState && preloadMatch(initialState)]);
   canvas.dataset.terrainGrid = `${surface.cellsX}x${surface.cellsY}`;
   canvas.dataset.terrainDoodads = `${surface.trees}+${surface.plants}`;
   const environment = "leaves" in surface ? surface : undefined;
@@ -250,28 +305,9 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
     new THREE.MeshBasicMaterial({ color: "#ffe17d" }));
   workerMarker.rotation.x = -Math.PI / 2;
   scene.add(workerMarker);
-  const aura = new THREE.Group();
-  const auraMaterial = new THREE.MeshBasicMaterial({ transparent: true, opacity: .8, side: THREE.DoubleSide });
-  for (const radius of [.32, .48]) {
-    const ring = new THREE.Mesh(new THREE.RingGeometry(radius - .027, radius, 24), auraMaterial);
-    ring.rotation.x = -Math.PI / 2;
-    aura.add(ring);
-  }
-  const sparks = new THREE.IcosahedronGeometry(.045, 0);
-  const auraSparks = Array.from({ length: 6 }, (_, index) => {
-    const mesh = new THREE.Mesh(sparks, auraMaterial);
-    const angle = index * Math.PI / 3;
-    mesh.position.set(Math.cos(angle) * .42, .08, Math.sin(angle) * .42);
-    aura.add(mesh);
-    return mesh;
-  });
-  scene.add(aura);
-  const workerTitle = document.createElement("span");
-  workerTitle.className = "worker-title";
-  workerTitle.hidden = true;
-  canvas.after(workerTitle);
   const projectedTitle = new THREE.Vector3();
   const fingerDisplays = new Map<number, HTMLSpanElement>();
+  const walrusCaptions = new Map<string, HTMLSpanElement>();
   const projectedPoint = new THREE.Vector3();
   const combatGeometry = new THREE.BufferGeometry();
   const combatVertices = new Float32Array(512 * 3);
@@ -610,7 +646,7 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
       scene.remove(mesh);
       meshes.delete(id);
     }
-    workerMarker.visible = state !== undefined;
+    workerMarker.visible = state !== undefined && !state.workerHidden;
     if (state) workerMarker.position.set(toWorld(state.worker.x), .045, toWorld(state.worker.y));
     let vertex = 0;
     let shots = 0;
@@ -672,6 +708,7 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
         hits++;
       }
     }
+    lightning.draw(camera, state);
     if (state) for (const tower of state.structures) {
       if (tower.wispLink) {
         const target = state.structures.find(unit => unit.id === tower.wispLink?.targetId) ??
@@ -692,7 +729,7 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
       if (effect.kind === "heal-link" && effect.target && age >= 0 && age < 500_000) {
         line(effect.x, effect.y, .9, effect.target.x, effect.target.y, .9);
       }
-      if ((effect.kind === "spell-link" || effect.kind === "weapon-link") && effect.target && age >= 0 &&
+      if (!["lina-laguna","lina-laguna-skin","shaman-fork-skin"].includes(effect.unitId) && (effect.kind === "spell-link" || effect.kind === "weapon-link") && effect.target && age >= 0 &&
           age < (effect.durationUs ?? (effect.kind === "spell-link" ? 700_000 : 250_000))) {
         const { x, y, target } = effect;
         const dx = target.x - x, dy = target.y - y;
@@ -755,25 +792,7 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
     canvas.dataset.swordRainArrows = String(rainArrows);
     canvas.dataset.swordRainImpacts = String(rainImpacts);
     canvas.dataset.artilleryImpacts = String(artilleryImpacts);
-    const auraId = state?.appearance?.aura;
-    const color = auraId ? auraColors[auraId] : undefined;
-    aura.visible = !!state && !!color;
-    if (state && color) {
-      aura.position.set(toWorld(state.worker.x), .068, toWorld(state.worker.y));
-      aura.rotation.y = state.queue.nowUs / 1_500_000;
-      auraMaterial.color.set(color);
-      auraSparks.forEach((spark, index) => { spark.position.y = .12 + .1 * Math.sin(state.queue.nowUs / 290_000 + index); });
-    }
-    canvas.dataset.workerAura = aura.visible ? auraId! : "";
-    const title = appearanceChoice("title", state?.appearance?.title);
-    workerTitle.hidden = !title || !state;
-    if (title && state) {
-      projectedTitle.set(toWorld(state.worker.x), 2.1, toWorld(state.worker.y)).project(camera);
-      const label = title.name.replace("（工人）", "");
-      if (workerTitle.textContent !== label) workerTitle.textContent = label;
-      workerTitle.style.left = `${canvasLeft + (projectedTitle.x + 1) * width / 2}px`;
-      workerTitle.style.top = `${canvasTop + (1 - projectedTitle.y) * height / 2}px`;
-    }
+    canvas.dataset.workerAura = "";
     for (const [id, display] of fingerDisplays) {
       if (state?.structures.some(tower => tower.id === id && (tower.fingerDisplayUntilUs ?? 0) > state.queue.nowUs)) continue;
       display.remove();
@@ -796,6 +815,28 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
       display.style.left = `${canvasLeft + (projectedTitle.x + 1) * width / 2}px`;
       display.style.top = `${canvasTop + (1 - projectedTitle.y) * height / 2}px`;
     }
+    const captions = new Set<string>();
+    for (const effect of state?.battleAnimations ?? []) {
+      const age = (state!.queue.nowUs - effect.atUs) / 1_000_000;
+      if (effect.kind !== "walrus-caption" || age < 0 || age >= 3) continue;
+      const id = `${effect.atUs}:${effect.x}:${effect.y}:${effect.unitId}`;
+      captions.add(id);
+      let display = walrusCaptions.get(id);
+      if (!display) {
+        display = document.createElement("span");
+        display.className = "finger-stacks";
+        display.setAttribute("aria-hidden", "true");
+        display.style.color = "#ff3b3b";
+        display.textContent = effect.unitId;
+        canvas.after(display); walrusCaptions.set(id, display);
+      }
+      projectedTitle.set(toWorld(effect.x), toWorld(50 + 64 * age), toWorld(effect.y)).project(camera);
+      display.hidden = Math.abs(projectedTitle.x) > 1 || Math.abs(projectedTitle.y) > 1;
+      display.style.left = `${canvasLeft + (projectedTitle.x + 1) * width / 2}px`;
+      display.style.top = `${canvasTop + (1 - projectedTitle.y) * height / 2}px`;
+      display.style.opacity = String(Math.min(1, 3 - age));
+    }
+    for (const [id, display] of walrusCaptions) if (!captions.has(id)) { display.remove(); walrusCaptions.delete(id); }
     targeting.visible = !!state && !!targetPreview;
     if (state && targetPreview) {
       const { castRange, shape, eligibleIds = [], targetId, valid } = targetPreview;
@@ -937,7 +978,7 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
       ...state.cards.filter(card => card.slot === null).map(card => ({ id: card.id, itemId: card.card, point: card.point })),
     ];
     const renderedGroundItems: number[] = [];
-    for (const drop of drops) {
+    for (const drop of state.workerHidden ? [] : drops) {
       const asset = groundItemBindings[drop.itemId].asset as ModelId;
       const groundModel = models.get(asset);
       if (!groundModel) { void requestModel(asset).catch(() => {}); continue; }
@@ -948,10 +989,19 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
       renderedGroundItems.push(drop.id);
     }
     canvas.dataset.groundItemModels = renderedGroundItems.join(",");
+    for (const flag of state.workerHidden?[]:state.lanterns??[]) {
+      const visual=modelFor(flag.templateId,`lantern:${flag.id}`);
+      visual?.model(camera,toWorld(flag.x),toWorld(flag.y),Math.PI/2,elapsed,"Stand",visual.size,visual.lift,undefined,false,
+        {instanceId:`lantern:${flag.id}`,timeMs:elapsed,sequence:flag.lit?1:0});
+    }
+    if (!state.workerHidden) {
+      const lumberMill = modelFor("w031", "lumber-mill");
+      lumberMill?.model(camera, toWorld(-4350), toWorld(-1020), Math.PI * 1.5, elapsed, "Stand", lumberMill.size);
+    }
     const workerId = appearanceChoice("worker", state.appearance?.worker)?.unitId ?? "w001";
     modelScope = "worker";
     const workerVisual = modelFor(workerId);
-    if (workerVisual) {
+    if (workerVisual && !state.workerHidden) {
       const next = state.approach?.path[0];
       const clip = next ? "Walk" : "Stand";
       const facing = next ? Math.atan2(state.worker.y - next.y, next.x - state.worker.x) : .6;
@@ -961,21 +1011,23 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
       canvas.dataset.workerModel = workerId;
       canvas.dataset.workerModelClip = clip;
       canvas.dataset.workerModelFrame = String(action.frame);
-      const attachments = [
-        [state.appearance?.wings, .54],
-        [state.appearance?.accent, state.appearance?.accent === "S900" ? .1 : .52],
-      ] as const;
       const rendered = [];
-      for (const [id, height] of attachments) {
-        const visual = id ? modelFor(id) : undefined;
-        if (!id || !visual) continue;
-        visual.model(camera, toWorld(state.worker.x), toWorld(state.worker.y), facing, elapsed, "Stand", visual.size, height + workerVisual.lift);
-        rendered.push(id);
+      for (const slot of ["aura","wings","title","accent"] as const) {
+        const choice=appearanceChoice(slot,state.appearance?.[slot]);
+        for (const effect of choice?.models ?? []) {
+          const visual=modelFor(effect.id,`worker-appearance:${slot}`);
+          if (!visual) continue;
+          const attachment=action.attachmentPoint(effect.attachment);
+          visual.model(camera,attachment?.x ?? toWorld(state.worker.x),attachment?.z ?? toWorld(state.worker.y),
+            facing,elapsed,"Stand",visual.size,attachment?.y ?? workerVisual.lift);
+          rendered.push(effect.id);
+          if (slot==="aura") canvas.dataset.workerAura=choice!.id;
+        }
       }
       canvas.dataset.workerAttachments = rendered.join(",");
     }
     const circleId = appearanceChoice("circle", state.appearance?.circle)?.unitId;
-    const circleVisual = circleId ? modelFor(circleId, "circle") : undefined;
+    const circleVisual = circleId && !state.workerHidden ? modelFor(circleId, "circle") : undefined;
     canvas.dataset.circleModel = circleVisual ? circleId! : "";
     if (circleVisual) {
       circleVisual.model(camera, toWorld(map.energyCircle.x), toWorld(map.energyCircle.y), 0, elapsed, "Stand", circleVisual.size);
@@ -1000,6 +1052,42 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
       if (point && visual) visual.model(camera, toWorld(point.x), toWorld(point.y), 0, elapsed, "Stand", visual.size);
     }
     const renderedTowers = [];
+    const renderedAttendants: string[] = [];
+    const renderedImpetus: string[] = [];
+    const renderedTusk: string[] = [];
+    const renderedInvoker: string[] = [];
+    const renderedPriestess: string[] = [];
+    const renderedRiki: string[] = [];
+    const renderedRikiClouds: string[] = [];
+    const renderedAllyEffects: string[] = [];
+    const allyAttachments = new Map<number, Partial<Record<"origin" | "overhead" | "head" | "chest" | "hand left" | "hand right", THREE.Vector3>>>();
+    const allyChestTargets = new Set((state.battleAnimations ?? []).filter(effect => effect.attachment === "chest").map(effect => effect.allyId));
+    const allyLeftHandTargets = new Set((state.battleAnimations ?? []).filter(effect => effect.attachment === "hand left").map(effect => effect.allyId));
+    const allyRightHandTargets = new Set((state.battleAnimations ?? []).filter(effect => effect.attachment === "hand right").map(effect => effect.allyId));
+    const allyHeadTargets = new Set((state.battleAnimations ?? []).filter(effect => effect.attachment === "head").map(effect => effect.allyId));
+    for (const barrier of state.iceBarriers ?? []) for (const [index, point] of barrier.points.entries()) {
+      const id = barrier.skin ? "O002" : "O001";
+      const visual = modelFor(id, `ice-barrier:${barrier.id}:${index}`);
+      if (visual) renderedTusk.push(`${barrier.id}:${index}:${id}`);
+      visual?.model(camera, toWorld(point.x), toWorld(point.y), 0,
+        elapsed - (barrier.untilUs / 1000 - 5000), "Stand", visual.size);
+    }
+    for (const [id, mine] of Object.entries(state.techiesMines ?? {})) {
+      const template = mine.kind === "land" ? "q337" : mine.kind === "remote" ? "q339" : "otot";
+      const visual = modelFor(template, `mine:${id}`);
+      visual?.model(camera, toWorld(mine.x), toWorld(mine.y), 0,
+        (state.queue.nowUs-mine.placedUs)/1000, "Stand", visual.size);
+    }
+    for (const [wallId, wall] of Object.entries(state.iceWalls ?? {})) {
+      const first = wall.segments[0], last = wall.segments.at(-1)!;
+      const facing = Math.atan2(last.x - first.x, last.y - first.y);
+      for (const segment of wall.segments) {
+        const visual = modelFor(wall.visual, `ice-wall:${wallId}:${segment.id}`);
+        if (visual) renderedInvoker.push(`${wallId}:${wall.visual}:${segment.id}`);
+        visual?.model(camera, toWorld(segment.x), toWorld(segment.y), facing,
+          (state.queue.nowUs - wall.startedUs) / 1000, "Stand", visual.size);
+      }
+    }
     const walkingWolves = [];
     const renderedDemonflame = [];
     const substituteActions = [];
@@ -1020,42 +1108,42 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
     }
     for (const { timerId, dueUs, payload } of state.queue.pending) {
       modelScope = `event:${timerId}`;
-      if (payload.type === "spell-sweep" && payload.sweep.name === "A074") {
+      if (payload.type === "arcane-bolt") {
+        const visual = modelFor(payload.visual);
+        const target = state.enemies.find(enemy => enemy.id === payload.targetId);
+        const angle = target ? Math.atan2(payload.position.y - target.y, target.x - payload.position.x) : 0;
+        visual?.model(camera, toWorld(payload.position.x), toWorld(payload.position.y), angle, elapsed, "Stand", visual.size, .5);
+        continue;
+      }
+      if (payload.type === "spell-sweep" && (payload.sweep.name === "A074" || payload.sweep.visual)) {
         const { x, y, dx, dy, speed, range, startedUs } = payload.sweep;
         const ageUs = state.queue.nowUs - (startedUs ?? state.queue.nowUs);
         const distance = Math.min(range, Math.max(0, ageUs) * speed / 1_000_000);
-        const visual = modelFor("T064");
+        const visual = modelFor(payload.sweep.visual ?? "T064");
         visual?.model(camera, toWorld(x + dx * distance), toWorld(y + dy * distance), Math.atan2(-dy, dx),
           ageUs / 1000, "Walk", visual.size);
         continue;
       }
-      if (payload.type === "phantom-spear" || payload.type === "firestorm-projectile" || payload.type === "bounty-projectile" && payload.remaining !== undefined) {
+      if (payload.type === "feather-arrow" || payload.type === "assassinate-projectile" || payload.type === "phantom-spear" || payload.type === "firestorm-projectile" || payload.type === "bounty-projectile" && payload.remaining !== undefined) {
         const target = state.enemies.find(unit => unit.id === payload.targetId);
-        const visual = modelFor(payload.type === "phantom-spear" ? "T130" : payload.type === "firestorm-projectile" ? "T403" : "T090");
+        const visual = modelFor(payload.type === "feather-arrow" ? "feather-arrow" : payload.type === "assassinate-projectile" ? payload.missile : payload.type === "phantom-spear" ? "T130" : payload.type === "firestorm-projectile" ? "T403" : "T090");
         if (!target || !visual) continue;
         const { position, travelUs } = payload;
         const distance = Math.hypot(target.x - position.x, target.y - position.y);
         const distanceFlown = Math.min(distance, Math.max(0, travelUs - dueUs + state.queue.nowUs) *
-          (payload.type === "firestorm-projectile" ? 1400 : 1000) / 1_000_000);
+          (payload.type === "assassinate-projectile" ? 2500 : payload.type === "firestorm-projectile" ? 1400 : 1000) / 1_000_000);
         const progress = distance ? distanceFlown / distance : 1;
         visual.model(camera, toWorld(position.x + (target.x - position.x) * progress),
           toWorld(position.y + (target.y - position.y) * progress),
           Math.atan2(position.y - target.y, target.x - position.x), elapsed, "Stand", visual.size, .65);
         continue;
       }
-      if (payload.type === "burning-spear") {
-        const target = state.enemies.find(enemy => enemy.id === payload.targetId);
-        if (target && canSeeEnemy(state, target)) {
-          const visual = modelFor("A115");
-          visual?.model(camera, toWorld(target.x), toWorld(target.y), 0, elapsed, "Stand", visual.size, .68);
-        }
-        continue;
-      }
       if (payload.type === "weapon-impact" &&
-          (payload.shot.arcaneOrbPaid || payload.shot.sourceTemplate === "H002" ||
-            payload.shot.sourceTemplate === "G035" || payload.shot.sourceTemplate === "G043")) {
+          (payload.shot.impetusPaid || ["H066", "G093"].includes(payload.shot.sourceTemplate) || payload.shot.arcaneOrbPaid || payload.shot.sourceTemplate === "H002" ||
+            payload.shot.sourceTemplate === "G035" || payload.shot.sourceTemplate === "G043" || payload.shot.sourceTemplate === "G115" && payload.shot.orbBonus)) {
         const { shot, travelUs } = payload;
-        const visualId = shot.arcaneOrbPaid ? "A083" :
+        const visualId = shot.sourceTemplate === "G115" && shot.orbBonus ? "A333" : shot.impetusPaid ? shot.sourceTemplate === "G093" ? "A274" : "A267" : shot.arcaneOrbPaid ? "A083" :
+          shot.sourceTemplate === "H066" ? "enchantress-missile" : shot.sourceTemplate === "G093" ? "enchantress-missile-skin" :
           shot.sourceTemplate === "G035" ? "A099" : shot.sourceTemplate === "G043" ? "A097" : "A005";
         const visual = modelFor(visualId);
         if (!visual || travelUs <= 0) continue;
@@ -1066,7 +1154,10 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
         const fraction = distanceFlown / distance;
         const facing = Math.atan2(point.y - destination.y, destination.x - point.x);
         visual.model(camera, toWorld(point.x + (destination.x - point.x) * fraction),
-          toWorld(point.y + (destination.y - point.y) * fraction), facing, elapsed, "Stand", visual.size, .7);
+          toWorld(point.y + (destination.y - point.y) * fraction), facing, elapsed, "Stand", visual.size,
+          ["H066", "G093"].includes(shot.sourceTemplate) ?
+            .6 + toWorld(distance) * (shot.impetusPaid ? .53 : .15) * 4 * fraction * (1 - fraction) : .7);
+        if (shot.impetusPaid) renderedImpetus.push(visualId);
         continue;
       }
       if (payload.type === "morph-bolt" || payload.type === "death-pulse" || payload.type === "bristle-goo-projectile" ||
@@ -1094,12 +1185,15 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
         continue;
       }
       if (payload.type !== "zeus-cloud" || payload.visualUntilUs <= state.queue.nowUs) continue;
+      modelScope = `zeus-cloud:${payload.cloudId}`;
       const visual = modelFor(payload.visualModelId);
-      visual?.model(camera, toWorld(payload.point.x), toWorld(payload.point.y), 0, elapsed, "Stand", visual.size, 2.8);
+      const age = (state.queue.nowUs - payload.visualUntilUs) / 1000 + (payload.visualModelId === "A106G048" ? 10000 : 5000);
+      visual?.model(camera, toWorld(payload.point.x), toWorld(payload.point.y), 0, age, "Stand", visual.size, 0);
     }
     const drawnAuraSources: number[] = [];
     const drawnAuraRecipients: number[] = [];
     for (const tower of [...state.structures, ...(state.summons ?? [])]) {
+      if (tower.abyssHidden) continue;
       modelScope = `unit:${tower.id}`;
       let visuals = modelFor(tower.pending?.upgradeTo ?? tower.templateId);
       const upgradingWithoutBirth = tower.pending?.upgradeTo && visuals?.duration("Birth") === undefined;
@@ -1162,16 +1256,127 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
         const remaining = Math.max(0, phase.workUs - (state.queue.nowUs - phase.recordedUs) * weaponScheduleRate(timing.rawRate));
         attackFrame = ((windup ? 0 : timing.pointUs) + phaseWork - remaining) / 1000;
       }
-      const target = casting ? tower.lastCastTarget : tower.lastAttackTarget;
-      const facing = tower.walkDirection ? Math.atan2(-tower.walkDirection.y, tower.walkDirection.x) :
-        target ? Math.atan2(tower.y - target.y, target.x - tower.x) : .6;
+      const target = tower.templateId === "H068" || tower.templateId === "G102"
+        ? (tower.lastCastUs ?? -1) >= (tower.lastAttackUs ?? -1) ? tower.lastCastTarget : tower.lastAttackTarget
+        : casting ? tower.lastCastTarget : tower.lastAttackTarget;
+      const facing = tower.sunRay ? -tower.sunRay.angle : tower.walkDirection ? Math.atan2(-tower.walkDirection.y, tower.walkDirection.x) :
+        target ? Math.atan2(tower.y - target.y, target.x - tower.x) : tower.templateId === "H068" || tower.templateId === "G102" ? 0 : .6;
       const size = visuals.size * towerScale(tower, state.queue.nowUs);
-      const tint = tower.godsStrength?.variant === "A063"
+      const tint = tower.aphotic ? state.queue.nowUs<tower.aphotic.untilUs ? "red" : "blue" : tower.godsStrength?.variant === "A063"
         ? state.queue.nowUs < tower.godsStrength.untilUs ? "red" : "blue" : undefined;
+      for (const remnant of tower.stormRemnants ?? []) {
+        const ghost = modelFor(remnant.visual, `storm-remnant:${remnant.id}`);
+        ghost?.model(camera, toWorld(remnant.x), toWorld(remnant.y), facing, elapsed, "Stand", ghost.size, 0, undefined, true);
+      }
+      const spirits = tower.fireSpirits;
+      if (tower.emp) {
+        const effect = modelFor(tower.emp.visual, `emp:${tower.id}`);
+        effect?.model(camera, toWorld(tower.emp.x), toWorld(tower.emp.y), 0, tower.emp.step * 100, "Stand",
+          effect.size * (1 + .15 * tower.emp.step), 1);
+        if (effect) renderedInvoker.push(`${tower.id}:${tower.emp.visual}:${tower.emp.step}`);
+      }
+      if (tower.meteor) {
+        const effect = modelFor(tower.meteor.visual, `meteor:${tower.id}`);
+        effect?.model(camera, toWorld(tower.meteor.x), toWorld(tower.meteor.y), Math.atan2(-tower.meteor.dy, tower.meteor.dx),
+          tower.meteor.step * 100, "Stand", effect.size);
+        if (effect) renderedInvoker.push(`${tower.id}:${tower.meteor.visual}:${tower.meteor.step}`);
+      }
+      if (tower.iceShards) {
+        const shard = tower.iceShards;
+        const visual = modelFor("q074", `ice-shards:${tower.id}`);
+        if (visual) renderedTusk.push(`${tower.id}:q074:${shard.step}`);
+        visual?.model(camera, toWorld(shard.x), toWorld(shard.y), Math.atan2(-shard.dy, shard.dx),
+          elapsed, "Stand", visual.size, 1.5);
+      }
+      if (tower.frozenSigil) {
+        const sigil = tower.frozenSigil;
+        const visual = modelFor(sigil.visual, `sigil:${tower.id}`);
+        if (visual) renderedTusk.push(`${tower.id}:${sigil.visual}`);
+        visual?.model(camera, toWorld(sigil.x), toWorld(sigil.y), 0,
+          elapsed - (sigil.untilUs / 1000 - 10000), "Stand", visual.size, 2);
+        const aura = modelFor("tusk-sigil-aura", `sigil-aura:${tower.id}`);
+        aura?.model(camera, toWorld(sigil.x), toWorld(sigil.y), 0, elapsed, "Stand", aura.size, 2);
+      }
+      if (tower.naturesAid) {
+        const rank = tower.hero!.ranks[tower.templateId === "G093" ? "A273" : "A265"];
+        const age = elapsed - (tower.naturesAid.untilUs / 1000 - 10000);
+        // AUls movement is native-engine behavior. Preserve its count, source
+        // models and 300 roaming area with deterministic game-time orbits.
+        for (let index = 0; index < rank + 2; index++) {
+          const radius = 100 + 200 * (index + 1) / (rank + 2);
+          const angle = index * Math.PI * 2 / (rank + 2) + age / 1000 * 400 / radius;
+          const wisp = modelFor(tower.templateId === "G093" ? "b202" : "b195", `attendant:${tower.id}:${index}`);
+          if (wisp) renderedAttendants.push(`${tower.id}:${index}:${angle.toFixed(6)}`);
+          wisp?.model(camera, toWorld(tower.x + radius * Math.cos(angle)), toWorld(tower.y + radius * Math.sin(angle)),
+            -angle - Math.PI / 2, age, "Stand", wisp.size, 1.5);
+        }
+      }
+      if (spirits) for (const [index, [ox, oy]] of [[200, 200], [200, -200], [-200, 200], [-200, -200]].entries()) {
+        const spirit = modelFor(spirits.visual, `phoenix-spirit:${tower.id}:${index}`);
+        const from = { x: spirits.origin.x + ox, y: spirits.origin.y + oy };
+        const progress = spirits.step / 20;
+        spirit?.model(camera, toWorld(from.x + (spirits.point.x - from.x) * progress),
+          toWorld(from.y + (spirits.point.y - from.y) * progress), Math.atan2(from.y - spirits.point.y, spirits.point.x - from.x),
+          elapsed, "Stand", spirit.size);
+      }
+      if (tower.supernova) {
+        const egg = modelFor(tower.supernova.visual);
+        egg?.model(camera, toWorld(tower.x), toWorld(tower.y), 0, elapsed, "Stand", egg.size);
+        continue;
+      }
+      if (tower.ballLightning) {
+        const ball = modelFor(tower.ballLightning.visual);
+        ball?.model(camera, toWorld(tower.x), toWorld(tower.y), Math.atan2(-tower.ballLightning.dy, tower.ballLightning.dx),
+          elapsed, "Stand", ball.size);
+        continue;
+      }
+      const leaping = !!tower.priestessLeap && tower.spellWindup === undefined && !attacking;
       const action = visuals.model(camera, toWorld(tower.x), toWorld(tower.y), facing,
-        casting ? channeling ? castTime % 450 : castTime : attacking ? attackFrame : elapsed,
-        casting ? "Spell" : walking ? "Walk" : attacking ? "Attack" : "Stand", size,
-        tower.spiritOrder ? toWorld(380) : tower.dragonShape ? toWorld(150) : visuals.lift, tint, !!tower.sleight);
+        tower.rikiTricks ? 0 : leaping ? castTime : casting ? channeling ? castTime % 450 : castTime : attacking ? attackFrame : elapsed,
+        tower.rikiTricks ? "Spell" : leaping ? "Walk" : casting ? "Spell" : walking ? "Walk" : attacking ? "Attack" : "Stand", size,
+        (tower.spiritOrder ? toWorld(380) : tower.dragonShape ? toWorld(150) : visuals.lift) + toWorld(tower.priestessLeap?.height ?? 0), tint,
+        !!tower.sleight || (tower.ghostWalk?.untilUs ?? 0) > state.queue.nowUs || (tower.priestessAuras?.A291?.untilUs ?? 0) > state.queue.nowUs,
+        { instanceId: tower.id, timeMs: elapsed, frozen: !!tower.rikiTricks,
+          vertexColor: tower.summon?.skillId==="A393" ? [135/255,1,100/255] : (tower.timberOverloadUntilUs ?? 0)>state.queue.nowUs ? [1,100/255,100/255] : (tower.ghoulRage?.untilUs ?? 0) > state.queue.nowUs ? [23/255,23/255,23/255] : undefined,
+          opacity: tower.summon?.skillId==="A393" ? 150/255 : tower.meld ? .4 : tower.rikiTricks ? 0 : tower.summon?.arcDouble ? .5 : tower.summon?.voidWalker ? tower.summon.voidWalker.used ? 0 : .5 :
+            tower.hero?.ranks.A312 ? Math.floor((100 - 15 * tower.hero.ranks.A312) * 255 / 100) / 255 : undefined });
+      allyAttachments.set(tower.id, { origin: action.attachmentPoint("origin"),
+        overhead: action.attachmentPoint("overhead") ?? action.attachmentPoint("head"),
+        head: allyHeadTargets.has(tower.id) ? action.attachmentPoint("head") : undefined,
+        "hand left": allyLeftHandTargets.has(tower.id) ? action.attachmentPoint("hand left") : undefined,
+        "hand right": allyRightHandTargets.has(tower.id) ? action.attachmentPoint("hand right") : undefined,
+        chest: allyChestTargets.has(tower.id) ? action.attachmentPoint("chest") : undefined });
+      if (tower.hero?.ranks.A397 && state.queue.nowUs>=(tower.mistCurseReadyUs ?? Infinity)) {
+        const curse=modelFor("mist-curse",`mist-curse:${tower.id}`);
+        for (const attachment of ["hand right","weapon"]) {
+          const point=action.attachmentPoint(attachment);
+          curse?.model(camera,point?.x ?? toWorld(tower.x),point?.z ?? toWorld(tower.y),0,elapsed,"Stand",curse.size,point?.y ?? curse.lift);
+        }
+      }
+      if ((tower.ghostWalk?.untilUs ?? 0) > state.queue.nowUs) renderedInvoker.push(`${tower.id}:ghost-walk`);
+      if (tower.templateId === "H069" || tower.templateId === "G108") renderedPriestess.push(
+        `${tower.id}:${tower.templateId}:${tower.priestessLeap?.height ?? 0}:${(tower.priestessAuras?.A291?.untilUs ?? 0) > state.queue.nowUs ? "moonlight" : "visible"}:${leaping ? "Walk" : casting ? "Spell" : walking ? "Walk" : attacking ? "Attack" : "Stand"}`);
+      if (tower.templateId === "H070" || tower.templateId === "G109") renderedRiki.push(
+        `${tower.id}:${tower.templateId}:${tower.rikiTricks ? "tricks" : "passive"}:${tower.rikiTricks ? 0 : tower.hero?.ranks.A312 ? Math.floor((100 - 15 * tower.hero.ranks.A312) * 255 / 100) : 255}`);
+      if (tower.templateId === "b221" || tower.templateId === "b222") renderedInvoker.push(`${tower.id}:${tower.templateId}`);
+      if (tower.painStacks !== undefined) {
+        for (const [id, digit] of [["q048", tower.painStacks % 10], ["q049", Math.floor(tower.painStacks / 10)]] as const) {
+          const number = modelFor(id, `queen-pain:${tower.id}:${id}`);
+          number?.model(camera, toWorld(tower.x), toWorld(tower.y), 0, 0, "Stand", number.size, 0, undefined, false,
+            { instanceId: tower.id, timeMs: elapsed, frozen: true, sequence: digit });
+        }
+      }
+      if (tower.invoker) for (const [index, ball] of tower.invoker.balls.entries()) {
+        if (tower.invoker.inactiveBalls?.includes(index)) continue;
+        const point = action.attachmentPoint(["sprite first", "sprite second", "sprite third"][index]);
+        const id = ball === "A285" ? tower.templateId === "G102" ? "T491" : "T501" :
+          ball === "A286" ? tower.templateId === "G102" ? "T494" : "T504" : tower.templateId === "G102" ? "T497" : "T507";
+        const orb = modelFor(id, `invoker-orb:${tower.id}:${index}`);
+        if (point && orb) {
+          orb.model(camera, point.x, point.z, facing, elapsed, "Stand", orb.size, point.y);
+          renderedInvoker.push(`${tower.id}:${id}:${index}`);
+        }
+      }
       const box = screenBounds(action.bounds, action.matrix);
       if (box) unitHitBoxes.set(tower.id, box);
       if (tower.sleight) {
@@ -1179,11 +1384,11 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
         ghost?.model(camera, toWorld(tower.sleight.x), toWorld(tower.sleight.y), facing,
           elapsed, "Stand", ghost.size, 0, undefined, true);
       }
-      if (tower.flameGuard) {
+      if (tower.flameGuard && tower.flameGuard.startedUs === undefined) {
         const flame = modelFor(tower.templateId === "G065" ? "A179G065" : "A179");
         flame?.model(camera, toWorld(tower.x), toWorld(tower.y), facing, elapsed, "Stand", flame.size);
       }
-      if (tower.pressTheAttack && tower.pressTheAttack.untilUs > state.queue.nowUs) {
+      if (tower.pressTheAttack && tower.pressTheAttack.startedUs === undefined && tower.pressTheAttack.untilUs > state.queue.nowUs) {
         const visual = modelFor("A133");
         visual?.model(camera, toWorld(tower.x), toWorld(tower.y), 0, elapsed, "Stand", visual.size, 1);
       }
@@ -1240,7 +1445,49 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
       if (action?.substitute) substituteActions.push(`${exit.templateId}:${action.substitute}:${action.progress}`);
     }
     canvas.dataset.renderedTowers = renderedTowers.join(",");
+    canvas.dataset.renderedAttendants = renderedAttendants.join(",");
+    canvas.dataset.renderedTusk = renderedTusk.join(",");
+    canvas.dataset.renderedInvoker = renderedInvoker.join(",");
+    canvas.dataset.renderedPriestess = renderedPriestess.join(",");
+    canvas.dataset.renderedRiki = renderedRiki.join(",");
+    canvas.dataset.walrusFlights = Object.entries(state.walrusFlights ?? {})
+      .map(([id, flight]) => `${id}:${flight.step}:${flight.height}`).join(",");
+    canvas.dataset.renderedImpetus = renderedImpetus.join(",");
     canvas.dataset.walkingWolves = walkingWolves.join(",");
+    for (const [id,tree] of Object.entries(state.natureTrees ?? {})) {
+      const visual=modelFor("q143",`nature-tree:${id}`);
+      visual?.model(camera,toWorld(tree.x),toWorld(tree.y),0,elapsed,"Stand",visual.size);
+    }
+    for (const tower of state.structures) {
+      if (tower.chakram) {
+        const wheel=tower.chakram,visual=modelFor(tower.templateId==="G332"?"q145":"q142",`chakram:${tower.id}`);
+        visual?.model(camera,toWorld(wheel.x),toWorld(wheel.y),0,elapsed,"Stand",visual.size);
+      }
+      if (tower.flamebreak) {
+        const flight=tower.flamebreak, visual=modelFor("q141",`flamebreak:${tower.id}`);
+        visual?.model(camera,toWorld(flight.x),toWorld(flight.y),Math.atan2(-flight.dy,flight.dx),elapsed,"Stand",visual.size,toWorld(flight.height));
+      }
+      if (tower.fireflyIntro) for (const sign of [-1,1]) {
+        const angle=sign*tower.fireflyIntro.step*3*Math.PI/180;
+        const x=tower.x+800*Math.cos(angle),y=tower.y+800*Math.sin(angle);
+        const plane=modelFor("q119",`firefly-plane:${tower.id}:${sign}`),fire=modelFor("bat-plane-fire",`firefly-fire:${tower.id}:${sign}`);
+        plane?.model(camera,toWorld(x),toWorld(y),-angle-sign*Math.PI/2,elapsed,"Stand",plane.size,toWorld(150));
+        fire?.model(camera,toWorld(x),toWorld(y),0,elapsed,"Stand",fire.size,toWorld(150));
+      }
+    }
+    for (const tower of state.structures) if (tower.iceVortexTimer!==undefined) {
+      const vortex = modelFor("ice-vortex", `ice-vortex:${tower.id}`);
+      vortex?.model(camera, toWorld(tower.x), toWorld(tower.y), 0, elapsed, "Stand", vortex.size);
+    }
+    for (const tower of state.structures) if (tower.pudgeHook) {
+      const hook = tower.pudgeHook, facing = Math.atan2(-hook.dy, hook.dx);
+      for (const [index, point] of hook.segments.entries()) {
+        const chain = modelFor(tower.templateId === "G328" ? "q114" : "q111", `hook-chain:${tower.id}:${index}`);
+        chain?.model(camera, toWorld(point.x), toWorld(point.y), facing, elapsed, "Stand", chain.size);
+      }
+      const head = modelFor(tower.templateId === "G328" ? "q113" : "q111", `hook-head:${tower.id}`);
+      head?.model(camera, toWorld(hook.head.x), toWorld(hook.head.y), facing, elapsed, "Stand", head.size);
+    }
     if (state.wildAxes) {
       for (const [id, flight] of Object.entries(state.wildAxes)) for (const [index, axe] of flight.axes.entries()) {
         const blade = modelFor("q053", `axe:${id}:${index}`);
@@ -1257,7 +1504,11 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
     const renderedEnemies = new Set<string>();
     const castingEnemies = new Set<string>();
     const headPoints = new Map<number, THREE.Vector3>();
-    const headTargets = new Set((state.battleAnimations ?? []).filter(effect => effect.unitId === "T188" || effect.unitId === "A178G065")
+    const overheadPoints = new Map<number, THREE.Vector3>();
+    const rikiChestPoints = new Map<number, THREE.Vector3>();
+    const rikiHitTargets = new Set((state.battleAnimations ?? []).filter(effect => effect.unitId === "riki-hit" || effect.unitId === "riki-hit-skin" || effect.attachment === "chest")
+      .map(effect => effect.enemyId));
+    const headTargets = new Set((state.battleAnimations ?? []).filter(effect => effect.unitId === "T188" || effect.unitId === "A178G065" || effect.attachment === "head")
       .map(effect => effect.enemyId));
     const deathAuras = state.structures.filter(tower => tower.hero?.ranks.A235 && !tower.pending && (tower.life?.hp ?? 1) > 0);
     for (const enemy of state.enemies) {
@@ -1266,27 +1517,37 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
       const hexed = enemy.hexSourceId !== undefined || state.queue.nowUs < (enemy.hexUntilUs ?? 0);
       const visuals = (hexed ? modelFor(enemy.hexForm ?? "nsha") : undefined) ?? modelFor(enemy.unitId);
       if (!visuals) continue;
-      const target = enemy.path?.[0] ?? map.waypoints[enemy.waypoint];
-      const facing = Math.atan2(enemy.y - target.y, target.x - enemy.x);
-      const stopped = state.queue.nowUs < Math.max(enemy.stunUntilUs ?? 0, enemy.wraithMarkUntilUs ?? 0, enemy.iceBindingUntilUs ?? 0, enemy.bearRootUntilUs ?? 0, enemy.bearRoarUntilUs ?? 0, enemy.doomUntilUs ?? 0, enemy.duelLockUntilUs ?? 0, enemy.searingChainsUntilUs ?? 0) || !!enemy.leashes?.length || !!enemy.torrentLift || !!enemy.ravageLift || !!enemy.impaleLift || !!enemy.oraclePauseUntilUs;
+      const direction = enemyFacingVector(enemy);
+      const facing = Math.atan2(-direction.y, direction.x);
+      const stopped = state.queue.nowUs < Math.max(enemy.stunUntilUs ?? 0, enemy.wraithMarkUntilUs ?? 0, enemy.iceBindingUntilUs ?? 0, enemy.bearRootUntilUs ?? 0, enemy.bearRoarUntilUs ?? 0, enemy.doomUntilUs ?? 0, enemy.duelLockUntilUs ?? 0, enemy.searingChainsUntilUs ?? 0) || !!enemy.leashes?.length || !!enemy.torrentLift || !!enemy.ravageLift || !!enemy.impaleLift || !!enemy.walrusLift || !!enemy.tornadoLift || !!enemy.oraclePauseUntilUs || !!enemy.timePause;
       const castAge = state.queue.nowUs - Math.max(enemy.graveCastUs ?? -Infinity, enemy.lastSpellUs ?? -Infinity);
       const casting = !hexed && !stopped && castAge < 500_000;
       const stone = enemy.stoneGaze;
-      const frozen = stone?.frozenFrameUs !== undefined;
+      const frozenFrameUs = stone?.frozenFrameUs === undefined ? enemy.timePause?.frozenFrameUs :
+        Math.min(stone.frozenFrameUs, enemy.timePause?.frozenFrameUs ?? Infinity);
+      const frozen = frozenFrameUs !== undefined;
       const clip = frozen ? "Walk" : casting ? "Spell" : stopped || enemy.welfare ? "Stand" : "Walk";
-      const lift = toWorld((enemy.torrentLift?.height ?? 0) + (enemy.ravageLift?.height ?? 0) + (enemy.impaleLift?.height ?? 0)) +
+      const lift = toWorld((enemy.torrentLift?.height ?? 0) + (enemy.ravageLift?.height ?? 0) + (enemy.impaleLift?.height ?? 0) + (enemy.sandLift?.height ?? 0) + (enemy.walrusLift?.height ?? 0) + (enemy.tornadoLift?.height ?? 0)) +
         visuals.lift + (enemy.welfare ? .07 + .055 * Math.sin((elapsed + enemy.id * 87) / 120) : 0);
-      const modelTime = frozen ? stone.frozenFrameUs! / 1000 + enemy.id * 87 : casting ? castAge / 1000 : elapsed + enemy.id * 87;
-      const action = visuals.model(camera, toWorld(enemy.x), toWorld(enemy.y), facing, modelTime, clip, visuals.size, lift,
-        frozen && !stone.crystalline ? "stone" : undefined, !!enemy.replica,
+      const modelTime = frozen ? frozenFrameUs / 1000 + enemy.id * 87 : casting ? castAge / 1000 : elapsed + enemy.id * 87;
+      const action = visuals.model(camera, toWorld(enemy.x), toWorld(enemy.y), facing, modelTime, clip, visuals.size * (enemy.hookSoul?.scale ?? 1), lift,
+        stone?.frozenFrameUs !== undefined && !stone.crystalline ? "stone" : undefined, !!enemy.replica || !!enemy.hookSoul,
         { instanceId: enemy.id, timeMs: elapsed, frozen });
       if (headTargets.has(enemy.id)) {
         const head = action.attachmentPoint("head");
         if (head) headPoints.set(enemy.id, head);
       }
+      if (enemy.coldSnap) {
+        const overhead = action.attachmentPoint("overhead") ?? action.attachmentPoint("head");
+        if (overhead) overheadPoints.set(enemy.id, overhead);
+      }
+      if (rikiHitTargets.has(enemy.id)) {
+        const chest = action.attachmentPoint("chest");
+        if (chest) rikiChestPoints.set(enemy.id, chest);
+      }
       const box = screenBounds(action.bounds, action.matrix);
       if (box) unitHitBoxes.set(enemy.id, box);
-      if (frozen && stone.crystalline) {
+      if (frozen && stone?.crystalline) {
         const crystal = modelFor("AZ_ShuiJingShiHua");
         crystal?.model(camera, toWorld(enemy.x), toWorld(enemy.y), 0, elapsed, "Stand", crystal.size);
       }
@@ -1313,7 +1574,8 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
     const renderedRevives = [];
     const effectCounts = new Map<string, number>();
     for (const effect of animations) {
-      const identity = `${effect.kind}:${effect.unitId}:${effect.atUs}:${effect.x}:${effect.y}:${effect.enemyId}`;
+      if (effect.unitId === "DRAL") continue;
+      const identity = `${effect.kind}:${effect.unitId}:${effect.atUs}:${effect.x}:${effect.y}:${effect.enemyId}:${effect.instanceId ?? ""}`;
       const ordinal = effectCounts.get(identity) ?? 0;
       effectCounts.set(identity, ordinal + 1);
       modelScope = `effect:${identity}:${ordinal}`;
@@ -1393,10 +1655,10 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
         }
         continue;
       }
-      if (effect.kind === "model-effect" && ["T216", "T217", "calldown_flyup", "calldown_flydown", "jijie", "calldown_4", "VolcanoMissile"].includes(effect.unitId)) {
-        const rocket = effect.unitId === "T216" || effect.unitId === "T217";
+      if (effect.kind === "model-effect" && ["T216", "T217", "T398", "calldown_flyup", "calldown_flydown", "jijie", "calldown_4", "VolcanoMissile"].includes(effect.unitId)) {
+        const rocket = effect.unitId === "T216" || effect.unitId === "T217" || effect.unitId === "T398";
         const target = effect.target ?? effect;
-        const duration = rocket ? Math.max(1, Math.hypot(target.x - effect.x, target.y - effect.y) / (effect.unitId === "T216" ? .9 : 1.6)) :
+        const duration = rocket ? Math.max(1, Math.hypot(target.x - effect.x, target.y - effect.y) / (effect.unitId === "T217" ? 1.6 : .9)) :
           effect.unitId === "calldown_flyup" ? 1000 : effect.unitId === "VolcanoMissile" ? 500 : 2000;
         if (age >= 0 && age < duration) {
           const progress = age / duration;
@@ -1408,6 +1670,17 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
           const visual = modelFor(effect.unitId);
           visual?.model(camera, toWorld(x), toWorld(y), facing, age, "Stand", visual.size, lift);
         }
+        continue;
+      }
+      if (effect.kind === "model-effect" && effect.unitId === "T583") {
+        const duration=effect.durationUs!/1000;
+        if (age<0 || age>=duration) continue;
+        const target=effect.target!,fraction=age/duration;
+        const distance=Math.hypot(target.x-effect.x,target.y-effect.y);
+        const arc=Number(mapObjects.abilities.T583.profile.Missilearc);
+        const visual=modelFor("T583");
+        visual?.model(camera,toWorld(effect.x+(target.x-effect.x)*fraction),toWorld(effect.y+(target.y-effect.y)*fraction),
+          Math.atan2(effect.y-target.y,target.x-effect.x),age,"Stand",visual.size,toWorld(4*arc*distance*fraction*(1-fraction)));
         continue;
       }
       if (effect.kind === "model-effect" && (effect.unitId === "q055" || effect.unitId === "q058")) {
@@ -1423,27 +1696,50 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
       if (effect.kind === "model-effect") {
         const attached = effect.enemyId === undefined ? undefined : state.enemies.find(enemy => enemy.id === effect.enemyId);
         if (effect.enemyId !== undefined && (!attached || !canSeeEnemy(state, attached))) continue;
+        const ally = effect.allyId === undefined ? undefined : [...state.structures, ...(state.summons ?? [])].find(unit => unit.id === effect.allyId);
+        if (effect.allyId !== undefined && !ally) continue;
+        if ((effect.unitId === "alacrity" || effect.unitId === "alacrity-skin") && ally?.alacrity?.untilUs !== effect.atUs + effect.durationUs!) continue;
+        if (effect.unitId === "centaur-inner-fire" && Math.max(ally?.centaurInnerFire?.untilUs ?? 0, ally?.centaurBerserk?.untilUs ?? 0) !== effect.atUs + effect.durationUs!) continue;
+        if (effect.unitId === "A133" && ally?.pressTheAttack?.untilUs !== effect.atUs + effect.durationUs!) continue;
+        if ((effect.unitId === "A179" || effect.unitId === "A179G065") && ally?.flameGuard?.startedUs !== effect.atUs) continue;
+        const attachment = effect.attachment ? effect.allyId !== undefined ? allyAttachments.get(effect.allyId)?.[effect.attachment] :
+          effect.attachment === "head" ? headPoints.get(attached!.id) : effect.attachment === "overhead" ? overheadPoints.get(attached!.id) :
+            effect.attachment === "chest" ? rikiChestPoints.get(attached!.id) : undefined :
+          effect.unitId === "riki-hit" || effect.unitId === "riki-hit-skin" ? rikiChestPoints.get(attached!.id) :
+          effect.unitId === "cold-snap" || effect.unitId === "cold-snap-skin" ? overheadPoints.get(attached!.id) :
+          effect.allyId === undefined ? undefined : effect.unitId === "alacrity" || effect.unitId === "alacrity-skin" ?
+            allyAttachments.get(effect.allyId)?.overhead : allyAttachments.get(effect.allyId)?.origin;
+        if (effect.unitId === "abyss-refraction" && (!attached?.abyssRefraction || attached.abyssRefraction.untilUs<=state.queue.nowUs)) continue;
+        if (effect.unitId === "abyss-repulse-warning" && attached?.spellCastingUntilUs!==effect.atUs+effect.durationUs!) continue;
+        if (effect.unitId === "ghoul-wounds" && attached?.openWounds?.untilUs !== effect.atUs + effect.durationUs!) continue;
+        if (effect.unitId === "ancient-seal" && attached?.ancientSealUntilUs !== effect.atUs + effect.durationUs!) continue;
         if (effect.unitId === "T409" && attached?.illuminateBlindUntilUs !== effect.atUs + effect.durationUs!) continue;
         const dragonBreath = effect.unitId === "A008" || effect.unitId === "A008G077";
         const spin = effect.unitId === "T1837";
         const coupGround = effect.unitId.startsWith("PhantomAssassin_C");
         const coupWeapon = effect.unitId === "AZ_PA_C";
         const ghostShip = effect.unitId === "T079" || effect.unitId === "T080";
-        const soulTravel = ghostShip || effect.unitId === "ChimaeraLightningMissile" || effect.unitId === "LightningBoltMissile" || effect.unitId === "T207" || effect.unitId === "T408" || effect.unitId === "T001" || effect.unitId === "T135" || effect.unitId === "T136" || effect.unitId === "A064";
+        const soulTravel = effect.unitId === "ice-blast-first" || effect.unitId === "ice-blast-second" || effect.unitId.startsWith("queen-dagger") || effect.unitId.startsWith("queen-scream") && effect.unitId !== "queen-scream-caster" || ghostShip || effect.unitId === "ChimaeraLightningMissile" || effect.unitId === "LightningBoltMissile" || effect.unitId === "T207" || effect.unitId === "T408" || effect.unitId === "T001" || effect.unitId === "T135" || effect.unitId === "T136" || effect.unitId === "A064" || effect.unitId === "T077";
         const manaBreak = effect.unitId === "SpellBreakerAttack" || effect.unitId === "AZ_D036";
         const duration = effect.durationUs !== undefined ? effect.durationUs / 1000 : spin ? 400 : dragonBreath ? 2000 : effect.unitId === "A132" ? 200 : ghostShip ? 1750 : effect.unitId === "A064" ? 1000 / 1.1 : effect.unitId === "T1946" ? 500 : effect.unitId === "FrostArmorTarget" ? 8000 : coupGround || coupWeapon || effect.unitId === "SJ_XF" || effect.unitId === "T131" ? 4000 : effect.unitId === "FaerieFire" ? 10000 : effect.unitId === "T098" ? 5000 : effect.unitId === "TauntCaster" ? 2000 : effect.unitId === "B137" ? 7000 :
           effect.unitId === "T051" || effect.unitId === "T051G041" ? 5000 : effect.unitId === "superdarkflash" ? 1500 :
           manaBreak ? 500 : soulTravel || ["DoomDeath", "MCXX1", "XiaoYuRenAtt", "Disenchant", "T664", "enchantment", "A084", "ShuiDaoHands"].includes(effect.unitId) ? 1000 : 800;
         if (age >= 0 && age < duration) {
           const visual = modelFor(effect.unitId);
-          const facing = effect.target && (coupGround || coupWeapon || soulTravel || dragonBreath || effect.unitId === "q063") ?
+          const facing = effect.target && (coupGround || coupWeapon || soulTravel || dragonBreath || effect.unitId === "q063" || effect.unitId === "conquest-melee") ?
             Math.atan2(effect.y - effect.target.y, effect.target.x - effect.x) + (coupGround ? Math.PI : 0) : 0;
           const point = soulTravel && effect.target ? {
             x: effect.x + (effect.target.x - effect.x) * age / duration,
             y: effect.y + (effect.target.y - effect.y) * age / duration,
-          } : attached ?? effect;
-          visual?.model(camera, toWorld(point.x), toWorld(point.y), spin ? age / 60 : facing, effect.unitId === "A132" ? age * 4 : age, "Stand", visual.size,
-            effect.unitId === "Disenchant" || effect.unitId === "FaerieFire" || effect.unitId === "FarseerMissile" || coupWeapon ? .6 : 0);
+          } : attached ?? ally ?? effect;
+          visual?.model(camera, attachment?.x ?? toWorld(point.x), attachment?.z ?? toWorld(point.y), spin ? age / 60 : facing,
+            effect.unitId === "A132" ? age * 4 : effect.unitId === "sun-strike-start-skin" ? age * 2.5 : effect.unitId === "light-strike-earthquake" || effect.unitId === "item-starfall" ? age * 2 : effect.unitId === "q078" ? age * .6 : age, "Stand", visual.size * (effect.scale ?? 1),
+            attachment?.y ?? (effect.unitId.startsWith("walrus-hit") && attached ? toWorld((sourceUnits[attached.unitId]?.flyHeight ?? 0) +
+              (attached.walrusLift?.height ?? 0) + (attached.torrentLift?.height ?? 0) + (attached.ravageLift?.height ?? 0) + (attached.impaleLift?.height ?? 0) + (attached.sandLift?.height ?? 0) + (attached.tornadoLift?.height ?? 0)) :
+              effect.unitId.startsWith("fireworks-") ? toWorld(500) : effect.unitId === "willow-wisp" ? toWorld(250) : effect.unitId === "phoenix-ray-end-ice" ? -1.5 :
+              effect.unitId === "Disenchant" || effect.unitId === "FaerieFire" || effect.unitId === "FarseerMissile" || coupWeapon ? .6 : 0), undefined, false, { instanceId: modelScope, timeMs: elapsed, opacity: effect.opacity });
+          if (visual && effect.allyId !== undefined) renderedAllyEffects.push(`${effect.allyId}:${effect.unitId}:${(attachment?.x ?? toWorld(point.x)).toFixed(6)}:${(attachment?.z ?? toWorld(point.y)).toFixed(6)}`);
+          if (visual && (effect.unitId === "riki-cloud" || effect.unitId === "riki-cloud-skin")) renderedRikiClouds.push(String(effect.instanceId));
         }
         continue;
       }
@@ -1456,6 +1752,8 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
       renderedDeaths.push(effect.unitId);
     }
     canvas.dataset.battleDeaths = renderedDeaths.join(",");
+    canvas.dataset.allyEffects = renderedAllyEffects.join(",");
+    canvas.dataset.rikiClouds = renderedRikiClouds.join(",");
     canvas.dataset.battleRevives = renderedRevives.join(",");
     canvas.dataset.renderedEnemies = [...renderedEnemies].join(",");
     canvas.dataset.castingEnemies = [...castingEnemies].join(",");
@@ -1513,6 +1811,7 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
       histories.clear();
       sources.clear();
       requests.clear();
+      lightning.dispose();
       if ("dispose" in surface) surface.dispose();
       const geometries = new Set<THREE.BufferGeometry>();
       const materials = new Set<THREE.Material>();
@@ -1529,8 +1828,8 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
       for (const geometry of geometries) geometry.dispose();
       for (const material of materials) material.dispose();
       for (const texture of textures) texture.dispose();
-      workerTitle.remove();
       for (const display of fingerDisplays.values()) display.remove();
+      for (const display of walrusCaptions.values()) display.remove();
       renderer.dispose();
     },
     groundItemAt(point: { x: number; y: number }) {

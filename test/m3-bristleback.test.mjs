@@ -165,7 +165,7 @@ test("A183 executes the fifth, seventh, tenth and repeating twelfth layers in or
     else if (layer === 10) assert.ok(hits[1].amount > hits[0].amount);
     else if (layer >= 12) {
       const raw = target.maxHp * (4 + Math.floor(tower.hero.natural.INT / 30)) / 100;
-      const expected = physicalDamage(raw, "hero", 0, false) * (1 + tower.hero.natural.STR * .0006);
+      const expected = physicalDamage(raw, "hero", 0, false) * (1 + tower.hero.natural.STR * .0006) * 1.05 * 1.1;
       assert.ok(Math.abs(hits[1].amount - expected) < 1e-8);
     } else assert.equal(hits.length, 1);
   }

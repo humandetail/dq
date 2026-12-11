@@ -1,0 +1,1201 @@
+﻿
+IncludeFile "UI\FrameDef\Glue\BattleNetTemplates.fdf",
+
+//----------------------右下角伤害排行按钮--------------------------
+Frame "BUTTON" "Frame_Btn_Open" INHERITS "BattleNetPopupMenuArrowTemplate" {
+    Height 0.011,
+    Width 0.011,
+    ControlBackdrop "BattleNetPopupMenuArrowBackdropTemplate",
+    Frame "BACKDROP" "BattleNetPopupMenuArrowBackdropTemplate" {
+        BackdropBlendAll,
+        BackdropBackground "UI\DamageUI_Btn_Open.blp",
+    }
+}
+
+Frame "BUTTON" "Frame_Btn_Close" INHERITS "BattleNetPopupMenuArrowTemplate" {
+    Height 0.011,
+    Width 0.011,
+    ControlBackdrop "BattleNetPopupMenuArrowBackdropTemplate",
+    Frame "BACKDROP" "BattleNetPopupMenuArrowBackdropTemplate" {
+        BackdropBlendAll,
+        BackdropBackground "UI\DamageUI_Btn_Close.blp",
+    }
+}
+
+//----------------------------------   图     鉴   ----------------------------------\\
+
+//----------------------图鉴按钮--------------------------
+Frame "TEXTBUTTON" "TuJianButton_Open" {
+    Height 0.037,
+    Width 0.037,
+    ControlStyle "AUTOTRACK|HIGHLIGHTONMOUSEOVER",
+    ButtonPushedTextOffset -0.001f -0.0015f,
+    ControlBackdrop "TuJianUp",
+    Frame "BACKDROP" "TuJianUp" {
+        BackdropBackground  "UI\TuJianClose.blp",
+        BackdropBlendAll,
+    }
+    ControlPushedBackdrop "TuJian_Down",
+    Frame "BACKDROP" "TuJian_Down" {
+        BackdropBackground  "UI\TuJian_Down.blp",
+        BackdropBlendAll,
+    }
+    ControlMouseOverHighlight "TuJian_Move",
+    Frame "HIGHLIGHT" "TuJian_Move" {
+        HighlightType "FILETEXTURE",
+        HighlightAlphaFile "UI\Btn_buy_move.blp",
+        HighlightAlphaMode "ADD",
+    }
+}
+
+//----------------------图鉴面板--------------------------
+Frame "BACKDROP" "Frame_BeiJing" {     
+  	Height 0.32,
+    Width 0.42,
+  	BackdropBackground  "UI\Frame_BeiJing.tga",
+  	BackdropBlendAll,
+    Frame "FRAME" "ItemCell_STR" {      //力量英雄
+        Width 0.43,
+        Height 0.4,
+        LayerStyle "IGNORETRACKEVENTS",
+        SetPoint CENTER, "Frame_BeiJing", CENTER, -0.004, -0.01,
+    }
+    Frame "FRAME" "ItemCell_AGI" {      //敏捷英雄
+        Width 0.43,
+        Height 0.4,
+        LayerStyle "IGNORETRACKEVENTS",
+        SetPoint CENTER, "Frame_BeiJing", CENTER, 0, 0,
+    }
+    Frame "FRAME" "ItemCell_INT" {      //智力英雄
+        Width 0.43,
+        Height 0.4,
+        LayerStyle "IGNORETRACKEVENTS",
+        SetPoint CENTER, "Frame_BeiJing", CENTER, 0, 0,
+    }
+    //下方切页按钮
+    Frame "TEXTBUTTON" "frame_TJPanel_PagePanel" {
+        Height 0.03,
+        Width 0.08,
+        SetPoint CENTER, "Frame_BeiJing", BOTTOM, -0.0605, 0.025,
+
+        Frame "TEXTBUTTON" "btn_TJPanel_page_Left" {      //向左切页
+            Width 0.03,
+            Height 0.03,
+            ControlStyle "AUTOTRACK|HIGHLIGHTONMOUSEOVER",
+            ButtonPushedTextOffset -0.001f -0.0015f,
+            SetPoint LEFT, "frame_TJPanel_PagePanel", LEFT, 0, 0,
+            ControlBackdrop "btn_TJPanel_page_Left_up",
+            Frame "BACKDROP" "btn_TJPanel_page_Left_up" {
+                BackdropBackground  "UI\JRItem_Left.blp",
+                BackdropBlendAll,
+            }
+            ControlPushedBackdrop "btn_TJPanel_page_Left_down",
+            Frame "BACKDROP" "btn_TJPanel_page_Left_down" {
+                BackdropBackground  "UI\JRItem_Left_Down.blp",
+                BackdropBlendAll,
+            }
+            ControlMouseOverHighlight "btn_TJPanel_page_Left_move",
+            Frame "HIGHLIGHT" "btn_TJPanel_page_Left_move" {
+                HighlightType "FILETEXTURE",
+                HighlightAlphaFile "UI\Btn_buy_move.blp",
+                HighlightAlphaMode "ADD",
+            }
+        }
+        Frame "TEXT" "text_TJPanel_pageNumber" {       //页码
+            DecorateFileNames,
+            FrameFont "MasterFont", 0.013, "",
+            FontColor 1.0 1.0 0.0 1.0,
+            FontJustificationH JUSTIFYLEFT,            
+            UseActiveContext,
+            FontJustificationV JUSTIFYMIDDLE,
+            LayerStyle "IGNORETRACKEVENTS",
+            SetPoint CENTER, "frame_TJPanel_PagePanel", CENTER, 0, 0,
+            Text "1/2",
+        }
+        Frame "TEXTBUTTON" "btn_TJPanel_page_Right" {      //向左切页
+            Width 0.03,
+            Height 0.03,
+            ControlStyle "AUTOTRACK|HIGHLIGHTONMOUSEOVER",
+            ButtonPushedTextOffset -0.001f -0.0015f,
+            SetPoint RIGHT, "frame_TJPanel_PagePanel", RIGHT, 0, 0,
+            ControlBackdrop "btn_TJPanel_page_Right_up",
+            Frame "BACKDROP" "btn_TJPanel_page_Right_up" {
+                BackdropBackground  "UI\JRItem_Right.blp",
+                BackdropBlendAll,
+            }
+            ControlPushedBackdrop "btn_TJPanel_page_Right_down",
+            Frame "BACKDROP" "btn_TJPanel_page_Right_down" {
+                BackdropBackground  "UI\JRItem_Right_Down.blp",
+                BackdropBlendAll,
+            }
+            ControlMouseOverHighlight "btn_TJPanel_page_Right_move",
+            Frame "HIGHLIGHT" "btn_TJPanel_page_Right_move" {
+                HighlightType "FILETEXTURE",
+                HighlightAlphaFile "UI\Btn_buy_move.blp",
+                HighlightAlphaMode "ADD",
+            }
+        }
+    }
+    //标签按钮
+    Frame "TEXTBUTTON" "str_btn" {
+        Width 0.03,
+        Height 0.06,
+        ControlStyle "AUTOTRACK|HIGHLIGHTONMOUSEOVER",
+        ButtonPushedTextOffset -0.001f -0.0015f,
+        SetPoint CENTER, "Frame_BeiJing", LEFT, 0, 0.08,
+        ControlBackdrop "str_btn_up",
+        Frame "BACKDROP" "str_btn_up" {
+            BackdropBackground  "UI\BTN_STR_UP.blp",
+            BackdropBlendAll,
+        }
+        ControlPushedBackdrop "str_btn_down",
+        Frame "BACKDROP" "str_btn_down" {
+            BackdropBackground  "UI\BTN_STR_DOWN.blp",
+            BackdropBlendAll,
+        }
+        ControlMouseOverHighlight "str_btn_move",
+        Frame "HIGHLIGHT" "str_btn_move" {
+            HighlightType "FILETEXTURE",
+            HighlightAlphaFile "UI\BTN_STR_MOVE.blp",
+            HighlightAlphaMode "BLEND",
+        }
+    }
+    Frame "TEXTBUTTON" "agi_btn" {
+        Width 0.03,
+        Height 0.06,
+        ControlStyle "AUTOTRACK|HIGHLIGHTONMOUSEOVER",
+        ButtonPushedTextOffset -0.001f -0.0015f,
+        SetPoint CENTER, "Frame_BeiJing", LEFT, 0, 0,
+        ControlBackdrop "agi_btn_up",
+        Frame "BACKDROP" "agi_btn_up" {
+            BackdropBackground  "UI\BTN_AGI_UP.blp",
+            BackdropBlendAll,
+        }
+        ControlPushedBackdrop "agi_btn_down",
+        Frame "BACKDROP" "agi_btn_down" {
+            BackdropBackground  "UI\BTN_AGI_DOWN.blp",
+            BackdropBlendAll,
+        }
+        ControlMouseOverHighlight "agi_btn_move",
+        Frame "HIGHLIGHT" "agi_btn_move" {
+            HighlightType "FILETEXTURE",
+            HighlightAlphaFile "UI\BTN_AGI_MOVE.blp",
+            HighlightAlphaMode "BLEND",
+        }
+    }
+    Frame "TEXTBUTTON" "int_btn" {
+        Width 0.03,
+        Height 0.06,
+        ControlStyle "AUTOTRACK|HIGHLIGHTONMOUSEOVER",
+        ButtonPushedTextOffset -0.001f -0.0015f,
+        SetPoint CENTER, "Frame_BeiJing", LEFT, 0, -0.08,
+        ControlBackdrop "int_btn_up",
+        Frame "BACKDROP" "int_btn_up" {
+            BackdropBackground  "UI\BTN_INT_UP.blp",
+            BackdropBlendAll,
+        }
+        ControlPushedBackdrop "int_btn_down",
+        Frame "BACKDROP" "int_btn_down" {
+            BackdropBackground  "UI\BTN_INT_DOWN.blp",
+            BackdropBlendAll,
+        }
+        ControlMouseOverHighlight "int_btn_move",
+        Frame "HIGHLIGHT" "int_btn_move" {
+            HighlightType "FILETEXTURE",
+            HighlightAlphaFile "UI\BTN_INT_MOVE.blp",
+            HighlightAlphaMode "BLEND",
+        }
+    }
+    //标签按钮选中状态
+    Frame "BACKDROP" "str_btn_choose" {
+        Width 0.03,
+        Height 0.06,
+        BackdropBackground  "UI\BTN_STR_CHOOSE.blp",
+        BackdropBlendAll,
+        SetPoint CENTER, "Frame_BeiJing", LEFT, 0, 0.08,
+    }
+    Frame "BACKDROP" "agi_btn_choose" {
+        Width 0.03,
+        Height 0.06,
+        BackdropBackground  "UI\BTN_AGI_CHOOSE.blp",
+        BackdropBlendAll,
+        SetPoint CENTER, "Frame_BeiJing", LEFT, 0, 0,
+    }
+    Frame "BACKDROP" "int_btn_choose" {
+        Width 0.03,
+        Height 0.06,
+        BackdropBackground  "UI\BTN_INT_CHOOSE.blp",
+        BackdropBlendAll,
+        SetPoint CENTER, "Frame_BeiJing", LEFT, 0, -0.08,
+    }
+    //选中的英雄头像
+    Frame "BACKDROP" "hero_choose_bg" {
+        Height 0.04,
+        Width 0.04,
+        BackdropBackground  "UI\ItemBg.blp",
+        BackdropBlendAll,
+        SetPoint CENTER, "Frame_BeiJing", RIGHT, -0.065, 0.12,
+            Frame "BACKDROP" "hero_choose_icon" {
+            Height 0.035,
+            Width 0.035,
+            BackdropBackground  "UI\ItemBg.blp",
+            BackdropBlendAll,
+            SetPoint CENTER, "hero_choose_bg", CENTER, 0, 0,
+        }
+    }
+    //小黑屋按钮
+    Frame "TEXTBUTTON" "btn_ban" {  //小黑屋按钮
+        Width 0.015,
+        Height 0.015,
+        ControlStyle "AUTOTRACK|HIGHLIGHTONMOUSEOVER",
+        ButtonPushedTextOffset -0.001f -0.0015f,
+        SetPoint LEFT, "hero_choose_bg", RIGHT, 0.01, 0,
+        ControlBackdrop "btn_ban_up",
+        Frame "BACKDROP" "btn_ban_up" {
+            BackdropBackground  "UI\Btn_ban_Up.blp",
+            BackdropBlendAll,
+        }
+        ControlPushedBackdrop "btn_ban_down",
+        Frame "BACKDROP" "btn_ban_down" {
+            BackdropBackground  "UI\Btn_ban_Down.blp",
+            BackdropBlendAll,
+        }
+        ControlMouseOverHighlight "btn_ban_move",
+        Frame "HIGHLIGHT" "btn_ban_move" {
+            HighlightType "FILETEXTURE",
+            HighlightAlphaFile "UI\Btn_buy_move.blp",
+            HighlightAlphaMode "ADD",
+        }
+    }
+    //英雄名称
+    Frame "TEXT" "hero_name" {
+        DecorateFileNames,
+        FrameFont "MasterFont", 0.025, "",
+        FontJustificationH JUSTIFYLEFT,            
+        UseActiveContext,
+        FontJustificationV JUSTIFYMIDDLE,
+        LayerStyle "IGNORETRACKEVENTS",
+        SetPoint CENTER, "Frame_BeiJing", RIGHT, -0.065, 0.085,
+    }
+    Frame "TEXT" "hero_desc" {
+        FrameFont "font.TTF", 0.015, "",
+        FontJustificationH JUSTIFYLEFT,            
+        UseActiveContext,
+        FontJustificationV JUSTIFYMIDDLE,
+        LayerStyle "IGNORETRACKEVENTS",
+        SetPoint CENTER, "Frame_BeiJing", RIGHT, -0.065, 0.029,
+    }
+    //问号（显示熟练度加成）
+    Frame "BUTTON" "Proficiency_Q_Btn" {
+        Width 0.016,
+        Height 0.016,
+        ControlStyle "AUTOTRACK|HIGHLIGHTONMOUSEOVER",
+        SetPoint CENTER, "Frame_BeiJing", RIGHT, -0.113, 0.062,
+        ControlBackdrop "Proficiency_Q_Btn_Up",
+        Frame "BACKDROP" "Proficiency_Q_Btn_Up" {
+            BackdropBackground  "UI\Q_Rect.blp",
+            BackdropBlendAll,
+        }
+        ControlMouseOverHighlight "Proficiency_Q_Btn_Move",
+        Frame "HIGHLIGHT" "Proficiency_Q_Btn_Move" {
+            HighlightType "FILETEXTURE",
+            HighlightAlphaFile "UI\Btn_light.blp",
+            HighlightAlphaMode "ADD",
+        }
+    }
+    //添加熟练度按钮
+    Frame "BUTTON" "Proficiency_Add_Btn" {
+        Width 0.013,
+        Height 0.013,
+        ControlStyle "AUTOTRACK|HIGHLIGHTONMOUSEOVER",
+        SetPoint CENTER, "Frame_BeiJing", RIGHT, -0.0186, 0.062,
+        ControlBackdrop "Proficiency_Add_Btn_Up",
+        Frame "BACKDROP" "Proficiency_Add_Btn_Up" {
+            BackdropBackground  "UI\Add_Rect.blp",
+            BackdropBlendAll,
+        }
+        ControlMouseOverHighlight "Proficiency_Add_Btn_Move",
+        Frame "HIGHLIGHT" "Proficiency_Add_Btn_Move" {
+            HighlightType "FILETEXTURE",
+            HighlightAlphaFile "UI\Btn_light.blp",
+            HighlightAlphaMode "ADD",
+        }
+    }
+    //熟练度进度条
+    Frame "BACKDROP" "Proficiency_bleck" {
+        Height 0.018,
+        Width 0.075,
+        SetPoint CENTER, "Frame_BeiJing", RIGHT, -0.065, 0.062,
+        BackdropBackground  "UI\skilled_bleck.blp",
+        BackdropBlendAll,
+        Frame "BACKDROP" "Proficiency_green" {
+            Height 0.006,
+            Width 0.0,
+            SetPoint LEFT, "Proficiency_bleck", LEFT, 0.0015, 0,
+            BackdropBackground  "UI\skilled_blue.blp",
+            BackdropBlendAll,
+        }
+
+        Frame "TEXT" "Hero_Proficiency_Text" {
+            Width 0.3,
+            Height 0.31,
+            DecorateFileNames,
+            SetPoint CENTER, "Proficiency_bleck", CENTER, 0, -0.151,
+            FrameFont "MasterFont", 0.009, "",
+            FontColor 1.0 0.8 0.0 1.0,
+            UseActiveContext,
+            FontJustificationV JUSTIFYTOP,
+            FontJustificationH JUSTIFYCENTER, 
+            LayerStyle "IGNORETRACKEVENTS",
+            Text "",
+        }
+    }
+
+    //技能框
+    Frame "TEXTBUTTON" "icon_skill_1" {
+        Width 0.03,
+        Height 0.03,
+        SetPoint CENTER, "Frame_BeiJing", RIGHT, -0.10, -0.022,
+        ControlBackdrop "icon_skill_img_1",
+        Frame "BACKDROP" "icon_skill_img_1" {
+            BackdropBackground  "UI\Skill_bg.blp",
+            BackdropBlendAll,
+        }
+    }
+    Frame "TEXTBUTTON" "icon_skill_2" {
+        Width 0.03,
+        Height 0.03,
+        SetPoint CENTER, "Frame_BeiJing", RIGHT, -0.065, -0.022,
+        ControlBackdrop "icon_skill_img_2",
+        Frame "BACKDROP" "icon_skill_img_2" {
+            BackdropBackground  "UI\Skill_bg.blp",
+            BackdropBlendAll,
+        }
+    }
+    Frame "TEXTBUTTON" "icon_skill_3" {
+        Width 0.03,
+        Height 0.03,
+        SetPoint CENTER, "Frame_BeiJing", RIGHT, -0.03, -0.022,
+        ControlBackdrop "icon_skill_img_3",
+        Frame "BACKDROP" "icon_skill_img_3" {
+            BackdropBackground  "UI\Skill_bg.blp",
+            BackdropBlendAll,
+        }
+    }
+    Frame "TEXT" "hero_weight" {        //权重
+        DecorateFileNames,
+        FrameFont "MasterFont", 0.014, "",
+        FontColor 0.93 0.46 0.12 1.0,
+        FontJustificationH JUSTIFYLEFT,            
+        UseActiveContext,
+        FontJustificationV JUSTIFYMIDDLE,
+        LayerStyle "IGNORETRACKEVENTS",
+        SetPoint CENTER, "Frame_BeiJing", RIGHT, -0.065, -0.050,
+    }
+    Frame "TEXT" "hero_probability" {       //概率
+        DecorateFileNames,
+        FrameFont "MasterFont", 0.009, "",
+        FontColor 0.93 0.46 0.12 1.0,
+        FontJustificationH JUSTIFYLEFT,            
+        UseActiveContext,
+        FontJustificationV JUSTIFYMIDDLE,
+        LayerStyle "IGNORETRACKEVENTS",
+        SetPoint CENTER, "Frame_BeiJing", RIGHT, -0.065, -0.063,
+    }
+    Frame "TEXT" "hero_weight_desc" {
+        Width 0.1,
+        Height 0.05,
+        DecorateFileNames,
+        FrameFont "MasterFont", 0.009, "",
+        FontColor 1.0 0.8 0.0 1.0,
+        FontJustificationH JUSTIFYCENTER,            
+        UseActiveContext,
+        FontJustificationV JUSTIFYMIDDLE,
+        LayerStyle "IGNORETRACKEVENTS",
+        SetPoint CENTER, "Frame_BeiJing", RIGHT, -0.064, -0.09,
+        Text "权重越高，抽到的概率越高！（仅对黑色卡片产出的卡片生效）",
+    }
+    Frame "TEXT" "hero_come_soon_desc" {
+        Width 0.1,
+        Height 0.05,
+        DecorateFileNames,
+        FrameFont "MasterFont", 0.010, "",
+        FontColor 1.0 0.8 0.0 1.0,
+        FontJustificationH JUSTIFYCENTER,            
+        UseActiveContext,
+        FontJustificationV JUSTIFYMIDDLE,
+        LayerStyle "IGNORETRACKEVENTS",
+        SetPoint CENTER, "Frame_BeiJing", RIGHT, -0.064, -0.075,
+        Text "以上技能描述可能会与英雄出来后有出入，最后请以正式版为准",
+    }
+    Frame "TEXT" "hero_come_soon" {
+        Width 0.1,
+        Height 0.05,
+        DecorateFileNames,
+        FrameFont "MasterFont", 0.015, "",
+        FontColor 1.0 0.8 0.0 1.0,
+        FontJustificationH JUSTIFYCENTER,            
+        UseActiveContext,
+        FontJustificationV JUSTIFYMIDDLE,
+        LayerStyle "IGNORETRACKEVENTS",
+        SetPoint CENTER, "Frame_BeiJing", RIGHT, -0.064, -0.1,
+        Text "该英雄即将到来",
+    }
+    Frame "TEXT" "hero_weight_SSR_desc" {
+        Width 0.1,
+        Height 0.05,
+        DecorateFileNames,
+        FrameFont "MasterFont", 0.010, "",
+        FontColor 1.0 0.0 0.0 1.0,
+        FontJustificationH JUSTIFYCENTER,            
+        UseActiveContext,
+        FontJustificationV JUSTIFYMIDDLE,
+        LayerStyle "IGNORETRACKEVENTS",
+        SetPoint CENTER, "Frame_BeiJing", RIGHT, -0.065, -0.1,
+        Text "SSR英雄塔无法购买权重！",
+    }
+    Frame "TEXT" "hero_weight_money" {      //购买权重所需金币
+        DecorateFileNames,
+        FrameFont "MasterFont", 0.009, "",
+        FontJustificationH JUSTIFYLEFT,            
+        UseActiveContext,
+        FontJustificationV JUSTIFYMIDDLE,
+        LayerStyle "IGNORETRACKEVENTS",
+        SetPoint CENTER, "Frame_BeiJing", RIGHT, -0.065, -0.14,
+    }
+    Frame "TEXTBUTTON" "btn_buy" {      //购买权重按钮
+        Width 0.06,
+        Height 0.024,
+        ControlStyle "AUTOTRACK|HIGHLIGHTONMOUSEOVER",
+        ButtonPushedTextOffset -0.001f -0.0015f,
+        SetPoint CENTER, "Frame_BeiJing", RIGHT, -0.065, -0.12,
+        ControlBackdrop "btn_buy_up",
+        Frame "BACKDROP" "btn_buy_up" {
+            BackdropBackground  "UI\Btn_buy_up.blp",
+            BackdropBlendAll,
+        }
+        ControlPushedBackdrop "btn_buy_down",
+        Frame "BACKDROP" "btn_buy_down" {
+            BackdropBackground  "UI\Btn_buy_down.blp",
+            BackdropBlendAll,
+        }
+        ControlMouseOverHighlight "btn_buy_move",
+        Frame "HIGHLIGHT" "btn_buy_move" {
+            HighlightType "FILETEXTURE",
+            HighlightAlphaFile "UI\Btn_buy_move.blp",
+            HighlightAlphaMode "ADD",
+        }
+    }
+
+    Frame "TEXTBUTTON" "btn_close_Frame" {      //关闭面板按钮
+        Width 0.03,
+        Height 0.03,
+        ControlStyle "AUTOTRACK|HIGHLIGHTONMOUSEOVER",
+        ButtonPushedTextOffset -0.001f -0.0015f,
+        SetPoint CENTER, "Frame_BeiJing", TOPRIGHT, 0, 0,
+        ControlBackdrop "btn_close_Frame_up",
+        Frame "BACKDROP" "btn_close_Frame_up" {
+            BackdropBackground  "UI\Frame_CloseBtn_Up.blp",
+            BackdropBlendAll,
+        }
+        ControlPushedBackdrop "btn_close_Frame_down",
+        Frame "BACKDROP" "btn_close_Frame_down" {
+            BackdropBackground  "UI\Frame_CloseBtn_Down.blp",
+            BackdropBlendAll,
+        }
+        ControlMouseOverHighlight "btn_close_Frame_move",
+        Frame "HIGHLIGHT" "btn_close_Frame_move" {
+            HighlightType "FILETEXTURE",
+            HighlightAlphaFile "UI\Btn_buy_move.blp",
+            HighlightAlphaMode "ADD",
+        }
+    } 
+    //查看禁位按钮
+    Frame "TEXTBUTTON" "Btn_Show_BAN" {
+        Width 0.02,
+        Height 0.10,
+        ControlStyle "AUTOTRACK|HIGHLIGHTONMOUSEOVER",
+        ButtonPushedTextOffset -0.001f -0.0015f,
+        SetPoint LEFT, "Frame_BeiJing", RIGHT, 0, 0,
+        ControlBackdrop "Btn_Show_BAN_up",
+        Frame "BACKDROP" "Btn_Show_BAN_up" {
+            BackdropBackground  "UI\Btn_Show_BAN_Up.blp",
+            BackdropBlendAll,
+        }
+        ControlPushedBackdrop "Btn_Show_BAN_down",
+        Frame "BACKDROP" "Btn_Show_BAN_down" {
+            BackdropBackground  "UI\Btn_Show_BAN_Down.blp",
+            BackdropBlendAll,
+        }
+        ControlMouseOverHighlight "Btn_Show_BAN_move",
+        Frame "HIGHLIGHT" "Btn_Show_BAN_move" {
+            HighlightType "FILETEXTURE",
+            HighlightAlphaFile "UI\Btn_buy_move.blp",
+            HighlightAlphaMode "ADD",
+        }
+    }
+    //禁位面板
+    Frame "BACKDROP" "BAN_UI_BG" {
+        Height 0.27,
+        Width 0.15,
+        BackdropBackground  "UI\Ban_UI_Bg.blp",
+        BackdropBlendAll,
+        SetPoint LEFT, "Frame_BeiJing", RIGHT, 0, 0,
+        //隐藏禁位按钮
+        Frame "TEXTBUTTON" "Btn_Hide_BAN" {
+            Width 0.036,
+            Height 0.018,
+            ControlStyle "AUTOTRACK|HIGHLIGHTONMOUSEOVER",
+            ButtonPushedTextOffset -0.001f -0.0015f,
+            SetPoint TOP, "BAN_UI_BG", TOP, -0.0065, -0.0068,
+            ControlBackdrop "Btn_Hide_BAN_up",
+            Frame "BACKDROP" "Btn_Hide_BAN_up" {
+                BackdropBackground  "UI\Btn_Hide_BAN_Up.blp",
+                BackdropBlendAll,
+            }
+            ControlPushedBackdrop "Btn_Hide_BAN_down",
+            Frame "BACKDROP" "Btn_Hide_BAN_down" {
+                BackdropBackground  "UI\Btn_Hide_BAN_Down.blp",
+                BackdropBlendAll,
+            }
+            ControlMouseOverHighlight "Btn_Hide_BAN_move",
+            Frame "HIGHLIGHT" "Btn_Hide_BAN_move" {
+                HighlightType "FILETEXTURE",
+                HighlightAlphaFile "UI\Btn_buy_move.blp",
+                HighlightAlphaMode "ADD",
+            }
+        }
+        Frame "BUTTON" "btn_ban_Q" {
+            Height 0.016,
+            Width 0.01,
+            SetPoint LEFT, "Btn_Hide_BAN", RIGHT, -0.0005, 0,
+            ControlBackdrop "btn_ban_Q_up",
+            Frame "BACKDROP" "btn_ban_Q_up" {
+                BackdropBlendAll,
+                BackdropBackground "UI\Tip_Q.blp",
+            }
+        }
+    }
+}
+//ban位撤销按钮
+Frame "TEXTBUTTON" "Btn_BAN_Back" {
+    Width 0.03,
+    Height 0.015,
+    ControlStyle "AUTOTRACK|HIGHLIGHTONMOUSEOVER",
+    ButtonPushedTextOffset -0.001f -0.0015f,
+    ControlBackdrop "Btn_BAN_Back_up",
+    Frame "BACKDROP" "Btn_BAN_Back_up" {
+        BackdropBackground  "UI\Btn_ban_back_up.blp",
+        BackdropBlendAll,
+    }
+    ControlPushedBackdrop "Btn_BAN_Back_down",
+    Frame "BACKDROP" "Btn_BAN_Back_down" {
+        BackdropBackground  "UI\Btn_ban_back_down.blp",
+        BackdropBlendAll,
+    }
+    ControlMouseOverHighlight "Btn_BAN_Back_move",
+    Frame "HIGHLIGHT" "Btn_BAN_Back_move" {
+        HighlightType "FILETEXTURE",
+        HighlightAlphaFile "UI\Btn_buy_move.blp",
+        HighlightAlphaMode "ADD",
+    }
+}
+
+//--------------------图鉴格子-------------------
+Frame "BACKDROP" "BAN_UI_BG_Item" {
+    Height 0.035,
+    Width 0.035,
+    BackdropBackground  "UI\ItemBg.blp",
+    BackdropBlendAll,
+}
+
+Frame "BACKDROP" "BAN_UI_Item_icon" {
+    Height 0.034,
+    Width 0.034,
+    BackdropBackground  "UI\ItemBg.blp",
+    BackdropBlendAll,
+}
+
+Frame "BACKDROP" "Notice_bg" {
+    Height 0.034,
+    Width 0.14,
+    UseActiveContext,
+    DecorateFileNames,
+    BackdropTileBackground,
+    BackdropBackground          "EscMenuEditBoxBackground",
+    BackdropCornerFlags         "UL|UR|BL|BR|T|L|B|R",
+    BackdropCornerSize          0.0125,
+    BackdropBackgroundInsets    0.005f 0.005f 0.005f 0.005f,
+    BackdropEdgeFile            "EscMenuEditBoxBorder",
+    BackdropBlendAll,
+    Frame "TEXT" "Notice_TEXT" {
+        SetPoint CENTER, "Notice_bg", CENTER, 0, 0,
+        DecorateFileNames,
+        FrameFont "MasterFont", 0.018, "",
+        FontJustificationH JUSTIFYCENTER,            
+        UseActiveContext,
+        FontJustificationV JUSTIFYMIDDLE,
+        LayerStyle "IGNORETRACKEVENTS",
+    }
+}
+
+Frame "BACKDROP" "item_bg_SR" {
+    Height 0.04,
+    Width 0.04,
+    BackdropBackground  "UI\ItemBg_SR.blp",
+    BackdropBlendAll,
+}
+
+Frame "BACKDROP" "item_bg_SSR" {
+    Height 0.04,
+    Width 0.04,
+    BackdropBackground  "UI\ItemBg_SSR.blp",
+    BackdropBlendAll,
+}
+
+Frame "TEXTBUTTON" "item_btn" {
+    Height 0.035,
+    Width 0.035,
+    ControlStyle "AUTOTRACK|HIGHLIGHTONMOUSEOVER",
+    ButtonPushedTextOffset -0.001f -0.0015f,
+    ControlBackdrop "item_icon",
+    Frame "BACKDROP" "item_icon" {
+        BackdropBackground  "UI\ItemBg.blp",
+        BackdropBlendAll,
+        SetPoint CENTER, "item_btn", CENTER, 0, 0,
+    }
+}
+
+Frame "BACKDROP" "TIPBG" {
+    Height 0.13,
+    Width 0.2,
+    UseActiveContext,
+    DecorateFileNames,
+    BackdropTileBackground,
+    BackdropBackground          "EscMenuEditBoxBackground",
+    BackdropCornerFlags         "UL|UR|BL|BR|T|L|B|R",
+    BackdropCornerSize          0.0125,
+    BackdropBackgroundInsets    0.005f 0.005f 0.005f 0.005f,
+    BackdropEdgeFile            "EscMenuEditBoxBorder",
+    BackdropBlendAll,
+}
+Frame "TEXT" "TipTextArea" {
+    UseActiveContext,
+    FrameFont "MasterFont", 0.011, "",
+    Width 0.18,
+    FontJustificationH JUSTIFYLEFT,  
+    FontFlags "FIXEDSIZE",
+    SetPoint TOPLEFT, "TIPBG", TOPLEFT, 0.01, -0.01,
+}
+
+Frame "BACKDROP" "Choose_Hero_3" { 
+    Height 0.16,
+    Width 0.221,
+  	BackdropBackground  "UI\Choose_Hero_Frame.tga",
+  	BackdropBlendAll,
+}
+
+Frame "BACKDROP" "Choose_Hero_4" {     
+  	Height 0.16,
+    Width 0.291,
+  	BackdropBackground  "UI\Choose_Hero_Frame.tga",
+  	BackdropBlendAll,
+}
+
+Frame "TEXTBUTTON" "hero_btn" {
+    Height 0.13,
+    Width 0.055,
+    ControlStyle "AUTOTRACK|HIGHLIGHTONMOUSEOVER",
+    ButtonPushedTextOffset -0.001f -0.0015f,
+    ControlBackdrop "hero_icon",
+    Frame "BACKDROP" "hero_icon" {
+        BackdropBackground  "UI\choose_btn.blp",
+        BackdropBlendAll,
+    }
+    ControlPushedBackdrop "hero_btn_down",
+    Frame "BACKDROP" "hero_btn_down" {
+        BackdropBackground  "UI\choose_btn.blp",
+        BackdropBlendAll,
+    }
+    ControlMouseOverHighlight "hero_btn_move",
+    Frame "HIGHLIGHT" "hero_btn_move" {
+        HighlightType "FILETEXTURE",
+        HighlightAlphaFile "UI\choose_btn.blp",
+        HighlightAlphaMode "BLEND",
+    }
+}
+
+Frame "BACKDROP" "choose_bg" {
+    Height 0.045,
+    Width 0.045,
+    BackdropBackground  "UI\ItemBg.blp",
+    BackdropBlendAll,
+}
+
+Frame "BACKDROP" "Choose_TIPBG" {
+    Height 0.1,
+    Width 0.1,
+    UseActiveContext,
+    DecorateFileNames,
+    BackdropTileBackground,
+    BackdropBackground          "EscMenuEditBoxBackground",
+    BackdropCornerFlags         "UL|UR|BL|BR|T|L|B|R",
+    BackdropCornerSize          0.0125,
+    BackdropBackgroundInsets    0.005f 0.005f 0.005f 0.005f,
+    BackdropEdgeFile            "EscMenuEditBoxBorder",
+    BackdropBlendAll,
+}
+
+Frame "TEXT" "Choose_Hero_Name" {
+    DecorateFileNames,
+    FrameFont "MasterFont", 0.01, "",
+    FontJustificationH JUSTIFYCENTER,            
+    UseActiveContext,
+    FontJustificationV JUSTIFYMIDDLE,
+    LayerStyle "IGNORETRACKEVENTS",
+}
+
+Frame "TEXT" "Card_Info_Text" {
+    Width 0.3,
+    DecorateFileNames,
+    FrameFont "MasterFont", 0.016, "",
+    FontJustificationH JUSTIFYCENTER,
+    UseActiveContext,
+    FontJustificationV JUSTIFYMIDDLE,
+    LayerStyle "IGNORETRACKEVENTS",
+}
+
+Frame "TEXT" "Choose_TipTextArea" {
+    UseActiveContext,
+    FrameFont "MasterFont", 0.011, "",
+    Width 0.28,
+    FontJustificationH JUSTIFYLEFT,  
+    FontFlags "FIXEDSIZE",
+}
+
+Frame "TEXT" "Card_TipTextArea" {
+    UseActiveContext,
+    FrameFont "MasterFont", 0.011, "",
+    Width 0.09,
+    FontJustificationH JUSTIFYLEFT,  
+    FontFlags "FIXEDSIZE",
+}
+
+//----------------------------------  任            务  --------------------------------
+
+//----------------查看任务按钮-----------------
+Frame "TEXTBUTTON" "Btn_Show_Task" {
+    Width 0.02,
+    Height 0.10,
+    ControlStyle "AUTOTRACK|HIGHLIGHTONMOUSEOVER",
+    ButtonPushedTextOffset -0.001f -0.0015f,
+    ControlBackdrop "Btn_Show_Task_up",
+    Frame "BACKDROP" "Btn_Show_Task_up" {
+        BackdropBackground  "UI\Task_Show_Btn_up.blp",
+        BackdropBlendAll,
+    }
+    ControlPushedBackdrop "Btn_Show_Task_down",
+    Frame "BACKDROP" "Btn_Show_Task_down" {
+        BackdropBackground  "UI\Task_Show_Btn_down.blp",
+        BackdropBlendAll,
+    }
+    ControlMouseOverHighlight "Btn_Show_Task_move",
+    Frame "HIGHLIGHT" "Btn_Show_Task_move" {
+        HighlightType "FILETEXTURE",
+        HighlightAlphaFile "UI\Btn_buy_move.blp",
+        HighlightAlphaMode "ADD",
+    }
+}
+Frame "BACKDROP" "Task_Bg"{
+    Width 0.050,
+    Height 0.32,
+    BackdropBlendAll,
+    BackdropBackground "UI\Task_Bg.blp",
+    Frame "BUTTON" "Btn_reward_Hide"{       //隐藏任务面板按钮
+        Width 0.050,
+        Height 0.02,
+        ControlStyle "AUTOTRACK|HIGHLIGHTONMOUSEOVER",
+        SetPoint BOTTOM, "Task_Bg", TOP, 0, -0.004,
+        ControlBackdrop "Btn_reward_Hide_up",
+        Frame "BACKDROP" "Btn_reward_Hide_up" {
+            BackdropBackground  "UI\Btn_Hide_BAN_Up.blp",
+            BackdropBlendAll,
+        }
+        ControlPushedBackdrop "Btn_reward_Hide_down",
+        Frame "BACKDROP" "Btn_reward_Hide_down" {
+            BackdropBackground  "UI\Btn_Hide_BAN_Down.blp",
+            BackdropBlendAll,
+        }
+        ControlMouseOverHighlight "Btn_reward_Hide_move",
+        Frame "HIGHLIGHT" "Btn_reward_Hide_move" {
+            HighlightType "FILETEXTURE",
+            HighlightAlphaFile "UI\Btn_buy_move.blp",
+            HighlightAlphaMode "ADD",
+        }
+    }
+}
+
+Frame "BACKDROP" "reward_bg" {
+    Height 0.038,
+    Width 0.038,
+    BackdropBackground  "UI\ItemBg.blp",
+    BackdropBlendAll,
+}
+Frame "TEXT" "reward_txt" {
+    DecorateFileNames,
+    FrameFont "MasterFont", 0.011, "",
+    FontJustificationH JUSTIFYCENTER,            
+    UseActiveContext,
+    FontJustificationV JUSTIFYMIDDLE,
+    LayerStyle "IGNORETRACKEVENTS",
+}
+Frame "BACKDROP" "reward_got" {
+    Height 0.038,
+    Width 0.038,
+    BackdropBackground  "UI\Task_Reward_Got.blp",
+    BackdropBlendAll,
+}
+Frame "SPRITE" "reward_eff" {
+
+}
+Frame "SPRITE" "Task_Btn_eff" {
+  
+}
+
+Frame "BUTTON" "Btn_reward"{
+    Height 0.038,
+    Width 0.038,
+    ControlBackdrop "Btn_reward_up",
+    Frame "BACKDROP" "Btn_reward_up" {
+        BackdropBlendAll,
+        BackdropBackground "UI\Task_Item_UnKnow.blp",
+    }
+}
+
+//----------------------------------  精锐装备  --------------------------------
+//命名规则：控件类型_所属模块_主要功能/名称_具体描述
+
+Frame "TEXTBUTTON" "Btn_JRItem_OpenPanel" {
+    Height 0.037,
+    Width 0.037,
+    ControlStyle "AUTOTRACK|HIGHLIGHTONMOUSEOVER",
+    ButtonPushedTextOffset -0.001f -0.0015f,
+    ControlBackdrop "Btn_JRItem_OpenPanel_Up",
+    Frame "BACKDROP" "Btn_JRItem_OpenPanel_Up" {
+        BackdropBackground  "UI\JRItem_Icon.blp",
+        BackdropBlendAll,
+    }
+    ControlPushedBackdrop "Btn_JRItem_OpenPanel_Down",
+    Frame "BACKDROP" "Btn_JRItem_OpenPanel_Down" {
+        BackdropBackground  "UI\JRItem_Icon_Down.blp",
+        BackdropBlendAll,
+    }
+    ControlMouseOverHighlight "Btn_JRItem_OpenPanel_Move",
+    Frame "HIGHLIGHT" "Btn_JRItem_OpenPanel_Move" {
+        HighlightType "FILETEXTURE",
+        HighlightAlphaFile "UI\Btn_buy_move.blp",
+        HighlightAlphaMode "ADD",
+    }
+}
+
+Frame "BACKDROP" "Frame_JRItem_Panel" {
+  	Height 0.435,
+    Width 0.42,
+  	BackdropBackground  "UI\JRItem_BG.tga",
+  	BackdropBlendAll,
+
+    //关闭面板按钮
+    Frame "TEXTBUTTON" "btn_JRItem_closePanel" {
+        Width 0.03,
+        Height 0.03,
+        ControlStyle "AUTOTRACK|HIGHLIGHTONMOUSEOVER",
+        ButtonPushedTextOffset -0.001f -0.0015f,
+        SetPoint CENTER, "Frame_JRItem_Panel", TOPRIGHT, 0.001, -0.057,
+        ControlBackdrop "btn_JRItem_closePanel_up",
+        Frame "BACKDROP" "btn_JRItem_closePanel_up" {
+            BackdropBackground  "UI\Frame_CloseBtn_Up.blp",
+            BackdropBlendAll,
+        }
+        ControlPushedBackdrop "btn_JRItem_closePanel_down",
+        Frame "BACKDROP" "btn_JRItem_closePanel_down" {
+            BackdropBackground  "UI\Frame_CloseBtn_Down.blp",
+            BackdropBlendAll,
+        }
+        ControlMouseOverHighlight "btn_JRItem_closePanel_move",
+        Frame "HIGHLIGHT" "btn_JRItem_closePanel_move" {
+            HighlightType "FILETEXTURE",
+            HighlightAlphaFile "UI\Btn_buy_move.blp",
+            HighlightAlphaMode "ADD",
+        }
+    }
+
+    //中间道具面板
+    Frame "TEXTBUTTON" "frame_JRItem_ItemPanel" {
+        Height 0.256,
+        Width 0.384,
+        SetPoint TOP, "Frame_JRItem_Panel", TOP, 0.001, -0.074,
+    }
+
+    //下方切页按钮
+    Frame "TEXTBUTTON" "frame_JRItem_PagePanel" {
+        Height 0.03,
+        Width 0.08,
+        SetPoint CENTER, "Frame_JRItem_Panel", BOTTOM, 0, 0.086,
+
+        Frame "TEXTBUTTON" "btn_JRItem_page_Left" {      //向左切页
+            Width 0.03,
+            Height 0.03,
+            ControlStyle "AUTOTRACK|HIGHLIGHTONMOUSEOVER",
+            ButtonPushedTextOffset -0.001f -0.0015f,
+            SetPoint LEFT, "frame_JRItem_PagePanel", LEFT, 0, 0,
+            ControlBackdrop "btn_JRItem_page_Left_up",
+            Frame "BACKDROP" "btn_JRItem_page_Left_up" {
+                BackdropBackground  "UI\JRItem_Left.blp",
+                BackdropBlendAll,
+            }
+            ControlPushedBackdrop "btn_JRItem_page_Left_down",
+            Frame "BACKDROP" "btn_JRItem_page_Left_down" {
+                BackdropBackground  "UI\JRItem_Left_Down.blp",
+                BackdropBlendAll,
+            }
+            ControlMouseOverHighlight "btn_JRItem_page_Left_move",
+            Frame "HIGHLIGHT" "btn_JRItem_page_Left_move" {
+                HighlightType "FILETEXTURE",
+                HighlightAlphaFile "UI\Btn_buy_move.blp",
+                HighlightAlphaMode "ADD",
+            }
+        }
+        Frame "TEXT" "text_JRItem_pageNumber" {       //页码
+            DecorateFileNames,
+            FrameFont "MasterFont", 0.013, "",
+            FontColor 1.0 1.0 0.0 1.0,
+            FontJustificationH JUSTIFYLEFT,            
+            UseActiveContext,
+            FontJustificationV JUSTIFYMIDDLE,
+            LayerStyle "IGNORETRACKEVENTS",
+            SetPoint CENTER, "frame_JRItem_PagePanel", CENTER, 0, 0,
+            Text "1/2",
+        }
+        Frame "TEXTBUTTON" "btn_JRItem_page_Right" {      //向左切页
+            Width 0.03,
+            Height 0.03,
+            ControlStyle "AUTOTRACK|HIGHLIGHTONMOUSEOVER",
+            ButtonPushedTextOffset -0.001f -0.0015f,
+            SetPoint RIGHT, "frame_JRItem_PagePanel", RIGHT, 0, 0,
+            ControlBackdrop "btn_JRItem_page_Right_up",
+            Frame "BACKDROP" "btn_JRItem_page_Right_up" {
+                BackdropBackground  "UI\JRItem_Right.blp",
+                BackdropBlendAll,
+            }
+            ControlPushedBackdrop "btn_JRItem_page_Right_down",
+            Frame "BACKDROP" "btn_JRItem_page_Right_down" {
+                BackdropBackground  "UI\JRItem_Right_Down.blp",
+                BackdropBlendAll,
+            }
+            ControlMouseOverHighlight "btn_JRItem_page_Right_move",
+            Frame "HIGHLIGHT" "btn_JRItem_page_Right_move" {
+                HighlightType "FILETEXTURE",
+                HighlightAlphaFile "UI\Btn_buy_move.blp",
+                HighlightAlphaMode "ADD",
+            }
+        }
+    }
+    Frame "BUTTON" "btn_JRItem_Question" {    //问号
+        Width 0.023,
+        Height 0.023,
+        // ControlStyle "AUTOTRACK|HIGHLIGHTONMOUSEOVER",
+        SetPoint CENTER, "Frame_JRItem_Panel", BOTTOMRIGHT, -0.035, 0.086,
+        ControlBackdrop "btn_JRItem_Question_Up",
+        Frame "BACKDROP" "btn_JRItem_Question_Up" {
+            BackdropBackground  "UI\JRItem_Question.blp",
+            BackdropBlendAll,
+        }
+        // ControlMouseOverHighlight "btn_JRItem_Question_Move",
+        // Frame "HIGHLIGHT" "btn_JRItem_Question_Move" {
+        //     HighlightType "FILETEXTURE",
+        //     HighlightAlphaFile "UI\Btn_light.blp",
+        //     HighlightAlphaMode "ADD",
+        // }
+    }
+}
+
+Frame "TEXTBUTTON" "Frame_JRItem_ItemBG" {
+    Height 0.064,
+    Width 0.064,
+    // ControlBackdrop "Frame_JRItem_ItemIcon",
+}
+
+Frame "TEXTBUTTON" "Frame_JRItem_ItemBtn" {
+    Height 0.05,
+    Width 0.05,
+    // SetPoint CENTER, "Frame_JRItem_ItemBG", CENTER, 0, 0,
+    ControlStyle "AUTOTRACK|HIGHLIGHTONMOUSEOVER",
+    ButtonPushedTextOffset -0.001f -0.0015f,
+    ControlBackdrop "Frame_JRItem_ItemIcon",
+    Frame "BACKDROP" "Frame_JRItem_ItemIcon" {
+        BackdropBackground  "UI\ItemBg.blp",
+        BackdropBlendAll,
+    }
+}
+
+Frame "BACKDROP" "Frame_JRItem_ItemLock" {
+  	Height 0.05,
+    Width 0.05,
+  	BackdropBackground  "UI\Black.tga",
+  	BackdropBlendAll,
+}
+
+//----------------------------------挑战道具自选宝箱面板------------------------------------
+
+Frame "BACKDROP" "Panel_ChallengeItem_BG" {
+    Height 0.17,
+    Width 0.38,
+    UseActiveContext,
+    DecorateFileNames,
+    BackdropTileBackground,
+    BackdropBackground          "EscMenuEditBoxBackground",
+    BackdropCornerFlags         "UL|UR|BL|BR|T|L|B|R",
+    BackdropCornerSize          0.0125,
+    BackdropBackgroundInsets    0.005f 0.005f 0.005f 0.005f,
+    BackdropEdgeFile            "EscMenuEditBoxBorder",
+    BackdropBlendAll,
+
+    //关闭面板按钮
+    Frame "TEXTBUTTON" "btn_ChallengeItem_closePanel" {
+        Width 0.03,
+        Height 0.03,
+        ControlStyle "AUTOTRACK|HIGHLIGHTONMOUSEOVER",
+        ButtonPushedTextOffset -0.001f -0.0015f,
+        SetPoint CENTER, "Panel_ChallengeItem_BG", TOPRIGHT, 0.002, 0.002,
+        ControlBackdrop "btn_ChallengeItem_closePanel_up",
+        Frame "BACKDROP" "btn_ChallengeItem_closePanel_up" {
+            BackdropBackground  "UI\Frame_CloseBtn_Up.blp",
+            BackdropBlendAll,
+        }
+        ControlPushedBackdrop "btn_ChallengeItem_closePanel_down",
+        Frame "BACKDROP" "btn_ChallengeItem_closePanel_down" {
+            BackdropBackground  "UI\Frame_CloseBtn_Down.blp",
+            BackdropBlendAll,
+        }
+        ControlMouseOverHighlight "btn_ChallengeItem_closePanel_move",
+        Frame "HIGHLIGHT" "btn_ChallengeItem_closePanel_move" {
+            HighlightType "FILETEXTURE",
+            HighlightAlphaFile "UI\Btn_buy_move.blp",
+            HighlightAlphaMode "ADD",
+        }
+    }
+}
+
+Frame "TEXTBUTTON" "Frame_ChallengeItem_ItemBG" {
+    Height 0.06,
+    Width 0.06,
+}
+
+Frame "TEXTBUTTON" "Frame_ChallengeItem_ItemBtn" {
+    Height 0.05,
+    Width 0.05,
+    ControlStyle "AUTOTRACK|HIGHLIGHTONMOUSEOVER",
+    ButtonPushedTextOffset -0.001f -0.0015f,
+    ControlBackdrop "Frame_ChallengeItem_ItemIcon",
+    Frame "BACKDROP" "Frame_ChallengeItem_ItemIcon" {
+        BackdropBackground  "UI\ItemBg.blp",
+        BackdropBlendAll,
+    }
+}
+
+//----------------------------------公告------------------------------------
+
+//----------------------公告按钮--------------------------
+Frame "TEXTBUTTON" "NoviceButton_Open" {
+    Height 0.037,
+    Width 0.037,
+    ControlStyle "AUTOTRACK|HIGHLIGHTONMOUSEOVER",
+    ButtonPushedTextOffset -0.001f -0.0015f,
+    ControlBackdrop "NoviceButton_OpenUp",
+    Frame "BACKDROP" "NoviceButton_OpenUp" {
+        BackdropBackground  "UI\NoviceBtn_up.blp",
+        BackdropBlendAll,
+    }
+    ControlPushedBackdrop "NoviceButton_OpenDown",
+    Frame "BACKDROP" "NoviceButton_OpenDown" {
+        BackdropBackground  "UI\NoviceBtn_down.blp",
+        BackdropBlendAll,
+    }
+    ControlMouseOverHighlight "NoviceButton_OpenMove",
+    Frame "HIGHLIGHT" "NoviceButton_OpenMove" {
+        HighlightType "FILETEXTURE",
+        HighlightAlphaFile "UI\Btn_buy_move.blp",
+        HighlightAlphaMode "ADD",
+    }
+}
+
+//-----公告面板-----
+// Frame "BACKDROP" "Panel_NoviceUI_BG" {
+//     Height 0.22222,
+//     Width 0.33333,
+//     BackdropBackground  "UI\NoticeUI.blp",
+//     BackdropBlendAll,
+
+//     Frame "TEXT" "text_NoviceUI_title" {
+//         DecorateFileNames,
+//         FrameFont "MasterFont", 0.017, "",
+//         FontColor 1.0 1.0 1.0 1.0,
+//         FontJustificationH JUSTIFYLEFT,            
+//         UseActiveContext,
+//         FontJustificationV JUSTIFYMIDDLE,
+//         LayerStyle "IGNORETRACKEVENTS",
+//         SetPoint CENTER, "Panel_NoviceUI_BG", TOP, 0, -0.02,
+//         Text "公告",
+//     }
+
+//     Frame "TEXT" "text_NoviceUI_content" {
+//         Width 0.22,
+//         Height 0.16,
+//         DecorateFileNames,
+//         FrameFont "MasterFont", 0.015, "",
+//         FontColor 1.0 1.0 1.0 1.0,
+//         FontJustificationH JUSTIFYCENTER,            
+//         UseActiveContext,
+//         FontJustificationV JUSTIFYMIDDLE,
+//         LayerStyle "IGNORETRACKEVENTS",
+//         SetPoint TOP, "Panel_NoviceUI_BG", TOP, 0, -0.02,
+//         Text "尊敬的玩家您好，由于|cFFF00000平台即将停服|r，地图准备转移至|cffffcc00UP对战平台|r进行更新，请前往|cffffcc00UP对战平台|r进行最新版本游戏：|cff5CACEEreckfeng.com|r（具体注册流程请看群文件或者社区置顶帖，|cff00ff00存档和道具会全部继承到新平台|r）",
+//     }
+
+//     //关闭面板按钮
+//     Frame "TEXTBUTTON" "btn_NoviceUI_closePanel" {
+//         Width 0.08,
+//         Height 0.024,
+//         ControlStyle "AUTOTRACK|HIGHLIGHTONMOUSEOVER",
+//         ButtonPushedTextOffset -0.001f -0.0015f,
+//         SetPoint CENTER, "Panel_NoviceUI_BG", BOTTOM, 0, 0.03,
+//         ControlBackdrop "btn_NoviceUI_closePanel_up",
+//         Frame "BACKDROP" "btn_NoviceUI_closePanel_up" {
+//             BackdropBackground  "UI\Btn_1_Up.blp",
+//             BackdropBlendAll,
+//         }
+//         ControlPushedBackdrop "btn_NoviceUI_closePanel_down",
+//         Frame "BACKDROP" "btn_NoviceUI_closePanel_down" {
+//             BackdropBackground  "UI\Btn_1_Down.blp",
+//             BackdropBlendAll,
+//         }
+//         ControlMouseOverHighlight "btn_NoviceUI_closePanel_move",
+//         Frame "HIGHLIGHT" "btn_NoviceUI_closePanel_move" {
+//             HighlightType "FILETEXTURE",
+//             HighlightAlphaFile "UI\Btn_buy_move.blp",
+//             HighlightAlphaMode "ADD",
+//         }
+
+//         Frame "TEXT" "text_NoviceUI_closePanel_btn" {
+//             DecorateFileNames,
+//             FrameFont "MasterFont", 0.013, "",
+//             FontColor 1.0 1.0 1.0 1.0,
+//             FontJustificationH JUSTIFYLEFT,            
+//             UseActiveContext,
+//             FontJustificationV JUSTIFYMIDDLE,
+//             LayerStyle "IGNORETRACKEVENTS",
+//             SetPoint CENTER, "btn_NoviceUI_closePanel", CENTER, 0, 0,
+//             Text "确认",
+//         }
+//     }
+// }

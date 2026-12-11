@@ -1,18 +1,21 @@
-import itemDescriptions from "./game/m2/item-descriptions.json" with { type: "json" };
-import skillDescriptions from "./game/m2/skill-descriptions.json" with { type: "json" };
-import originalHotkeys from "./game/m2/original-hotkeys.json" with { type: "json" };
-import originalUnitNames from "./game/m2/original-unit-names.json" with { type: "json" };
-import originalBuffLabels from "./game/m2/original-buff-labels.json" with { type: "json" };
+import { masteryHeroes, masteryProgress, eliteRewards } from "./game/m2/progression.ts";
+import { isDivineBook } from "./game/m2/divine.ts";
+import choiceRewards from "./game/v17/choice-rewards.json" with { type: "json" };
+import itemDescriptions from "./game/v17/item-descriptions.json" with { type: "json" };
+import skillDescriptions from "./game/v17/skill-descriptions.json" with { type: "json" };
+import originalHotkeys from "./game/v17/hotkeys.json" with { type: "json" };
+import originalUnitNames from "./game/v17/unit-names.json" with { type: "json" };
+import originalBuffLabels from "./game/v17/buff-labels.json" with { type: "json" };
 import { eventBoxes } from "./game/m2/event-boxes.ts";
 import { cardTemplates, items, ordinaryGoods, prayerBooks, qualificationChains, recipes, summonCards, towerLevels } from './game/m2/content.ts';
 import { waves } from './game/m2/waves.ts';
 import { nearestSpawn } from './game/m2/pathfinding.ts';
-import { effectiveAttributes, welfareGold } from './game/m2/combat.ts';
+import { welfareGold } from './game/m2/combat.ts';
 import { learnableSkills, learningLevel } from './game/m2/hero.ts';
 import { pointTowerSpell, pointTowerSpellRange, towerSpells } from './game/m2/tower-spells.ts';
 import { heroSweepGeometry, stormHammerRadius, transverseSpellWave, pointSpellRadius, zoneGeometry, monkeyFormation, serpentWardRadius, marchGeometry, wildAxesGeometry, ghostFleetGeometry, calldownSlowRadius } from './game/m2/spell-geometry.ts';
-import { heroAutoCastOrder, heroSpellTargetMode, isCastableHeroSkill, heroSpells } from './game/m2/hero-spells.ts';
-import { towerDps, activeHeroSkill, attackOrb, attackRange, bearAbilities, bloodlustTargets, canChooseOpening, canMoveItem, equipmentAllowed, freeItemSlot, itemOwner, canSeeEnemy, circleId, controlEquipmentTargets, doomAbilities, flameArrowTargets, heroAllySpellTargets, heroSpellTargets, isActiveTowerEquipment, isBrokenSword, isPointTargetedTowerEquipment, isTargetedEquipment, itemSaleQuote, qualified, relocationDestination, towerSpellTargets, transmuteTargets, usableWorkerItem, type Action, type Match } from './game/m2/match.ts';
+import { heroAutoCastOrder, heroSpellTargetMode, isCastableHeroSkill, heroSpells, invokerSkillNames, invokerSequenceSkills } from './game/m2/hero-spells.ts';
+import { hasScepter, combatAttributes, towerDps, activeHeroSkill, attackOrb, attackRange, bearAbilities, bloodlustTargets, canChooseOpening, canMoveItem, equipmentAllowed, freeItemSlot, itemOwner, canSeeEnemy, circleId, controlEquipmentTargets, doomAbilities, flameArrowTargets, heroAllySpellTargets, heroSpellTargets, isActiveTowerEquipment, isBrokenSword, isKnowledgeBook, isPointTargetedTowerEquipment, isTargetedEquipment, itemSaleQuote, qualified, relocationDestination, towerSpellTargets, transmuteTargets, usableWorkerItem, type Action, type Match } from './game/m2/match.ts';
 import type { createM2Scene, M2TargetPreview, M2TargetShape } from './m2-scene.ts';
 import { contains, map, terrainAllowsConstruction, type Point } from './game/m2/map.ts';
 import './m2-command.css';
@@ -91,6 +94,7 @@ export function createCommandUI(options: {
     let matchId = '';
     let openingShown = false;
     let lastRender = '';
+    let codexProgression = '';
     let shortcutSignature = '';
     let commands: (() => void)[] = [];
     let dragStart: {
@@ -448,6 +452,7 @@ export function createCommandUI(options: {
         const item = state.inventory?.find(entry => entry.towerId === owner && entry.slot === slot) ??
             (book && { ...book, itemId: book.bookId, towerId: undefined });
         if (!item) { closeItemDialog(); return; }
+        const movable = canMoveItem(item.itemId) && !itemOwner(state, owner)?.summon?.arcDouble;
         inspectedItemId = item.id;
         const name = (items.get(item.itemId) ?? eventBoxes.get(item.itemId) ?? prayerBooks.find(entry => entry.id === item.itemId))!.name;
         const heading = document.createElement('h2');
@@ -455,9 +460,9 @@ export function createCommandUI(options: {
         const description = document.createElement('p');
         const materials = recipes.get(item.itemId);
         description.textContent = [(itemDescriptions as Record<string, string>)[item.itemId] ?? '',
-            isBrokenSword(item.itemId) ? `吸魂进度 ${item.charges} / 1400` : item.charges > 0 ? `剩余充能 ${item.charges}` : '',
+            isBrokenSword(item.itemId) ? `吸魂进度 ${item.charges} / 1400` : item.itemId === 'i284' ? `BOSS魂魄 ${item.charges}/45` : item.charges > 0 ? `剩余充能 ${item.charges}` : '',
             materials ? `合成材料：${materials.map(id => items.get(id)!.name).join(' ＋ ')}` : '',
-            canMoveItem(item.itemId) ? '' : '不可转交或丢弃'].filter(Boolean).join('\n\n');
+            movable ? '' : '不可转交或丢弃'].filter(Boolean).join('\n\n');
         description.hidden = recipients;
         itemDialog.setAttribute('aria-label', heading.textContent);
         const actions = document.createElement('div');
@@ -478,7 +483,7 @@ export function createCommandUI(options: {
                 const used = state.inventory?.filter(entry => entry.towerId === receiverId && entry.slot !== null).length ?? 0;
                 const free = capacity - used - (id === -1 ? state.cards.filter(entry => entry.slot !== null).length + (state.books?.filter(entry => entry.slot !== null).length ?? 0) : 0);
                 const reason = receiver?.pending || itemOwner(state, owner)?.pending ? '建造或升级中' :
-                    freeItemSlot(state, receiver) === null ? '背包已满' :
+                    receiver?.summon?.arcDouble ? '不能取得物品' : freeItemSlot(state, receiver) === null ? '背包已满' :
                     receiver && !equipmentAllowed(state, item.itemId, receiver) ? '不符合装备条件' :
                     owner !== undefined && receiverId !== undefined && Math.hypot(source.x - receiver!.x, source.y - receiver!.y) > 1000 ? '距离太远' : '';
                 const choice = button(`${label} · ${reason || `空位 ${free}/${capacity}`}`, () =>
@@ -493,12 +498,48 @@ export function createCommandUI(options: {
             actions.append(button('返回物品', () => showItemDialog(slot)));
         } else {
             const tower = itemOwner(state, owner);
-            const usable = current !== circleId && (prayerBooks.some(entry => entry.id === item.itemId) ||
+            const usable = current !== circleId && (isDivineBook(item.itemId) || isKnowledgeBook(item.itemId) || prayerBooks.some(entry => entry.id === item.itemId) ||
                 (current === -1 ? usableWorkerItem(item.itemId) : isTargetedEquipment(item.itemId) || isPointTargetedTowerEquipment(item.itemId) || isActiveTowerEquipment(item.itemId) || item.itemId === 'i235'));
-            if (usable) actions.append(button('使用', () => { closeItemDialog(); useItem(slot); }));
+            const rewards = (choiceRewards.items as Record<string,string[]>)[item.itemId];
+            if (rewards) {
+                const minimumWave = item.itemId === 'i299' ? 19 : item.itemId === 'i298' ? 21 : 0;
+                for (const resultId of rewards) actions.append(button(items.get(resultId)!.name,
+                    ()=>submit({type:'choose-item-reward',itemId:item.id,resultId},'已领取自选奖励'),
+                    state.wave<minimumWave || !!state.itemRewardClaims?.includes(item.itemId)));
+                if (state.wave<minimumWave) {const hint=document.createElement('p');hint.textContent=`第${minimumWave}波开放`;actions.append(hint);}
+            } else if (item.itemId === 'i292' || item.itemId === 'i297') {
+                const directions = item.itemId === 'i297' ? ['scepter'] as const : ['STR','AGI','INT','attack'] as const;
+                for (const direction of directions) actions.append(button(direction === 'scepter' ? '觉醒神杖技能' : direction === 'attack' ? '觉醒：攻击 +500' : `觉醒：${direction} +100`,()=>{
+                    closeItemDialog();
+                    aim({kind:'ally',label:'选择30级且已突破的英雄',
+                        eligibleIds:state=>state.structures.filter(unit=>unit.hero?.level===30 && !unit.pending && !unit.abyssHidden && qualified(state,unit.id)).map(unit=>unit.id),
+                        action:(_point,id)=>({type:'awaken-hero',itemId:item.id,towerId:id!,direction})});
+                }));
+            } else if (item.itemId === 'i285') {
+                const evolutions: Record<string,string[]> = {i132:['i350','i351'],i134:['i352','i353'],i263:['i354','i355','i356']};
+                for (const sword of state.inventory!.filter(entry=>entry.slot===null && evolutions[entry.itemId])) {
+                    for (const resultId of evolutions[sword.itemId]) actions.append(button(`${items.get(sword.itemId)!.name} → ${items.get(resultId)!.name}`,
+                        ()=>submit({type:'evolve-sword',itemId:item.id,swordId:sword.id,resultId},'妖刀进化完成'),!!state.knifeUpgradeUsed));
+                }
+                if (!actions.childElementCount) {const hint=document.createElement('p');hint.textContent='将完美的妖刀放到地上后选择进化方向。';actions.append(hint);}
+            } else if (item.itemId === 'y012' && current === -1) {
+                for (const [index,flag] of (state.lanterns??[]).entries()) actions.append(button(`${index===0?'左':'右'}侧旗帜${flag.lit?' · 已挂灯笼':''}`,
+                    ()=>submit({type:'use-item',itemId:item.id,targetId:flag.id},'挂上灯笼')));
+            } else if (item.itemId === 'i329' && current === -1) {
+                for (const sword of state.inventory!.filter(entry => isBrokenSword(entry.itemId)))
+                    actions.append(button(`${items.get(sword.itemId)!.name} · ${sword.charges}/1400 → +100`,
+                        () => submit({type:'use-item',itemId:item.id,targetId:sword.id},'注入魂魄')));
+            } else if (item.itemId === 'i800' && tower) {
+                actions.append(button('净化敌人', () => {closeItemDialog();useItem(slot);}));
+                actions.append(button('净化友军', () => {
+                    closeItemDialog();
+                    aim({kind:'ally',label:'净化友军',eligibleIds:state=>[...state.structures,...(state.summons??[])].filter(unit=>!unit.abyssHidden && (unit.x-tower.x)**2+(unit.y-tower.y)**2<=700**2).map(unit=>unit.id),
+                        action:(_point,id)=>({type:'cast-equipment',itemId:item.id,towerId:tower.id,targetId:id})});
+                }));
+            } else if (usable) actions.append(button('使用', () => { closeItemDialog(); useItem(slot); }));
             else {
                 const passive = document.createElement('p');
-                passive.textContent = current === -1 && (isActiveTowerEquipment(item.itemId) || isTargetedEquipment(item.itemId) || isPointTargetedTowerEquipment(item.itemId)) ? '交给英雄后使用' :
+                passive.textContent = item.itemId === 'i284' ? '放入能量圈吸取BOSS魂魄' : current === -1 && (isActiveTowerEquipment(item.itemId) || isTargetedEquipment(item.itemId) || isPointTargetedTowerEquipment(item.itemId)) ? '交给英雄后使用' :
                     isBrokenSword(item.itemId) ? '放入能量圈吸魂' : items.get(item.itemId)?.kind === '制作书' ? '集齐材料后自动合成' : '携带生效';
                 actions.append(passive);
             }
@@ -508,7 +549,7 @@ export function createCommandUI(options: {
                 auto.setAttribute('aria-pressed', String(enabled));
                 actions.append(auto);
             }
-            if (canMoveItem(item.itemId)) actions.append(button('交给…', () => showItemDialog(slot, true)),
+            if (movable) actions.append(button('交给…', () => showItemDialog(slot, true)),
                 button('放到脚下', () => submit({ type: 'drop-item', itemId: item.id }, `${name}已放到脚下`)));
         }
         actions.append(button('关闭', closeItemDialog));
@@ -619,7 +660,11 @@ export function createCommandUI(options: {
     // Existing progression and special transactions keep their original event handlers.
     const qualificationPanel = document.createElement('section');
     qualificationPanel.id = 'hero-qualification';
-    aside.append(qualificationPanel);
+    const invokerPanel = document.createElement('section');
+    invokerPanel.id = 'invoker-sequence';
+    aside.append(qualificationPanel, invokerPanel);
+    const modeControls = document.querySelector('.mode-controls');
+    if (modeControls) aside.append(modeControls);
     const sections = [...aside.children];
     const openingPanel = '选择开局英雄';
     const workerPanels = new Map([
@@ -629,13 +674,15 @@ export function createCommandUI(options: {
         ['抽卡', get('draws').closest('section')!],
         ['工人天赋', get('talents').closest('section')!],
         ['突破条件', qualificationPanel],
+        ['序列施法', invokerPanel],
     ]);
     const sectionTab = new Map<Element, string>();
     for (const section of sections) {
-        const name = section.querySelector('h2')?.textContent;
-        sectionTab.set(section, name === '商店' ? 'legacy' : name === '神秘商店' || name === '挑战商店' ? '商店' : '对局');
+        const name = section.querySelector('h2')?.textContent ?? '';
+        sectionTab.set(section, name === '商店' ? 'legacy' : ['神秘商店','挑战商店','英雄强化','自选兑换','开心转盘','聚灵塔','锻造台'].includes(name) ? '商店' : '对局');
     }
     sectionTab.set(qualificationPanel, '突破条件');
+    sectionTab.set(invokerPanel, '序列施法');
     function showPawn(state: Match | undefined, shopName: string) {
         const writable = options.writable();
         const offers = state?.inventory?.flatMap(item => {
@@ -739,6 +786,34 @@ export function createCommandUI(options: {
         if (name === '商店') showShop();
         if (name === '图鉴') {
             codex.replaceChildren();
+            const state=options.match();
+            codexProgression = JSON.stringify(state?.progression);
+            if (state?.progression) {
+                const growth=state.progression;
+                const summary=document.createElement('p');
+                summary.textContent=`通用熟练度 ${growth.masteryPool} · 极限 ${growth.extremeCleared} · 精锐 ${growth.eliteCleared} · 无尽 ${growth.endlessBest} · 巨龙 ${growth.abyssBest}`;
+                codex.append(summary);
+                const portrait=document.createElement('label');
+                const equipped=document.createElement('input');equipped.type='checkbox';equipped.checked=growth.firePortrait;
+                equipped.disabled=!options.writable();
+                equipped.onchange=()=>sendCommand({type:'set-mastery-portrait',enabled:equipped.checked});
+                portrait.append(equipped,'使用火女头像 · 通关额外25通用熟练度');codex.append(portrait);
+                for (const hero of masteryHeroes) {
+                    const progress=masteryProgress(growth.heroMastery[hero.id] ?? 0);
+                    const row=document.createElement('article');
+                    row.textContent=`${hero.name} · 熟练度 ${progress.level}/10${progress.required?` · ${progress.points}/${progress.required}`:''}`;
+                    row.append(button('提升熟练度',()=>{
+                        sendCommand({type:'train-mastery',heroId:hero.id});
+                    },!options.writable() || progress.level===10 || growth.masteryPool===0));
+                    codex.append(row);
+                }
+                const rewards=document.createElement('details');
+                const title=document.createElement('summary');title.textContent=`精锐奖励 ${growth.eliteItems.length}/54`;rewards.append(title);
+                for (const reward of eliteRewards) {
+                    const row=document.createElement('p');row.textContent=`${growth.eliteItems.includes(reward.id)?'已获得':'未获得'} · N${reward.level} ${reward.name} · ${reward.description}`;rewards.append(row);
+                }
+                codex.append(rewards);
+            }
             for (const entry of towerLevels.values()) {
                 const row = document.createElement('article');
                 row.textContent = `${entry.name} · ${entry.id ?? ''}`;
@@ -889,7 +964,8 @@ export function createCommandUI(options: {
             const range = skillId === 'T312' ? [500, 1500, 2000, 2500][rank - 1] :
                 skillId === 'A197' ? Infinity : heroSpells[skillId].range;
             const shapes: M2TargetShape[] = [];
-            const relocating = skillId === 'T312' || skillId === 'A113' || skillId === 'A050';
+            const relocating = skillId === 'T312' || skillId === 'A113' || skillId === 'A050' || skillId === 'A350';
+            const strictTerrain = skillId === 'A113' || skillId === 'A350';
             if (point) {
                 const distance = Math.hypot(point.x - caster.x, point.y - caster.y);
                 const dx = distance ? (point.x - caster.x) / distance : 1;
@@ -898,7 +974,7 @@ export function createCommandUI(options: {
                     x: caster.x + dx * forward - dy * side, y: caster.y + dy * forward + dx * side,
                 });
                 const sweep = heroSweepGeometry(skillId, rank);
-                const radius = pointSpellRadius(skillId, rank);
+                const radius = skillId === "A316" && hasScepter(state, caster) ? 600 : pointSpellRadius(skillId, rank, distance);
                 if (sweep) shapes.push({ type: 'sweep', from: caster, to: point,
                     ...sweep, transverse: transverseSpellWave(skillId) });
                 if (radius !== undefined) shapes.push({ type: 'circle', center: point, radius });
@@ -946,7 +1022,7 @@ export function createCommandUI(options: {
                 }
                 if (relocating) {
                     const destination = skillId === 'A113' && !terrainAllowsConstruction(point) ? false :
-                        relocationDestination(state, caster, point, skillId !== 'A113');
+                        relocationDestination(state, caster, point, !strictTerrain);
                     if (destination) shapes.push({ type: 'circle', center: destination, radius: caster.radius });
                 }
                 if (!shapes.length) shapes.push({ type: 'line', from: caster, to: point });
@@ -954,8 +1030,8 @@ export function createCommandUI(options: {
             return { castRange: Number.isFinite(range) ? { center: caster, radius: range } : undefined,
                 shape: shapes.length === 1 ? shapes[0] : { type: 'group', shapes }, buildOverlay: relocating,
                 valid: !point || contains(map.bounds, point) && Math.hypot(point.x - caster.x, point.y - caster.y) <= range &&
-                    (!relocating || (skillId !== 'A113' || terrainAllowsConstruction(point)) &&
-                        !!relocationDestination(state, caster, point, skillId !== 'A113')) };
+                    (!relocating || (!strictTerrain || terrainAllowsConstruction(point)) &&
+                        !!relocationDestination(state, caster, point, !strictTerrain)) };
 
         };
     }
@@ -964,7 +1040,7 @@ export function createCommandUI(options: {
             const selected = unit(id);
             if (id === -1) sendCommand({ type: 'stop-worker' });
             else if (selected) {
-                sendCommand(selected.summon?.independent ? { type: 'stop-wolf', unitId: id } : { type: 'focus-target', towerId: id });
+                sendCommand((selected.abyssMobile || selected.summon?.independent || selected.summon?.mobile) ? { type: 'stop-wolf', unitId: id } : { type: 'focus-target', towerId: id });
                 sendCommand({ type: 'stop-tower-cast', towerId: id });
             }
         }
@@ -980,9 +1056,20 @@ export function createCommandUI(options: {
             return;
         }
         if (!item || current === circleId) return;
+        if (['i292','i297','i285','y012',...Object.keys(choiceRewards.items)].includes(item.itemId)) {showItemDialog(slot);return;}
+        if (isDivineBook(item.itemId) || isKnowledgeBook(item.itemId)) {
+            aim({kind:'ally',label:items.get(item.itemId)!.name,
+                eligibleIds:state=>state.structures.filter(tower=>tower.hero && !tower.pending && !tower.abyssHidden).map(tower=>tower.id),
+                action:(_point,id)=>({type:'use-book',itemId:item.id,towerId:id!})});
+            return;
+        }
         if (current === -1) {
             if (isBrokenSword(item.itemId))
                 announce('放入能量圈吸魂');
+            else if (item.itemId === 'i329') showItemDialog(slot);
+            else if (item.itemId === 'i724')
+                aim({ kind: 'ally', label: '巨魔飞斧转化', eligibleIds: state => state.structures.filter(unit => unit.templateId==='n182' && !unit.pending).map(unit => unit.id),
+                    action: (_point, id) => ({ type: 'use-item', itemId: item.id, targetId: id }) });
             else if (item.itemId === 'i256')
                 aim({ kind: 'enemy', label: '点金', eligibleIds: state => transmuteTargets(state).map(enemy => enemy.id),
                     action: (_point, id) => ({ type: 'use-item', itemId: item.id, targetId: id }) });
@@ -1046,6 +1133,7 @@ export function createCommandUI(options: {
             { id: 'B060', until: tower?.focusFire?.untilUs ?? 0, description: '集中火力生效。' },
             { id: 'B163', until: timerEnd(tower?.empower?.timerId), description: '攻击力和分裂攻击得到强化。' },
             { id: 'B127', until: enemy?.lifeBreakSlowUs ?? 0, description: '移动速度降低。' },
+            { id: 'B175', until: enemy?.overloadSlowUntilUs ?? 0, description: '移动速度降低80%。' },
             { id: 'B176', until: enemy?.doomTrack?.untilUs ?? 0, description: '被追踪。' },
             { id: 'B090', until: enemy?.bountyArmor?.untilUs ?? 0, description: '被追踪，护甲降低。' },
             { id: 'B100', until: enemy?.decrepifyUntilUs ?? 0, description: '处于衰老状态。' },
@@ -1085,6 +1173,10 @@ export function createCommandUI(options: {
             { id: 'B182', until: tower?.thunderClap?.untilUs ?? 0, description: '受到重生减速。' },
             { id: 'B210', until: tower?.razorStormUntilUs ?? 0, description: '风暴之眼生效。' },
             { id: 'B172', until: tower?.fleetAura?.untilUs ?? 0, description: '受到朗姆酒影响。' },
+            { id: 'B245', until: Math.max(0, ...Object.values(tower?.priestessBuffs?.A290 ?? {}).map(buff => buff.untilUs)), description: '跳跃光环提高攻击速度。' },
+            ...[1,2,3,4,5,6].map(rank => ({ id: `B${245+rank}`,
+                until: Math.max(0, ...Object.values(tower?.priestessBuffs?.A291 ?? {}).filter(buff => buff.rank === rank).map(buff => buff.untilUs)),
+                description: `月之暗面提高${5*rank}%神圣伤害。` })),
             { id: 'B177', until: tower?.doomTotem?.untilUs ?? 0, description: '攻击得到强化。' },
             { id: 'B164', until: tower?.chakraToken?.untilUs ?? 0, description: '下一次技能获得查克拉魔法效果。' },
             { id: 'B167', until: tower?.chakraHasteUntilUs ?? 0, description: '查克拉魔法强化生效。' },
@@ -1102,6 +1194,7 @@ export function createCommandUI(options: {
             { id: 'B102', until: timerEnd(tower?.alchemistShape?.timerId), description: '处于化学狂暴状态。' },
             { id: 'B154', until: timerEnd(tower?.lycanShape?.timerId), description: '处于狼人变身状态。' },
             // Script effects without a native BuffID remain text; no substitute buff art is invented.
+            { id: 'overload', name: '超负荷', until: tower?.overload ? Infinity : 0, description: '下次普通攻击释放电能冲击。' },
             { id: 'flameGuard', name: '火焰壁垒', until: tower?.flameGuard ? Infinity : 0, description: '火焰壁垒持续生效。' },
             { id: 'pressTheAttack', name: '强攻', until: tower?.pressTheAttack?.untilUs ?? 0, description: '强攻效果生效。' },
             { id: 'divineEffects', name: '神书强化', until: Math.max(0, ...Object.values(tower?.divineEffects ?? {}).map(effect => effect.untilUs)), description: '神书触发的强化效果生效。' },
@@ -1200,7 +1293,7 @@ export function createCommandUI(options: {
                     i325: tower.snowReadyUs, i255: tower.skullReadyUs,
                     i232: tower.blackKingBarReadyUs, i326: tower.manaPotionReadyUs,
                     i238: tower.soulRingReadyUs, i330: tower.demonflameReadyUs, i332: tower.demonflameReadyUs,
-                    i207: tower.teleportReadyUs?.i207, i230: tower.teleportReadyUs?.i230,
+                    i207: tower.teleportReadyUs?.i207, i230: tower.teleportReadyUs?.i230, i236: tower.teleportReadyUs?.i236,
                 } : {};
                 ready = clocks[itemId] ?? state.knowledgeReady?.[`${tower?.id ?? 'worker'}/${itemId}`] ?? 0;
             }
@@ -1237,7 +1330,7 @@ export function createCommandUI(options: {
         const breakthroughReady = !!tower?.hero && qualified(state, tower.id);
         const providers = chain ? state.structures.filter(provider =>
             chain.levels.some(level => level.id === provider.templateId) && (provider.life?.hp ?? 1) > 0) : [];
-        const signature = JSON.stringify([state.matchId, state.appearance?.worker, selection, current, enemyId, learning, workerMenu, cardPage, tower?.hero,
+        const signature = JSON.stringify([state.matchId, state.abyss?.phase, state.appearance?.worker, selection, current, enemyId, learning, workerMenu, cardPage, tower?.hero,
             tower?.qualification, breakthroughReady, providers.map(provider => [provider.templateId, provider.pending]),
             modal === '突破条件' ? [state.cards, state.qualificationShopOpen] : null,
             tower?.templateId, tower?.autoModes, tower?.flameArrows, tower?.morphShift?.attribute, equipped,
@@ -1278,13 +1371,19 @@ export function createCommandUI(options: {
         const title = document.createElement('h2');
         title.textContent = enemy ? (originalUnitNames as Record<string, string>)[enemy.unitId] ?? '敌方单位' : current === -1 ? '工人' : current === circleId ? '能量圈' : tower ? towerLevels.get(tower.templateId)?.name ?? (tower.bear ? '熊灵' : tower.templateId) : '未选择单位';
         detail.append(title);
+        if (state.endlessSelection && state.queue.nowUs >= state.endlessSelection.opensUs) {
+            const choices = document.createElement('div');
+            for (const wave of [1,50,100,150,200,250,300]) {
+                choices.append(button(`无尽 ${wave} 波开始`, () => sendCommand({type:'select-endless-wave',wave}), !options.writable()));
+            }
+            detail.append(choices);
+        }
         const stats = document.createElement('p');
         if (enemy)
             stats.textContent = `生命 ${Math.ceil(enemy.hp)} / ${Math.ceil(enemy.maxHp ?? enemy.hp)} · 速度 ${enemy.speed}` +
                 (enemy.manaMax ? `\n魔法 ${Math.floor(enemy.mana)} / ${Math.floor(enemy.manaMax)}` : '');
         else if (tower) {
-            const gear = state.inventory?.filter(item => item.towerId === tower.id).map(item => item.itemId) ?? [];
-            const attributes = tower.hero ? effectiveAttributes(tower.hero, gear) : undefined;
+            const attributes = tower.hero ? combatAttributes(state, tower) : undefined;
             stats.textContent = `${tower.hero ? `等级 ${tower.hero.level} · 经验 ${tower.hero.xp} · 技能点 ${tower.hero.points}\n` : ''}${attributes ? `力量 ${Math.floor(attributes.STR)}　敏捷 ${Math.floor(attributes.AGI)}　智力 ${Math.floor(attributes.INT)}\n` : ''}射程 ${range}${tower.life ? ` · 生命 ${Math.ceil(tower.life.hp)}/${Math.ceil(tower.life.maximum)}` : ''}`;
         }
         else if (current === circleId) {
@@ -1293,6 +1392,8 @@ export function createCommandUI(options: {
         }
         if (tower?.mana !== undefined)
             stats.textContent += `\n魔法 ${Math.floor(tower.mana)}/${Math.floor(tower.manaMaximum ?? tower.mana)}`;
+        if (tower?.invoker?.sequence)
+            stats.textContent += `\n序列下一项：${invokerSkillNames[invokerSequenceSkills[Number(tower.invoker.sequence[tower.invoker.sequenceIndex!])]]}`;
         const details = button('详情', () => open('对局'));
         setCommandIcon(details, 'info', '详情');
         if (tower) {
@@ -1301,6 +1402,51 @@ export function createCommandUI(options: {
         }
         detail.append(unitBuffs, buffDetails);
         detail.append(stats);
+        if (state.abyss?.phase === 'preparing' && tower?.hero && !tower.pending)
+            detail.append(button('选择深渊出战', () => sendCommand({type:'select-abyss-hero',towerId:tower.id}), !options.writable()));
+        if (tower?.hero?.ranks.P100) detail.append(button('援助 · 解除负面状态',()=>aim({kind:'ally',label:'援助',
+            eligibleIds:state=>heroAllySpellTargets(state,tower,'P100').map(unit=>unit.id),
+            action:(_point,id)=>({type:'cast-hero',towerId:tower.id,skillId:'P100',targetId:id})}),!options.writable()));
+        if (tower?.templateId === 'H068' || tower?.templateId === 'G102') {
+            const sequence = button('序列施法', () => {
+                const heading = document.createElement('h2');
+                heading.textContent = '序列施法';
+                const form = document.createElement('form');
+                const label = document.createElement('label');
+                label.textContent = '技能顺序 ';
+                const input = document.createElement('input');
+                input.name = 'invoker-sequence'; input.inputMode = 'numeric'; input.pattern = '[0-9]+'; input.required = true;
+                input.value = tower.invoker?.sequence ?? ''; input.placeholder = '例如 135790';
+                input.oninput = () => input.setCustomValidity(input.validity.patternMismatch ? '只输入 0–9。' : '');
+                label.append(input);
+                const apply = document.createElement('button');
+                apply.type = 'submit'; apply.textContent = '应用'; apply.disabled = !options.writable();
+                form.onsubmit = event => {
+                    event.preventDefault();
+                    sendCommand({ type: 'set-invoker-sequence', towerId: tower.id, sequence: input.value });
+                    close();
+                };
+                const stop = button('停止序列', () => {
+                    sendCommand({ type: 'set-invoker-sequence', towerId: tower.id, sequence: '' });
+                    close();
+                }, !options.writable() || !tower.invoker?.sequence);
+                stop.type = 'button';
+                const hint = document.createElement('p');
+                hint.textContent = '按顺序循环施放。冷却或魔法不足时等待当前技能。';
+                const table = document.createElement('table');
+                for (let digit = 1; digit <= 10; digit++) {
+                    const row = table.insertRow();
+                    row.insertCell().textContent = String(digit % 10);
+                    row.insertCell().textContent = invokerSkillNames[invokerSequenceSkills[digit % 10]];
+                }
+                form.append(label, apply, stop);
+                invokerPanel.replaceChildren(heading, form, hint, table);
+                open('序列施法');
+                input.focus();
+            });
+            sequence.className = 'hero-qualification';
+            detail.append(sequence);
+        }
         if (tower?.hero) {
             const condition = button(`突破条件 · ${breakthroughReady ? '已满足' : '未满足'}`, () => open('突破条件'));
             condition.className = 'hero-qualification';
@@ -1348,7 +1494,7 @@ export function createCommandUI(options: {
             if (card) node.dataset.help = '使用这张塔卡后，在建造区点选位置；工人到达后开始建造。';
             node.classList.toggle('touch-secondary', !!item);
             node.title = name + (item && isBrokenSword(item.itemId) ? '\n放入能量圈吸魂' : '') +
-                (item && canMoveItem(item.itemId) ? '\n右键拿起' : '');
+                (item && canMoveItem(item.itemId) && !tower?.summon?.arcDouble ? '\n右键拿起' : '');
             const iconId = book?.bookId ?? item?.itemId ?? card?.card;
             if (iconId) painted(node, iconId);
             if (item) {
@@ -1377,7 +1523,7 @@ export function createCommandUI(options: {
                 const materials = recipes.get(item.itemId);
                 if (materials) lines.push(`合成材料：${materials.map(id => items.get(id)!.name).join(' ＋ ')}`);
                 lines.push(`快捷键 小键盘 ${[7, 8, 4, 5, 1, 2][slot]} / Alt＋${itemKeys[slot].toUpperCase()}`,
-                    canMoveItem(item.itemId) ? '右键拿起后交给友方单位，或点击地面放置。' : '不可转交或丢弃');
+                    canMoveItem(item.itemId) && !tower?.summon?.arcDouble ? '右键拿起后交给友方单位，或点击地面放置。' : '不可转交或丢弃');
                 node.dataset.tooltip = lines.filter(Boolean).join('\n\n');
                 node.removeAttribute('title');
                 node.classList.toggle('auto', tower?.autoModes?.[item.itemId] !== false && isActiveTowerEquipment(item.itemId));
@@ -1386,7 +1532,7 @@ export function createCommandUI(options: {
             key.textContent = ['Num7', 'Num8', 'Num4', 'Num5', 'Num1', 'Num2'][slot];
             node.append(key);
             if (item) {
-                const movable = canMoveItem(item.itemId);
+                const movable = canMoveItem(item.itemId) && !tower?.summon?.arcDouble;
                 const usable = prayerBooks.some(entry => entry.id === item.itemId) || (current === -1 ? usableWorkerItem(item.itemId) :
                     !!tower && (isTargetedEquipment(item.itemId) || isPointTargetedTowerEquipment(item.itemId) ||
                         isActiveTowerEquipment(item.itemId) || item.itemId === 'i235'));
@@ -1499,13 +1645,16 @@ export function createCommandUI(options: {
             return node;
         };
         if (tower) {
-            for (const skill of learnableSkills(tower.templateId).slice(0, 3)) {
+            const shownSkills = learnableSkills(tower.templateId).slice(0, tower.templateId === 'H068' || tower.templateId === 'G102' ? 4 : 3);
+            const invokedSkills = learning ? [] : (tower.invoker?.slots ?? []).filter(isCastableHeroSkill)
+                .map(skillId => ({ skillId, name: invokerSkillNames[skillId] }));
+            for (const skill of [...shownSkills, ...invokedSkills]) {
                 const rank = tower.hero?.ranks[skill.skillId] ?? 0;
                 const required = tower.hero && learningLevel(tower.hero, tower.templateId, skill.skillId);
-                const orb = rank && skill.skillId === 'A083' ? attackOrb(tower) : undefined;
+                const orb = rank && ['A083', 'A267', 'A274'].includes(skill.skillId) ? attackOrb(tower) : undefined;
                 const spellId = activeHeroSkill(tower, skill.skillId);
                 const castable = isCastableHeroSkill(spellId);
-                const node = add(`${skill.name} ${rank}`, () => {
+                const node = add(!learning && spellId === 'A261' ? '停止炙烤' : `${skill.name} ${rank}`, () => {
                     if (learning) {
                         sendCommand({ type: 'learn-skill', towerId: tower.id, skillId: skill.skillId });
                         learning = false;
@@ -1535,10 +1684,11 @@ export function createCommandUI(options: {
                     }
                 }, learning ? !tower.hero || !tower.hero.points || required === undefined || tower.hero.level < required : !rank || !castable && !orb, learning ? skill.skillId : spellId, orb ?
                     () => sendCommand({ type: 'toggle-flame-arrows', towerId: tower.id }) :
-                    castable ? () => sendCommand({ type: 'set-auto-mode', towerId: tower.id, key: skill.skillId,
-                        enabled: skill.skillId === 'A091' ? tower.autoModes?.A091 !== true : tower.autoModes?.[skill.skillId] === false }) : undefined);
+                    castable && !['A285', 'A286', 'A287', 'A288'].includes(skill.skillId) ? () => sendCommand({ type: 'set-auto-mode', towerId: tower.id, key: skill.skillId,
+                        enabled: ['A091','A059'].includes(skill.skillId) ? tower.autoModes?.[skill.skillId] !== true : tower.autoModes?.[skill.skillId] === false }) : undefined);
                 if (orb) node.classList.toggle('auto', !learning && (tower.flameArrows ?? orb.defaultAuto));
                 if (skill.skillId === 'A091') node.classList.toggle('auto', !learning && tower.autoModes?.A091 === true);
+                if (skill.skillId === 'A059') node.classList.toggle('auto', !learning && tower.autoModes?.A059 === true);
                 node.title = `${skill.name} · ${castable || orb ? '主动' : '被动'} · ${rank ? `等级 ${rank}` : '未学习'}${required !== undefined ? `\n下一级需要英雄 ${required} 级` : ''}`;
                 if (learning && skill.skillId === 'A067')
                     node.title += `\n伤害 ${[0, 150, 275, 420, 650, 860, 1120][rank]} → ${[0, 150, 275, 420, 650, 860, 1120][Math.min(6, rank + 1)]}`;
@@ -1548,7 +1698,7 @@ export function createCommandUI(options: {
                 if (learning && skill.skillId === 'A238') {
                     const fixedDamage = (level: number) => level === 0 ? 0 : 1000 + 500 * level;
                     node.title += `\n固定伤害 ${fixedDamage(rank)} → ${fixedDamage(Math.min(rank + 1, 6))}，另计生命比例和击杀层数伤害`;
-                } else if (learning && profile)
+                } else if (learning && profile && !['A247', 'A249', 'A258', 'A259', 'A260', 'A263', 'A265', 'A273', 'A269', 'A276', 'A268', 'A270', 'A285', 'A286', 'A287', 'A288'].includes(skill.skillId))
                     node.title += `\n伤害 ${profile.damage[Math.min(Math.max(0, rank - 1), profile.damage.length - 1)]} → ${profile.damage[Math.min(rank, profile.damage.length - 1)]}`;
             }
             if (!learning) for (const { id, rank, name } of doomAbilities(tower)) {
@@ -1632,17 +1782,17 @@ export function createCommandUI(options: {
                 orderSelection().flatMap((id): Action[] => {
                     const selected = unit(id);
                     if (targetId !== undefined && options.match()!.enemies.some(enemy => enemy.id === targetId))
-                        return !selected ? [] : [selected.summon?.independent
+                        return !selected ? [] : [(selected.abyssMobile || selected.summon?.independent || selected.summon?.mobile)
                             ? { type: 'attack-with-wolf', unitId: id, targetId }
                             : { type: 'focus-target', towerId: id, targetId }];
-                    if (id === -1 || selected?.summon?.independent) return [{ type: 'unit-order', unitId: id, order: 'attack-move', point: _point }];
+                    if (id === -1 || (selected?.abyssMobile || selected?.summon?.independent || selected?.summon?.mobile)) return [{ type: 'unit-order', unitId: id, order: 'attack-move', point: _point }];
                     return [];
                 }) })), 'attack', '攻击／集火');
             const stop = add('停止', stopSelection);
             setCommandIcon(stop, 'stop', '停止');
             add('驻守', () => { for (const id of orderSelection()) sendCommand({ type: 'unit-order', unitId: id, order: 'hold' }); });
-            if (tower.summon?.independent) add('巡逻', () => aim({ kind: 'point', label: '巡逻', action: point =>
-                orderSelection().filter(id => id === -1 || unit(id)?.summon?.independent).map(unitId => ({ type: 'unit-order', unitId, order: 'patrol', point })) }));
+            if ((tower.abyssMobile || tower.summon?.independent || tower.summon?.mobile)) add('巡逻', () => aim({ kind: 'point', label: '巡逻', action: point =>
+                orderSelection().filter(id => id === -1 || (unit(id)?.abyssMobile || unit(id)?.summon?.independent || unit(id)?.summon?.mobile)).map(unitId => ({ type: 'unit-order', unitId, order: 'patrol', point })) }));
             add('升级', () => sendCommand({ type: 'upgrade-tower', towerId: tower.id }), !towerLevels.get(tower.templateId)?.upgrade);
             add('回收', () => {
                 if (tower.hero && !tower.pending) {
@@ -1704,7 +1854,7 @@ export function createCommandUI(options: {
                 setCommandIcon(add('停止', stopSelection), 'stop');
                 add('驻守', () => { for (const unitId of orderSelection()) sendCommand({ type: 'unit-order', unitId, order: 'hold' }); });
                 add('巡逻', () => aim({ kind: 'point', label: '巡逻', action: point =>
-                    orderSelection().filter(id => id === -1 || unit(id)?.summon?.independent).map(unitId => ({ type: 'unit-order', unitId, order: 'patrol', point })) }));
+                    orderSelection().filter(id => id === -1 || (unit(id)?.abyssMobile || unit(id)?.summon?.independent || unit(id)?.summon?.mobile)).map(unitId => ({ type: 'unit-order', unitId, order: 'patrol', point })) }));
                 add('能量圈', () => select(circleId));
             }
         }
@@ -1737,7 +1887,10 @@ export function createCommandUI(options: {
                 if (description.ranks[level]) lines.push(`${rank ? '当前' : '1 级效果'}：${description.ranks[level]}`);
                 if (learning && rank && description.ranks[rank + 1]) lines.push(`下一级：${description.ranks[rank + 1]}`);
             }
-            if (profile) lines.push(`耗蓝 ${profile.mana[Math.min(level - 1, profile.mana.length - 1)]} · 冷却 ${profile.cooldown[Math.min(level - 1, profile.cooldown.length - 1)]} 秒 · 施法距离 ${profile.range}`);
+            if (id === 'A270' && tower?.walrusPunchRank) lines.push(`海象神拳已准备：下一击 ${16 + 4 * tower.walrusPunchRank} 倍暴击。`);
+            if (id === 'A249') lines.push(`启动耗蓝 40＋最大魔法的5%（当前 ${Math.ceil(40 + (tower?.manaMaximum ?? 0) * .05)}）\n每飞行50距离消耗13＋最大魔法的0.5%`);
+            else if (id === 'A261' && tower?.sunRay) lines.push('点击停止炙烤；切换攻击目标可缓慢转向。');
+            else if (profile) lines.push(`耗蓝 ${profile.mana[Math.min(level - 1, profile.mana.length - 1)]} · 冷却 ${profile.cooldown[Math.min(level - 1, profile.cooldown.length - 1)]} 秒 · 施法距离 ${profile.range}`);
             else if (spell) lines.push(`耗蓝 ${spell.cost} · 冷却 ${spell.cooldown} 秒`);
             else if (bear) lines.push(`耗蓝 ${bear.mana} · 冷却 ${bear.cooldown} 秒`);
             lines.push(`快捷键 ${node.querySelector('kbd')!.textContent}${node.oncontextmenu ? ' · 右键切换自动施法' : ''}`);
@@ -1756,12 +1909,12 @@ export function createCommandUI(options: {
         refreshSkillTooltip();
         orderButton.disabled = !selection.length || !options.writable();
         moreButton.disabled = !dock.querySelector('.touch-secondary:not(:disabled)');
-        const heroShortcuts = state.structures.filter(tower => tower.hero);
-        const nextShortcutSignature = JSON.stringify([state.matchId, state.appearance?.worker, heroShortcuts.map(tower => [tower.id, tower.templateId])]);
+        const heroShortcuts = state.structures.filter(tower => tower.hero && !tower.abyssHidden);
+        const nextShortcutSignature = JSON.stringify([state.matchId, state.workerHidden, state.appearance?.worker, heroShortcuts.map(tower => [tower.id, tower.templateId])]);
         if (shortcutSignature !== nextShortcutSignature) {
             shortcutSignature = nextShortcutSignature;
             shortcuts.replaceChildren();
-            for (const id of [-1, ...heroShortcuts.map(tower => tower.id)]) {
+            for (const id of [...(state.workerHidden?[]:[-1]), ...heroShortcuts.map(tower => tower.id)]) {
                 const entry = unit(id);
                 const node = button(id === -1 ? '工人' : towerLevels.get(entry!.templateId)!.name.replace(/<[^>]+>/g, ''), () => select(id));
                 node.title = node.textContent!;
@@ -1774,7 +1927,15 @@ export function createCommandUI(options: {
         }
     }
     function objects(state: Match) {
-        return [{ id: -1, kind: 'ally', point: state.worker }, { id: circleId, kind: 'ally', point: map.energyCircle }, ...state.structures.map(tower => ({ id: tower.id, kind: 'ally', point: tower })), ...(state.summons ?? []).filter(unit => unit.summon?.independent || unit.bear).map(unit => ({ id: unit.id, kind: 'ally', point: unit })), ...state.enemies.filter(enemy => canSeeEnemy(state, enemy)).map(enemy => ({ id: enemy.id, kind: 'enemy', point: enemy })), ...(state.inventory ?? []).filter(item => item.slot === null).map(item => ({ id: item.id, kind: 'item', point: item.point })), ...state.cards.filter(card => card.slot === null).map(card => ({ id: card.id, kind: 'card', point: card.point }))];
+        const ground = !state.workerHidden;
+        return [
+            ...(ground ? [{id:-1,kind:'ally',point:state.worker},{id:circleId,kind:'ally',point:map.energyCircle}] : []),
+            ...state.structures.filter(tower=>!tower.abyssHidden).map(tower=>({id:tower.id,kind:'ally',point:tower})),
+            ...(state.summons??[]).filter(unit=>!unit.abyssHidden && (unit.summon?.independent || unit.summon?.mobile || unit.bear)).map(unit=>({id:unit.id,kind:'ally',point:unit})),
+            ...state.enemies.filter(enemy=>canSeeEnemy(state,enemy)).map(enemy=>({id:enemy.id,kind:'enemy',point:enemy})),
+            ...(ground ? (state.inventory??[]).filter(item=>item.slot===null).map(item=>({id:item.id,kind:'item',point:item.point})) : []),
+            ...(ground ? state.cards.filter(card=>card.slot===null).map(card=>({id:card.id,kind:'card',point:card.point})) : []),
+        ];
     }
     type PointerPosition = Pick<MouseEvent, 'clientX' | 'clientY'>;
     const local = (event: PointerPosition) => { const box = canvas.getBoundingClientRect(); return { x: event.clientX - box.left, y: event.clientY - box.top }; };
@@ -1906,7 +2067,7 @@ export function createCommandUI(options: {
         lastRender = '';
     }
     function issueOrder(hit: ReturnType<typeof pick>, point: Point) {
-        const mobile = orderSelection().filter(id => id === -1 || unit(id)?.summon?.independent);
+        const mobile = orderSelection().filter(id => id === -1 || (unit(id)?.abyssMobile || unit(id)?.summon?.independent || unit(id)?.summon?.mobile));
         for (const id of orderSelection()) {
             const tower = unit(id);
             const index = mobile.indexOf(id);
@@ -1915,15 +2076,15 @@ export function createCommandUI(options: {
                 x: point.x + ((index % columns) - (columns - 1) / 2) * 64,
                 y: point.y + (Math.floor(index / columns) - (Math.ceil(mobile.length / columns) - 1) / 2) * 64,
             } : point;
-            if (hit?.kind === 'ally' && hit.id !== id && (id === -1 || tower?.summon?.independent))
+            if (hit?.kind === 'ally' && hit.id !== id && (id === -1 || (tower?.abyssMobile || tower?.summon?.independent || tower?.summon?.mobile)))
                 sendCommand({ type: 'unit-order', unitId: id, order: 'follow', targetId: hit.id });
             else if (id === -1)
                 sendCommand(hit?.kind === 'item' ? { type: 'pick-up-item', itemId: hit.id } : hit?.kind === 'card' ? { type: 'pick-up-card', cardId: hit.id } : { type: 'move-worker', point: destination });
             else if (hit?.kind === 'enemy') {
                 if (tower)
-                    sendCommand(tower.summon?.independent ? { type: 'attack-with-wolf', unitId: id, targetId: hit.id } : { type: 'focus-target', towerId: id, targetId: hit.id });
+                    sendCommand((tower.abyssMobile || tower.summon?.independent || tower.summon?.mobile) ? { type: 'attack-with-wolf', unitId: id, targetId: hit.id } : { type: 'focus-target', towerId: id, targetId: hit.id });
             }
-            else if (tower?.summon?.independent)
+            else if ((tower?.abyssMobile || tower?.summon?.independent || tower?.summon?.mobile))
                 sendCommand({ type: 'move-wolf', unitId: id, point: destination });
         }
     }
@@ -2060,6 +2221,7 @@ export function createCommandUI(options: {
         update(state: Match | undefined) {
             if (!state)
                 return;
+            if (modal === '图鉴' && codexProgression !== JSON.stringify(state.progression)) open('图鉴');
             if (matchId !== state.matchId) {
                 matchId = state.matchId;
                 recycleConfirmation = undefined;
@@ -2095,7 +2257,11 @@ export function createCommandUI(options: {
             }
             battleStats.hidden = !!target || options.placing();
             drawMinimap(state);
-            selection = selection.filter(id => id === -1 || id === circleId || unit(id));
+            selection = selection.filter(id => id === -1 ? !state.workerHidden : id === circleId ? !state.workerHidden : unit(id) && !unit(id)!.abyssHidden);
+            if (state.workerHidden && (current === -1 || current === circleId || unit()?.abyssHidden)) {
+                current = state.abyss?.heroId ?? -2;
+                selection = current === -2 ? [] : [current];
+            }
             if (enemyId !== undefined && !state.enemies.some(enemy => enemy.id === enemyId && canSeeEnemy(state, enemy))) {
                 enemyId = undefined;
                 current = -2;
@@ -2269,7 +2435,7 @@ export function createCommandUI(options: {
                 if (node.title !== title) node.title = title;
             }
             refreshMarker('ally-1', state.worker, 1, false, selection.includes(-1), '工人');
-            for (const tower of [...state.structures, ...(state.summons ?? []).filter(unit => unit.summon?.independent || unit.bear)]) {
+            for (const tower of [...state.structures, ...(state.summons ?? []).filter(unit => (unit.summon?.independent || unit.summon?.mobile) || unit.bear)]) {
                 refreshMarker('ally' + tower.id, tower, tower.life ? tower.life.hp / tower.life.maximum : 1, false,
                     selection.includes(tower.id), towerLevels.get(tower.templateId)?.name ?? (tower.bear ? '熊灵' : '灵兽'));
             }

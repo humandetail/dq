@@ -43,7 +43,7 @@ test("A049 and A130 replace only the active treant formation and keep birth stat
   assert.ok(issue(state, "summon", { type: "cast-hero", towerId: tower.id, skillId: "A049" }).ok);
   advance(state, state.queue.nowUs + 400_000);
   assert.deepEqual(state.summons.map(unit => [unit.templateId, unit.life.hp, unit.summon.attack]), [
-    ["b100", 300, 148], ["b100", 300, 148],
+    ["b100", 300, 185], ["b100", 300, 185],
   ]);
   const original = state.summons.map(unit => unit.id);
   assert.ok(issue(state, "form", { type: "choose-skin", towerId: tower.id, choice: "S172" }).ok);
@@ -55,7 +55,7 @@ test("A049 and A130 replace only the active treant formation and keep birth stat
   assert.deepEqual(copied.summons.map(unit => unit.id), original);
   assert.ok(issue(copied, "summon-new", { type: "cast-hero", towerId: owner.id, skillId: "A130" }).ok);
   advance(copied, copied.queue.nowUs + 300_000);
-  assert.deepEqual(copied.summons.map(unit => [unit.templateId, unit.summon.attack]), [["b144", 156], ["b144", 156]]);
+  assert.deepEqual(copied.summons.map(unit => [unit.templateId, unit.summon.attack]), [["b144", 210], ["b144", 210]]);
   assert.ok(copied.summons.every(unit => !original.includes(unit.id)));
 });
 

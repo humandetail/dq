@@ -18,6 +18,7 @@ function command(state, id, action) {
 function fixture() {
   const state = newMatch("m3-keeper-of-light", 47);
   state.queue.pending = [];
+  state.inventory = [];
   const hero = newHero("H049");
   hero.natural.INT = 300;
   const autoModes = { A189: false, A190: false, A191: false };
@@ -67,7 +68,7 @@ test("A189 holds the committed point and Q76 continuous amount, including real s
   assert.equal(wave.payload.sweep.amount, 12468.75);
   advance(restored, wave.dueUs);
   const [hit] = restored.recentHits;
-  assert.equal(hit.amount, 9975 * 1.34);
+  assert.ok(Math.abs(hit.amount - 9975 * 1.34 * 1.05 * 1.1) < 1e-8);
   assert.equal(hit.sourceTemplate, "q064");
   assert.equal(hit.targetId, enemy.id);
   assert.equal(restored.enemies[0].illuminateBlindUntilUs, wave.dueUs + 5_000_000);
@@ -107,35 +108,57 @@ test("A189 zero release writes only a legal blind, safe with shield and immunity
   assert.equal(copy.state.recentHits?.length ?? 0, 0);
 });
 
-test("A191 late launch reads live rank, aim, and staff, while staff contact reads live natural INT and independently ordered blind", () => {
+test("A191 holds its fixed closed600 circle for four shield-free pulses and restores each pause deadline", () => {
   const { state, tower, enemy, point } = fixture();
   tower.hero.ranks.A191 = 1;
-  tower.hero.ranks.A189 = 1;
+  enemy.x = point.x + 600;
+  enemy.abilities = ["N535", "Avul"];
+  const outside = { ...enemy, id: 911, x: enemy.x + .01 };
+  state.enemies.push(outside);
+  const started = cast(state, tower, "wisp", "A191", { point });
+  assert.equal(state.queue.pending.some(event => event.payload.type === "spirit-wave"), false);
+  assert.equal(state.battleAnimations.find(effect => effect.unitId === "willow-wisp").durationUs, 5_000_000);
+  let restored = structuredClone(state);
+  restored.structures[0].x -= 1000;
+  for (const offset of [0, 1_500_000, 3_000_000, 4_500_000]) {
+    advance(restored, started + offset);
+    assert.equal(restored.enemies[0].timePause.tokens.length, 1);
+    assert.ok(Math.abs(restored.enemies[0].willOWispFacing.x + 1) < 1e-10);
+    assert.equal(restored.enemies[1].timePause, undefined);
+    advance(restored, started + offset + 599_999);
+    assert.ok(restored.enemies[0].timePause);
+    restored = structuredClone(restored);
+    advance(restored, started + offset + 600_000);
+    assert.equal(restored.enemies[0].timePause, undefined);
+    assert.equal(restored.enemies[0].willOWispFacing, undefined);
+  }
+  assert.equal(restored.structures[0].willOWispToken, undefined);
+  assert.equal(restored.enemies[0].spellShieldReadyUs, undefined);
+  assert.equal(restored.enemies[0].hp, enemy.maxHp);
+  assert.equal(restored.recentHits, undefined);
+});
+
+test("A191 reads the live Scepter on each pulse and releases only its own overlapping pause", () => {
+  const { state, tower, enemy, point } = fixture();
+  tower.hero.ranks.A191 = 1;
+  const started = cast(state, tower, "wisp", "A191", { point });
+  enemy.timePause.tokens.push(99999);
+  advance(state, started + 600_000);
+  assert.deepEqual(enemy.timePause.tokens, [99999]);
   const id = state.nextId++;
   state.inventory.push({ id, itemId: "i310", slot: 0, point: map.worker, charges: 0 });
-  const started = cast(state, tower, "first-wave", "A191", { point });
-  const aim = { x: tower.x + 200, y: tower.y };
-  assert.deepEqual(state.queue.pending.find(entry => entry.payload.type === "spirit-wave").payload.aim, aim);
-  assert.equal(state.battleAnimations.find(effect => effect.unitId === "q063").durationUs, 2_000_000);
   transfer(state, "give-staff", id, tower);
-  tower.hero.ranks.A191 = 2;
-  tower.y -= 70;
-  enemy.y = aim.y;
-  advance(state, started + 1_200_000);
-  const first = state.queue.pending.find(entry => entry.payload.type === "spell-sweep");
-  assert.equal(first.payload.sweep.lightCarrier, "q062");
-  assert.equal(first.payload.sweep.amount, 5000);
-  assert.equal(first.payload.sweep.dy, 70 / Math.hypot(200, 70));
+  advance(state, started + 1_500_000);
+  assert.equal(enemy.timePause.tokens.length, 2);
   transfer(state, "take-staff", id);
-  tower.hero.natural.INT = 321;
-  tower.hero.ranks.A191 = 3;
-  enemy.illuminateBlindUntilUs = first.dueUs + 1_000_000;
-  advance(state, first.dueUs);
-  const [child, mother] = state.recentHits;
-  assert.deepEqual([child.sourceTemplate, mother.sourceTemplate], ["H049", "q062"]);
-  assert.ok(Math.abs(child.amount - 321 * 6 * .8 * 1.321) < 1e-8);
-  assert.ok(Math.abs(mother.amount - 5000 * .8 * 1.6 * 1.321) < 1e-8);
-  assert.equal(enemy.illuminateBlindUntilUs, first.dueUs + 5_000_000);
+  advance(state, started + 2_399_999);
+  assert.equal(enemy.timePause.tokens.length, 2);
+  advance(state, started + 2_400_000);
+  assert.deepEqual(enemy.timePause.tokens, [99999]);
+  advance(state, started + 3_000_000);
+  assert.equal(enemy.timePause.tokens.length, 2);
+  advance(state, started + 3_600_000);
+  assert.deepEqual(enemy.timePause.tokens, [99999]);
 });
 
 test("A190 ordinary Chakra uses only a pre-commit token, consumes it on ENDCAST, and preserves its new self grant", () => {
@@ -195,7 +218,7 @@ test("A190 staff restores target max-mana fraction and seven-second haste does n
   assert.equal(receiver.chakraHasteUntilUs, started + 7_000_000);
 });
 
-test("ordinary Spirit Form reads but does not refresh the real blind left by Illuminate", () => {
+test("A191 does not deal the removed Spirit Form damage or refresh Illuminate's existing blind", () => {
   const { state, tower, enemy, point } = fixture();
   tower.hero.ranks.A189 = 1;
   tower.hero.ranks.A191 = 1;
@@ -203,11 +226,11 @@ test("ordinary Spirit Form reads but does not refresh the real blind left by Ill
   advance(state, charge + 1_150_000);
   const expires = enemy.illuminateBlindUntilUs;
   assert.ok(expires);
-  const spirit = cast(state, tower, "ordinary-spirit", "A191", { point });
-  advance(state, spirit + 1_400_000);
-  const [illuminate, wave] = state.recentHits;
-  assert.equal(illuminate.sourceTemplate, "q064");
-  assert.equal(wave.sourceTemplate, "q001");
-  assert.ok(Math.abs(wave.amount - 3000 * .8 * 1.6 * 1.3) < 1e-8);
+  const hp = enemy.hp;
+  const wisp = cast(state, tower, "wisp-after-illuminate", "A191", { point });
+  advance(state, wisp + 1_400_000);
+  assert.equal(state.recentHits.length, 1);
+  assert.equal(state.recentHits[0].sourceTemplate, "q064");
+  assert.equal(enemy.hp, hp);
   assert.equal(enemy.illuminateBlindUntilUs, expires);
 });

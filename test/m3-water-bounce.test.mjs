@@ -22,6 +22,7 @@ function fixture(rank) {
   state.enemies = [create(107, 210), create(106, 200), create(105, 190), create(104, 180), create(103, 170),
     create(102, 400, { abilities: ["Amim"] }), create(101, 0, { hp: 50 })];
   state.structures = [tower];
+  state.randomState = 47;
   const shot = { towerId: tower.id, sourceTemplate: tower.templateId, targetId: 101, raw: 100,
     weapon: { ...weapons[tower.templateId][0], attackType: "chaos" }, point: map.worker, destination: map.worker,
     artilleryCritical: { multiplier: 2, sureHit: true, fixedBonus: 7 } };
@@ -42,7 +43,7 @@ for (const rank of [1, 2, 3]) {
     const restored = JSON.parse(JSON.stringify(state));
     advance(restored, 2_000_000);
     assert.deepEqual(restored.recentHits.map(hit => hit.targetId), [101, 102, 103, 104, 105, 106].slice(0, rank + 3));
-    assert.ok(restored.recentHits.slice(1).every((hit, index) => Math.abs(hit.amount - 200 * .85 ** (index + 1)) < 1e-8));
+    assert.ok(restored.recentHits.slice(1).every((hit, index) => Math.abs(hit.amount - 200 * .85 ** (index + 1) * 1.05 * 1.1) < 1e-8));
     assert.equal(restored.recentHits[1].atUs, 307_693);
   });
 }
@@ -78,8 +79,8 @@ test("N134 boosts nearby actual magical sources once without borrowing aura from
     advance(state, state.queue.nowUs + 1);
     return state.recentHits.at(-1).amount;
   };
-  assert.equal(cast(undefined), 88);
-  assert.equal(cast(999), 80);
+  assert.ok(Math.abs(cast(undefined) - 88 * 1.05 * 1.1) < 1e-8);
+  assert.ok(Math.abs(cast(999) - 80 * 1.05 * 1.1) < 1e-8);
   state.structures = [tower];
-  assert.equal(cast(undefined), 80);
+  assert.ok(Math.abs(cast(undefined) - 80 * 1.05 * 1.1) < 1e-8);
 });

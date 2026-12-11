@@ -57,7 +57,7 @@ test("A037 is instant and persists eleven independently sampled closed-radius pu
   assert.ok(restored.recentHits.every(hit => hit.targetId === 1));
   const damage = restored.recentHits.reduce((sum, hit) => sum + hit.amount, 0);
   const preCleanseReduction = 300 * (12 / 11) * 1.05 * .5;
-  assert.ok(Math.abs(damage - ((3600 + 1200) * 1.05 - preCleanseReduction)) < .01, String(damage));
+  assert.ok(Math.abs(damage - ((3600 + 1200) * 1.05 - preCleanseReduction) * 1.05 * 1.1) < .01, String(damage));
 });
 
 test("A038 heals and expires one independent layer, and A039 reads the layer in the same weapon event", () => {
@@ -71,15 +71,15 @@ test("A038 heals and expires one independent layer, and A039 reads the layer in 
   const fire = state.queue.pending.find(event => event.payload.type === "weapon-fire");
   assert.ok(fire);
   advance(state, fire.dueUs);
-  assert.deepEqual(tower.hero.natural, { STR: 101, AGI: 101, INT: 101 });
+  assert.deepEqual(tower.hero.natural, { STR: 103, AGI: 103, INT: 103 });
   assert.equal(tower.life.hp, tower.life.maximum);
-  assert.ok(Math.abs(state.recentHits[0].amount - 30.3 * 1.0505) < .001);
+  assert.ok(Math.abs(state.recentHits[0].amount - 61.8 * 1.0515 * 1.05 * 1.1) < .001);
   assert.ok(issue(state, "skin", { type: "choose-skin", towerId: tower.id, choice: "S142" }).ok);
   assert.equal(tower.templateId, "G051");
-  assert.deepEqual(tower.hero.natural, { STR: 131, AGI: 131, INT: 131 });
+  assert.deepEqual(tower.hero.natural, { STR: 143, AGI: 143, INT: 143 });
   const restored = JSON.parse(JSON.stringify(state));
   restored.queue.pending = restored.queue.pending.filter(event => event.payload.type === "essence-expire");
   advance(restored, fire.dueUs + 20_000_000);
-  assert.deepEqual(restored.structures[0].hero.natural, { STR: 130, AGI: 130, INT: 130 });
+  assert.deepEqual(restored.structures[0].hero.natural, { STR: 140, AGI: 140, INT: 140 });
   assert.equal(restored.structures[0].life.hp, restored.structures[0].life.maximum);
 });

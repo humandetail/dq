@@ -1,8 +1,8 @@
 import { configuration, contentVersion, previousContentVersions, saveFormatVersion } from "./content.ts";
-import { m3ConfigVersion, m3ContentVersion, m3Persistence, m3SaveFormatVersion } from "./m3-version.ts";
+import { m3ConfigVersion, m3ContentVersion, m3Persistence, m3SaveFormatVersion, previousM3 } from "./m3-version.ts";
 
 export type Migration = { source: "none" } | {
-  source: "m2"; revision: number; activeMatchId: string; contentVersion: string;
+  source: "m2" | "m3"; revision: number; activeMatchId: string; contentVersion: string;
 };
 
 type RunIdentity = { matchId: string };
@@ -32,8 +32,9 @@ const legacyContent = (value: unknown): value is string =>
   value === contentVersion || previousContentVersions.some(version => version === value);
 
 function validMigration(value: Migration | undefined): value is Migration {
-  return value?.source === "none" || value?.source === "m2" && validRevision(value.revision) &&
-    validId(value.activeMatchId) && legacyContent(value.contentVersion);
+  return value?.source === "none" || (value?.source === "m2" || value?.source === "m3") && validRevision(value.revision) &&
+    validId(value.activeMatchId) && (value.source === "m2" ? legacyContent(value.contentVersion) :
+      value.contentVersion === previousM3.contentVersion);
 }
 
 function openDatabase(name: string) {
@@ -66,7 +67,7 @@ export function createM3SaveStore<Profile, Run extends RunIdentity>(
         return row as Checkpoint<Profile, Run>;
       }
     }
-    throw new Error("M3 存档格式、内容版本或数据不兼容，原记录已保留。");
+    throw new Error("17.2.6 存档格式、内容版本或数据不兼容，原记录已保留。");
   }
 
   async function transaction<T>(
@@ -156,41 +157,51 @@ export async function withM2Archive<Profile, T>(
   waiting: () => void,
   signal: AbortSignal,
 ) {
-  const legacy = configuration.persistence;
-  async function readAndMigrate() {
-    const existing = (await indexedDB.databases()).some(db => db.name === legacy.database);
-    signal.throwIfAborted();
-    if (!existing) return migrate(undefined, { source: "none" });
-    const db = await openDatabase(legacy.database);
-    try {
-      const value: unknown = await new Promise((resolve, reject) => {
-        const tx = db.transaction("profiles", "readonly");
-        const request = tx.objectStore("profiles").get(legacy.slot);
-        tx.oncomplete = () => resolve(request.result);
-        tx.onabort = () => reject(tx.error);
-      });
-      signal.throwIfAborted();
-      if (value === undefined) return await migrate(undefined, { source: "none" });
-      if (value !== null && typeof value === "object") {
-        const row = value as Record<string, unknown>;
-        if (row.formatVersion === saveFormatVersion && legacyContent(row.contentVersion) &&
-          row.configVersion === configuration.version && validRevision(row.revision) &&
-          validId(row.activeMatchId) && validProfile(row.profile)) {
-          return await migrate(row.profile, { source: "m2", revision: row.revision,
-            activeMatchId: row.activeMatchId, contentVersion: row.contentVersion });
-        }
-      }
-      throw new Error("M2 档案格式、内容版本或数据不兼容，原记录已保留。");
-    } finally {
-      db.close();
-    }
-  }
+  const databases = await indexedDB.databases();
+  const archives = [
+    { ...previousM3, source: "m3" as const },
+    { ...configuration.persistence, source: "m2" as const, formatVersion: saveFormatVersion,
+      contentVersion, configVersion: configuration.version },
+  ].filter(archive => databases.some(database => database.name === archive.database));
 
-  signal.throwIfAborted();
-  const immediate = await navigator.locks.request(legacy.lock, { ifAvailable: true }, async lock =>
-    lock ? { value: await readAndMigrate() } : undefined);
-  if (immediate) return immediate.value;
-  signal.throwIfAborted();
-  waiting();
-  return navigator.locks.request(legacy.lock, { signal }, readAndMigrate);
+  async function inheritArchive(index: number): Promise<T> {
+    signal.throwIfAborted();
+    if (index === archives.length) return migrate(undefined, { source: "none" });
+    const legacy = archives[index];
+    async function readAndMigrate() {
+      const db = await openDatabase(legacy.database);
+      try {
+        const value: unknown = await new Promise((resolve, reject) => {
+          const tx = db.transaction("profiles", "readonly");
+          const request = tx.objectStore("profiles").get(legacy.slot);
+          tx.oncomplete = () => resolve(request.result);
+          tx.onabort = () => reject(tx.error);
+        });
+        signal.throwIfAborted();
+        if (value === undefined) return await inheritArchive(index + 1);
+        if (value !== null && typeof value === "object") {
+          const row = value as Record<string, unknown>;
+          const matchingContent = legacy.source === "m2" ? legacyContent(row.contentVersion) :
+            row.contentVersion === legacy.contentVersion;
+          if (row.formatVersion === legacy.formatVersion && matchingContent &&
+            row.configVersion === legacy.configVersion && validRevision(row.revision) &&
+            validId(row.activeMatchId) && validProfile(row.profile)) {
+            return await migrate(row.profile, { source: legacy.source, revision: row.revision,
+              activeMatchId: row.activeMatchId, contentVersion: String(row.contentVersion) });
+          }
+        }
+        throw new Error("旧版档案格式、内容版本或数据不兼容，原记录已保留。");
+      } finally {
+        db.close();
+      }
+    }
+
+    const immediate = await navigator.locks.request(legacy.lock, { ifAvailable: true }, async lock =>
+      lock ? { value: await readAndMigrate() } : undefined);
+    if (immediate) return immediate.value;
+    signal.throwIfAborted();
+    waiting();
+    return navigator.locks.request(legacy.lock, { signal }, readAndMigrate);
+  }
+  return inheritArchive(0);
 }

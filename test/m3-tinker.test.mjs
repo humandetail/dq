@@ -94,7 +94,7 @@ test("A074 detonates at contact time with independent ground and closed area che
   const castPoint = { x: tower.x + 200, y: tower.y };
   const collisionX = -250 + 142_857 * 700 / 1_000_000;
   state.enemies = [enemy(301, -100, -450), enemy(302, collisionX, -150), enemy(303, collisionX, -149.999),
-    { ...enemy(304, -151, -450), layer: "fly", unitId: "b143" }];
+    { ...enemy(304, -151, -450), layer: "fly", unitId: "echm" }];
   const start = cast("A074", { point: castPoint });
   const contactUs = start + 142_857;
   advance(state, contactUs - 1);
@@ -129,8 +129,12 @@ test("A075 cancels independently before and after effect and only natural comple
   assert.deepEqual([tower.heroSpellReady.A073, tower.heroSpellReady.A074, tower.teleportReadyUs.i230, tower.ashMarks],
     [original.laser, original.march, original.boots, original.marks]);
   const start = cast("A075");
+  const completion = state.queue.pending.find(row => row.payload.type === "rearm-finish").dueUs;
+  assert.equal(completion, start + 3_500_000);
   const restored = JSON.parse(JSON.stringify(state));
-  advance(restored, start + 4_500_000);
+  advance(restored, completion - 1);
+  assert.equal(restored.structures[0].heroSpellReady.A074, original.march);
+  advance(restored, completion);
   const current = restored.structures[0];
   assert.deepEqual([current.heroSpellReady.A073, current.heroSpellReady.A074, current.teleportReadyUs.i230],
     [restored.queue.nowUs, restored.queue.nowUs, restored.queue.nowUs]);

@@ -1,22 +1,23 @@
-import source from "../../../docs/rules/session-and-task-state.json" with { type: "json" };
-import { configuration } from "./content.ts";
+import source from "../v17/seasons.json" with { type: "json" };
 
-export type Season = keyof typeof source.seasonalTasks;
+export type Season = keyof typeof source;
 export type SeasonProgress = { counts: Partial<Record<number, number>>; points: number; nodes: number[]; unlocks: string[] };
 export type Seasons = Record<Season, SeasonProgress>;
 
-export const seasonNames = ["spring", "summer"] as const;
-export const seasonDefinitions = source.seasonalTasks;
+export const seasonNames = ["spring", "summer", "autumn", "winter", "springWar", "summerWar"] as const;
+export const seasonTitles: Record<Season, string> = {spring:"春季本",summer:"夏季本",autumn:"秋季任务",winter:"冬季任务",springWar:"春季战令",summerWar:"夏季战令"};
+type SeasonDefinition = {
+  tasks: Record<string, {"1":string;"2":string;"3":number;"4":number;"5":number;"6":number}>;
+  rewards: Record<string, {"1":number;"2":string;"3"?:number|string;"4"?:number}>;
+};
+export const seasonDefinitions = source as Record<Season, SeasonDefinition>;
 
 export function emptySeasons(): Seasons {
-  return {
-    spring: { counts: {}, points: 0, nodes: [], unlocks: [] },
-    summer: { counts: {}, points: 0, nodes: [], unlocks: [] },
-  };
+  return Object.fromEntries(seasonNames.map((name): [Season, SeasonProgress] => [name, {counts:{},points:0,nodes:[],unlocks:[]}])) as Seasons;
 }
 
 export function creditSeason(seasons: Seasons, season: Season, id: number, amount: number) {
-  if (configuration.deferredSeasonTasks[season].includes(id) || amount <= 0) return 0;
+  if (amount <= 0) return 0;
   const definitions = seasonDefinitions[season];
   const task = definitions.tasks[String(id) as keyof typeof definitions.tasks];
   if (!task) return 0;

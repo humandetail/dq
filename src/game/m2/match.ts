@@ -1,37 +1,62 @@
+import { mapObjects } from "../v17/catalog.ts";
+import { newProgression, masteryId, masteryProgress, masteryHeroes, masteryAttributes, extremeAttributeFragments, trainMastery, eliteBonuses, eliteRewards, type Progression, type EliteBonuses } from "./progression.ts";
 import { advanceEvents, cancelEvent, createEventQueue, scheduleEvent, secondsToMicroseconds as us, type EventQueue } from "../event-queue.ts";
-import { cardTemplates, chestKeys, chestPools, configuration, directBuilds, firelordSkin, firelordSkillSlots, footprintTowers, itemChargeInheritance, itemChargeStacks, itemExclusions, itemFields, items, lumberVouchers, openingChoices, openingResources, ordinaryGoods, pawnGold, prayerBooks, qualificationChains, rarityPools, recipes, recycleRate, summonCards, towerLevels, towerRadius, waveRewards } from "./content.ts";
+import { blackWeightPrice, cardTemplates, chestKeys, chestPools, configuration, directBuilds, firelordSkin, firelordSkillSlots, footprintTowers, itemChargeInheritance, itemChargeStacks, itemExclusions, itemFields, items, lumberVouchers, openingChoices, openingResources, ordinaryGoods, pawnGold, prayerBooks, qualificationChains, rarityPools, recipes, recycleRate, summonCards, towerLevels, towerRadius, waveRewards } from "./content.ts";
 import { buildAnchor, buildFootprint, contains, gridSize, map, mapVersion, overlaps, terrainAllowsConstruction, waypointRegions, type Disk, type Point } from "./map.ts";
-import { alchemistForms, beastmasterBoars, beastmasterHawks, dragonForms, lycanFormRanks, lycanForms } from "./content.ts";
-import { completeRouteSpan, effectiveMoveSpeed, movementCandidates, movementRate, moveUnits, movementStepUs, movementSweep, planRouteSpan, routeSpanPoint, routeSpansOverlap, type Mobile, type RoutePlan, type RouteSpan } from "./movement.ts";
+import { alchemistForms, dragonForms, lycanFormRanks } from "./content.ts";
+import { completeRouteSpan, effectiveMoveSpeed, enemyFacingVector, movementCandidates, movementRate, moveUnits, movementStepUs, movementSweep, planRouteSpan, routeSpanPoint, routeSpansOverlap, type Mobile, type RoutePlan, type RouteSpan } from "./movement.ts";
 import { movingWaveContacts, waveContact } from "./wave-contact.ts";
 import { findApproachPathSteps, findPath, findPathSteps, nearestSpawn, staticSweep } from "./pathfinding.ts";
 import { addHeroExperience, bookExperience, learnHeroSkill, newHero, restoreHeroGrowth, type Hero } from "./hero.ts";
 import { appearanceChoice, appearanceUnlocked, type Appearance, type AppearanceSlot } from "./appearance.ts";
-import { creditSeason, type Season, type Seasons } from "./seasons.ts";
+import { creditSeason, emptySeasons, type Season, type Seasons } from "./seasons.ts";
 import { pointTowerSpell, pointTowerSpellRange, towerSpells } from "./tower-spells.ts";
 import { talentChoices, talentRules, promotionWaves } from "./talents.ts";
-import { challengeGoods, challengeTemplates, drawMysteryStock, mysteryWaves } from "./shops.ts";
-import { blademasterCriticalChance, blademasterCriticalMultiplier, criticalMultipliers, effectiveAttributes, equipmentAttackSpeed, flatAttack, killExperience, physicalDamage, unitBalance, unitTargetType, weaponPhaseDelay, weaponScheduleRate, weapons, welfareGold, wraithCriticalChance, wraithCriticalMultiplier, type Weapon, type WeaponPhase, type WeaponShot, type WeaponTiming } from "./combat.ts";
-import { divineDamageFactor, divineField, divineStars, isDivineBook, type DivineForm } from "./divine.ts";
+import { challengeFamilyCount, challengeTemplates, drawMysteryStock, mysteryWaves } from "./shops.ts";
+import { blademasterCriticalChance, blademasterCriticalMultiplier, coupCriticalChance, coupCriticalMultiplier, criticalMultipliers, effectiveAttributes, equipmentAttackSpeed, flatAttack, killExperience, physicalDamage, unitBalance, unitTargetType, weaponPhaseDelay, weaponScheduleRate, weapons, welfareGold, wraithCriticalChance, wraithCriticalMultiplier, type Weapon, type WeaponPhase, type WeaponShot, type WeaponTiming } from "./combat.ts";
+import { divineDamageFactor, divineField, divineStars, divineForms, fixedDivineBooks, isDivineBook, type DivineForm } from "./divine.ts";
 import { unitMovementType } from "./combat.ts";
 import { enemySpells, type EnemySpellId } from "./enemy-effects.ts";
-import { accuracySkill, isAccuracySkill, isWispOverload, wispOverload, type AccuracySkill, type WispOverload, heroAutoCastOrder, heroSpells, heroSpellTargetMode, type CastableHeroSkill, type HeroSpell, type SpellSweep } from "./hero-spells.ts";
+import { accuracySkill, isAccuracySkill, isWispOverload, wispOverload, type AccuracySkill, type WispOverload, heroAutoCastOrder, heroSpells, heroSpellTargetMode, invokerSequenceSkills, invokerCombinations, type CastableHeroSkill, type HeroSpell, type SpellSweep } from "./hero-spells.ts";
 import itemResources from "../../../docs/rules/item-resources-batch-01.json" with { type: "json" };
 import itemRegeneration from "../../../docs/rules/item-regeneration-batch-01.json" with { type: "json" };
 import { heroExchangeOffers, mallHeroLimit } from "./hero-exchange.ts";
 import { eventBoxCost, eventBoxOffers, eventBoxes } from "./event-boxes.ts";
 import doomRules from "../../../docs/rules/doom-devour-borrowed-skills.json" with { type: "json" };
+import abyssRewards from "../v17/abyss-rewards.json" with { type: "json" };
+import choiceRewards from "../v17/choice-rewards.json" with { type: "json" };
+import activities from "../v17/activities.json" with { type: "json" };
+import versionedHeroSkins from "../v17/hero-skins.json" with { type: "json" };
+import temporaryUnits from "../v17/temporary-units.json" with { type: "json" };
+import { modeWave, normalMode, endlessDamageFactor, type ModeSelection } from "./modes.ts";
 import { enemyTemplateAbilities, waves, welfareTemplates } from "./waves.ts";
 import { heroSweepGeometry, stormHammerRadius, pointSpellRadii, pointSpellRadius, zoneGeometry, monkeyFormation, serpentWardRadius, marchGeometry, wildAxesGeometry, ghostFleetGeometry, calldownSlowRadius } from "./spell-geometry.ts";
 
 type TalentCast = { type: "cast-talent"; towerId?: number };
 
 export type Action = (
+  | { type: "upgrade-lumber-mill" }
+  | { type: "buy-mystery-refresh"; tier: 1 | 2 }
+  | { type: "exchange-fragments" }
+  | { type: "train-mastery"; heroId: string }
+  | { type: "set-mastery-portrait"; enabled: boolean }
+  | { type: "select-endless-wave"; wave: number }
+  | { type: "buy-hero-upgrade"; itemId: "i284" | "i285" | "i292" | "i297" }
+  | { type: "awaken-hero"; itemId: number; towerId: number; direction: "STR" | "AGI" | "INT" | "attack" | "scepter" }
+  | { type: "evolve-sword"; itemId: number; swordId: number; resultId: string }
+  | { type: "choose-item-reward"; itemId: number; resultId: string }
+  | { type: "claim-owned-choice"; kind: "SR" | "divine" | "artifact"; resultId: string }
+  | { type: "spin-roulette" }
+  | { type: "buy-kill-reward"; offer: string }
+  | { type: "forge-equipment"; offer: string }
+  | { type: "select-abyss-hero"; towerId: number }
   | { type: "unit-order"; unitId: number; order: "hold" | "attack-move" | "patrol" | "follow"; point?: Point; targetId?: number }
   | { type: "move-worker"; point: Point }
   | { type: "stop-worker" }
   | { type: "focus-target"; towerId: number; targetId?: number }
+  | { type: "detonate-mine"; towerId: number; mineId: number }
   | { type: "set-auto-mode"; towerId: number; key: string; enabled: boolean }
+  | { type: "set-invoker-sequence"; towerId: number; sequence: string }
   | { type: "choose-talent"; choice: string }
   | { type: "claim-worker-benefit" }
   | { type: "toggle-worker-sharing" }
@@ -81,9 +106,9 @@ export type Action = (
   | { type: "cancel-construction"; towerId: number }) & { queued?: boolean };
 
 type Command = { id: string; matchId: string; action: Action };
-type Result = { ok: true; createdId?: number; eventReward?: { currency: "fragments" | "score"; amount: number }; divineBook?: DivineForm | "ineligible" | "max-stars" | "failed" } |
+type Result = { ok: true; createdId?: number; weightMultiplier?: 1 | 2 | 3; eventReward?: { currency: "fragments" | "score"; amount: number }; divineBook?: DivineForm | "ineligible" | "max-stars" | "failed" } |
   { ok: false; reason: "opening" | "placement" | "resources" | "missing" | "full" | "materials" | "closed" | "learning" | "range" | "stock" | "cooldown" | "equipment" };
-type WeaponRateEffect = "fleetAura" | "bladeStormHasteUs" | "doomBloodlust" | "bloodlust" | "overpower" | "axeBloodlustUntilUs" | "strafeUntilUs" | "frenzyUntilUs" | "armorFrostUntilUs" | "thunderClap" | "untouchable" | "i721" | "pressTheAttack" | "focusFire";
+type WeaponRateEffect = "bladelessHasteUs" | "fleetAura" | "bladeStormHasteUs" | "doomBloodlust" | "bloodlust" | "overpower" | "axeBloodlustUntilUs" | "strafeUntilUs" | "frenzyUntilUs" | "armorFrostUntilUs" | "thunderClap" | "untouchable" | "i721" | "pressTheAttack" | "focusFire";
 type ArtilleryTarget = { point: Point } | { objectId: number };
 type DoomProjectile = { type: "doom-projectile"; towerId: number; targetId: number; source: Point & { id: number };
   position: Point; expiresUs?: number; travelUs: number } &
@@ -110,6 +135,99 @@ type TideProjectile = { type: "tide-projectile"; towerId?: number; targetId: num
   position: Point; expiresUs: number; travelUs: number; skillId: "T276" | "T278"; rank: number };
 type RazorStorm = Point & { id: number; towerId: number; intervalUs: number; untilUs: number; inFlight: number; targetId?: number };
 type MatchEvent =
+  | { type: "abyss-enemy-channel"; enemyId: number; skill: "N550"|"N563"; untilUs: number }
+  | { type: "abyss-blast"; point: Point; kind: "pugna"|"sun"|"meteor"; stage: number }
+  | { type: "abyss-drain"; enemyId: number; targetId: number; remaining: number }
+  | { type: "abyss-storm"; enemyId: number; token: number; step: number; elapsed: number; interval: number }
+  | { type: "abyss-swarm"; enemyId: number; token: number; step: number; count: number }
+  | { type: "abyss-swarm-return"; enemyId: number; token: number; remove: boolean }
+  | { type: "abyss-guard-end"; enemyId: number; untilUs: number }
+  | { type: "abyss-unit-debuff-end"; towerId: number; kind: "wing"|"banish"; untilUs: number }
+
+  | { type: "abyss-prepare" }
+  | { type: "abyss-fight" }
+  | { type: "abyss-birth" }
+  | { type: "abyss-timeout" }
+  | { type: "abyss-rebirth"; point: Point }
+  | { type: "abyss-chicken" }
+  | { type: "abyss-contact" }
+
+  | { type: "endless-start" }
+  | { type: "endless-choice-end" }
+  | { type: "endless-shop-close" }
+  | { type: "sword-armor-end"; enemyId: number; untilUs: number }
+  | { type: "feather-arrow"; towerId: number; targetId: number; sourceId: number; source: Point; position: Point; travelUs: number }
+  | { type: "endless-next" }
+  | { type: "endless-spawn" }
+  | { type: "endless-stop" }
+  | { type: "whirling-end"; enemyId: number; towerId: number; token: number }
+  | { type: "timber-overload-end"; towerId: number; untilUs: number }
+  | { type: "chakram"; towerId: number }
+  | { type: "nature-tree-end"; id: number }
+  | { type: "nature-aura-end"; towerId: number }
+  | { type: "tree-cut-end"; towerId: number; untilUs: number }
+  | { type: "living-armor-end"; towerId: number; token: number }
+  | { type: "overgrowth-tick"; towerId: number; targets: number[]; step: number; token: number }
+
+  | { type: "demon-form-end"; towerId: number; untilUs: number }
+  | { type: "demon-image-sync"; towerId: number }
+  | { type: "will-o-wisp"; towerId: number; token: number; point: Point; remaining: number }
+  | { type: "napalm-end"; enemyId: number; sourceId: number }
+  | { type: "flamebreak"; towerId: number }
+  | { type: "bat-burn"; towerId: number; targetId: number; source: Point & { id: number }; remaining: number }
+  | { type: "firefly-intro"; towerId: number }
+  | { type: "firefly-start"; towerId: number; rank: number }
+  | { type: "firefly-pulse"; id: number }
+  | { type: "cold-feet"; towerId: number; targets: number[]; step: number }
+  | { type: "chilling-touch-end"; towerId: number; untilUs: number }
+  | { type: "ice-vortex"; towerId: number }
+  | { type: "ice-vortex-end"; enemyId: number }
+  | { type: "ice-blast-flight"; towerId: number; point: Point; distance: number; travelUs: number }
+  | { type: "ice-blast-impact"; towerId: number; point: Point; distance: number }
+  | { type: "ice-blast-tick"; towerId: number; targets: number[]; damage: number; threshold: number; step: number }
+  | { type: "ghoul-rage-end"; towerId: number; untilUs: number }
+  | { type: "open-wounds-end"; enemyId: number; untilUs: number }
+  | { type: "troll-speed-end"; towerId: number; token: number; kind: "trollFervor" | "trollFocus" }
+  | { type: "troll-bash"; enemyId: number }
+  | { type: "pudge-hook"; towerId: number }
+  | { type: "hook-soul-expire"; enemyId: number }
+  | { type: "pudge-rot" | "pudge-rot-aura" | "pudge-regen"; towerId: number }
+  | { type: "dismember"; towerId: number; token: number; damage: number; targets: number[]; step: number }
+  | { type: "queen-poison-end"; enemyId: number; untilUs: number }
+  | { type: "sonic-rebate"; towerId: number }
+  | { type: "queen-blink"; towerId: number; point: Point }
+  | { type: "techies-scan" }
+  | { type: "land-mine-explode"; mineId: number }
+  | { type: "arc-flux"; towerId: number; targetId: number; point: Point; skillId: "A334" | "A357"; step: number }
+  | { type: "flux-slow-end"; enemyId: number; untilUs: number }
+  | { type: "magnetic-field"; id: number }
+  | { type: "midnight-pulse"; towerId: number; source: Point & { id: number }; rank: number; step: number }
+  | { type: "black-hole"; id: number }
+  | { type: "eidolon-split"; unitId: number }
+  | { type: "burrow-impact"; towerId: number; point: Point; token: number }
+  | { type: "burrow-lift"; targets: number[]; token: number; step: number }
+  | { type: "sand-storm"; towerId: number }
+  | { type: "epicenter"; towerId: number; token: number; step: number }
+  | { type: "arcane-bolt"; towerId: number; targetId: number; position: Point; visual: "q097" | "q107" }
+  | { type: "ancient-seal-end"; enemyId: number; untilUs: number }
+  | { type: "mystic-flare"; towerId: number; lane: 1 | 2; token: number; point: Point; damage: number; step: number }
+  | { type: "purification-hit"; towerId: number; point: Point; damage: number }
+  | { type: "omni-buff-end"; targetId: number; kind: "purification" | "heavenlyGrace" | "centaurStrength" | "centaurInnerFire" | "centaurBerserk"; token: number }
+  | { type: "guardian-angel-end"; targetId: number; sourceId: number; untilUs: number }
+  | { type: "chronosphere"; sphereId: number }
+  | { type: "time-lock-end"; enemyId: number; token: number }
+  | { type: "riki-tricks"; towerId: number }
+  | { type: "priestess-star-hit"; towerId: number; damage: number; targets: number[] }
+  | { type: "priestess-star-second"; towerId: number; damage: number; point: Point }
+  | { type: "priestess-aura"; towerId: number; token: number; skillId: "A290" | "A291" }
+  | { type: "priestess-buff-end"; targetId: number; skillId: "A290" | "A291" }
+  | { type: "priestess-leap"; towerId: number; token: number; step: number }
+  | { type: "phoenix-spirits" | "phoenix-ray" | "phoenix-supernova" | "natures-aid" | "frozen-sigil"; towerId: number }
+  | { type: "storm-remnant"; towerId: number; remnantId: number }
+  | { type: "ball-lightning"; towerId: number }
+  | { type: "overload-end"; enemyId: number; untilUs: number }
+  | { type: "assassinate-projectile"; towerId: number; targetId: number; source: Point & { id: number }; position: Point; travelUs: number; rank: number; missile: "T414" | "T418" | "T397" }
+  | { type: "earthshaker-aftershock"; towerId: number }
   | DoomProjectile
   | ExorcismEvent
   | BountyProjectile
@@ -121,6 +239,25 @@ type MatchEvent =
   | { type: "tide-wave-expire"; sourceId: number; towerId: number }
   | { type: "tide-corrosion-end"; enemyId: number; untilUs: number }
   | { type: "ravage-step"; token: number; targets: number[]; stuns: number[]; step: number; rank: number }
+  | { type: "walrus-flight"; flightId: number }
+  | { type: "invoker-cooldown"; towerId: number }
+  | { type: "invoker-prepare"; towerId: number; token: number; step: number }
+  | { type: "sun-strike"; towerId: number; point: Point; damage: number; skin: boolean }
+  | { type: "alacrity-end"; targetId: number; sourceId: number; untilUs: number }
+  | { type: "ghost-walk-end"; towerId: number; untilUs: number }
+  | { type: "cold-snap-end"; towerId: number; untilUs: number }
+  | { type: "cold-snap-stun"; targetId: number; position: Point; travelUs: number; expiresUs: number }
+  | { type: "emp-charge"; towerId: number }
+  | { type: "meteor-land"; towerId: number; point: Point; dx: number; dy: number; wexRank: number; fireRank: number; skin: boolean }
+  | { type: "meteor-roll"; towerId: number }
+  | { type: "tornado-lift"; towerId: number; targetId: number; token: number; step: number }
+  | { type: "blast-control"; targetId: number; iceRank: number; wexRank: number }
+  | { type: "blast-slow-end"; targetId: number; untilUs: number }
+  | { type: "ice-wall-tick"; wallId: number }
+  | { type: "forge-corrosion-end"; targetId: number; untilUs: number }
+  | { type: "walrus-slow-end"; enemyId: number; untilUs: number }
+  | { type: "ice-shards"; towerId: number }
+  | { type: "ice-barrier"; barrierId: number }
   | { type: "impale-lift"; token: number; targets: number[]; step: number }
   | { type: "lion-hex-tail"; towerId: number; point: Point }
   | { type: "lion-carrier-expire"; towerId: number; sourceId: number; targetId: number; skillId: "T405" | "T406"; point: Point; mana: number }
@@ -162,6 +299,14 @@ type MatchEvent =
   | { type: "witch-curse"; curseId: number; final: boolean }
   | { type: "death-ward-area"; towerId: number; point: Point; amount: number }
   | { type: "movement" }
+  | { type: "giant-ring"; towerId: number }
+  | { type: "templar-buff-end"; towerId:number; skillId:"A383"|"A384"; untilUs:number }
+  | { type:"death-coil"; towerId:number;source:Point & {id:number;templateId:string};targets:number[];damage:number;step:number }
+  | { type:"aphotic-end";towerId:number;untilUs:number }
+  | { type:"elder-stomp";towerId:number;source:Point & {id:number;templateId:string};targets:number[];damage:number }
+  | { type:"elder-spirit-cast";unitId:number;skillId:"A390"|"A392" }
+  | { type:"nethertoxin";towerId:number;point:Point;step:number }
+  | { type: "roulette-spin" }
   | { type: "move-route"; enemyId: number }
   | { type: "disease-tick" | "poison-tick"; towerId: number; enemyId: number }
   | { type: "native-slow-scan"; towerId: number }
@@ -285,6 +430,7 @@ type MatchEvent =
   | { type: "shadow-wind-expire"; auraId: number }
   | { type: "shadow-wind-boundary"; enemyId: number }
   | { type: "nether-blast"; towerId: number; point: Point; damage: number; visual: "WispExplode" | "PsiWave" }
+  | { type: "light-strike-intelligence"; point: Point; radius: number; damage: number; source: Point & { id: number; templateId: string } }
   | { type: "decrepify-end"; enemyId: number; untilUs: number }
   | { type: "life-drain-tick"; towerId: number }
   | { type: "fatal-bonds-expire"; groupId: number }
@@ -335,10 +481,17 @@ type MatchEvent =
   | { type: "welfare-end"; index: number }
   | { type: "challenge-spawn"; challengeId: number }
   | { type: "boss-timeout" }
+  | { type: "lumber-mill-income" }
+  | { type: "lumber-mill-upgraded" }
   | { type: "command"; command: Command }
   | { type: "finish-construction"; towerId: number };
 
 export type Enemy = Mobile & {
+  ogreBlastUntilUs?: number;
+  zeusCloudUntilUs?: number;
+  naturalOrder?: {rank:number;untilUs:number};
+  meldArmor?: {rank:number;untilUs:number};
+  coldSnap?: { towerId: number; untilUs: number; readyUs: number };
   routeSpan?: RouteSpan;
   replica?: true;
   overdraftLife?: number;
@@ -349,6 +502,16 @@ export type Enemy = Mobile & {
   bristleGoo?: Record<number, { stacks: number; timerId: number }>;
   bristleGooArmor?: { level: number; value: number };
   firestormBurn?: { timerId: number; towerId: number; source: Point & { id: number }; rank: number; untilUs: number; nextUs: number };
+  abyssGuard?: {kind:"magic"|"physical";untilUs:number};
+  abyssRefraction?: {charges:number;untilUs:number};
+  abyssRageUntilUs?: number;
+  abyssStormToken?: number;
+  dragonSwarm?: {token:number;ids:number[];returning:boolean};
+  swarmOwnerId?: number;
+  whirling?: Record<number, { amount: number; token: number }>;
+  napalm?: Record<number, { stacks: number; untilUs: number; timerId: number; intelligence: number }>;
+  batBurn?: { timerId: number };
+  hookSoul?: { ownerId: number; targetId: number; damage: number; scale: number; linked?: true };
   unitId: string;
   points: number;
   hp: number;
@@ -367,8 +530,10 @@ export type Enemy = Mobile & {
   bountyArmor?: { amount: number; untilUs: number; timerId: number };
   shadowWindTimer?: number;
   doomCurse?: { token: number; untilUs: number; suppressed: string[] };
+  ancientSealUntilUs?: number;
   soulBurn?: { timerId: number; untilUs: number; casterId: number; casterTemplate: string;
     casterPoint: Point; itemId: "i224" | "i226"; total: number; dispelled?: true };
+  swordArmor?: {amount: number; untilUs: number};
   bearRootLockUntilUs?: number;
   stormHammerMarkUntilUs?: number;
   lastSpellUs?: number;
@@ -392,6 +557,7 @@ export type Enemy = Mobile & {
   howlArmor?: { amount: number; expiresUs: number };
   corrosion?: { value: number; untilUs: number };
   nativeCorrosion?: { value: 10 | 25 | 40; untilUs: number };
+  forgeCorrosionUntilUs?: number;
   wave: number;
   welfare?: true;
   challengeId?: number;
@@ -417,7 +583,7 @@ type BookId = typeof prayerBooks[number]["id"];
 type Book = { id: number; bookId: BookId; slot: number; charges: number };
 
 type Card = { id: number; card: string; slot: number | null; point: Point; hp: number; charges: number; invulnerable?: true; bound?: true };
-type Item = { id: number; itemId: string; slot: number | null; point: Point; charges: number; towerId?: number;
+type Item = { eternalAttribute?: "STR" | "AGI" | "INT"; id: number; itemId: string; slot: number | null; point: Point; charges: number; towerId?: number;
   hp?: number; invulnerable?: true; pawnable?: boolean };
 const itemInitialLife = 75;
 
@@ -426,6 +592,8 @@ type NightMarker = "T214" | "T215" | "T255" | "T256" | "T257" | "T258";
 type NightHunter = { registered?: true; marks: NightMarker[]; attackRank: number; speedRank: number; personalTimer?: number };
 type Construction = Disk & {
   id: number;
+  abyssHidden?: true;
+  abyssMobile?: true;
   templateId: string;
   population: number;
   qualification: string | null;
@@ -433,6 +601,9 @@ type Construction = Disk & {
   nightHunter?: NightHunter;
   tideWaveScepter?: true;
   fingerStacks?: number;
+  zeusFeedbackInt?: number;
+  essenceCapacityGranted?: number;
+  willOWispToken?: number;
   fingerDisplayUntilUs?: number;
   fingerDisplayPoint?: Point;
   attack?: { targetId?: number; readyUs: number; winding: boolean; startedUs: number; flameBonus?: number;
@@ -454,7 +625,7 @@ type Construction = Disk & {
   untouchable?: { attackSlow: number; movement: number; untilUs: number };
   weakAttackUntilUs?: number;
   pressTheAttackTarget?: number;
-  pressTheAttack?: { rank: number; untilUs: number };
+  pressTheAttack?: { rank: number; untilUs: number; startedUs?: number };
   duel?: { targetId: number; timerId: number; untilUs: number; point: Point; skin: boolean; dead?: true };
   duelWins?: number;
   divineEffects?: Record<string, { rank: number; untilUs: number; readyUs: number }>;
@@ -496,7 +667,7 @@ type Construction = Disk & {
   relicHits?: number;
   glowCharge?: 0 | 1;
   ashMarks?: number;
-  controlEquipmentReady?: Partial<Record<"i276" | "i281", number>>;
+  controlEquipmentReady?: Partial<Record<"i276" | "i281" | "i800", number>>;
   heroSpellReady?: Partial<Record<HeroSpell, number>>;
   towerSpellReady?: Record<string, number>;
   heroCastUntilUs?: number;
@@ -507,12 +678,13 @@ type Construction = Disk & {
   flak?: { timerId: number; remaining: number };
   calldown?: Partial<Record<"first" | "second", number>>;
   deathWardId?: number;
+  deathWardIds?: number[];
   focusCycleReductionUs?: number;
   focusRestoreTimer?: number;
   focusRecoveryUntilUs?: number;
   focusFire?: { untilUs: number; sourceId: number; rank: number };
   searingChains?: EmberCycle & { targets: number[] };
-  flameGuard?: EmberCycle;
+  flameGuard?: EmberCycle & { startedUs?: number };
   firestorm?: EmberCycle & Point;
   pit?: EmberCycle & Point;
   deathAuraCount?: number;
@@ -524,11 +696,20 @@ type Construction = Disk & {
   ionShellTarget?: number;
   leashToken?: number;
   summon?: { ownerId: number; attack: number; speed: number; green: number; blue: number; red?: number; skillId?: string;
+    range?: number; mobile?: true; mobileLayer?: "ground" | "fly";
+    arcDouble?: { baseAttack: number };
+    eidolon?: { hits: number; canSplit: boolean; expiresUs: number };
+    feastRank?: number;
+    soulEdge?: { rank: number; agility: number };
+    spiritImage?: { baseAttack: number; expiresUs: number };
+    voidRanks?: { walk: number; lock: number }; voidWalker?: { used?: true };
     independent?: true; illusion?: true; criticalItems?: string[]; intervalReduction?: number;
+    birthBenefits?: { attack: number; speed: number };
+    illusionStats?: { attributes?: Hero["natural"]; lifeMaximum: number; lifeRegenBonus: number; manaMaximum?: number; manaRegen?: number; masteryManaAura?: 5 };
     output?: number; damageTaken?: number; criticalRank?: number; spectreRank?: number; wraithCritRank?: number; blademasterCritRank?: number;
     swordCleaveRank?: number; moonGlaiveRank?: number; shadowDance?: { rank: number; attributes: number }; overpowerRank?: number; doomOverpowerRank?: number;
     manaBreak?: true; manaCounter?: true; wildHowlRank?: number; beastmasterHasteRank?: number;
-    phantom?: { forkRank: number; edgeRank: number; agility: number; counted: boolean };
+    phantom?: { forkRank: number; edgeRank: number; agility: number; counted: boolean; agilityGift?: 50 };
     projectileGroup?: { extra: number; range: number; speed: number; budget?: number } };
   spiritBear?: { id?: number; stored?: number[] };
   bear?: { timerId?: number; inheritedAttack: number; scepter: boolean; gear: Record<number, number> };
@@ -547,7 +728,7 @@ type Construction = Disk & {
   lycanShape?: HeroTransformation;
   goblinGreed?: { timerId: number; accumulated: number };
   goblinGreedGold?: number;
-  berserkerBlood?: { timerId: number; tier: number };
+  berserkerBlood?: { timerId: number; tier: number; attack?: number };
   innerVitality?: { timerId: number; remaining: number };
   rearmTimer?: number;
   wolfOrder?: { type: "move"; point: Point; path: Point[] } | { type: "attack"; targetId: number; path: Point[] };
@@ -560,7 +741,18 @@ type Construction = Disk & {
   blackKingBarReadyUs?: number;
   soulBurnReadyUs?: number;
   mirrorReadyUs?: number;
-  bloodlust?: { untilUs: number; amount: number };
+  festivalReady?: Partial<Record<"i341"|"i343",number>>;
+  refraction?: {attack:number;untilUs:number};
+  psiBladesUntilUs?: number;
+  psiBladeDamage?: number;
+  psiCarrier?: {id:number;untilUs:number};
+  meld?: {rank:number};
+  aphotic?: {rank:number;untilUs:number};
+  mistCurseReadyUs?: number;
+  elderSpiritId?: number;
+  giantRingTimer?: number;
+  bladelessHasteUs?: number;
+  bloodlust?: { untilUs: number; amount: number; modelScale?: number };
   overpower?: { untilUs: number; sourceId: number; rank: number };
   furySwipes?: { count: number; amount: number; untilUs: number; timerId: number };
   enrageUntilUs?: number;
@@ -584,6 +776,73 @@ type Construction = Disk & {
   illuminateCharge?: { point: Point; orb: Point; startedUs: number; maxUs: number; timerId: number };
   doomFrost?: { token: number; targetId: number };
   doomDrain?: { untilUs: number; bonus: number };
+  aftershockTimer?: number;
+  stormRemnants?: (Point & { id: number; timerId: number; checks: number; visual: "q070" | "q073" })[];
+  overload?: true;
+  ballLightning?: Point & { timerId: number; dx: number; dy: number; steps: number; total: number; hit: number[]; visual: "q071" | "q072" };
+  walrusPunchRank?: number;
+  walrusArmReadyUs?: number;
+  invoker?: { balls: ("A285" | "A286" | "A287")[]; inactiveBalls?: number[]; nextBall: number; slots: string[]; nextSlot: number; alacrityTargetId?: number;
+    sequence?: string; sequenceIndex?: number; preparing?: number };
+  alacrity?: { sourceId: number; untilUs: number; attack: number; speed: number };
+  priestessAuras?: Partial<Record<"A290" | "A291", { rank: number; untilUs: number; token: number }>>;
+  priestessBuffs?: Partial<Record<"A290" | "A291", Record<number, { rank: number; untilUs: number }>>>;
+  priestessLeap?: { token: number; height: number };
+  rikiTricks?: { timerId: number; step: number };
+  flamebreak?: Point & { timerId: number; dx: number; dy: number; remaining: number; total: number; height: number };
+  fireflyIntro?: { timerId: number; step: number };
+  chillingTouch?: { untilUs: number; damage: number };
+  iceVortexTimer?: number;
+  abyssStunUntilUs?: number;
+  abyssDegenerationUntilUs?: number;
+  abyssWingUntilUs?: number;
+  abyssBanishUntilUs?: number;
+  timberOverloadUntilUs?: number;
+  soulBladeCharges?: number;
+  wanxiang?: {untilUs: number; readyUs: number; stackReadyUs: number};
+  treeCut?: { stacks: number; untilUs: number };
+  natureAuraUntilUs?: number;
+  livingArmorTargetId?: number;
+  livingArmor?: Record<number, { attack: number; untilUs: number }>;
+  overgrowthToken?: number;
+  chakram?: Point & { timerId: number; dx: number; dy: number; remaining: number; step: number; idle: number; startedUs: number; returning: boolean; rank: number; damage: number };
+  demonForm?: { untilUs: number; rank: number; skin: boolean };
+  ghoulRage?: { untilUs: number; attack: number };
+  trollFervor?: Record<number, { amount: number; untilUs: number }>;
+  trollFocus?: Record<number, { amount: number; untilUs: number }>;
+  trollFervorFxUntilUs?: number;
+  pudgeHook?: { timerId: number; origin: Point; head: Point; dx: number; dy: number; segments: Point[]; returning: boolean; rank: number; caught?: true };
+  hookSoulId?: number;
+  rot?: { timerId: number; auraTimer: number };
+  rotRegen?: { timerId: number; ticks: number };
+  fleshKills?: number;
+  dismemberToken?: number;
+  painStacks?: number;
+  arcDoubleId?: number;
+  magneticTarget?: Point;
+  blackHoleId?: number;
+  burrowToken?: number;
+  epicenterToken?: number;
+  sandStorm?: { timerId: number; pulses: number };
+  mysticFlareIds?: Partial<Record<1 | 2, number>>;
+  chronosphereId?: number;
+  purificationTargetId?: number;
+  heavenlyGraceTargetId?: number;
+  purification?: { token: number; bonus: number; untilUs: number };
+  heavenlyGrace?: { token: number; attribute?: "STR" | "AGI" | "INT"; amount: number; armor: number; untilUs: number };
+  centaurStrength?: { token: number; amount: number; untilUs: number };
+  centaurInnerFire?: { token: number; armor: 5; untilUs: number };
+  centaurBerserk?: { token: number; damageTaken: 2; untilUs: number };
+  guardianAngel?: Record<number, { rank: number; untilUs: number }>;
+  ghostWalk?: { untilUs: number; iceRank: number };
+  emp?: Point & { timerId: number; step: number; visual: "q083" | "q092" };
+  meteor?: Point & { timerId: number; dx: number; dy: number; remaining: number; step: number; damage: number; visual: "q079" | "q088" };
+  iceShards?: Point & { timerId: number; dx: number; dy: number; step: number };
+  frozenSigil?: Point & { timerId: number; untilUs: number; visual: string };
+  naturesAid?: { timerId: number; untilUs: number };
+  fireSpirits?: { timerId: number; origin: Point; point: Point; step: number; lifeCost: number; visual: "q076" | "q077" };
+  sunRay?: { timerId: number; angle: number; templateId: string };
+  supernova?: { timerId: number; pulses: number; untilUs: number; skillId: "A260" | "A263"; visual: "b186" | "b187" };
   doomTotem?: { untilUs: number; scale: number };
   exorcismToken?: number;
   tidebringerTimer?: number;
@@ -603,7 +862,8 @@ type Construction = Disk & {
   axeFailures?: number;
   axeRebateTimer?: number;
   jingu?: { count: number; rank?: number; untilUs?: number; displayUntilUs?: number };
-  teleportReadyUs?: Partial<Record<"i207" | "i230", number>>;
+  jinguWaveDamage?: number;
+  teleportReadyUs?: Partial<Record<"i207" | "i230" | "i236", number>>;
   teleportTimer?: number;
   spellImmunity?: { sourceId: number; carrierUntilUs: number; untilUs: number };
   manaMaximum?: number;
@@ -623,6 +883,46 @@ type Construction = Disk & {
 };
 
 export type Match = {
+  progression?: Progression;
+  eliteBonuses?: EliteBonuses;
+  extremeStartingClears?: number;
+  extremeStartingBossKills?: number;
+  progressionBossRewarded?: true;
+
+  abyss?: { round: number; dragonLayer: number; tries: number; phase: "preparing"|"fighting"|"intermission"|"rebirth";
+    timerId: number; deadlineUs: number; heroId?: number; bossId?: number; remainingHp?: number;
+    rankTimeUs: number; damage: number; helps?: number; musicStartedUs?: number; positions: Record<number, Point> };
+  mode?: ModeSelection;
+  battleStage?: "main" | "endless" | "abyss";
+  endlessWave?: number;
+  endlessStartWave?: number;
+  endlessSelection?: { opensUs: number; deadlineUs: number; timerId: number };
+  extremeChallengeUsed?: true;
+  knifeUpgradePurchased?: true;
+  knifeUpgradeUsed?: true;
+  awakeningPurchases?: number;
+  scepterStonePurchases?: number;
+  itemRewardClaims?: string[];
+  ownedChoiceClaims?: string[];
+  starStoneUsed?: true;
+  breakthroughVoucherUsed?: true;
+  spentKills?: number;
+  lumberMill?: { research: number; readyUs?: number };
+  forgingPurchases?: number;
+  forgingTokens?: number;
+  lanterns?: (Point & {id:number;templateId:"q094"|"q095";lit?:true})[];
+  lanternRewarded?: true;
+  drumGoldRemaining?: number;
+  drumLumberRemaining?: number;
+  roulette?: { tier: number; tokens: number; position: number;
+    offers: {kind:"item"|"gold"|"lumber"|"score"; itemId?:string; amount:number}[];
+    spin?: {step:number;max:number;timerId:number} };
+  endlessUnitId?: string;
+  bossKills?: number;
+  workerHidden?: true;
+  walrusFlights?: Record<number, Point & { towerId: number; targetId: number; height: number; attack: number; step: number; timerId: number }>;
+
+  iceBarriers?: Array<Point & { id: number; towerId: number; rank: number; points: Point[]; skin: boolean; untilUs: number; timerId: number }>;
   razorStorms?: Record<number, RazorStorm>;
   worldNight?: boolean;
   movementAnchorUs?: number;
@@ -665,6 +965,7 @@ export type Match = {
   seasonScore?: number;
   seasonRevision?: number;
   seasonalFourHeroes?: true;
+  seasonalSacrificeMax?: true;
   seasonalOverdraftSurvival?: true;
   seasonalChallengeUnlocks?: number;
   transmuteReadyUs?: number;
@@ -687,6 +988,9 @@ export type Match = {
   mysteryShopOpen: boolean;
   mysteryStock?: Record<string, number>;
   mysteryRefreshed?: boolean;
+  mysteryRefreshUsed?: number;
+  mysteryRefreshTokens?: 0 | 1;
+  mysteryRefreshClaims?: (1 | 2)[];
   challengeStock?: Record<string, number>;
   challengeStages?: number[];
   challengeReadyUs?: number;
@@ -702,8 +1006,9 @@ export type Match = {
   kills?: number;
   equipmentBurnTimer?: number;
   battleAnimations?: (Point & { atUs: number; unitId: string;
-    kind: "death" | "revive" | "heal-link" | "weapon-link" | "spell-link" | "artillery-impact" | "stomp-impact" | "relocation-impact" | "model-effect" | "ice-shard";
-    target?: Point; enemyId?: number; durationUs?: number })[];
+    kind: "death" | "revive" | "heal-link" | "weapon-link" | "spell-link" | "artillery-impact" | "stomp-impact" | "relocation-impact" | "model-effect" | "ice-shard" | "walrus-caption";
+    target?: Point; enemyId?: number; allyId?: number; durationUs?: number; instanceId?: number; opacity?: number; scale?: number;
+    attachment?: "origin" | "head" | "overhead" | "chest" | "hand left" | "hand right" })[];
   damageEvents?: { atUs: number; x: number; y: number; amount: number }[];
   recentHits?: { atUs: number; x: number; y: number; targetId: number; casterId: number; ownerId?: number; sourceTemplate?: string; amount: number; deadUnitId?: string }[];
   dragonImprints?: Record<number, { towerId: number; point: Point; untilUs: number; period: number }>;
@@ -723,11 +1028,20 @@ export type Match = {
   ghostFleets?: Record<number, { towerId: number; source: Point; point: Point; amount: number;
     visual: "T079" | "T080"; seen: number[] }>;
   shadowWindAuras?: Record<number, Point & { untilUs: number }>;
+  iceWalls?: Record<number, { towerId: number; startedUs: number; untilUs: number; iceRank: number; fireRank: number;
+    visual: "q081" | "q090"; segments: (Point & { id: number })[] }>;
   lifeDrains?: Record<number, LifeDrain>;
   fatalBonds?: Record<number, { members: number[]; untilUs: number }>;
   fatalBondsCarrier?: Point & { id: number; untilUs: number };
   upheavalAuras?: Record<number, UpheavalAura>;
   freezingFields?: Record<number, { towerId: number; point: Point; rank: number; endsUs: number; carrierIds: [number, number, number] }>;
+  natureTrees?: Record<number, Point & { untilUs: number }>;
+  fireflyZones?: Record<number, Point & { towerId: number; rank: number; pulses: number; carrierId: number }>;
+  techiesMines?: Record<number, Point & { towerId: number; kind: "land" | "remote" | "stasis"; rank: number; placedUs: number; detonating?: true }>;
+  techiesScan?: number;
+  magneticFields?: Record<number, Point & { towerId: number; untilUs: number; skillId: "A335" | "A358"; haste: number }>;
+  blackHoles?: Record<number, Point & { towerId: number; timerId: number; damage: number; step: number; targets: number[] }>;
+  chronospheres?: Record<number, Point & { towerId: number; timerId: number; startedUs: number; step: number; targets: number[] }>;
   overdraftOpen: boolean;
   overdraftPoints?: number;
   activeOverdraft?: number;
@@ -747,20 +1061,27 @@ function creditTask(state: Match, season: Season, id: number, amount = 1) {
   if (score) state.seasonScore = (state.seasonScore ?? 0) + score;
 }
 
-export function newMatch(matchId: string, seed: number, seasons?: Seasons): Match {
+export function newMatch(matchId: string, seed: number, seasons?: Seasons, mode: ModeSelection = normalMode, progression: Progression = newProgression()): Match {
   const queue = createEventQueue<MatchEvent>();
   scheduleEvent(queue, movementStepUs, { type: "movement" }, movementStepUs);
-  scheduleEvent(queue, waves[0].startUs, { type: "start-wave", index: 0 });
+  scheduleEvent(queue, us(20), { type: "lumber-mill-income" }, us(20));
+  scheduleEvent(queue, modeWave(0,mode).startUs, { type: "start-wave", index: 0 });
   scheduleEvent(queue, us(120), { type: "worker-benefit" }, us(120));
   scheduleEvent(queue, us(5), { type: "worker-benefit" });
   scheduleEvent(queue, us(120), { type: "world-night-change" }, us(120));
   const state: Match = {
+    progression: structuredClone(progression),
+    eliteBonuses: eliteBonuses(mode.mode === "elite" ? progression.eliteItems : []),
+    extremeStartingClears: progression.extremeCleared,
+    extremeStartingBossKills: progression.extremeBossKills,
+    mode: {...mode}, battleStage: "main",
+    lumberMill: { research: 0 },
     matchId, mapVersion, seed: seed >>> 0, randomState: seed >>> 0, queue, worldNight: false,
     clock: { targetUs: 0, fractionUs: 0, speed: 1, paused: false },
-    phase: "running", rulesMode: "team-one", vipGoldStarted: true, waveRewardSlots: [0, 0, 0, 0, 0], worker: { ...map.worker }, approach: null, wave: 0, batch: 0, totalArrivals: 0, bossArrivalUs: null, bossDeadlineUs: null, nextId: 1,
+    phase: "running", rulesMode: "personal", vipGoldStarted: true, waveRewardSlots: [0, 0, 0, 0, 0], worker: { ...map.worker }, approach: null, wave: 0, batch: 0, totalArrivals: 0, bossArrivalUs: null, bossDeadlineUs: null, nextId: 1,
     openingCard: null, openingCandidates: [...openingChoices], openingChoicesUnlocked: false, cards: [], inventory: [], books: [], shopRestock: {}, ...openingResources,
     blackWeights: Object.fromEntries(configuration.cardPools.SR.map(id => [id, 100])), luckLevel: 0, population: 0,
-    challengeShopOpen: false, qualificationShopOpen: false, mysteryShopOpen: false,
+    challengeShopOpen: false, qualificationShopOpen: false, mysteryShopOpen: false, mysteryRefreshUsed: 0, mysteryRefreshTokens: 1,
     overdraftOpen: false, enemies: [], structures: [], commandResults: {}, spawner: null,
   };
   for (let index = 0; index < waveRewards.length * 4; index++) roll(state);
@@ -769,9 +1090,19 @@ export function newMatch(matchId: string, seed: number, seasons?: Seasons): Matc
     state.openingCandidates = Array.from({ length: 4 }, () =>
       eligible.splice(Math.floor(roll(state) * eligible.length), 1)[0]);
   }
-  if (seasons) state.seasons = structuredClone(seasons);
+  state.seasons = {...emptySeasons(), ...structuredClone(seasons)};
   deliverItem(state, "i004");
   deliverItem(state, "i006");
+  // Q18 retains the unlocked SHOPITEM76 / BOXITEM025 / BOXITEM039 gifts.
+  deliverItem(state,"i284",0,circle);
+  deliverItem(state,"i292",1,circle);
+  deliverItem(state,"i297",1,circle);
+  for (const id of ["v099","i298","i299"]) deliverItem(state,id,1,circle);
+  for (const id of ["i286","i001","i287"]) deliverItem(state,id,1);
+  deliverItem(state,"i127",1);
+  state.knifeUpgradePurchased=true;
+  state.gold += 300;
+  state.lumber += 100;
   return state;
 }
 
@@ -779,15 +1110,24 @@ export function spendableScore(state: Match) {
   return (state.startingScore ?? 0) + (state.seasonScore ?? 0) + (state.eventScore ?? 0) - (state.spentScore ?? 0);
 }
 
-export const containmentLimit = (state: Match) => state.rulesMode === "team-one" ? 70 : 100;
+export function mysteryRefreshLimit(state: Match) {
+  return 2 + (state.progression?.firePortrait ? 1 : 0) + (state.mysteryRefreshClaims?.length ?? 0);
+}
+
+function grantCommonMastery(state: Match) {
+  const growth = state.progression ??= newProgression();
+  growth.masteryPool += 100 + (growth.firePortrait ? 25 : 0) + (state.mode?.mode === "fast" ? 25 : 0);
+}
+
+export const containmentLimit = (state: Match) => state.battleStage === "endless" ? 40 : 100;
 
 export function containmentPoints(state: Match) {
   return state.enemies.reduce((sum, enemy) => sum + (!enemy.replica && contains(map.containment, enemy) ? enemy.points : 0), 0);
 }
 
-function spawn(state: Match, stats: Omit<Enemy, keyof Mobile> & Pick<Mobile, "layer" | "speed" | "radius">, activity = false, anchor?: Enemy) {
+function spawn(state: Match, stats: Omit<Enemy, keyof Mobile> & Pick<Mobile, "layer" | "speed" | "radius">, activity = false, anchor?: Enemy, point?: Point) {
   const enemy: Enemy = {
-    ...stats, ...(anchor ? { x: anchor.x, y: anchor.y } : nearestSpawn(activity ? map.activityEntry : map.entry, stats.radius, stats.layer)), id: state.nextId++,
+    ...stats, ...(point ?? (anchor ? { x: anchor.x, y: anchor.y } : nearestSpawn(activity ? map.activityEntry : map.entry, stats.radius, stats.layer))), id: state.nextId++,
     previousWaypoint: anchor?.previousWaypoint ?? null, waypoint: anchor?.waypoint ?? (activity ? map.activityWaypoint : map.entryWaypoint), initialOverlaps: [],
   };
   for (const other of state.enemies) {
@@ -814,6 +1154,12 @@ function spawn(state: Match, stats: Omit<Enemy, keyof Mobile> & Pick<Mobile, "la
   return enemy;
 }
 
+function spawnFestivalDrum(state: Match, unitId: "m581"|"m582"|"m583") {
+  const unit=unitBalance.get(unitId)!;
+  spawn(state,{unitId,layer:"ground",speed:0,radius:unit.collision!,points:unit.points!,hp:unit.HP!,
+    mana:0,armor:unit.def!,wave:state.wave,abilities:enemyTemplateAbilities(unitId)},false,undefined,{x:-1790,y:2940});
+}
+
 export function diseasePulseTargets(state: Match, enemy: Enemy) {
   if (enemy.diseaseStartedUs === undefined || enemy.hp <= 0 || !enemy.abilities?.includes("T044")) return [];
   const elapsed = state.queue.nowUs - enemy.diseaseStartedUs;
@@ -827,8 +1173,139 @@ export function diseasePulseTargets(state: Match, enemy: Enemy) {
     ? [state.worker, ...towers] : towers;
 }
 
+function prepareAbyss(state: Match) {
+  const abyss=state.abyss!;
+  abyss.phase="preparing";abyss.damage=0;abyss.helps=0;delete abyss.heroId;delete abyss.bossId;
+  abyss.musicStartedUs=state.queue.nowUs;
+  state.enemies=[];
+  state.mysteryShopOpen=true;state.mysteryStock=drawMysteryStock(()=>roll(state));
+  abyss.deadlineUs=state.queue.nowUs+us(240);
+  abyss.timerId=scheduleEvent(state.queue,us(240),{type:"abyss-fight"});
+}
+
+function beginAbyssFight(state: Match) {
+  const abyss=state.abyss!;
+  if (abyss.phase!=="preparing") return;
+  let hero=state.structures.find(unit=>unit.id===abyss.heroId && unit.hero && !unit.pending);
+  if (!hero) {
+    const candidates=state.structures.filter(unit=>unit.hero && !unit.pending);
+    hero=candidates[Math.floor(roll(state)*candidates.length)];
+  }
+  if (!hero) {state.phase="failed";state.result={reason:"capacity",points:0,atUs:state.queue.nowUs};commitKillScore(state);return;}
+  cancelEvent(state.queue,abyss.timerId);abyss.heroId=hero.id;abyss.phase="fighting";
+  abyss.musicStartedUs=state.queue.nowUs;
+  abyss.positions[-1] = {...state.worker};
+  state.workerHidden = true;
+  state.worker = {x:-4600,y:4400};
+  if (state.approach) {
+    recordResult(state,state.approach.command,{ok:false,reason:"closed"});
+    state.approach=null;
+  }
+  const bear=hero.spiritBear?.id;
+  for (const unit of [...state.structures,...(state.summons ?? [])]) {
+    abyss.positions[unit.id]={x:unit.x,y:unit.y};
+    if (unit.id===hero.id || unit.id===bear || unit.templateId==="b116") {unit.abyssMobile=true;continue;}
+    unit.abyssHidden=true;unit.x=-4600;unit.y=4400;
+    interruptWeapon(state,unit);stopTowerCast(state,unit);
+  }
+  hero.abyssMobile=true;
+  hero.hero!.ranks.P100=1;
+  abyss.timerId=scheduleEvent(state.queue,us(5),{type:"abyss-birth"});
+  abyss.deadlineUs=state.queue.nowUs+us(5);
+}
+
+function spawnAbyssBoss(state: Match, point?: Point) {
+  const abyss=state.abyss!,id=["ma01","ma03","ma06","ma99"][abyss.round-1],unit=unitBalance.get(id)!;
+  const dragon=abyss.round===4;
+  const hp=dragon?Math.floor(400000*1.2**((abyss.dragonLayer+1)*.5))*.4:unit.HP!*.4;
+  const abilities=enemyTemplateAbilities(id).filter(skill=>skill!=="Avul");
+  const boss=spawn(state,{unitId:id,hp:abyss.remainingHp ?? hp,mana:dragon?(abyss.dragonLayer+1)*5000:unit.manaN ?? 0,
+    armor:unit.def ?? 0,points:unit.points!,radius:unit.collision ?? 1,speed:unit.spd!,
+    layer:unitMovementType.get(id)==="fly"?"fly":"ground",wave:55,abilities});
+  boss.maxHp=hp;
+  if (point) {boss.x=point.x;boss.y=point.y;}
+  abyss.bossId=boss.id;delete abyss.remainingHp;
+  abyss.phase="fighting";
+  const duration=dragon?abyss.rankTimeUs:us(abyss.round===1?60:150);
+  abyss.deadlineUs=state.queue.nowUs+duration;
+  abyss.timerId=scheduleEvent(state.queue,duration,{type:"abyss-timeout"});
+  if (abyss.round===1) scheduleEvent(state.queue,us(.8),{type:"abyss-chicken"},us(.8));
+  scheduleEvent(state.queue,us(3),{type:"abyss-contact"},us(3));
+}
+
+function endAbyssRound(state: Match, killed: boolean) {
+  const abyss=state.abyss!,boss=state.enemies.find(unit=>unit.id===abyss.bossId);
+  cancelEvent(state.queue,abyss.timerId);
+  if (abyss.positions[-1]) state.worker = {...abyss.positions[-1]};
+  delete state.workerHidden;
+  for (const unit of [...state.structures,...(state.summons ?? [])]) {
+    const position=abyss.positions[unit.id];
+    if (position) {unit.x=position.x;unit.y=position.y;}
+    delete unit.abyssHidden;delete unit.abyssMobile;delete unit.wolfOrder;
+    if (unit.hero) delete unit.hero.ranks.P100;
+    if (state.unitStances) delete state.unitStances[unit.id];
+    interruptWeapon(state,unit);
+  }
+  abyss.positions={};state.enemies=[];abyss.phase="intermission";
+  if (abyss.round>1 && !killed) {
+    if (abyss.tries<=0) {state.phase="failed";state.result={reason:"timeout",atUs:state.queue.nowUs};commitKillScore(state);return;}
+    abyss.tries--;abyss.remainingHp=boss!.hp;
+  } else {
+    if (abyss.round>1) deliverItem(state,"i237");
+    abyss.round++;
+  }
+  abyss.deadlineUs=state.queue.nowUs+us(8);
+  abyss.timerId=scheduleEvent(state.queue,us(8),{type:"abyss-prepare"});
+}
+
+function spawnEndless(state: Match) {
+  const id=state.endlessUnitId!,unit=unitBalance.get(id)!,boss=state.endlessWave!%10===0;
+  const team=state.rulesMode==="team-one",factor=team?1.4:1;
+  const lifeRate=(boss?(team?18000:14400):6600)*factor;
+  const manaRate=(boss?8000:2000)*factor;
+  const abilities=enemyTemplateAbilities(id);
+  if (boss) abilities.push(team?(rollPercent(state)<=50?"N507":"N508"):"N508");
+  spawn(state,{unitId:id,layer:unitMovementType.get(id)==="fly"?"fly":"ground",speed:unit.spd!,radius:unit.collision!,
+    points:unit.points!,hp:5000+state.endlessWave!*lifeRate,mana:800+state.endlessWave!*manaRate*.8,
+    armor:Math.min(boss?700:500,(boss?98:48)+state.endlessWave!*1.4),wave:55,abilities});
+  state.totalArrivals++;
+}
+
+function selectEndlessWave(state: Match, wave: number) {
+  cancelEvent(state.queue, state.endlessSelection!.timerId);
+  delete state.endlessSelection;
+  state.endlessStartWave = wave;
+  state.endlessWave = wave - 1;
+  if (wave >= 50) {
+    const count = wave / 50 * 4 - 1;
+    deliverItem(state, "i329", count);
+    state.lumber += count * 100;
+  }
+  scheduleEvent(state.queue, us(21), { type: "endless-start" });
+}
+
+function nextEndlessWave(state: Match) {
+  if (containmentPoints(state)>containmentLimit(state)) {
+    state.phase="failed";state.result={reason:"capacity",points:containmentPoints(state),atUs:state.queue.nowUs};commitKillScore(state);return;
+  }
+  state.endlessWave=(state.endlessWave ?? 0)+1;
+  if (state.progression && ((state.endlessStartWave ?? 1) === 1 || state.endlessWave >= state.endlessStartWave! + 10))
+    state.progression.endlessBest = Math.max(state.progression.endlessBest, state.endlessWave);
+  if (state.endlessWave === (state.endlessStartWave ?? 1)) {
+    state.mysteryShopOpen = true;
+    state.mysteryStock = drawMysteryStock(() => roll(state), true);
+    scheduleEvent(state.queue, us(120), { type: "endless-shop-close" });
+  }
+  const boss=state.endlessWave%10===0;
+  state.endlessUnitId=`mw${boss?1:0}${1+Math.floor(roll(state)*(boss?7:4))}`;
+  state.batch=0;spawnEndless(state);
+  if (!boss) state.spawner=scheduleEvent(state.queue,us(2),{type:"endless-spawn"},us(2));
+  scheduleEvent(state.queue,us(boss?10:14),{type:"endless-stop"});
+  scheduleEvent(state.queue,us(boss?11:15),{type:"endless-next"});
+}
+
 function spawnBatch(state: Match, index: number) {
-  const wave = waves[index];
+  const wave = modeWave(index,state.mode);
   const { unitId, layer, speed, radius, points, hp, armor, mana } = wave;
   const overdraft = state.activeOverdraft ?? 0;
   const boss = wave.abilities.includes("N534") && unitBalance.get(unitId)?.type === "sapper";
@@ -846,8 +1323,19 @@ function spawnBatch(state: Match, index: number) {
 }
 
 function startWave(state: Match, index: number) {
-  const wave = waves[index];
+  const wave = modeWave(index,state.mode);
   state.wave = wave.number;
+  if (state.wave===1) state.lanterns=[{id:state.nextId++,templateId:"q094",x:-1100,y:2000},{id:state.nextId++,templateId:"q095",x:-640,y:2000}];
+  if (rollPercent(state)<(state.wave<15?8:14)) (state.inventory ??= []).push({id:state.nextId++,itemId:"y011",slot:null,charges:1,
+    point:{x:map.runeAnchor.x+10,y:map.runeAnchor.y-220}});
+  if (state.wave===15) spawnFestivalDrum(state,"m581");
+  if (state.wave === 5) deliverItem(state,"i001");
+  if ([10,15,20].includes(state.wave)) deliverItem(state,"i002");
+  if (state.wave === 25) deliverItem(state,"i149");
+  if (state.wave === 30) {
+    grantCommonMastery(state);
+    deliverItem(state,rollPercent(state) <= 50 ? "i154" : "i156");
+  }
   if (rollPercent(state) < 50) scheduleEvent(state.queue, us(15), { type: "spawn-rune" });
   state.batch = 0;
   const rewards = state.waveRewardSlots ??= [0, 0, 0, 0, 0];
@@ -867,13 +1355,21 @@ function startWave(state: Match, index: number) {
     state.challengeStock = {};
     state.enemies = state.enemies.filter(enemy => enemy.challengeId === undefined);
   }
-  if (state.wave === 20) state.qualificationShopOpen = true;
+  if (state.wave === 15) state.qualificationShopOpen = true;
+  if (state.wave>=25 && state.wave%5===0) state.forgingTokens=(state.forgingTokens ?? 0)+1;
+  if (state.wave>=10 && state.wave<=50 && state.wave%10===0) {
+    if (!state.roulette) {
+      state.roulette={tier:1,tokens:0,position:1,offers:[]};
+      refreshRoulette(state);
+    }
+    state.roulette.tokens++;
+  }
   if (mysteryWaves.includes(state.wave)) {
     state.mysteryShopOpen = true;
     state.mysteryStock = drawMysteryStock(() => roll(state));
   }
   if (state.wave >= 11 && state.wave <= 41 && state.wave % 10 === 1) {
-    state.populationLimit = Math.min(100, 30 + 2 * (state.wave - 1));
+    state.populationLimit = Math.min(110, 30 + 2 * (state.wave - 1));
   }
   if (state.wave >= 11 && state.wave <= 47) {
     if (state.wave % 5 === 1 && state.wave <= 46) state.overdraftOpen = true;
@@ -882,7 +1378,7 @@ function startWave(state: Match, index: number) {
       state.activeOverdraft = state.overdraftPoints;
     }
   }
-  if (state.wave === 53) state.bossArrivalUs = waves[54].startUs;
+  if (state.wave === 53) state.bossArrivalUs = modeWave(54,state.mode).startUs;
   if (wave.deadlineUs !== null) {
     state.overdraftOpen = false;
     state.activeOverdraft = 0;
@@ -922,7 +1418,7 @@ function startWave(state: Match, index: number) {
     scheduleEvent(state.queue, delay + us(0.95), { type: "welfare-spawn", index, second: true });
     scheduleEvent(state.queue, delay + us(20), { type: "welfare-end", index });
   }
-  const next = waves[index + 1];
+  const next = waves[index + 1] && modeWave(index+1,state.mode);
   if (next) scheduleEvent(state.queue, next.startUs - state.queue.nowUs, { type: "start-wave", index: index + 1 });
 }
 
@@ -936,6 +1432,7 @@ function rollPercent(state: Match) {
 }
 
 function grantWorkerBenefit(state: Match) {
+  if (state.battleStage && state.battleStage!=="main") return;
   const multiplier = 21 + Math.floor(10 * roll(state));
   const amount = 4 * Math.max(1, state.wave) * multiplier;
   state.gold += amount;
@@ -973,8 +1470,8 @@ const circle: Construction = { ...map.energyCircle, id: circleId, radius: 0, tem
 
 const brokenSwords = new Map([["i131", "i132"], ["i133", "i134"], ["i262", "i263"]]);
 export const isBrokenSword = (itemId: string) => brokenSwords.has(itemId);
-const workerOnlyItems = new Set(["i256", "i329", "i278", "i131", "i133", "i262"]);
-const recycleDestroyedItems = new Set(["i547", "i548", "i549", "i550", "i546", "i330", "i004", "i545"]);
+const workerOnlyItems = new Set(["i256", "i724", "i329", "i278", "i131", "i133", "i262"]);
+const recycleDestroyedItems = new Set(["i547", "i548", "i549", "i550", "i546", "i004", "i545"]);
 
 function energyCircle(tower: Construction) {
   return tower.templateId === "w000";
@@ -990,17 +1487,18 @@ export function equipmentAllowed(state: Match, itemId: string, tower: Constructi
 
 export function freeItemSlot(state: Match, tower?: Construction) {
   if (!tower) return freeWorkerSlot(state);
+  if (tower.summon?.arcDouble) return null; // T569 cannot acquire new items.
   const slots = tower.templateId === "n208" ? [0, 1, 2, 3, 4] : [0, 1, 2, 3, 4, 5];
   return slots.find(slot => !state.inventory?.some(item => item.towerId === tower.id && item.slot === slot)) ?? null;
 }
 
 export function itemOwner(state: Match, towerId: number | undefined) {
   return towerId === circleId ? circle : state.structures.find(tower => tower.id === towerId) ??
-    state.summons?.find(unit => unit.id === towerId && unit.bear);
+    state.summons?.find(unit => unit.id === towerId && (unit.bear || unit.summon?.arcDouble));
 }
 
 export function canMoveItem(itemId: string) {
-  return itemId !== "i330" && itemFields.get(itemId)?.droppable === 1;
+  return itemFields.get(itemId)?.droppable === 1;
 }
 
 function carriedItem(state: Match, id: number): Item | undefined {
@@ -1016,6 +1514,7 @@ const pawnShops = new Set([...ordinaryGoods.values()].map(good => good.shop));
 export function itemSaleQuote(state: Match, item: Item, shop: string) {
   if (state.phase !== "running" || !pawnShops.has(shop) || item.slot === null) return;
   const owner = itemOwner(state, item.towerId);
+  if (owner?.summon?.arcDouble) return;
   if (item.towerId !== undefined && (!owner || owner.pending || owner.life && owner.life.hp <= 0)) return;
   const fields = itemFields.get(item.itemId);
   if (!(item.pawnable ?? fields?.pawnable === 1)) return;
@@ -1038,12 +1537,29 @@ function dropItem(state: Match, item: Item, tower = itemOwner(state, item.towerI
 
 function refreshEquippedResources(state: Match, owner: Construction | undefined, itemId: string) {
   if (!owner || energyCircle(owner)) return;
+  if (itemId === "i007" || itemId === "i454") {
+    const equipped = towerGear(state,owner).some(item=>item.itemId==="i007" || item.itemId==="i454");
+    if (equipped && owner.giantRingTimer===undefined) owner.giantRingTimer=scheduleEvent(state.queue,us(3),{type:"giant-ring",towerId:owner.id});
+    else if (!equipped && owner.giantRingTimer!==undefined) {
+      cancelEvent(state.queue,owner.giantRingTimer);
+      delete owner.giantRingTimer;
+    }
+  }
   const shape = owner.dragonShape ?? owner.alchemistShape ?? owner.lycanShape;
   if (itemId === "i282" && shape) {
     const lance = towerGear(state, owner).some(item => item.itemId === "i282");
     const bonus = weapons[owner.templateId][0].kind === "normal" ? 100 : 200;
     if (lance !== shape.lance) shape.rangeDelta += lance ? bonus : -bonus;
     shape.lance = lance;
+  }
+  if (itemId === "i330") {
+    const heart = towerGear(state, owner).find(item => item.itemId === "i330");
+    if (!heart && owner.demonflameTimer !== undefined) {
+      cancelEvent(state.queue, owner.demonflameTimer);
+      delete owner.demonflameTimer;
+    } else if (heart && owner.demonflameTimer === undefined) {
+      owner.demonflameTimer = scheduleEvent(state.queue, us(1), { type: "demonflame", towerId: owner.id, itemId: heart.id });
+    }
   }
   weaponRatesDirty.add(state);
   if (owner.life) syncTowerLife(state, owner);
@@ -1058,30 +1574,61 @@ function hasPhysicalScepter(state: Match, tower: Construction) {
   return towerGear(state, tower).some(item => item.itemId === "i310");
 }
 
-function hasScepter(state: Match, tower: Construction) {
-  return hasPhysicalScepter(state, tower) || !!state.structures.find(source =>
+export function hasScepter(state: Match, tower: Construction) {
+  return !!tower.hero?.scepterStone || hasPhysicalScepter(state, tower) || !!state.structures.find(source =>
     source.wispLink?.targetId === tower.id && source.wispLink.shared);
 }
 
 export function activeHeroSkill(tower: Construction, skillId: string) {
+  if (skillId === "A376" && tower.chakram) return "A378";
+  if (skillId === "A345" && tower.rot) return "A347";
+  if (skillId === "A259" && tower.sunRay) return "A261";
   return skillId === "A217" && tower.tideWaveScepter ? "A218" : skillId;
 }
 
 function grantScepterEffects(state: Match, tower: Construction) {
-  if (tower.templateId === "H057") tower.tideWaveScepter = true;
-  if (tower.hero?.ranks.A033) tower.slardarScepterAura = true;
+  if (tower.hero && ["H090","G339"].includes(tower.templateId)) tower.hero.ranks.A401=1;
+  if (tower.hero && ["H089","G336"].includes(tower.templateId)) {
+    tower.hero.ranks.A393=1;
+    (tower.heroSpellReady ??= {}).A393=state.queue.nowUs+us(15);
+  }
+  if (tower.hero && ["H088","G338"].includes(tower.templateId)) {
+    tower.hero.ranks.A397=1;
+    tower.mistCurseReadyUs=state.queue.nowUs+us(2);
+  }
+  reconcileIceVortex(state, tower);
+  if (tower.hero && (tower.templateId === "H078" || tower.templateId === "G333")) {
+    tower.hero.ranks.A350 = 1;
+    (tower.heroSpellReady ??= {}).A350 = state.queue.nowUs + us(6);
+  }
+  if (["H057","G099"].includes(tower.templateId)) tower.tideWaveScepter = true;
+  if (tower.hero?.ranks.A033 || tower.hero?.ranks.A283) tower.slardarScepterAura = true;
   if (tower.hero?.ranks.A105) {
     tower.hero.ranks.A106 = 1;
     (tower.heroSpellReady ??= {}).A106 = state.queue.nowUs + us(15);
   }
   if (tower.hero?.ranks.A153) tower.scepterSwap = { grant: state.queue.nextSequence++, readyUs: state.queue.nowUs + us(10) };
-  if (tower.templateId === "H029") tower.scepterWard = !!tower.hero?.ranks.A094;
+  if (tower.templateId === "H029" || tower.templateId === "G105") tower.scepterWard = !!(tower.hero?.ranks.A094 ?? tower.hero?.ranks.A303);
 }
 
 function removeScepterEffects(state: Match, tower: Construction) {
   if (hasScepter(state, tower)) return;
-  if (tower.templateId === "H057") delete tower.tideWaveScepter;
-  if (tower.hero?.ranks.A033) delete tower.slardarScepterAura;
+  if (tower.hero && ["H090","G339"].includes(tower.templateId)) delete tower.hero.ranks.A401;
+  if (tower.hero && ["H089","G336"].includes(tower.templateId)) {
+    delete tower.hero.ranks.A393;
+    if (tower.heroSpellReady) delete tower.heroSpellReady.A393;
+  }
+  if (tower.hero && ["H088","G338"].includes(tower.templateId)) {
+    delete tower.hero.ranks.A397;
+    delete tower.mistCurseReadyUs;
+  }
+  reconcileIceVortex(state, tower);
+  if (tower.hero && (tower.templateId === "H078" || tower.templateId === "G333")) {
+    delete tower.hero.ranks.A350;
+    if (tower.heroSpellReady) delete tower.heroSpellReady.A350;
+  }
+  if (["H057","G099"].includes(tower.templateId)) delete tower.tideWaveScepter;
+  if (tower.hero?.ranks.A033 || tower.hero?.ranks.A283) delete tower.slardarScepterAura;
   if (tower.hero?.ranks.A106) {
     delete tower.hero.ranks.A106;
     if (tower.heroSpellReady) delete tower.heroSpellReady.A106;
@@ -1091,10 +1638,17 @@ function removeScepterEffects(state: Match, tower: Construction) {
 }
 
 function finishPickup(state: Match, item: Item, tower?: Construction): number {
-  if (item.itemId === "i330" && (!tower || energyCircle(tower))) {
+  if (item.itemId === "i422") {
+    state.fragments = (state.fragments ?? 0) + 1;
     removeItem(state, item);
-    return deliverItem(state, "i332", undefined, tower);
+    return item.id;
   }
+  if (item.itemId === "i421") {
+    // Both native gold handlers are commented out in 17.2.6.
+    removeItem(state, item);
+    return item.id;
+  }
+
   item.invulnerable = true;
 
   const books = state.books ??= [];
@@ -1148,6 +1702,12 @@ function finishPickup(state: Match, item: Item, tower?: Construction): number {
   if (item.itemId === "i310" && tower?.hero && item.slot !== null) {
     grantScepterEffects(state, tower);
   }
+  if (item.itemId === "i332" && tower?.hero && !energyCircle(tower) && item.slot !== null) {
+    delete item.eternalAttribute;
+    const stats = combatAttributes(state, tower);
+    item.eternalAttribute = stats.STR > stats.AGI && stats.STR > stats.INT ? "STR" :
+      stats.AGI > stats.STR && stats.AGI > stats.INT ? "AGI" : "INT";
+  }
   refreshEquippedResources(state, tower, item.itemId);
   return item.id;
 }
@@ -1183,6 +1743,25 @@ export function isKnowledgeBook(id: string): id is "i312" | "i313" | "i314" {
 
 const runeIds = ["i718", "i719", "i720", "i721", "i722", "i723"];
 
+function refreshRoulette(state: Match) {
+  const roulette=state.roulette!;
+  if (roulette.tier>5) return;
+  const tier=roulette.tier;
+  const randomItem=() => {
+    const pool=activities.roulettePools[tier-1];
+    let draw=1+Math.floor(roll(state)*pool.reduce((sum,row)=>sum+row.weight,0));
+    const row=pool.find(row=>{draw-=row.weight;return draw<=0;})!;
+    return row.items[Math.floor(roll(state)*row.items.length)];
+  };
+  const randomCard=(rarity:"SR"|"SSR")=>configuration.cardPools[rarity][Math.floor(roll(state)*configuration.cardPools[rarity].length)];
+  // Q21 unlocks the historical skins; native roulette substitutes 150 score.
+  roulette.offers=[{kind:"score",amount:150},{kind:"item",itemId:roll(state)<.5?"i413":"i414",amount:1},
+    {kind:"gold",amount:tier*3600},{kind:"item",itemId:randomCard("SR"),amount:1},
+    {kind:"item",itemId:randomItem(),amount:1},{kind:"lumber",amount:tier*300},
+    {kind:"item",itemId:randomCard("SSR"),amount:1},{kind:"item",itemId:randomItem(),amount:1},
+    {kind:"item",itemId:"i329",amount:tier*2},{kind:"item",itemId:randomItem(),amount:1}];
+}
+
 function spawnRune(state: Match) {
   if (state.inventory?.some(item => item.id === state.activeRuneId)) return;
   roll(state);
@@ -1217,7 +1796,7 @@ function applyRune(state: Match, item: Item) {
 }
 
 export function usableWorkerItem(itemId: string) {
-  return eventBoxes.has(itemId) || itemId === "i256" || itemId === "i004" || itemId === "i006" || itemId === "i278" || chestKeys.has(itemId) || Object.hasOwn(configuration.cardRolls, itemId);
+  return eventBoxes.has(itemId) || itemId === "y011" || itemId === "y012" || itemId === "i237" || itemId === "i329" || itemId === "i724" || itemId === "i256" || itemId === "i004" || itemId === "i006" || itemId === "i278" || chestKeys.has(itemId) || Object.hasOwn(configuration.cardRolls, itemId);
 }
 
 export function transmuteTargets(state: Match) {
@@ -1235,6 +1814,73 @@ function useWorkerItem(state: Match, item: Item, targetId?: number): Result {
   function consumeCharge() {
     item.charges--;
     if (item.charges === 0) remove(item);
+  }
+  if (item.itemId === "y011" || item.itemId === "y012") {
+    if (state.battleStage!=="main") return {ok:false,reason:"closed"};
+    const lantern=item.itemId==="y012";
+    if (lantern) {
+      const flag=state.lanterns?.find(flag=>flag.id===targetId);
+      if (!flag) return {ok:false,reason:"missing"};
+      flag.lit=true;
+      consumeCharge();
+      if (state.lanternRewarded || !state.lanterns!.every(flag=>flag.lit)) return {ok:true};
+      state.lanternRewarded=true;
+    } else consumeCharge();
+    if (rollPercent(state)<(lantern?60:70)) {
+      if (lantern) state.lumber+=300+Math.floor(roll(state)*601);
+      else state.gold+=300+Math.floor(roll(state)*1201);
+    } else {
+      const pool=lantern?activities.lantern:activities.fireworks;
+      let draw=1+Math.floor(roll(state)*pool.reduce((sum,row)=>sum+row.weight,0));
+      const row=pool.find(row=>{draw-=row.weight;return draw<=0;})!;
+      deliverItem(state,row.items[Math.floor(roll(state)*row.items.length)]);
+    }
+    if (!lantern) recordBattleAnimation(state,state.worker,`fireworks-${Math.floor(roll(state)*4)}`,"model-effect").durationUs=us(1);
+    return {ok:true};
+  }
+  if (item.itemId === "i237") {
+    let choice = 1 + Math.floor(roll(state) * abyssRewards.reduce((sum, row) => sum + row.weight, 0));
+    const row = abyssRewards.find(row => { choice -= row.weight; return choice <= 0; })!;
+    const reward = row.items[Math.floor(roll(state) * row.items.length)];
+    remove(item);
+    return { ok: true, createdId: deliverItem(state, reward) };
+  }
+  if (item.itemId === "i329") {
+    const sword = inventory.find(entry => entry.id === targetId && brokenSwords.has(entry.itemId));
+    if (!sword) return { ok: false, reason: "missing" };
+    sword.charges += 100;
+    consumeCharge();
+    if (sword.charges >= 1400) {
+      const owner = itemOwner(state, sword.towerId), point = { ...sword.point }, carried = sword.slot !== null;
+      const result = sword.itemId === "i131" ? "i132" : sword.itemId === "i133" ? "i134" : "i263";
+      removeItem(state, sword);
+      const id = deliverItem(state, result, undefined, owner);
+      const replacement = inventory.find(entry => entry.id === id);
+      if (!carried && replacement) { dropItem(state, replacement, owner); replacement.point = point; }
+      creditTask(state, "spring", 4);
+      return { ok: true, createdId: id };
+    }
+    return { ok: true };
+  }
+  if (item.itemId === "i724") {
+    const target = state.structures.find(unit => unit.id === targetId && unit.templateId === "n182" && !unit.pending);
+    if (!target) return { ok: false, reason: "missing" };
+    if (state.population + 20 > state.populationLimit) return { ok: false, reason: "resources" };
+    for (const equipment of [...towerGear(state, target)]) dropItem(state, equipment, target);
+    interruptWeapon(state, target);
+    if (target.attack?.timing?.cooldown) cancelEvent(state.queue, target.attack.timing.cooldown.timerId);
+    const id = state.nextId++;
+    const hero: Construction = { x: target.x, y: target.y, id, templateId: "H080", radius: towerRadius,
+      pending: null, population: 20, qualification: null, hero: newHero("H080")! };
+    hero.hero!.masteryLevel=masteryProgress(state.progression?.heroMastery.H080 ?? 0).level;
+    applyHeroMapBenefits(state,hero.hero!);
+    state.population += 20 - target.population;
+    state.structures.splice(state.structures.indexOf(target), 1);
+    state.structures.push(hero);
+    syncMana(state,hero);
+    consumeCharge();
+    scheduleEvent(state.queue, 0, { type: "weapon-ready", towerId: id });
+    return { ok: true, createdId: id };
   }
   const box = eventBoxes.get(item.itemId);
   if (box) {
@@ -1258,11 +1904,12 @@ function useWorkerItem(state: Match, item: Item, targetId?: number): Result {
     const target = transmuteTargets(state).find(enemy => enemy.id === targetId);
     if (!target) return { ok: false, reason: "range" };
     const reward = unitBalance.get(target.unitId)!.level! * 300;
-    state.transmuteReadyUs = state.queue.nowUs + us(300);
+    state.transmuteReadyUs = state.queue.nowUs + us(270);
     target.hp = 0;
     removeDeadEnemy(state, target.id);
     state.gold += reward;
     creditTask(state, "summer", 6);
+    creditTask(state, "winter", 2, reward);
     return { ok: true };
   }
   if (item.itemId === "i004") {
@@ -1309,6 +1956,7 @@ function useWorkerItem(state: Match, item: Item, targetId?: number): Result {
     const createdId = deliverItem(state, group.entries[Math.floor(roll(state) * group.entries.length)]);
     state.openedChests = (state.openedChests ?? 0) + 1;
     creditTask(state, "summer", 3);
+    creditTask(state, "summerWar", 9);
     return { ok: true, createdId };
   }
   consumeCharge();
@@ -1342,6 +1990,13 @@ function pay(state: Match, cost: Cost, direction: 1 | -1) {
   state.population += direction * cost.population;
 }
 
+function pathingFootprints(state: Match, excludedTower?: number) {
+  return [
+    ...state.structures.filter(tower => tower.id !== excludedTower && footprintTowers.has(tower.templateId)).map(buildFootprint),
+    ...(state.iceBarriers ?? []).flatMap(barrier => barrier.points.map(buildFootprint)),
+  ];
+}
+
 export function inspectBuildPlacement(state: Match, action: Extract<Action, { type: "build-card" | "build-worker-tower" }>) {
   const card = action.type === "build-card" ? state.cards.find(card => card.id === action.cardId && card.slot !== null && card.charges > 0) : undefined;
   const templateId = action.type === "build-card" ? cardTemplates.get(card?.card ?? "")?.root : action.tower;
@@ -1351,7 +2006,7 @@ export function inspectBuildPlacement(state: Match, action: Extract<Action, { ty
   if (!fields.fused) throw new Error(`Missing M2 population for ${templateId}`);
   const cost = { gold: build?.gold ?? 0, wood: build?.wood ?? 0, population: fields.fused.value };
   const disk = buildAnchor(action.point, towerRadius, state.structures,
-    state.structures.filter(tower => footprintTowers.has(tower.templateId)).map(buildFootprint), footprintTowers.has(templateId));
+    pathingFootprints(state), footprintTowers.has(templateId));
   if (!disk) return { ok: false as const, reason: "placement" as const };
   if ((card && state.population + card.hp > state.populationLimit) || !canPay(state, cost)) {
     return { ok: false as const, reason: "resources" as const };
@@ -1377,17 +2032,33 @@ function construct(state: Match, action: Extract<Action, { type: "build-card" | 
 export function qualified(state: Match, towerId: number) {
   const tower = state.structures.find(tower => tower.id === towerId);
   if (!tower || (tower.life?.hp ?? 1) <= 0) return false;
+  if (state.battleStage==="abyss") return true;
   const chain = qualificationChains.get(tower.qualification ?? "");
   return !!chain && state.structures.some(provider => provider.templateId === chain.requireUnit &&
     (provider.life?.hp ?? 1) > 0 && (!provider.pending || provider.pending.upgradeTo !== undefined));
 }
 
+function applyHeroMapBenefits(state: Match, hero: Hero) {
+  if (state.mode?.mode === "extreme" && !hero.extremeFragmentsApplied) {
+    hero.natural.STR += extremeAttributeFragments;
+    hero.natural.AGI += extremeAttributeFragments;
+    hero.natural.INT += extremeAttributeFragments;
+    hero.extremeFragmentsApplied = true;
+  }
+  if (hero.mapBenefitsApplied) return;
+  hero.natural.STR += 22 + (state.eliteBonuses?.["attr[1]"] ?? 0);
+  hero.natural.AGI += 22 + (state.eliteBonuses?.["attr[2]"] ?? 0);
+  hero.natural.INT += 22 + (state.eliteBonuses?.["attr[3]"] ?? 0);
+  hero.mapBenefitsApplied=true;
+}
+
 // Domain entry for direct item rewards and enemy death experience.
-export function grantHeroExperience(state: Match, towerId: number, amount: number) {
+export function grantHeroExperience(state: Match, towerId: number, amount: number, bypassQualification = false) {
   if (state.phase !== "running") return;
   const tower = state.structures.find(entry => entry.id === towerId);
   if (!tower?.hero || tower.pending) return;
-  addHeroExperience(tower.hero, tower.templateId, amount, () => qualified(state, towerId), () => {
+  addHeroExperience(tower.hero, tower.templateId, amount, () => bypassQualification || qualified(state, towerId), () => {
+    restoreHeroGrowth(tower.hero!,tower.templateId);
     if (state.talent?.id === "W019") applyTalentAttributes(tower.hero!, state.talent.rank);
     if (tower.hero!.ranks.A225 && tower.life) syncTowerLife(state, tower);
     weaponRatesDirty.add(state);
@@ -1403,7 +2074,36 @@ export function grantHeroExperience(state: Match, towerId: number, amount: numbe
 }
 
 export function restoreHeroState(state: Match, restoreLegacyAwards = true) {
+  if (state.abyss && state.abyss.musicStartedUs === undefined &&
+      ["preparing","fighting","rebirth"].includes(state.abyss.phase)) state.abyss.musicStartedUs=state.queue.nowUs;
+  state.mysteryRefreshUsed ??= state.mysteryRefreshed ? 1 : 0;
+  state.mysteryRefreshTokens ??= 1;
+  delete state.mysteryRefreshed;
+  if (!state.lumberMill) {
+    state.lumberMill = { research: 0 };
+    if (state.phase === "running") scheduleEvent(state.queue, us(20), { type: "lumber-mill-income" }, us(20));
+  }
+  state.rulesMode="personal";
+  for (const unit of state.summons ?? []) if (unit.summon)
+    unit.summon.birthBenefits ??= summonBirthBenefits(state, unit.templateId, unit.summon);
+  for (const image of state.summons ?? []) if (image.summon?.illusion && !image.summon.illusionStats && image.life) {
+    const stats = unitBalance.get(image.templateId)!;
+    const baseRegen = stats.regenType === "always" || stats.regenType === (state.worldNight ? "night" : "day") ? stats.regenHP ?? 0 : 0;
+    const lifeMaximum = Math.max(1, image.life.maximum - (image.lifeOffset ?? 0));
+    image.summon.illusionStats = {
+      lifeMaximum, lifeRegenBonus: image.life.regen - baseRegen,
+      manaMaximum: image.manaStaticMaximum ?? image.manaMaximum,
+    };
+    image.life.staticMaximum = lifeMaximum;
+  }
+  for (const summon of state.summons ?? []) if (summon.summon?.skillId === "A393" && summon.summon.mobileLayer === undefined) {
+    summon.summon.mobile = true;
+    summon.summon.mobileLayer = "ground";
+    summon.radius = Number(mapObjects.units[summon.templateId].collision);
+    summon.spawnOverlaps = wolfOccupants(state).filter(other => other.id !== summon.id && overlaps(summon,other)).map(other=>other.id);
+  }
   if (state.seasons) {
+    state.seasons = {...emptySeasons(), ...state.seasons};
     if (restoreLegacyAwards) {
       creditTask(state, "spring", 7, 666);
       creditTask(state, "summer", 7, 666);
@@ -1428,13 +2128,40 @@ export function restoreHeroState(state: Match, restoreLegacyAwards = true) {
     }
     if (tower.hero === undefined && !tower.pending) {
       const hero = newHero(tower.templateId);
-      if (hero) tower.hero = hero;
+      if (hero) {
+        const id=masteryId(tower.templateId);
+        hero.masteryLevel=masteryProgress(id ? state.progression?.heroMastery[id] ?? 0 : 0).level;
+        tower.hero=hero;
+      }
     }
     if (tower.hero) {
+      applyHeroMapBenefits(state,tower.hero);
       restoreHeroGrowth(tower.hero, tower.templateId);
+      if (tower.hero.ranks.A084 && tower.essenceCapacityGranted === undefined)
+        grantEssenceCapacity(state, tower, 500 * tower.hero.ranks.A084);
+      const normalId = (tower.dragonShape ?? tower.alchemistShape ?? tower.lycanShape)?.normal ??
+        (tower.demonForm ? tower.demonForm.skin ? "G335" : "H084" : tower.templateId);
+      const skin = heroSkins.find(entry => entry.to === normalId);
+      if (skin && tower.hero.skinAttributeBonus === undefined) {
+        const oldBonus = ["S462", "S472", "S492", "S502", "S802", "S494", "S496", "S498", "S500", "S508", "S643", "S636", "S680", "S655", "S665", "S653", "S672", "S614", "S657", "S661", "S679"].includes(skin.choice) ? 10 : 30;
+        tower.hero.natural.STR += 40 - oldBonus;
+        tower.hero.natural.AGI += 40 - oldBonus;
+        tower.hero.natural.INT += 40 - oldBonus;
+        tower.hero.skinAttributeBonus = 40;
+      }
       if (tower.hero.ranks.P000) tower.hero.divineForm ??= { id: "P200", stars: 1 };
+      if (tower.demonForm) tower.hero.ranks.I424 ??= tower.demonForm.rank;
     }
-    if (tower.templateId === "H029" && tower.scepterWard === undefined && towerGear(state, tower).some(item => item.itemId === "i310")) {
+    if (["H018","G096"].includes(tower.templateId)) {
+      const modes = tower.autoModes ??= {};
+      modes.A059 ??= modes.nativeBloodlust ?? false;
+      modes.nativeBloodlust = modes.A059;
+      if (state.phase === "running" && !state.queue.pending.some(({payload}) => payload.type === "bloodlust-scan" && payload.towerId === tower.id))
+        scheduleEvent(state.queue, us(.25), {type:"bloodlust-scan",towerId:tower.id});
+    }
+    if (["H057","G099"].includes(tower.templateId) && tower.tideWaveScepter === undefined && hasScepter(state,tower)) tower.tideWaveScepter = true;
+    if (["H029","G105"].includes(tower.templateId) && tower.scepterWard === undefined &&
+        (tower.hero?.ranks.A094 ?? tower.hero?.ranks.A303) && hasScepter(state,tower)) {
       tower.scepterWard = true;
     }
     const frenzy = towerSpells.get(tower.templateId)?.find(spell => spell.effect.kind === "frenzy");
@@ -1448,7 +2175,9 @@ export function restoreHeroState(state: Match, restoreLegacyAwards = true) {
   }
   if (state.phase === "running") {
     for (const tower of [...state.structures, ...(state.summons ?? [])]) {
+      if (!tower.pending && tower.mana === undefined) syncMana(state,tower);
       const expirations: Record<WeaponRateEffect, number | undefined> = {
+        bladelessHasteUs: tower.bladelessHasteUs,
         bladeStormHasteUs: tower.bladeStormHasteUs,
         strafeUntilUs: tower.strafeUntilUs, frenzyUntilUs: tower.frenzyUntilUs, axeBloodlustUntilUs: tower.axeBloodlustUntilUs,
         bloodlust: tower.bloodlust?.untilUs, overpower: tower.overpower?.untilUs,
@@ -1493,7 +2222,7 @@ export function relocationDestination(state: Match, tower: Construction, request
   }
 
   const others = state.structures.filter(entry => entry !== tower);
-  const footprints = others.filter(entry => footprintTowers.has(entry.templateId)).map(buildFootprint);
+  const footprints = pathingFootprints(state, tower.id);
   const fit = (point: Point) => {
     if (!combatMovement) return buildAnchor(point, tower.radius, others, footprints, footprintTowers.has(tower.templateId), false);
     const disk = { ...point, radius: tower.radius };
@@ -1546,6 +2275,25 @@ function commitTalent(state: Match, action: TalentCast): Result {
     talent.readyUs = state.queue.nowUs + us(0.1);
     return { ok: false, reason };
   };
+  if (talent.id === "W020") {
+    if (!tower?.hero || tower.hero.level === 30 || tower.summon?.illusion) return fail("materials");
+    let experience = 0;
+    for (let level=1;level<=tower.hero.level;level++) {
+      if (experience === 0) experience = 20;
+      else if (level === tower.hero.level) experience = experience * .4 + 20 * (level + 1);
+      else experience = experience * 1.4 + 20 * (level + 1);
+    }
+    grantHeroExperience(state,tower.id,Math.floor(experience),true);
+    creditTask(state,"autumn",8);
+    return {ok:true};
+  }
+  if (talent.id === "W021") {
+    const id = ["i001","i001","i002","i003","i005"][talent.rank-1];
+    const createdId = deliverItem(state,id);
+    if (talent.rank === 2) deliverItem(state,id);
+    creditTask(state,"springWar",4);
+    return {ok:true,createdId};
+  }
   if (talent.id === "W012") {
     const card = state.cards.find(entry => entry.slot === 0);
     const pool = card && ["N", "R", "SR"].map(tier => rarityPools.get(tier)!).find(pool => pool.includes(card.card));
@@ -1561,10 +2309,10 @@ function commitTalent(state: Match, action: TalentCast): Result {
     return { ok: true, createdId: deliverItem(state, rules.keyIds![tier() - 1]) };
   }
   if (talent.id === "W016") {
-    for (const [level, rarity] of [[11, "R"], [12, "SR"]] as const) {
+    for (const [level, rarity, count] of [[11, "R",3], [12, "SR",3], [13,"SSR",6]] as const) {
       const materials = state.cards.filter(card => card.slot !== null && summonCards.get(card.card)?.itemFields.Level === level)
-        .sort((a, b) => a.slot! - b.slot!).slice(0, 4);
-      if (materials.length < 4) continue;
+        .sort((a, b) => a.slot! - b.slot!).slice(0, count);
+      if (materials.length < count) continue;
       const pool = rarityPools.get(rarity)!;
       state.cards = state.cards.filter(card => !materials.includes(card));
       return { ok: true, createdId: deliverCard(state, pool[Math.floor(roll(state) * pool.length)]) };
@@ -1575,17 +2323,28 @@ function commitTalent(state: Match, action: TalentCast): Result {
 }
 
 function reserveChallenge(state: Match, unitId: string): Result {
+  if (unitId === "m409") {
+    if (state.mode?.mode !== "extreme" || state.battleStage !== "main") return { ok: false, reason: "closed" };
+    if (state.extremeChallengeUsed) return { ok: false, reason: "stock" };
+    state.extremeChallengeUsed = true;
+    const unit = mapObjects.units.m409, factor = 1 + .2 * (state.extremeStartingBossKills ?? 0);
+    const enemy = spawn(state, { unitId, hp: Number(unit.HP) * factor, mana: Number(unit.manaN ?? 0) * factor,
+      armor: Number(unit.def), speed: Number(unit.spd), radius: Number(unit.collision), layer: "ground",
+      points: Number(unit.points ?? 0), abilities: String(unit.abilList).split(","), wave: state.wave });
+    return { ok: true, createdId: enemy.id };
+  }
   if (!state.challengeShopOpen) return { ok: false, reason: "closed" };
   const template = challengeTemplates.find(entry => entry.unitId === unitId);
   if (!template) return { ok: false, reason: "missing" };
-  const stages = state.challengeStages ??= Array<number>(8).fill(0);
+  const stages = state.challengeStages ??= Array<number>(challengeFamilyCount).fill(0);
   if (template.stage !== stages[template.family]) return { ok: false, reason: "stock" };
   if (state.queue.nowUs < (state.challengeReadyUs ?? 0)) return { ok: false, reason: "cooldown" };
   const id = state.nextId++;
   const timer = scheduleEvent(state.queue, us(10 + template.interval), { type: "challenge-spawn", challengeId: id });
   (state.challenges ??= {})[id] = { unitId, remaining: template.count, timer };
-  state.challengeReadyUs = state.queue.nowUs + us(240);
+  state.challengeReadyUs = state.queue.nowUs + us((state.mode?.mode==="fast"?120:240)*.7);
   stages[template.family]++;
+  creditTask(state,"autumn",5);
   return { ok: true, createdId: id };
 }
 
@@ -1606,14 +2365,11 @@ function rewardChallenge(state: Match, enemy: Enemy) {
   const challenge = state.challenges?.[id];
   if (!challenge || challenge.remaining > 0 || state.enemies.some(entry => entry !== enemy && entry.challengeId === id)) return;
   delete state.challenges![id];
-  const { family, stage } = challengeTemplates.find(entry => entry.unitId === challenge.unitId)!;
-  if (family === 0) {
-    const [low, high] = [[30, 120], [100, 260], [240, 400]][stage];
-    state.activityScore = (state.activityScore ?? 0) + low + Math.floor(roll(state) * (high - low + 1));
-  } else if (stage === 0) state.gold += 3000;
+  const { stage, rewardItem } = challengeTemplates.find(entry => entry.unitId === challenge.unitId)!;
+  if (stage === 0) state.gold += 3000;
   else if (stage === 1) state.lumber += 300;
   else {
-    (state.challengeStock ??= {})[challengeGoods[family - 1]] = 1;
+    state.challengeStock = { [rewardItem]: 1 };
     if (state.seasons) {
       state.seasonalChallengeUnlocks = (state.seasonalChallengeUnlocks ?? 0) + 1;
       if (state.seasonalChallengeUnlocks === 2) creditTask(state, "summer", 8);
@@ -1629,14 +2385,15 @@ function rollDice(state: Match, dice: number, sides: number) {
 
 function commitKillScore(state: Match) {
   // Q18 enables SHOPITEM03 and SHOPITEM01/08 in the ordinary solo build.
-  state.killScore = Math.floor((state.kills ?? 0) * 2.5 / 100);
+  const extra = state.mode?.mode === "fast" ? .5 : ["nightmare", "hell", "extreme", "elite"].includes(state.mode?.mode ?? "") ? .4 : 0;
+  state.killScore = Math.floor((state.kills ?? 0) * (2.5 + extra) / 100);
 }
 
 function forgeSword(state: Match, enemy: Enemy) {
   const item = state.inventory?.filter(item => item.towerId === circleId && item.slot !== null && brokenSwords.has(item.itemId))
     .sort((a, b) => a.slot! - b.slot!)[0];
   if (!item) return;
-  item.charges += enemy.abilities?.includes("N534") && unitBalance.get(enemy.unitId)?.type === "sapper" ? 5 : 1;
+  item.charges += mapBoss(enemy) ? 5 : 1;
   if (item.charges < 1400) return;
   removeItem(state, item);
   deliverItem(state, brokenSwords.get(item.itemId)!, undefined, circle);
@@ -1666,6 +2423,11 @@ export function removeDeadEnemy(state: Match, enemyId: number, killerTowerId?: n
   const index = state.enemies.findIndex(enemy => enemy.id === enemyId && enemy.hp <= 0);
   if (index === -1) return false;
   const enemy = state.enemies[index];
+  if (enemy.hookSoul) { endHookSoul(state, enemy); return true; }
+  for (const soul of [...state.enemies]) if (soul.hookSoul?.targetId === enemy.id) endHookSoul(state, soul);
+  for (const flight of Object.values(state.walrusFlights ?? {})) if (flight.targetId === enemyId) {
+    flight.x = enemy.x; flight.y = enemy.y;
+  }
   if (ownerId !== undefined && state.structures.some(tower => tower.id === ownerId) && enemy.bountyMark) {
     const tracker = state.structures.find(tower => tower.id === enemy.bountyMark!.towerId);
     cancelEvent(state.queue, enemy.bountyMark.timerId);
@@ -1699,12 +2461,21 @@ export function removeDeadEnemy(state: Match, enemyId: number, killerTowerId?: n
     scheduleEvent(state.queue, us(20), { type: "death-aura-end", towerId: tower.id, amount });
   }
   if (canSeeEnemy(state, enemy)) recordBattleAnimation(state, enemy, enemy.unitId, "death");
+  if (mapBoss(enemy)) {
+    const crystal=state.inventory?.filter(item=>item.itemId==="i284" && item.towerId===circleId && item.slot!==null)
+      .sort((left,right)=>left.slot!-right.slot!)[0];
+    if (crystal && ++crystal.charges>=45) {
+      removeItem(state,crystal);
+      deliverItem(state,"i285",1,circle);
+    }
+  }
   if (killerTowerId !== undefined) {
     const recipients = state.structures.filter(tower => tower.hero && !tower.pending &&
       (tower.x - enemy.x) ** 2 + (tower.y - enemy.y) ** 2 <= 1600 ** 2).sort((a, b) => a.id - b.id);
     const experience = Math.floor(killExperience(enemy.unitId) / recipients.length);
     for (const hero of recipients) grantHeroExperience(state, hero.id, experience);
-    state.gold += talentMonsterKillGold(state);
+    state.gold += talentMonsterKillGold(state) + 2;
+    state.lumber++;
     const bounty = unitBalance.get(enemy.unitId);
     if (bounty) {
       state.gold += (bounty.bountyplus ?? 0) + rollDice(state, bounty.bountydice ?? 0, bounty.bountysides ?? 0);
@@ -1713,6 +2484,35 @@ export function removeDeadEnemy(state: Match, enemyId: number, killerTowerId?: n
     state.kills = (state.kills ?? 0) + 1;
     forgeSword(state, enemy);
     const owner = state.structures.find(tower => tower.id === ownerId);
+    if (state.battleStage==="main" && !enemy.replica && Math.floor(roll(state)*300)===0)
+      (state.inventory ??= []).push({id:state.nextId++,itemId:"y012",slot:null,charges:1,point:{x:enemy.x,y:enemy.y}});
+    if (["m581","m582","m583"].includes(enemy.unitId)) {
+      if (enemy.unitId==="m581") {
+        state.drumGoldRemaining=(state.drumGoldRemaining ?? 9)-1;
+        state.gold+=state.drumGoldRemaining*800;
+        spawnFestivalDrum(state,"m582");
+      } else if (enemy.unitId==="m582") {
+        state.drumLumberRemaining=(state.drumLumberRemaining ?? 9)-1;
+        state.lumber+=state.drumLumberRemaining*100;
+        spawnFestivalDrum(state,"m583");
+      } else {
+        for (const id of ["i404","i414","i404","i414"])
+          (state.inventory ??= []).push({id:state.nextId++,itemId:id,slot:null,charges:1,point:{x:enemy.x,y:enemy.y}});
+        state.drumGoldRemaining=(state.drumGoldRemaining ?? 9)+1;
+      }
+    }
+    if (owner && mapBoss(enemy) && towerGear(state,owner).some(item=>item.itemId==="i340") && rollPercent(state)>80) {
+      (state.inventory ??= []).push({id:state.nextId++,itemId:"i718",slot:null,charges:0,point:{x:enemy.x,y:enemy.y}});
+    }
+    if (owner?.hero?.ranks.A345) {
+      const amount = Math.min(1400 - (owner.fleshKills ?? 0), mapBoss(enemy) ? 5 : 1);
+      if (amount > 0) {
+        syncTowerLife(state, owner);
+        owner.hero.natural.STR += amount;
+        owner.fleshKills = (owner.fleshKills ?? 0) + amount;
+        syncTowerLife(state, owner);
+      }
+    }
     const soulRank = owner?.hero?.ranks.A002;
     if (owner && soulRank) {
       const souls = mapBoss(enemy) ? 10 : 1;
@@ -1749,12 +2549,18 @@ export function removeDeadEnemy(state: Match, enemyId: number, killerTowerId?: n
           timerId: scheduleEvent(state.queue, us(5), { type: "goblin-greed-end", towerId: owner.id }) };
         creditGoblinGold(state, owner, payout);
       }
+      const untouchableRank = owner.hero?.ranks.A266;
+      if (untouchableRank) {
+        syncMana(state, owner);
+        owner.manaOffset = (owner.manaOffset ?? 0) + 8;
+        syncMana(state, owner);
+        owner.mana = Math.min(owner.manaMaximum!, owner.mana! + 18 + 2 * untouchableRank);
+      }
       const sadistRank = owner.hero?.ranks.A048;
       if (sadistRank) {
         const growth = owner.sadist ??= { half: false, gained: 0 };
-        growth.half = !growth.half;
-        const maximum = [100, 250, 400, 550, 700, 1000][sadistRank - 1] + (hasScepter(state, owner) ? 400 : 0);
-        if (!growth.half && growth.gained < maximum) {
+        const maximum = 200 + 200 * sadistRank + (hasScepter(state, owner) ? 400 : 0);
+        if (growth.gained < maximum) {
           syncMana(state, owner);
           growth.gained++;
           owner.hero!.natural.INT++;
@@ -1767,16 +2573,23 @@ export function removeDeadEnemy(state: Match, enemyId: number, killerTowerId?: n
         owner.lifeOffset = (owner.lifeOffset ?? 0) + 7;
         syncTowerLife(state, owner);
       }
-      const blood = bloodItems.map(id => gear.find(item => item.itemId === id)).find(item => item !== undefined);
-      if (blood) {
+      if (towerLevels.get(owner.templateId)?.bindings.some(binding => binding.skillId === "A262")) {
         syncTowerLife(state, owner);
-        blood.charges += blood.itemId === "i147" ? 1 : 2;
+        owner.lifeOffset = (owner.lifeOffset ?? 0) + 6;
         syncTowerLife(state, owner);
       }
-      const mana = manaChargeItems.map(id => gear.find(item => item.itemId === id)).find(item => item !== undefined);
+      const blood = bloodItems.map(id => gear.find(item => item.itemId === id))
+        .find(item => item !== undefined && item.charges < resourceChargeCaps.get(item.itemId)!);
+      if (blood) {
+        syncTowerLife(state, owner);
+        blood.charges = Math.min(resourceChargeCaps.get(blood.itemId)!, blood.charges + (blood.itemId === "i147" ? 1 : 2));
+        syncTowerLife(state, owner);
+      }
+      const mana = manaChargeItems.map(id => gear.find(item => item.itemId === id))
+        .find(item => item !== undefined && item.charges < resourceChargeCaps.get(item.itemId)!);
       if (mana) {
         syncMana(state, owner);
-        mana.charges += mana.itemId === "i220" ? 2 : 1;
+        mana.charges = Math.min(resourceChargeCaps.get(mana.itemId)!, mana.charges + (mana.itemId === "i220" ? 2 : 1));
         syncMana(state, owner);
       }
     }
@@ -1788,6 +2601,18 @@ export function removeDeadEnemy(state: Match, enemyId: number, killerTowerId?: n
   }
   rewardChallenge(state, enemy);
   state.enemies.splice(index, 1);
+  const ghoul = state.structures.find(tower => tower.id === ownerId &&
+    (tower.templateId === "H081" || tower.templateId === "G337") && tower.hero?.ranks.A361);
+  if (ghoul && killerTowerId !== undefined) {
+    const raw = (enemy.maxHp ?? enemy.hp) * .2;
+    for (const victim of [...state.enemies]) {
+      if (state.phase !== "running") return true;
+      if (victim.hp > 0 && (victim.x - enemy.x) ** 2 + (victim.y - enemy.y) ** 2 <= 400 ** 2)
+        damageEnemy(state, ghoul, ghoul.templateId, victim,
+          physicalDamage(raw, "hero", armorAt(state, victim), !!victim.welfare), "physical", "A361");
+    }
+    recordBattleAnimation(state, enemy, "ghoul-corpse", "model-effect").durationUs = us(1);
+  }
   if (enemy.unitId === "m052" && rollPercent(state) <= 40) {
     for (const tower of [...state.structures, ...(state.summons ?? [])]) {
       const now = state.queue.nowUs;
@@ -1799,12 +2624,68 @@ export function removeDeadEnemy(state: Match, enemyId: number, killerTowerId?: n
   if (enemy.eggParentId !== undefined) {
     state.enemies = state.enemies.filter(parent => parent.id !== enemy.eggParentId);
   }
+  if (state.abyss?.bossId===enemy.id) {
+    if (state.abyss.round===4) {
+      const abyss=state.abyss;
+      if (state.progression) state.progression.abyssBest = Math.max(state.progression.abyssBest,abyss.dragonLayer);
+      abyss.dragonLayer++;abyss.rankTimeUs=Math.min(us(300),Math.max(0,abyss.deadlineUs-state.queue.nowUs)+us(30));
+      cancelEvent(state.queue,abyss.timerId);abyss.phase="rebirth";
+      abyss.deadlineUs=state.queue.nowUs+us(9.5);
+      abyss.timerId=scheduleEvent(state.queue,us(9.5),{type:"abyss-rebirth",point:{x:enemy.x,y:enemy.y}});
+    } else {
+      if (state.abyss.round===2) deliverItem(state,"i800");
+      endAbyssRound(state,true);
+    }
+  }
+  if (enemy.unitId==="m409" && state.mode?.mode==="extreme" && state.progression) state.progression.extremeBossKills=Math.min(150,state.progression.extremeBossKills+1);
+  if (state.battleStage==="endless" && killerTowerId!==undefined && Math.floor(roll(state)*75)===0) {
+    (state.inventory??=[]).push({id:state.nextId++,itemId:"i422",charges:1,slot:null,point:{...state.worker}});
+  }
   if (enemy.unitId === "mBOS") {
     creditTask(state, "spring", 8);
-    commitKillScore(state);
-    state.phase = "won";
-    state.result = { reason: "boss-killed", atUs: state.queue.nowUs };
-    state.enemies = [];
+    if (!state.progressionBossRewarded) {
+      const growth = state.progression ??= newProgression();
+      state.progressionBossRewarded = true;
+      grantCommonMastery(state);
+      for (const tower of state.structures) {
+        if (!tower.hero || tower.pending) continue;
+        const id = masteryId(tower.templateId);
+        if (id) growth.heroMastery[id] = Math.min(5500, (growth.heroMastery[id] ?? 0) + 45);
+      }
+      if (state.mode?.mode === "extreme") growth.extremeCleared = Math.max(growth.extremeCleared, state.mode.level);
+      if (state.mode?.mode === "elite") {
+        const level = state.mode.level;
+        growth.eliteCleared = Math.max(growth.eliteCleared, level);
+        const missing = eliteRewards.filter(reward => reward.level === level && !growth.eliteItems.includes(reward.id));
+        if (missing.length) {
+          if ((growth.elitePity[level] ?? 30) > rollPercent(state)) {
+            growth.eliteItems.push(missing[Math.floor(roll(state) * missing.length)].id);
+            growth.elitePity[level] = 30;
+          } else growth.elitePity[level] = (growth.elitePity[level] ?? 30) + 5;
+        }
+      }
+    }
+    state.bossKills=(state.bossKills ?? 0)+1;
+    state.enemies=[];
+    if (state.mode?.continuation==="endless") {
+      for (const queued of [...state.queue.pending]) if (queued.payload.type==="boss-timeout") cancelEvent(state.queue,queued.timerId);
+      state.gold+=8000;state.battleStage="endless";state.endlessWave=0;
+      state.bossDeadlineUs=null;state.bossArrivalUs=null;
+      state.endlessSelection = { opensUs: state.queue.nowUs + us(26), deadlineUs: state.queue.nowUs + us(41),
+        timerId: scheduleEvent(state.queue, us(41), { type: "endless-choice-end" }) };
+    } else if (state.mode?.continuation==="abyss") {
+      for (const queued of [...state.queue.pending]) if (queued.payload.type==="boss-timeout") cancelEvent(state.queue,queued.timerId);
+      state.gold+=8000;state.battleStage="abyss";state.bossDeadlineUs=null;state.bossArrivalUs=null;
+      delete state.talent;state.luckLevel=0;
+      state.abyss={round:1,dragonLayer:0,tries:4,phase:"intermission",timerId:0,deadlineUs:state.queue.nowUs+us(35),rankTimeUs:us(150),damage:0,positions:{}};
+      state.abyss.timerId=scheduleEvent(state.queue,us(35),{type:"abyss-prepare"});
+      state.challengeShopOpen=false;state.overdraftOpen=false;
+      deliverItem(state,"i236");
+    } else {
+      commitKillScore(state);
+      state.phase="won";
+      state.result={reason:"boss-killed",atUs:state.queue.nowUs};
+    }
   }
   return true;
 }
@@ -1814,13 +2695,18 @@ function towerGear(state: Match, tower: Construction) {
 }
 
 function weaponRange(weapon: Weapon, gear: Item[], tower: Construction) {
-  return (tower.dragonShape ?? tower.alchemistShape ?? tower.lycanShape)?.rangeDelta ?? (gear.some(item => item.itemId === "i282") ? weapon.kind === "normal" ? 100 : 200 : 0);
+  const aimRank = tower.hero?.ranks.A245 ?? 0;
+  return ((tower.dragonShape ?? tower.alchemistShape ?? tower.lycanShape)?.rangeDelta ??
+    (gear.some(item => item.itemId === "i282") ? weapon.kind === "normal" ? 100 : 200 : 0)) + (aimRank ? 200 + 100 * aimRank : 0) -
+    (tower.sunRay?.templateId === tower.templateId ? 1200 : 0) + (tower.summon?.range === undefined ? 0 : tower.summon.range - weapon.max) +
+    (weapon.kind === "normal" ? gear.filter(item=>item.itemId==="i008" || item.itemId==="i455").length*200 : 0) +
+    (tower.hero?.ranks.A401 ? 300 : 0);
 }
 
 export function attackRange(state: Match, tower: Construction) {
   const gear = towerGear(state, tower);
   return Math.max(0, ...(weapons[tower.templateId] ?? []).map(weapon =>
-    Math.min(weapon.acquire, weapon.max) + weaponRange(weapon, gear, tower)));
+    tower.summon?.range !== undefined ? Math.min(weapon.acquire, tower.summon.range) : Math.min(weapon.acquire, weapon.max) + weaponRange(weapon, gear, tower)));
 }
 
 function groundObjectLife(object: Card | Item) {
@@ -1975,10 +2861,12 @@ export function attackOrb(tower: Construction) {
   if (tower.templateId === "n142") return { ...flame, bonus: 40 };
   if (tower.templateId === "n143") return { ...flame, bonus: 100 };
   const ranks = tower.hero?.ranks;
+  const impetusId = tower.templateId === "G093" ? "A274" : "A267";
+  if (ranks?.[impetusId]) return { ...flame, id: impetusId, name: "推进", range: 1000, cost: 50, defaultAuto: true };
   const arcaneRank = ranks?.A083 ?? 0;
-  if (arcaneRank) return { ...flame, id: "A083", name: "秘法天球", range: 1300, cost: 50 + 50 * arcaneRank };
-  const flameRank = ranks?.A040 ?? 0;
-  if (flameRank) return { ...flame, bonus: [500, 700, 900, 1100, 1300, 1500][flameRank - 1],
+  if (arcaneRank) return { ...flame, id: "A083", name: "秘法天球", range: 1300, cost: 30 + 50 * arcaneRank };
+  const flameRank = ranks?.A040 ?? ranks?.A333 ?? 0;
+  if (flameRank) return { ...flame, id:ranks?.A333 ? "A333" : "A040", bonus: [500, 700, 900, 1100, 1300, 1500][flameRank - 1],
     range: 1300, cost: 3, defaultAuto: true };
   const id = tower.templateId === "G073" ? "A210" : "A070";
   const frostRank = ranks?.[id] ?? 0;
@@ -2004,7 +2892,7 @@ export function flameArrowTargets(state: Match, towerId: number) {
 }
 
 export function wolfTargets(state: Match, unitId: number) {
-  const wolf = state.summons?.find(unit => unit.id === unitId && unit.summon?.independent);
+  const wolf = firingUnit(state,unitId);
   const weapon = wolf && weapons[wolf.templateId]?.[0];
   if (!weapon) return [];
   return state.enemies.filter(enemy => weaponTargetable(enemy, weapon, state.queue.nowUs) && canSeeEnemy(state, enemy));
@@ -2034,9 +2922,9 @@ export function canSeeEnemy(state: Match, enemy: Enemy) {
 
 function inWeaponRange(tower: Construction, enemy: Enemy, weapon: Weapon, bonus: number, firing: boolean, nowUs: number) {
   const distance = Math.hypot(tower.x - enemy.x, tower.y - enemy.y);
+  const acquisition = tower.summon?.range !== undefined ? Math.min(weapon.acquire, tower.summon.range) : Math.min(weapon.acquire, weapon.max) + bonus;
   return weaponTargetable(enemy, weapon, nowUs) && distance >= weapon.min &&
-    distance <= (firing ? weapon.max + (weapon.kind === "artillery" ? 0 : weapon.buffer) :
-      Math.min(weapon.acquire, weapon.max)) + bonus;
+    distance <= (firing ? weapon.max + bonus + (weapon.kind === "artillery" ? 0 : weapon.buffer) : acquisition);
 }
 
 const burnDamage = new Map([["i135", 250], ["i136", 360], ["i137", 470], ["i138", 620], ["i276", 1000]]);
@@ -2109,37 +2997,47 @@ function splitArrowEngineeringAttack(tower: Construction) {
 
 function weaponContributions(state: Match, tower: Construction, weapon: Weapon, gear: Item[]) {
   const primary: unknown = unitBalance.get(tower.templateId)?.Primary;
-  const attribute = primary === "STR" || primary === "AGI" || primary === "INT" ? combatAttributes(state, tower)[primary] : 0;
+  // Ordinary images already include their copied primary attack in summon.attack.
+  const attribute = !tower.summon?.illusion && (primary === "STR" || primary === "AGI" || primary === "INT") ? combatAttributes(state, tower)[primary] : 0;
+  const copiedStrengthAttack = primary === "STR" && (tower.summon?.illusion || tower.summon?.spiritImage || tower.summon?.arcDouble) ?
+    1.4 * (tower.centaurStrength?.amount ?? 0) : 0;
   const totem = tower.doomTotem;
-  const base = (weapon.base + attribute * 1.4 + (tower.hero?.growthBonus?.attack ?? 0) + accuracyAttack(state, tower) + (tower.bear?.inheritedAttack ?? 0) + (tower.razorStatic?.attack ?? 0)) *
+  const base = ((tower.summon?.spiritImage?.baseAttack ?? tower.summon?.arcDouble?.baseAttack ?? (weapon.base + attribute * 1.4 + (tower.hero?.growthBonus?.attack ?? 0) + accuracyAttack(state, tower) + (tower.bear?.inheritedAttack ?? 0) + (tower.razorStatic?.attack ?? 0))) + copiedStrengthAttack) *
     (totem && totem.untilUs > state.queue.nowUs ? totem.scale : 1);
   const aura = attackAura(state, tower);
   const weak = state.queue.nowUs < (tower.weakAttackUntilUs ?? 0) ? .5 : 0;
   const troopAura = troopAttackAura(state, tower, weapon);
-  const godsStrength = tower.godsStrength && tower.godsStrength.untilUs > state.queue.nowUs
-    ? [1.8, 2.6, 3.4, 4, 4.2, 5][tower.godsStrength.rank - 1] : 0;
+  const godsStrength = tower.godsStrength && tower.godsStrength.untilUs > state.queue.nowUs ? tower.godsStrength.rank : 0;
   const wildHowlRank = tower.hero?.ranks.A168 ?? tower.summon?.wildHowlRank;
   const wildHowl = wildHowlRank ? [10, 18, 26, 34, 42, 50][wildHowlRank - 1] / 100 : 0;
   const empower = tower.empower ? [.20, .25, .30, .35, .40, .50][tower.empower.rank - 1] : 0;
-  const percent = troopAura + godsStrength + wildHowl + empower +
+  const percent = ((tower.aphotic?.untilUs ?? 0)>state.queue.nowUs ? tower.aphotic!.rank : 0) + troopAura + godsStrength + wildHowl + empower +
     (tower.summon?.illusion ? 0 : aura.command + aura.drums + aura.banner + aura.vengeance - weak);
   const form = tower.hero?.divineForm;
   const divineAttack = form?.id === "P215" || form?.id === "P216" ?
     divineField(form.id === "P215" ? "T116" : "T115", "DataA", form.stars) : 0;
   let moonAura = 0;
+  let presenceAura = 0;
   for (const source of state.structures) {
+    if (!source.pending && (source.life?.hp ?? 1) > 0 && (source.x - tower.x) ** 2 + (source.y - tower.y) ** 2 <= 800 ** 2)
+      presenceAura = Math.max(presenceAura, 100 * (source.hero?.ranks.A003 ?? 0));
     const rank = source.hero?.ranks.A053;
     if (!rank || source.pending || (source.life?.hp ?? 1) <= 0 ||
         (source.x - tower.x) ** 2 + (source.y - tower.y) ** 2 > 500 ** 2) continue;
     moonAura = Math.max(moonAura, [100, 130, 160, 190, 240, 300][rank - 1]);
   }
-  const fixed = splitArrowEngineeringAttack(tower) + moonAura + divineAttack + (tower.permanentAttack ?? 0) + 50 * (tower.hero?.ranks.A127 ?? 0) + (tower.furySwipes?.amount ?? 0) +
-    3 * (tower.souls ?? 0) + 100 * (tower.duelWins ?? 0) + 50 * (tower.berserkerBlood?.tier ?? 0) +
+  const aimRank = tower.hero?.ranks.A245 ?? 0;
+  const livingAttack=Object.values(tower.livingArmor ?? {}).reduce((sum,buff)=>sum+(buff.untilUs>state.queue.nowUs?buff.attack:0),0);
+  const fixed = ((tower.refraction?.untilUs ?? 0)>state.queue.nowUs ? tower.refraction!.attack : 0) + (tower.hero?.awakening === "attack" ? 500 : 0) + (!tower.summon ? state.eliteBonuses?.atk ?? 0 : 0) + livingAttack + (aimRank ? 100 + 50 * aimRank : 0) + splitArrowEngineeringAttack(tower) + moonAura + presenceAura + divineAttack + ((tower.ghoulRage?.untilUs ?? 0) > state.queue.nowUs ? tower.ghoulRage!.attack : 0) + (tower.permanentAttack ?? 0) + 50 * (tower.hero?.ranks.A127 ?? 0) + (tower.furySwipes?.amount ?? 0) +
+    80 * (tower.invoker?.balls.filter((ball, i) => ball === "A287" && !tower.invoker!.inactiveBalls?.includes(i)).length ?? 0) +
+    (tower.alacrity?.attack ?? 0) +
+    3 * (tower.souls ?? 0) + (tower.hero?.ranks.A006 ? 400 + 100 * tower.hero.ranks.A006 : 0) +
+    150 * (tower.duelWins ?? 0) + (tower.berserkerBlood?.attack ?? 50 * (tower.berserkerBlood?.tier ?? 0)) +
     nightHunterBonus(tower.nightHunter?.attackRank, nightAttack) +
-    (tower.pressTheAttack && state.queue.nowUs < tower.pressTheAttack.untilUs ? 200 + 100 * tower.pressTheAttack.rank : 0) +
-    gear.reduce((sum, item) => sum + (flatAttack.get(item.itemId) ?? 0), tower.summon?.attack ?? 0) +
+    (tower.pressTheAttack && state.queue.nowUs < tower.pressTheAttack.untilUs ? 300 + 100 * tower.pressTheAttack.rank : 0) +
+    gear.reduce((sum, item) => sum + (flatAttack.get(item.itemId) ?? 0), (tower.summon?.attack ?? 0) + (tower.summon?.birthBenefits?.attack ?? 0)) +
     (tower.contracts ? Object.values(tower.contracts).reduce((sum, attack) => sum + attack, 0) : 0);
-  return { base, percent, fixed, moonAura, banner: aura.banner };
+  return { base, percent, fixed, moonAura, presenceAura, banner: aura.banner };
 }
 
 function weaponFieldInt(value: number) {
@@ -2272,9 +3170,36 @@ function applyEquipmentBurn(state: Match) {
   }
 }
 
-function combatAttributes(state: Match, tower: Construction) {
-  if (!tower.hero) return { STR: 0, AGI: 0, INT: 0 };
-  const values = effectiveAttributes(tower.hero, towerGear(state, tower).map(item => item.itemId));
+export function combatAttributes(state: Match, tower: Construction) {
+  if (tower.summon?.illusionStats?.attributes) {
+    const values = { ...tower.summon.illusionStats.attributes };
+    values.STR += tower.centaurStrength?.amount ?? 0;
+    return values;
+  }
+  if (!tower.hero || !/^[A-Z]/.test(tower.templateId)) return { STR: 0, AGI: 0, INT: 0 };
+  const gear = towerGear(state, tower);
+  const values = effectiveAttributes(tower.hero, gear.map(item => item.itemId));
+  const primary: unknown = unitBalance.get(tower.templateId)?.Primary;
+  if (primary === "STR" || primary === "AGI" || primary === "INT")
+    values[primary] += 100 * gear.filter(item=>item.itemId==="i007" || item.itemId==="i454").length;
+  if (tower.hero.awakening && tower.hero.awakening !== "attack") values[tower.hero.awakening] += 100;
+  if (tower.hero.scepterStone) {values.STR += 30;values.AGI += 30;values.INT += 30;}
+  const mastery = masteryAttributes[tower.hero.masteryLevel ?? 0];
+  values.STR += mastery;
+  values.AGI += mastery;
+  values.INT += mastery;
+  if (tower.hero.ranks.I424) values.AGI += Number(mapObjects.abilities.I424[`DataA${tower.hero.ranks.I424}`]);
+  if ((tower.templateId === "H079" || tower.templateId === "G328") && hasScepter(state, tower)) values.STR += 300;
+  const iceBonus = 15 * (tower.invoker?.balls.filter((ball, i) => ball === "A285" && !tower.invoker!.inactiveBalls?.includes(i)).length ?? 0);
+  values.STR += iceBonus; values.AGI += iceBonus; values.INT += iceBonus;
+  if (tower.heavenlyGrace?.attribute && tower.heavenlyGrace.untilUs > state.queue.nowUs)
+    values[tower.heavenlyGrace.attribute] += tower.heavenlyGrace.amount;
+  for (const item of gear) if (item.itemId === "i332" && item.eternalAttribute) values[item.eternalAttribute] += 200;
+  if (gear.some(item => item.itemId === "i301") &&
+      ["H002", "G035", "G043", "H009", "G044", "G097", "H011", "G051", "G063", "H057", "G099"].includes(tower.templateId)) {
+    const primary: unknown = unitBalance.get(tower.templateId)!.Primary;
+    if (primary === "STR" || primary === "AGI" || primary === "INT") values[primary] += 800;
+  }
   if (tower.lycanShape) {
     values.STR -= 22;
     values.AGI += 7;
@@ -2297,11 +3222,17 @@ function combatAttributes(state: Match, tower: Construction) {
     if (link?.targetId === tower.id && link.boost) values[link.boost.stat] += link.boost.amount;
   }
   values.STR += Object.values(tower.treeGrab?.strength ?? {}).reduce((sum, strength) => sum + strength, 0);
+  values.STR += tower.centaurStrength?.amount ?? 0;
   return values;
 }
 
-const bloodItems = ["i332", "i330", "i145", "i147"];
+const bloodItems = ["i330", "i145", "i147"];
+const resourceChargeCaps = new Map([["i330", 10000], ["i145", 5000], ["i147", 5000],
+  ["i220", 10000], ["i327", 5000], ["i218", 1500]]);
 const lifeLimits = new Map(itemResources.items.map(item => [item.id, item.webStats[0]]));
+lifeLimits.set("i330", 3000);
+lifeLimits.set("i332", 3000);
+lifeLimits.set("i344",2000);
 
 function divineLifeBonus(form: DivineForm | undefined) {
   return form?.id === "P220" ? divineField("T" + (231 + form.stars), "DataA", 1) : 0;
@@ -2312,27 +3243,32 @@ function syncTowerLife(state: Match, tower: Construction, divineLifeChange = 0) 
   const gear = towerGear(state, tower);
   const stats = unitBalance.get(tower.templateId);
   const strength = combatAttributes(state, tower).STR;
-  const staticMaximum = (stats?.HP ?? 1) + strength * 15 + (tower.dragonShape || tower.alchemistShape || tower.lycanShape ? 500 : 0) +
-    gear.reduce((sum, item) => sum + (lifeLimits.get(item.itemId) ?? 0), 0);
+  const copied = tower.summon?.illusionStats;
+  const staticMaximum = (copied?.lifeMaximum ?? ((stats?.HP ?? 1) + strength * 15 +
+    (tower.dragonShape || tower.alchemistShape || tower.lycanShape ? 500 : 0) +
+    (tower.demonForm ? Number(mapObjects.abilities.A373.DataE1) : 0) +
+    gear.reduce((sum, item) => sum + (lifeLimits.get(item.itemId) ?? 0), 0))) +
+    ((tower.purification?.untilUs ?? 0) > now ? tower.purification!.bonus : 0) +
+    (copied ? 15 * (tower.centaurStrength?.amount ?? 0) : 0);
   const divineLife = divineLifeBonus(tower.hero?.divineForm);
-  const maximum = staticMaximum + (tower.lifeOffset ?? 0) + divineLife + 4 * gear.reduce((sum, item) =>
-    sum + (bloodItems.includes(item.itemId) ? item.charges : 0), 0);
+  const maximum = Math.max(1,staticMaximum + (tower.lifeOffset ?? 0) + divineLife + 4 * gear.reduce((sum, item) =>
+    sum + (bloodItems.includes(item.itemId) ? item.charges : 0), 0));
   const prev = tower.life;
   const hp = prev ? Math.min(prev.maximum, prev.hp + prev.regen * (now - prev.lastUs) / 1_000_000) +
     staticMaximum - prev.staticMaximum + divineLifeChange : staticMaximum + divineLife;
   const baseRegen = stats?.regenType === "always" || stats?.regenType === (state.worldNight ? "night" : "day") ? stats.regenHP ?? 0 : 0;
-  const regen = baseRegen + strength * .1 +
-    (gear.some(item => item.itemId === "i332" || item.itemId === "i145") ? maximum * .04 : 0);
+  const regen = baseRegen + (copied ? copied.lifeRegenBonus + .1 * (tower.centaurStrength?.amount ?? 0) : (strength * .1 + ((tower.hero?.masteryLevel ?? 0)>=6 ? 20 : 0) +
+    (gear.some(item => item.itemId === "i145") ? maximum * .04 : 0)));
   return tower.life = { hp: prev?.hp === 0 ? 0 : Math.max(1, Math.min(maximum, hp)), maximum, staticMaximum, lastUs: now, regen };
 }
 
 type HeroTransformation = { normal: string; timerId: number; rangeTimerId?: number; lance: boolean; rangeDelta: number };
 
-function enterHeroTransformation(state: Match, tower: Construction, skillId: "A010" | "A239" | "A110" | "A169", rank: number) {
+function enterHeroTransformation(state: Match, tower: Construction, skillId: "A010" | "A239" | "A110" | "A169" | "A309", rank: number) {
   const normal = tower.templateId;
   const timerId = state.queue.nextSequence;
   const alchemist = skillId === "A110";
-  const lycan = skillId === "A169";
+  const lycan = skillId === "A169" || skillId === "A309";
   scheduleEvent(state.queue, us(lycan ? 18 : 20), { type: lycan ? "lycan-end" : alchemist ? "alchemist-end" : "dragon-end", towerId: tower.id, formTimer: timerId });
   syncTowerLife(state, tower);
   const lance = towerGear(state, tower).some(item => item.itemId === "i282");
@@ -2341,7 +3277,7 @@ function enterHeroTransformation(state: Match, tower: Construction, skillId: "A0
   else if (lycan) tower.lycanShape = shape;
   else tower.dragonShape = shape;
   const mana = tower.mana!;
-  tower.templateId = alchemist ? alchemistForms[rank - 1] : lycan ? lycanForms[rank - 1] : dragonForms[skillId === "A010" ? 0 : 1][rank - 1];
+  tower.templateId = alchemist ? alchemistForms[rank - 1] : lycan ? String(mapObjects.abilities[skillId][`UnitID${rank}`]) : dragonForms[skillId === "A010" ? 0 : 1][rank - 1];
   syncTowerLife(state, tower);
   syncMana(state, tower);
   tower.mana = Math.min(mana, tower.manaMaximum!);
@@ -2418,16 +3354,20 @@ const berserkerAttackSpeed = [.2, .3, .4, .5, .6, .8, 1, 1.2, 1.4, 1.6, 1.8, 2, 
 
 function applyBurningSpear(state: Match, tower: Construction, target: Enemy) {
   if (tower.hero?.ranks.A115) {
-    scheduleEvent(state.queue, us(1), { type: "burning-spear", towerId: tower.id, targetId: target.id, remaining: 6 });
+    scheduleEvent(state.queue, us(2), { type: "burning-spear", towerId: tower.id, targetId: target.id, remaining: 6 });
+    const effect = recordBattleAnimation(state, target, tower.templateId === "G103" ? "A115G103" : "A115", "model-effect");
+    effect.enemyId = target.id; effect.attachment = "overhead"; effect.durationUs = us(6);
   }
   const life = syncTowerLife(state, tower);
-  if (life.hp < life.maximum * .05) {
+  if (life.hp < life.maximum * .1) {
     if (!tower.innerVitality && state.structures.includes(tower)) {
       const timerId = scheduleEvent(state.queue, us(1), { type: "inner-vitality", towerId: tower.id }, us(1));
       tower.innerVitality = { timerId, remaining: 8 };
+      const effect = recordBattleAnimation(state, tower, tower.templateId === "G103" ? "huskar-vitality-skin" : "huskar-vitality", "model-effect");
+      effect.allyId = tower.id; effect.attachment = "chest"; effect.durationUs = us(8);
     }
   } else {
-    life.hp -= Math.floor(life.maximum * .01);
+    life.hp -= Math.floor(life.maximum * .02);
   }
 }
 
@@ -2438,10 +3378,10 @@ function tickBurningSpear(state: Match, event: Extract<MatchEvent, { type: "burn
   const rank = tower.hero?.ranks.A115 ?? 0;
   if (rank) {
     const scepter = hasScepter(state, tower);
-    damageEnemy(state, tower, "H034", target, (scepter ? 100 : 80) * rank, scepter ? "divine" : "magic", "A115");
+    damageEnemy(state, tower, tower.templateId, target, (scepter ? 300 : 240) * rank, scepter ? "divine" : "magic", "A115");
   }
-  if (event.remaining > 1 && state.phase === "running" && state.enemies.includes(target)) {
-    scheduleEvent(state.queue, us(1), { ...event, remaining: event.remaining - 1 });
+  if (event.remaining > 2 && state.phase === "running" && state.enemies.includes(target)) {
+    scheduleEvent(state.queue, us(2), { ...event, remaining: event.remaining - 2 });
   }
 }
 
@@ -2460,7 +3400,13 @@ function changeEssence(state: Match, tower: Construction, amount: number) {
 }
 
 const manaLimits = new Map(itemResources.items.map(item => [item.id, item.webStats[1]]));
+manaLimits.set("i341",2000);manaLimits.set("i344",2000);
 const manaRate = new Map(itemRegeneration.items.map(item => [item.id, (item.web.manaPercent ?? 0) / 100]));
+manaRate.set("i220", 2);
+manaRate.set("i352",2);manaRate.set("i353",2);
+manaRate.set("i344",1);
+manaRate.delete("i301");
+manaRate.set("i332", 1.5);
 const manaChargeItems = ["i220", "i327", "i218"];
 
 function emitsManaAura(tower: Construction) {
@@ -2482,12 +3428,16 @@ function syncMana(state: Match, tower: Construction) {
   const gear = towerGear(state, tower);
   const form = tower.hero?.divineForm;
   const divineMana = form?.id === "P221" ? divineField("T" + (241 + form.stars), "DataA", 1) : 0;
-  const staticMaximum = (stats?.manaN ?? 0) + 12 * intelligence + divineMana +
-    gear.reduce((sum, item) => sum + (manaLimits.get(item.itemId) ?? 0), 0);
-  const maximum = staticMaximum + (tower.manaOffset ?? 0) + 3 * gear.reduce((sum, item) =>
-    sum + (manaChargeItems.includes(item.itemId) ? item.charges : 0), 0);
+  const copied = tower.summon?.illusionStats;
+  const staticMaximum = copied?.manaMaximum ?? ((stats?.manaN ?? 0) + 12 * intelligence + divineMana +
+    gear.reduce((sum, item) => sum + (manaLimits.get(item.itemId) ?? 0), 0));
+  const maximum = Math.max(0,staticMaximum + (tower.manaOffset ?? 0) + 3 * gear.reduce((sum, item) =>
+    sum + (manaChargeItems.includes(item.itemId) ? item.charges : 0), 0));
   if (tower.mana === undefined || tower.manaLastUs === undefined || tower.manaMaximum === undefined) {
-    tower.mana = maximum;
+    const baseIntelligence = tower.hero && /^[A-Z]/.test(tower.templateId) ? Number(mapObjects.units[tower.templateId].INT) : 0;
+    const baseMaximum = (stats?.manaN ?? 0) + 12 * baseIntelligence;
+    const initial = Math.min(baseMaximum,stats?.mana0 ?? 0);
+    tower.mana = Math.max(0,Math.min(maximum,initial + staticMaximum - baseMaximum));
   } else {
     const potionTime = Math.max(0, Math.min(now, tower.manaPotionUntilUs ?? 0) - tower.manaLastUs);
     const recovered = tower.mana + ((tower.manaRegen ?? 0) * (now - tower.manaLastUs) + 5 * potionTime) / 1_000_000;
@@ -2501,7 +3451,7 @@ function syncMana(state: Match, tower: Construction) {
   const ancient = stats?.type?.split(",").includes("ancient") ?? false;
   const equipmentAura = ancient ? 0 :
     nearbyEquipment(state, tower, ["i161"], 1000) ? 10 : nearbyEquipment(state, tower, ["i129"], 1000) ? 3 : 0;
-  let arcaneAura = 0;
+  let arcaneAura = copied?.masteryManaAura ?? ((tower.hero?.masteryLevel ?? 0) >= 5 ? 5 : 0);
   let shrimpAura = 0;
   if (!ancient && (tower.life?.hp ?? 1) > 0) {
     for (const source of state.structures) {
@@ -2515,7 +3465,7 @@ function syncMana(state: Match, tower: Construction) {
     }
   }
   const baseRegen = tower.alchemistShape ? .01 + 3 * tower.alchemistShape.rank : stats?.regenMana ?? 0;
-  tower.manaRegen = (baseRegen + 0.03 * intelligence) * (1 + percent) + equipmentAura + arcaneAura + shrimpAura;
+  tower.manaRegen = (copied?.manaRegen ?? ((baseRegen + 0.03 * intelligence) * (1 + percent))) + equipmentAura + arcaneAura + shrimpAura;
 }
 
 function triggerDivineEffect(state: Match, tower: Construction, trigger: "attack" | "spell") {
@@ -2540,21 +3490,26 @@ function triggerDivineEffect(state: Match, tower: Construction, trigger: "attack
 
 function useDivineBook(state: Match, item: Item, tower: Construction): Result {
   const hero = tower.hero!;
+  if (item.itemId === "i286" && state.starStoneUsed) return {ok:false,reason:"stock"};
   const owner = itemOwner(state, item.towerId);
   if (item.charges < 1 || owner?.pending) return { ok: false, reason: "missing" };
   if (state.queue.nowUs < Math.max(owner?.stunnedUntilUs ?? 0, owner?.heroCastUntilUs ?? 0)) return { ok: false, reason: "cooldown" };
   item.charges--;
   const form = hero.divineForm;
+  const fixed = fixedDivineBooks.get(item.itemId);
   const chance = item.itemId === "i259" && form && form.id !== "P200" ? rollPercent(state) : undefined;
-  const eligible = !!form && (item.itemId === "i258" || form.id !== "P200");
-  const maxStars = !!form && form.stars === 10 && (item.itemId === "i259" || item.itemId === "i264");
+  const eligible = !!form && (fixed || item.itemId === "i258" || form.id !== "P200");
+  const maxStars = !!form && form.stars === 10 && (item.itemId === "i259" || item.itemId === "i264" || item.itemId === "i286");
   if (!eligible || maxStars) {
     deliverItem(state, item.itemId, 1, owner);
+  } else if (fixed) {
+    hero.divineForm = {id:fixed,stars:1};
+  } else if (item.itemId === "i286") {
+    hero.divineForm = {id:form.id,stars:10};
+    state.starStoneUsed = true;
   } else if (item.itemId === "i258") {
     const stars = divineStars(rollPercent(state), 1 + Math.floor(6 * roll(state)));
-    let variant = 16;
-    for (let i = 0; i < 11 && variant === 16; i++) variant = 1 + Math.floor(22 * roll(state));
-    hero.divineForm = { id: "P" + (200 + (variant === 16 ? 12 : variant)), stars };
+    hero.divineForm = { id: divineForms[Math.floor(roll(state) * divineForms.length)], stars };
   } else if (item.itemId === "i260") {
     hero.divineForm = { id: form.id, stars: divineStars(rollPercent(state), 1 + Math.floor(6 * roll(state))) };
   } else if (chance === undefined || chance > ([0, 0, 0, 0, 0, 25, 68, 88, 92][form.stars - 1] ?? 0)) {
@@ -2562,6 +3517,10 @@ function useDivineBook(state: Match, item: Item, tower: Construction): Result {
   }
   if (item.charges === 0) removeItem(state, item);
   if (hero.divineForm && hero.divineForm !== form) {
+    if (item.itemId === "i258") creditTask(state,"winter",8);
+    if (hero.divineForm.stars === 7) creditTask(state,"springWar",6);
+    if (hero.divineForm.stars >= 8) creditTask(state,"summerWar",8);
+    if (hero.divineForm.stars === 10) creditTask(state,"autumn",7);
     weaponRatesDirty.add(state);
     const lifeChange = divineLifeBonus(hero.divineForm) - divineLifeBonus(form);
     if (tower.life || lifeChange !== 0) syncTowerLife(state, tower, lifeChange);
@@ -2573,7 +3532,7 @@ function useDivineBook(state: Match, item: Item, tower: Construction): Result {
 
 const essenceUselessSpells = new Set(["A000", "A075", "A083", "A164", "I001", "I002", "I167", "I168", "I204", "I205",
   "I206", "I207", "I210", "I211", "I219", "I220", "I233", "I243", "I245", "I248", "I266", "I267", "I274", "N000",
-  "T329", "A226", "A227", "A228", "A229", "I270", "T033", "A040", "A070", "A210"]);
+  "T329", "A226", "A227", "A228", "A229", "I270", "T033", "A040", "A333", "A070", "A210"]);
 
 function essenceAuraRank(state: Match, tower: Construction) {
   if ((!tower.hero && !/^[HG]/.test(tower.templateId)) || tower.pending && !tower.pending.upgradeTo ||
@@ -2600,10 +3559,26 @@ function changeAstralIntelligence(state: Match, tower: Construction, amount: num
   syncMana(state, tower);
 }
 
+function grantEssenceCapacity(state: Match, tower: Construction, previousGrant: number) {
+  const total = 2000 + 1000 * tower.hero!.ranks.A084;
+  const additional = total - previousGrant;
+  syncMana(state, tower);
+  tower.manaOffset = (tower.manaOffset ?? 0) + additional;
+  syncMana(state, tower);
+  tower.mana = Math.min(tower.manaMaximum!, tower.mana! + additional);
+  tower.essenceCapacityGranted = total;
+}
+
 function triggerSpellEquipment(state: Match, tower: Construction, skillId?: string) {
+  if (towerGear(state,tower).some(item=>item.itemId==="i354")) tower.soulBladeCharges=3;
+  if (tower.hero?.ranks.A248) tower.overload = true;
   if (skillId && !essenceUselessSpells.has(skillId) && !tower.summon?.independent) {
     const rank = essenceAuraRank(state, tower);
     if (rank) recoverEssenceMana(state, tower, rank);
+  }
+  if (tower.hero?.ranks.A242) {
+    if (tower.aftershockTimer !== undefined) cancelEvent(state.queue, tower.aftershockTimer);
+    tower.aftershockTimer = scheduleEvent(state.queue, us(.1), { type: "earthshaker-aftershock", towerId: tower.id });
   }
   applySpellEquipment(state, tower, skillId);
   const rank = tower.hero?.ranks.A060;
@@ -2629,6 +3604,16 @@ function applyEnemyHex(state: Match, enemy: Enemy, sourceId: number, duration: n
 
 function applySpellEquipment(state: Match, tower: Construction, skillId?: string) {
   const gear = towerGear(state, tower);
+  if (gear.some(item=>item.itemId==="i352" || item.itemId==="i353") && Math.floor(roll(state)*101)<50) {
+    syncMana(state,tower);
+    const amount=tower.mana!*.9*.8;
+    for (const enemy of [...state.enemies]) {
+      if (state.phase!=="running") return;
+      if (targetable(enemy,["ground","air","structure"],state.queue.nowUs) && (enemy.x-tower.x)**2+(enemy.y-tower.y)**2<=900**2)
+        damageEnemy(state,tower,tower.templateId,enemy,amount,"magic","evolved-snow");
+    }
+    recordBattleAnimation(state,tower,"evolved-snow","model-effect").durationUs=us(.5);
+  }
   if (gear.some(item => item.itemId === "i134") && rollPercent(state) <= 50) {
     syncMana(state, tower);
     const amount = (tower.mana ?? 0) * .67 * .8;
@@ -2680,7 +3665,8 @@ function triggerAshHood(state: Match, tower: Construction) {
   const stats = combatAttributes(state, tower);
   if (stats.INT < Math.max(stats.STR, stats.AGI)) return;
   tower.ashMarks = (tower.ashMarks ?? 0) + 1;
-  while (tower.ashMarks >= 5 && state.phase === "running" && !tower.pending && state.structures.includes(tower)) {
+  const threshold = state.battleStage === "endless" ? 3 : 5;
+  while (tower.ashMarks >= threshold && state.phase === "running" && !tower.pending && state.structures.includes(tower)) {
     const rank = hoodRank();
     if (rank < 0) return;
     const center = state.enemies.find(enemy => enemy.hp > 0 &&
@@ -2689,7 +3675,8 @@ function triggerAshHood(state: Match, tower: Construction) {
     const { x, y } = center;
     const range = (400 + 100 * rank) ** 2;
     const inArea = (enemy: Enemy) => (enemy.x - x) ** 2 + (enemy.y - y) ** 2 <= range;
-    tower.ashMarks -= 5;
+    tower.ashMarks -= threshold;
+    creditTask(state,"summerWar",6);
     const intelligence = combatAttributes(state, tower).INT;
     syncMana(state, tower);
     const spellDamage = (rank + 1) * 4000 + (5 + rank) * intelligence + (.2 + .05 * rank) * (tower.mana ?? 0);
@@ -2851,7 +3838,7 @@ function updateWispLink(state: Match, tower: Construction) {
       const stat = STR > AGI && STR > INT ? "STR" : AGI > INT ? "AGI" : "INT";
       const amount = amountFor(combatAttributes(state, tower)[stat]);
       link.boost = { stat, amount };
-      if (amount >= 1680) creditTask(state, "spring", 2, amount);
+      if (amount >= 840) creditTask(state, "spring", 2, amount);
       changed = true;
     }
   } else if (link.boost) {
@@ -2874,8 +3861,10 @@ function captureChakra(state: Match, tower: Construction, skillId: string) {
 }
 
 function adjustedSpellCooldown(state: Match, tower: Construction, readyUs: number, minimumSeconds = 0, skillId?: string, chakraOnly = false) {
+  if (skillId === "A373" || skillId === "A388") minimumSeconds = Math.max(minimumSeconds,20);
   const now = state.queue.nowUs;
   let remaining = Math.max(0, readyUs - now);
+  if ((skillId === "A373" || skillId === "A388") && remaining === 0) minimumSeconds = 0;
   const captured = skillId && tower.chakraUses?.[skillId];
   if (skillId && captured !== undefined) {
     delete tower.chakraUses?.[skillId];
@@ -2886,6 +3875,8 @@ function adjustedSpellCooldown(state: Match, tower: Construction, readyUs: numbe
     remaining = Math.max(us(minimumSeconds), Math.round(remaining * .8));
   }
   if (chakraOnly) return now + remaining;
+  if (towerGear(state,tower).some(item=>item.itemId==="i352")) remaining=Math.max(us(minimumSeconds),Math.round(remaining*.85));
+  if ((tower.timberOverloadUntilUs ?? 0)>now) remaining=Math.max(us(minimumSeconds),Math.round(remaining*.8));
   const form = tower.hero?.divineForm;
   if (form?.id === "P222") remaining = Math.max(us(minimumSeconds), Math.round(remaining * (1 - .01 * form.stars)));
   return now + remaining;
@@ -2900,6 +3891,7 @@ function eligibleHeroTarget(state: Match, tower: Construction, enemy: Enemy, ran
   if (!canSeeEnemy(state, enemy) || !targetable(enemy, ["ground", "air"], state.queue.nowUs) ||
       (enemy.x - tower.x) ** 2 + (enemy.y - tower.y) ** 2 > range ** 2) return false;
   const types = unitBalance.get(enemy.unitId)?.type?.split(",") ?? [];
+  if (skillId === "A326") return !mapBoss(enemy) && !nativeAttackEffectHero(enemy) && !enemy.abilities?.includes("N534") && !magicImmune(enemy);
   if (skillId === "A224") return organicWaveTarget(state, enemy);
   if (skillId === "A173") return !enemy.abilities?.some(id => id === "Avul" || id === "Aloc");
   if (skillId === "A034" && !mapBoss(enemy)) return false;
@@ -2907,7 +3899,7 @@ function eligibleHeroTarget(state: Match, tower: Construction, enemy: Enemy, ran
   if (skillId === "A134") return mapBoss(enemy) && organicWaveTarget(state, enemy);
   if (skillId === "A166") return mapBoss(enemy) && !mechanicalEnemy(enemy) &&
     !enemy.abilities?.some(id => id === "Avul" || id === "Aloc");
-  if (skillId === "T317" || skillId === "A198") {
+  if (skillId === "T317") {
     // Source welfare chest units are N534 sappers. Their runtime templates omit that marker.
     if (types.includes("hero") || /^[A-Z]/.test(enemy.unitId) || mapBoss(enemy) ||
         enemy.unitId === "m998" || enemy.unitId === "m999") return false;
@@ -2926,6 +3918,11 @@ function spellTarget(state: Match, tower: Construction, range: number, skillId?:
     return (skillId === "A103" || skillId === "A176" ? nearby.find(mapBoss) : undefined) ?? nearby[0];
   }
   const candidates = state.enemies.filter(enemy => eligibleHeroTarget(state, tower, enemy, range, skillId));
+  if (skillId === "A344") return candidates.find(mapBoss);
+  if (skillId === "A246" || skillId === "A320" || skillId === "A321") {
+    candidates.sort((left, right) => left.id - right.id);
+    return candidates.find(nativeAttackEffectHero) ?? candidates[0];
+  }
   if (skillId === "A192") {
     candidates.sort((left, right) => left.id - right.id);
     return candidates.find(enemy => mapBoss(enemy) || enemy.unitId === "m998" || enemy.unitId === "m999") ?? candidates[0];
@@ -2948,7 +3945,7 @@ function spellTarget(state: Match, tower: Construction, range: number, skillId?:
       skillId === "A207" || skillId === "A208")
     return candidates.sort((left, right) => left.id - right.id)[0];
   if (skillId === "A200") return candidates.find(enemy => !mapBoss(enemy)) ?? candidates[0];
-  return (skillId === "A151" || skillId === "A020" ? candidates.find(enemy => enemy.abilities?.includes("N534")) :
+  return (skillId === "A151" || skillId === "A020" || skillId === "A279" ? candidates.find(enemy => enemy.abilities?.includes("N534")) :
     skillId === "A117" ? candidates.find(mapBoss) : undefined) ?? candidates[0];
 }
 
@@ -3011,7 +4008,7 @@ function nativeBloodlustTarget(state: Match, tower: Construction, heroesOnly = f
 function scanBloodlust(state: Match, towerId: number) {
   const tower = state.structures.find(unit => unit.id === towerId);
   if (!tower) return;
-  const hero = tower.templateId === "H018";
+  const hero = ["H018","G096"].includes(tower.templateId);
   const spell = towerSpells.get(tower.templateId)?.find(entry => entry.effect.kind === "bloodlust");
   if (!spell && !hero) return;
   scheduleEvent(state.queue, us(.25), { type: "bloodlust-scan", towerId });
@@ -3097,7 +4094,7 @@ function beginTowerSpell(state: Match, tower: Construction, skillId: string, aut
 }
 
 function resolveTowerSpell(state: Match, event: Extract<MatchEvent, { type: "tower-spell" }>) {
-  const tower = state.structures.find(entry => entry.id === event.towerId);
+  const tower = firingUnit(state, event.towerId);
   if (tower) delete tower.spellWindup;
   if (!tower || tower.pending || state.queue.nowUs < (tower.stunnedUntilUs ?? 0)) return;
   const spell = towerSpells.get(tower.templateId)?.find(entry => entry.id === event.skillId);
@@ -3227,6 +4224,7 @@ function stopSwordRain(tower: Construction, atUs: number) {
 }
 
 function stopTowerCast(state: Match, tower: Construction) {
+  if (tower.sunRay) { stopSunRay(state, tower); return true; }
   if (stopLifeDrain(state, tower)) return true;
   if (stopUpheaval(state, tower)) return true;
   if (releaseIlluminate(state, tower)) return true;
@@ -3353,10 +4351,11 @@ function organicWaveTarget(state: Match, enemy: Enemy, targetTypes = ["ground", 
 
 export function heroAllySpellTargets(state: Match, tower: Construction, skillId: string) {
   if (skillId === "A190" || skillId === "T300" || skillId === "T318" || skillId === "T321" || skillId === "A199" ||
-      skillId === "A133" || skillId === "A187" || skillId === "A202") {
+      skillId === "A133" || skillId === "A187" || skillId === "A202" || skillId === "A298" ||
+      skillId === "A317" || skillId === "A318" || skillId === "A330" || skillId === "A381" || skillId === "P100") {
     const range = heroSpells[skillId].range;
     return [...state.structures, ...(state.summons ?? [])].filter(ally =>
-      (!ally.pending || ally.pending.upgradeTo) && (ally.life?.hp ?? 1) > 0 && !energyCircle(ally) &&
+      !ally.abyssHidden && (!ally.pending || ally.pending.upgradeTo) && (ally.life?.hp ?? 1) > 0 && !energyCircle(ally) &&
       (ally.x - tower.x) ** 2 + (ally.y - tower.y) ** 2 <= range ** 2);
   }
   return skillId === "A059" ? bloodlustTargets(state, tower, 1000, true) : wispLinkTargets(state, tower.id);
@@ -3371,18 +4370,40 @@ function canReplaceFocusCast(state: Match, tower: Construction) {
 function beginHeroSpell(state: Match, tower: Construction, skillId: HeroSpell, automatic: boolean,
   selection?: Pick<Extract<Action, { type: "cast-hero" }>, "point" | "targetId">): Result {
   const spec = heroSpells[skillId];
-  const slot = skillId === "A218" ? "A217" : skillId;
+  if (skillId === "P100" && !tower.abyssMobile) return {ok:false,reason:"closed"};
+  if (skillId === "A304" && !tower.scepterWard) return {ok:false,reason:"missing"};
+  if (skillId==="A350" && state.battleStage==="abyss") return {ok:false,reason:"closed"};
+  if (skillId === "A345") {
+    const life = syncTowerLife(state, tower);
+    if (tower.rot || life.hp < life.maximum * (automatic ? .5 : .2)) return { ok: false, reason: "resources" };
+  }
+  if (automatic && skillId === "A340" && (!Object.values(state.techiesMines ?? {}).some(mine =>
+      mine.towerId === tower.id && mine.kind === "remote") || state.enemies.filter(enemy => enemy.hp > 0 &&
+      (enemy.x - tower.x) ** 2 + (enemy.y - tower.y) ** 2 <= 1000 ** 2).length <= 8)) return { ok: false, reason: "range" };
+  if (automatic && ["A258", "A259", "A260", "A263"].includes(skillId)) {
+    const life = syncTowerLife(state, tower);
+    if (skillId === "A258" && life.hp <= life.maximum * .11 || skillId === "A259" && life.hp < life.maximum * .5) return { ok: false, reason: "resources" };
+    if ((skillId === "A260" || skillId === "A263") && tower.sunRay) return { ok: false, reason: "cooldown" };
+    if (!state.enemies.some(enemy => enemy.hp > 0 && (enemy.x - tower.x) ** 2 +
+        (enemy.y - tower.y) ** 2 <= spec.autoRange ** 2)) return { ok: false, reason: "range" };
+  }
+  if (automatic && skillId === "A247" && !state.enemies.some(enemy => enemy.hp > 0 &&
+      (enemy.x - tower.x) ** 2 + (enemy.y - tower.y) ** 2 <= spec.autoRange ** 2)) return { ok: false, reason: "range" };
+  if (automatic && ["A241", "A252", "A243"].includes(skillId) && !state.enemies.some(enemy =>
+    enemy.hp > 0 && (enemy.x - tower.x) ** 2 + (enemy.y - tower.y) ** 2 <= spec.autoRange ** 2)) return { ok: false, reason: "range" };
+  if (skillId === "A376" && tower.chakram) return {ok:false,reason:"cooldown"};
+  const slot = skillId === "A304" ? "A303" : skillId === "A218" ? "A217" : skillId;
   if (slot === "A217" && skillId !== activeHeroSkill(tower, slot)) return { ok: false, reason: "missing" };
   const rank = tower.hero?.ranks[slot] ?? 0;
   if (!spec || !rank || tower.pending) return { ok: false, reason: "missing" };
-  const transforms = skillId === "A010" || skillId === "A239" || skillId === "A110" || skillId === "A169";
+  const transforms = skillId === "A010" || skillId === "A239" || skillId === "A110" || skillId === "A169" || skillId === "A309";
   if (transforms && (tower.dragonShape || tower.alchemistShape || tower.lycanShape || tower.life?.hp === 0)) return { ok: false, reason: "cooldown" };
   if (skillId === "A164" && tower.doomDigestTimer !== undefined) return { ok: false, reason: "cooldown" };
   if (automatic && skillId === "A180" && tower.sleight) return { ok: false, reason: "cooldown" };
   const now = state.queue.nowUs;
   const replaceFocus = (!automatic || skillId !== "A163") && canReplaceFocusCast(state, tower) &&
     (!automatic || tower.spellWindup !== undefined);
-  if ((skillId === "A163" || skillId === "A192" || skillId === "A194" || tower.templateId === "H057") && (tower.life?.hp ?? 1) <= 0)
+  if ((skillId === "A163" || skillId === "A192" || skillId === "A194" || ["H057","G099"].includes(tower.templateId)) && (tower.life?.hp ?? 1) <= 0)
     return { ok: false, reason: "missing" };
   if (automatic && skillId === "A194" && isNightHunter(tower)) return { ok: false, reason: "cooldown" };
   const casterBusyUntil = tower.rearmTimer !== undefined || replaceFocus ||
@@ -3391,15 +4412,18 @@ function beginHeroSpell(state: Match, tower: Construction, skillId: HeroSpell, a
     return { ok: false, reason: "cooldown" };
   }
   const mode = heroSpellTargetMode(skillId);
-  if (automatic && skillId === "A075" && !state.enemies.some(enemy =>
+  if (automatic && (skillId === "A075" || skillId === "A086") && !state.enemies.some(enemy =>
     enemy.hp > 0 && (enemy.x - tower.x) ** 2 + (enemy.y - tower.y) ** 2 <= 600 ** 2)) return { ok: false, reason: "range" };
-  if (automatic && (skillId === "A181" || skillId === "A188") && !state.enemies.some(enemy =>
+  if (automatic && (skillId === "A181" || skillId === "A188" || skillId === "A289" || skillId === "A290" || skillId === "A291" || skillId === "A313" || skillId === "A319" || skillId === "A331" || skillId === "A349" || skillId === "A345" || skillId === "A360" || skillId === "A364" || skillId === "A370" || skillId === "A372" || skillId === "A373" || skillId === "A388" || skillId === "A382") && !state.enemies.some(enemy =>
     enemy.hp > 0 && (enemy.x - tower.x) ** 2 + (enemy.y - tower.y) ** 2 <= spec.autoRange ** 2)) return { ok: false, reason: "range" };
   const pressTarget = automatic && skillId === "A133" ? firingUnit(state, tower.pressTheAttackTarget ?? tower.id) : undefined;
   const repeatingAlly = automatic && (skillId === "A190" || skillId === "T300" || skillId === "T318" || skillId === "A199" ||
-    skillId === "A187" || skillId === "A202");
+    skillId === "A187" || skillId === "A202" || skillId === "A298" || skillId === "A317" || skillId === "A318" || skillId === "A330" || skillId === "A381");
   const allyTarget = automatic && skillId === "A133" ? (pressTarget && (pressTarget.life?.hp ?? 1) > 0 ? pressTarget.id : tower.id) :
     repeatingAlly ? (skillId === "A187" ? tower.empowerTarget : skillId === "A202" ? tower.ionShellTarget :
+      skillId === "A298" ? tower.invoker?.alacrityTargetId : skillId === "A317" ? tower.purificationTargetId :
+      skillId === "A318" || skillId === "A330" ? tower.heavenlyGraceTargetId :
+      skillId === "A381" ? tower.livingArmorTargetId :
       skillId === "A190" ? tower.chakraTargetId : skillId === "T300" ? tower.doomChakraTargetId : tower.doomFrost?.targetId) ?? tower.id : selection?.targetId;
   const target = mode === "ally" ? heroAllySpellTargets(state, tower, skillId).find(ally => ally.id === allyTarget) ??
     (repeatingAlly ? tower : undefined) :
@@ -3414,7 +4438,8 @@ function beginHeroSpell(state: Match, tower: Construction, skillId: HeroSpell, a
       !state.enemies.some(enemy => enemy.hp > 0 && (tower.x - enemy.x) ** 2 + (tower.y - enemy.y) ** 2 <= spec.autoRange ** 2)) {
     return { ok: false, reason: "range" };
   }
-  const point = mode === "self" ? tower : mode === "unit" || mode === "ally" ? target : selection?.point ?? target;
+  const point = automatic && (skillId === "A335" || skillId === "A358") ? tower.magneticTarget ?? tower :
+    mode === "self" ? tower : mode === "unit" || mode === "ally" ? target : selection?.point ?? target;
   if ((skillId === "A103" || skillId === "A176" || skillId === "A122") &&
       (!target || !("unitId" in target) || !eligibleHeroTarget(state, tower, target, spec.range, skillId))) return { ok: false, reason: "range" };
   if (automatic && skillId === "A160") {
@@ -3427,7 +4452,8 @@ function beginHeroSpell(state: Match, tower: Construction, skillId: HeroSpell, a
     return { ok: false, reason: "range" };
   }
   syncMana(state, tower);
-  if (tower.mana! < (spec.mana[rank - 1] ?? spec.mana[0])) return { ok: false, reason: "resources" };
+  const cost = skillId === "A249" ? 40 + tower.manaMaximum! * .05 : spec.mana[rank - 1] ?? spec.mana[0];
+  if (tower.mana! < cost) return { ok: false, reason: "resources" };
   if (!automatic) {
     stopLifeDrain(state, tower);
     stopUpheaval(state, tower);
@@ -3435,7 +4461,7 @@ function beginHeroSpell(state: Match, tower: Construction, skillId: HeroSpell, a
   }
   if (replaceFocus) stopTowerCast(state, tower);
   if (tower.rearmTimer !== undefined) stopTowerCast(state, tower);
-  if (skillId === "A024" || skillId === "A037" || skillId === "A043" || skillId === "A126" || skillId === "A196") {
+  if (skillId === "A024" || skillId === "A037" || skillId === "A043" || skillId === "A088" || skillId === "A126" || skillId === "A196") {
     finishHeroSpell(state, { type: "hero-spell", towerId: tower.id, targetId: 0, skillId, point: tower });
     return { ok: true };
   }
@@ -3444,11 +4470,11 @@ function beginHeroSpell(state: Match, tower: Construction, skillId: HeroSpell, a
     finishHeroSpell(state, { type: "hero-spell", towerId: tower.id, targetId: 0, skillId, point: tower });
     return { ok: true };
   }
-  const windup = skillId === "A008" && tower.dragonShape || skillId === "A167" && tower.lycanShape ? .3 :
+  const windup = skillId === "P100" ? Number(mapObjects.units[tower.templateId].castpt) : skillId === "A008" && tower.dragonShape || (skillId === "A167" || skillId === "A308") && tower.lycanShape ? .3 :
     "cast" in spec ? spec.cast : skillId === "A034" ? .5 : tower.templateId === "H042" ? .75 : .3;
-  tower.heroCastUntilUs = now + us(windup + ("recovery" in spec ? spec.recovery : .1));
+  tower.heroCastUntilUs = now + us(windup + (skillId === "P100" ? Number(mapObjects.units[tower.templateId].castbsw) : "recovery" in spec ? spec.recovery : .1));
   tower.spellWindup = scheduleEvent(state.queue, us(windup), { type: "hero-spell", towerId: tower.id, targetId: target?.id ?? 0, skillId,
-    point: { x: point.x, y: point.y }, ...(skillId === "A094" ? { wardVariant: !!tower.scepterWard } : {}) });
+    point: { x: point.x, y: point.y }, ...(["A094","A303","A304"].includes(skillId) ? { wardVariant: !!tower.scepterWard } : {}) });
   return { ok: true };
 }
 
@@ -3459,7 +4485,7 @@ function consumeEnemySpellShield(state: Match, enemy: Enemy) {
   return true;
 }
 
-const nightAttack = [50, 75, 100, 125, 150, 175];
+const nightAttack = [100, 125, 150, 175, 200, 225];
 const nightSpeed = [.35, .4, .45, .5, .55, .6];
 const naturalNightMarkers: readonly NightMarker[] = ["T214", "T255", "T257"];
 
@@ -3617,6 +4643,60 @@ function resolveMorphBolt(state: Match, event: Extract<MatchEvent, { type: "morp
   damageEnemy(state, firingUnit(state, event.towerId), "q056", target, 100 * .8, "magic", "T286", event.source);
 }
 
+function holdTime(state: Match, enemy: Enemy, token: number) {
+  const pause = enemy.timePause ??= { tokens: [], frozenFrameUs: state.queue.nowUs };
+  if (!pause.tokens.includes(token)) pause.tokens.push(token);
+  interruptEnemyCast(state, enemy);
+}
+
+function releaseTime(enemy: Enemy, token: number) {
+  if (enemy.willOWispFacing?.token === token) delete enemy.willOWispFacing;
+  if (!enemy.timePause) return;
+  enemy.timePause.tokens = enemy.timePause.tokens.filter(held => held !== token);
+  if (!enemy.timePause.tokens.length) delete enemy.timePause;
+}
+
+function endChronosphere(state: Match, id: number) {
+  const sphere = state.chronospheres?.[id];
+  if (!sphere) return;
+  cancelEvent(state.queue, sphere.timerId);
+  for (const enemy of state.enemies) if (sphere.targets.includes(enemy.id)) releaseTime(enemy, id);
+  const tower = firingUnit(state, sphere.towerId);
+  if (tower?.chronosphereId === id) delete tower.chronosphereId;
+  delete state.chronospheres![id];
+  if (!Object.keys(state.chronospheres!).length) delete state.chronospheres;
+}
+
+function timeWalk(state: Match, tower: Construction, target: Enemy) {
+  const angle = (1 + Math.floor(roll(state) * 360)) * Math.PI / 180;
+  const templateId = tower.templateId === "G110" ? "q106" : "q096";
+  const id = spawnSummon(state, { x: target.x + 150 * Math.cos(angle), y: target.y + 150 * Math.sin(angle) }, templateId,
+    { ownerId: tower.id, attack: 0, speed: 0, green: 0, blue: 0, skillId: "A314", voidWalker: {},
+      voidRanks: { walk: tower.hero!.ranks.A314 ?? 0, lock: tower.hero!.ranks.A315 ?? 0 } }, 1);
+  const walker = state.summons!.find(unit => unit.id === id)!;
+  walker.focusTarget = target.id;
+  walker.lastAttackTarget = { x: target.x, y: target.y };
+  scheduleEvent(state.queue, 0, { type: "weapon-ready", towerId: id });
+}
+
+function pulseRikiTricks(state: Match, tower: Construction) {
+  const weapon = weapons[tower.templateId][0];
+  const fields = weaponFields(state, tower, weapon, towerGear(state, tower));
+  const damage = fields.attack + fields.bonus + .5 * (tower.hero!.ranks.A311 ?? 0) * combatAttributes(state, tower).AGI;
+  for (const enemy of [...state.enemies].sort((a, b) => a.id - b.id)) {
+    if (state.phase !== "running") return;
+    if (enemy.hp <= 0 || (enemy.x - tower.x) ** 2 + (enemy.y - tower.y) ** 2 > 600 ** 2) continue;
+    const hit = recordBattleAnimation(state, enemy,
+      tower.templateId === "G109" ? "riki-hit-skin" : "riki-hit", "model-effect");
+    hit.enemyId = enemy.id; hit.durationUs = us(.1);
+    damageEnemy(state, tower, tower.templateId, enemy,
+      physicalDamage(damage, "hero", armorAt(state, enemy), !!enemy.welfare), "physical", "A313");
+    triggerNativeAttackEquipment(state, tower, enemy, weapon, towerGear(state, tower));
+    if (state.phase !== "running") return;
+    triggerAttackEquipment(state, tower, enemy, weapon, towerGear(state, tower));
+  }
+}
+
 function weaponAttackAndBonus(state: Match, tower: Construction) {
   const { attack, bonus } = weaponFields(state, tower, weapons[tower.templateId][0], towerGear(state, tower));
   return Math.fround(attack) + Math.fround(bonus);
@@ -3737,16 +4817,16 @@ function resolveRazorStormDamage(state: Match, tower: Construction, target: Enem
     (enemy.x - target.x) ** 2 + (enemy.y - target.y) ** 2 <= 250 ** 2).sort((left, right) => left.id - right.id);
   for (const enemy of victims) {
     if (state.phase !== "running") return;
-    damageEnemy(state, tower, tower.templateId, enemy,
-      physicalDamage(base, "hero", armorAt(state, enemy), !!enemy.welfare), "physical", "A206");
+    damageEnemy(state, tower, tower.templateId, enemy, base, "divine", "A206");
   }
   if (state.phase !== "running") return;
+
   const gear = towerGear(state, tower);
   const weapon = weapons[tower.templateId][0];
   triggerNativeAttackEquipment(state, tower, target, weapon, gear);
   if (state.phase !== "running") return;
   triggerAttackEquipment(state, tower, target, weapon, gear);
-  target.armor = (target.armor ?? 0) - 1;
+  if ((target.armor ?? 0) > 0) target.armor = target.armor! - 1;
 }
 
 function launchLightWave(state: Match, tower: Construction, point: Point, name: "A189" | "A191", amount: number,
@@ -3852,15 +4932,261 @@ function tickLifeDrain(state: Match, towerId: number, timerId: number) {
   if (state.queue.nowUs === drain.endUs) stopLifeDrain(state, tower);
 }
 
+function detonateTechiesMine(state: Match, id: number) {
+  const mine = state.techiesMines?.[id];
+  if (!mine) return;
+  delete state.techiesMines![id];
+  const tower = firingUnit(state, mine.towerId);
+  if (!tower) return;
+  const remote = mine.kind === "remote";
+  const rank = tower.hero?.ranks[remote ? "A339" : "A337"] ?? 0;
+  const raw = remote ? 1000 * rank + combatAttributes(state, tower).INT * (rank + 2) : 800 + 200 * rank;
+  for (const enemy of [...state.enemies]) {
+    if (state.phase !== "running") return;
+    if (enemy.hp > 0 && (enemy.x - mine.x) ** 2 + (enemy.y - mine.y) ** 2 <= (remote ? 2000 : 800) ** 2)
+      damageEnemy(state, tower, tower.templateId, enemy, raw * .8, "magic", remote ? "A339" : "A337");
+  }
+  recordBattleAnimation(state, mine, remote ? "q339" : "q337", "death");
+}
+
+function reconcileIceVortex(state: Match, tower: Construction) {
+  const enabled = (tower.templateId === "H082" || tower.templateId === "G331") && !!tower.hero?.ranks.A364 && hasScepter(state, tower);
+  if (enabled && tower.iceVortexTimer === undefined)
+    tower.iceVortexTimer = scheduleEvent(state.queue, us(.1), { type: "ice-vortex", towerId: tower.id }, us(.1));
+  else if (!enabled && tower.iceVortexTimer !== undefined) {
+    cancelEvent(state.queue, tower.iceVortexTimer);
+    delete tower.iceVortexTimer;
+  }
+}
+
+function growNatureTrees(state: Match, tower: Construction, target: Point) {
+  const rank=tower.hero?.ranks.A380 ?? 0;
+  if (!rank) return;
+  const count=Math.floor(rank/2)+(rank%2 && rollPercent(state)<=50?1:0);
+  for (let i=0;i<count;i++) {
+    const angle=(200+Math.floor(roll(state)*301))*Math.PI/180,distance=200+Math.floor(roll(state)*301),id=state.nextId++;
+    const tree={x:target.x+distance*Math.cos(angle),y:target.y+distance*Math.sin(angle),untilUs:state.queue.nowUs+us(10)};
+    (state.natureTrees??={})[id]=tree;
+    scheduleEvent(state.queue,us(10),{type:"nature-tree-end",id});
+    recordBattleAnimation(state,tree,"treant-grow","model-effect").durationUs=us(2);
+  }
+}
+
+function cutNatureTrees(state: Match, tower: Construction, point: Point, radius: number) {
+  for (const [id,tree] of Object.entries(state.natureTrees ?? {})) {
+    if ((tree.x-point.x)**2+(tree.y-point.y)**2>radius**2) continue;
+    recordBattleAnimation(state,tree,"q143","death");delete state.natureTrees![Number(id)];
+    tower.treeCut={stacks:Math.min(6,(tower.treeCut?.stacks ?? 0)+1),untilUs:state.queue.nowUs+us(6)};
+    scheduleEvent(state.queue,us(6),{type:"tree-cut-end",towerId:tower.id,untilUs:tower.treeCut.untilUs});
+  }
+}
+
+function refreshSpiritImages(state: Match, tower: Construction, reposition: boolean) {
+  const life=syncTowerLife(state,tower),attack=weaponAttackAndBonus(state,tower);
+  const speed=rawWeaponRate(state,tower,towerGear(state,tower),combatAttributes(state,tower).AGI)-1;
+  for (const unit of state.summons ?? []) {
+    const image=unit.summon?.spiritImage;
+    if (!image || unit.summon!.ownerId!==tower.id) continue;
+    image.baseAttack=attack; unit.summon!.speed=speed;
+    if (reposition) {
+      const x=100+Math.floor(roll(state)*201),y=100+Math.floor(roll(state)*201);
+      const quadrant=1+Math.floor(roll(state)*4);
+      unit.x=tower.x+x*(quadrant===2 || quadrant===4 ? -1 : 1);
+      unit.y=tower.y+y*(quadrant>=3 ? -1 : 1);
+      image.expiresUs=state.queue.nowUs+us(20);
+      for (const queued of [...state.queue.pending]) if (queued.payload.type==="summon-expire" && queued.payload.unitId===unit.id) cancelEvent(state.queue,queued.timerId);
+      scheduleEvent(state.queue,us(20),{type:"summon-expire",unitId:unit.id});
+    }
+    unit.lifeOffset=life.maximum-Number(unitBalance.get(unit.templateId)!.HP);
+    const imageLife=syncTowerLife(state,unit); imageLife.hp=imageLife.maximum;
+    if (reposition) recordBattleAnimation(state,unit,"terror-image","model-effect").durationUs=us(1);
+  }
+  weaponRatesDirty.add(state);
+}
+
+function morphSpiritImages(state: Match, tower: Construction, transformed: boolean) {
+  const skin = tower.templateId === "G335" || tower.templateId === "E037";
+  for (const unit of state.summons ?? []) {
+    if (!unit.summon?.spiritImage || unit.summon.ownerId !== tower.id) continue;
+    unit.templateId = transformed ? skin ? "b238" : "b236" : skin ? "b237" : "b235";
+    recordBattleAnimation(state,unit,"terror-morph","model-effect").durationUs=us(1);
+  }
+  scheduleEvent(state.queue,us(.1),{type:"demon-image-sync",towerId:tower.id});
+}
+
+function triggerTrollAttack(state: Match, tower: Construction, target: Enemy) {
+  if (tower.summon?.illusion || tower.templateId !== "H080" && tower.templateId !== "E035") return;
+  const stance = tower.hero?.ranks.A351 ?? 0;
+  if (stance && rollPercent(state) <= (tower.templateId === "H080" ? 25 : 15)) {
+    if (tower.templateId === "H080") {
+      const damage = [1000,1300,1600,2000,2500,3000][stance - 1];
+      for (const enemy of [...state.enemies]) {
+        if (state.phase !== "running") return;
+        if (enemy.hp > 0 && (enemy.x - target.x) ** 2 + (enemy.y - target.y) ** 2 <= 800 ** 2)
+          damageEnemy(state, tower, tower.templateId, enemy, damage, "divine", "A353");
+      }
+      recordBattleAnimation(state, target, "troll-thunder", "model-effect").durationUs = us(.8);
+    } else {
+      const damage = weaponAttackAndBonus(state, tower) * (1.5 + .5 * stance);
+      if (!magicImmune(target) && !consumeEnemySpellShield(state, target))
+        scheduleEvent(state.queue, 0, { type: "troll-bash", enemyId: target.id });
+      damageEnemy(state, tower, tower.templateId, target,
+        physicalDamage(damage, "hero", armorAt(state, target), !!target.welfare), "physical", "A352");
+    }
+  }
+  const rank = tower.hero?.ranks.A354 ?? 0;
+  if (!rank || state.phase !== "running") return;
+  const token = state.nextId++, untilUs = state.queue.nowUs + us(4);
+  (tower.trollFervor ??= {})[token] = { amount: .08 + .02 * rank, untilUs };
+  scheduleEvent(state.queue, us(4), { type: "troll-speed-end", towerId: tower.id, token, kind: "trollFervor" });
+  weaponRatesDirty.add(state);
+  if ((tower.trollFervorFxUntilUs ?? 0) <= state.queue.nowUs) {
+    tower.trollFervorFxUntilUs = untilUs;
+    for (const attachment of ["hand left", "hand right"] as const) {
+      const effect = recordBattleAnimation(state, tower, "troll-fervor", "model-effect");
+      effect.allyId = tower.id; effect.attachment = attachment; effect.durationUs = us(4);
+    }
+  }
+}
+
+function endHookSoul(state: Match, soul: Enemy) {
+  const link = soul.hookSoul!;
+  if (soul.routeSpan?.timerId !== undefined) cancelEvent(state.queue, soul.routeSpan.timerId);
+  state.enemies = state.enemies.filter(enemy => enemy !== soul);
+  recordBattleAnimation(state, soul, soul.unitId, "death");
+  const tower = firingUnit(state, link.ownerId);
+  if (tower?.hookSoulId === soul.id) delete tower.hookSoulId;
+  const target = state.enemies.find(enemy => enemy.id === link.targetId && enemy.hp > 0);
+  if (tower && target && link.damage > 0) {
+    const raw = Math.floor(link.damage * (link.scale + .5) * (/^m99[89]$/.test(target.unitId) ? .5 : 1));
+    damageEnemy(state, tower, tower.templateId, target,
+      physicalDamage(raw, "hero", armorAt(state, target), !!target.welfare), "physical", "A344");
+    const blood = recordBattleAnimation(state, target, "pudge-blood-small", "model-effect");
+    blood.enemyId = target.id; blood.attachment = "head"; blood.durationUs = us(1);
+  }
+}
+
+function catchHookBoss(state: Match, tower: Construction, point: Point) {
+  const hook = tower.pudgeHook!;
+  const target = state.enemies.find(enemy => enemy.hp > 0 && mapBoss(enemy) &&
+    (enemy.x - point.x) ** 2 + (enemy.y - point.y) ** 2 <= 150 ** 2);
+  if (!target) return false;
+  hook.caught = true;
+  const distance = Math.hypot(target.x - tower.x, target.y - tower.y);
+  const scale = Math.min(1, Math.ceil((distance - 150) / 250) * .1 + .2);
+  const rank = tower.hero!.ranks.A344;
+  const health = rank === 1 ? target.maxHp ?? target.hp : target.hp;
+  const raw = Math.floor((heroSpells.A344.damage[rank - 1] * scale * 5 + health * .2) *
+    (target.unitId === "mBOS" || /^m(?:5[0-9]|60)[1-3]$/.test(target.unitId) ? .5 : 1));
+  damageEnemy(state, tower, tower.templateId, target,
+    physicalDamage(raw, "hero", armorAt(state, target), !!target.welfare), "physical", "A344");
+  const blood = recordBattleAnimation(state, target, "pudge-blood", "model-effect");
+  blood.enemyId = target.id; blood.attachment = "head"; blood.durationUs = us(2);
+  if (target.hp > 0) {
+    const stats = unitBalance.get(target.unitId)!;
+    const maximum = /^m99[89]$/.test(target.unitId) ? 2000 * state.wave : stats.HP!;
+    const soul = spawn(state, { unitId: target.unitId, hp: maximum, mana: stats.manaN ?? 0, armor: stats.def ?? 0,
+      radius: stats.collision ?? 0, layer: target.layer, speed: 0, points: 0, wave: target.wave, abilities: ["N534"],
+      hookSoul: { ownerId: tower.id, targetId: target.id, damage: 0, scale } }, false, target);
+    tower.hookSoulId = soul.id;
+    scheduleEvent(state.queue, us(4), { type: "hook-soul-expire", enemyId: soul.id });
+  }
+  return true;
+}
+
+function stopPudgeRot(state: Match, tower: Construction) {
+  if (!tower.rot) return;
+  cancelEvent(state.queue, tower.rot.timerId);
+  cancelEvent(state.queue, tower.rot.auraTimer);
+  delete tower.rot;
+  delete tower.hero!.ranks.A347;
+  if (tower.rotRegen) cancelEvent(state.queue, tower.rotRegen.timerId);
+  tower.rotRegen = { timerId: scheduleEvent(state.queue, us(.5), { type: "pudge-regen", towerId: tower.id }, us(.5)), ticks: 0 };
+}
+
+function pulseDismember(state: Match, tower: Construction, targets: number[], damage: number) {
+  const life = syncTowerLife(state, tower);
+  const factor = Math.ceil(life.hp * 100 / life.maximum) / 100;
+  const fraction = .01 * (tower.hero?.ranks.A349 ?? 0);
+  for (const enemy of [...state.enemies]) {
+    if (state.phase !== "running") return;
+    if (enemy.hp <= 0 || !targets.includes(enemy.id)) continue;
+    const raw = (damage + enemy.hp * fraction) * factor * (state.battleStage==="endless" && hasScepter(state,tower)?2:1);
+    damageEnemy(state, tower, tower.templateId, enemy,
+      physicalDamage(raw, "hero", armorAt(state, enemy), !!enemy.welfare), "physical", "A349");
+  }
+}
+
+function castMidnight(state: Match, tower: Construction, point: Point) {
+  const rank = tower.hero?.ranks.A327 ?? 0;
+  if (!rank) return;
+  const source = { x: point.x, y: point.y, id: state.nextId++ };
+  scheduleEvent(state.queue, us(1), { type: "midnight-pulse", towerId: tower.id, source, rank, step: 1 });
+  recordBattleAnimation(state, point, "midnight-decay", "model-effect").durationUs = us(8);
+}
+
+function endBlackHole(state: Match, id: number) {
+  const hole = state.blackHoles?.[id];
+  if (!hole) return;
+  cancelEvent(state.queue, hole.timerId);
+  for (const enemy of state.enemies) if (hole.targets.includes(enemy.id)) releaseTime(enemy, id);
+  const tower = firingUnit(state, hole.towerId);
+  if (tower?.blackHoleId === id) delete tower.blackHoleId;
+  delete state.blackHoles![id];
+  if (!Object.keys(state.blackHoles!).length) delete state.blackHoles;
+}
+
+function pulseSandStorm(state: Match, tower: Construction) {
+  const raw = 300 * (tower.hero?.ranks.A324 ?? 0) + 100;
+  for (const enemy of [...state.enemies]) {
+    if (state.phase !== "running") return;
+    if (enemy.hp > 0 && (enemy.x - tower.x) ** 2 + (enemy.y - tower.y) ** 2 <= 500 ** 2)
+      damageEnemy(state, tower, tower.templateId, enemy, raw * .8, "magic", "A324");
+  }
+  if (tower.templateId === "G274") {
+    recordBattleAnimation(state, tower, "q198", "model-effect").durationUs = us(1);
+  } else {
+    recordBattleAnimation(state, tower, "sand-storm-dust", "model-effect").durationUs = us(1);
+    for (let index = 1; index <= 8; index++) {
+      const angle = index * Math.PI / 4;
+      recordBattleAnimation(state, { x: tower.x + 300 * Math.cos(angle), y: tower.y + 300 * Math.sin(angle) },
+        "sand-storm-dust", "model-effect").durationUs = us(1);
+    }
+  }
+}
+
+function elderStomp(state: Match, caster: Construction) {
+  const rank=caster.hero?.ranks.A390 ?? 0;
+  if (!rank) return;
+  const ownerId=caster.summon?.ownerId ?? caster.id;
+  const targets=state.enemies.filter(enemy=>enemy.hp>0 && (enemy.x-caster.x)**2+(enemy.y-caster.y)**2<=600**2);
+  scheduleEvent(state.queue,us(.5),{type:"elder-stomp",towerId:ownerId,
+    source:{x:caster.x,y:caster.y,id:caster.id,templateId:caster.templateId},targets:targets.map(enemy=>enemy.id),
+    damage:500*rank+(1+2*rank)*combatAttributes(state,caster).STR});
+  recordBattleAnimation(state,caster,"elder-stomp","model-effect").durationUs=us(.5);
+}
+
+function elderSplitter(state: Match, caster: Construction, point: Point) {
+  const ownerId=caster.summon?.ownerId ?? caster.id;
+  if (!(caster.hero?.ranks.A392 ?? 0)) return;
+  scheduleEvent(state.queue,0,{type:"spell-sweep",sweep:{towerId:ownerId,sourceId:state.nextId++,name:"A392",
+    x:caster.x,y:caster.y,...spellDirection(caster,point),speed:1000,range:1000,radiusStart:500,radiusEnd:300,
+    amount:1,traveled:0,hit:[],targets:["ground","structure"],budget:9999999,visual:"elder-splitter"}});
+  const direction=spellDirection(caster,point);
+  for (let step=1;step<=6;step++) recordBattleAnimation(state,{x:caster.x+direction.dx*step*200,y:caster.y+direction.dy*step*200},
+    "elder-split-mark","model-effect",undefined,us(.1*step)).durationUs=us(1);
+}
+
 function finishHeroSpell(state: Match, event: Extract<MatchEvent, { type: "hero-spell" }>) {
   const { skillId, point } = event;
   const spec = heroSpells[skillId];
-  const tower = state.structures.find(entry => entry.id === event.towerId);
+  const tower = firingUnit(state, event.towerId);
   if (tower) delete tower.spellWindup;
   const now = state.queue.nowUs;
   if (!tower?.hero || tower.pending || now < (tower.stunnedUntilUs ?? 0)) return;
-  if ((skillId === "A163" || skillId === "A192" || skillId === "A194" || tower.templateId === "H057") && (tower.life?.hp ?? 1) <= 0) return;
-  const slot = skillId === "A218" ? "A217" : skillId;
+  if ((skillId === "A086" || skillId === "A087" || skillId === "A088") && (tower.life?.hp ?? 1) <= 0) return;
+  if ((skillId === "A163" || skillId === "A192" || skillId === "A194" || ["H057","G099"].includes(tower.templateId)) && (tower.life?.hp ?? 1) <= 0) return;
+  const slot = skillId === "A304" ? "A303" : skillId === "A218" ? "A217" : skillId;
   if (slot === "A217" && skillId !== activeHeroSkill(tower, slot)) return;
   const rank = tower.hero.ranks[slot];
   if (!rank) return;
@@ -3873,24 +5199,985 @@ function finishHeroSpell(state: Match, event: Extract<MatchEvent, { type: "hero-
   if (mode === "point" && (!contains(map.bounds, point) || (point.x - tower.x) ** 2 + (point.y - tower.y) ** 2 > range ** 2)) return;
   if (event.wardVariant !== undefined && event.wardVariant !== !!tower.scepterWard) return;
   syncMana(state, tower);
-  const cost = spec.mana[rank - 1] ?? spec.mana[0];
-  if (tower.mana! < cost) return;
+  const cost = skillId === "A249" ? 40 + tower.manaMaximum! * .05 : spec.mana[rank - 1] ?? spec.mana[0];
+  if (tower.mana! < cost) {
+    if (skillId === "A249") delete tower.overload;
+    return;
+  }
   tower.mana! -= cost;
   captureChakra(state, tower, slot);
   (tower.heroSpellReady ??= {})[slot] = now + us(spec.cooldown[rank - 1] ?? spec.cooldown[0]);
-  tower.lastCastUs = now;
+  const elementSelection = skillId === "A285" || skillId === "A286" || skillId === "A287";
+  const invokerUnit = tower.templateId === "H068" || tower.templateId === "G102";
+  const priorAim = invokerUnit && (tower.lastAttackUs ?? -1) > (tower.lastCastUs ?? -1)
+    ? tower.lastAttackTarget : tower.lastCastTarget;
+  if (!elementSelection) tower.lastCastUs = now;
   const castTarget = mode === "unit" ? target! : ally ?? point;
-  const priorAim = tower.lastCastTarget;
-  tower.lastCastTarget = { x: castTarget.x, y: castTarget.y };
+  const preserveFacing = (mode === "self" || mode === "ally" && ally?.id === tower.id) && invokerUnit;
+  if (!preserveFacing) tower.lastCastTarget = { x: castTarget.x, y: castTarget.y };
+  else if (priorAim) tower.lastCastTarget = { ...priorAim };
   const dragonAbility = skillId === "A010" || skillId === "A239";
-  const transforms = dragonAbility || skillId === "A110" || skillId === "A169";
+  const transforms = dragonAbility || skillId === "A110" || skillId === "A169" || skillId === "A309";
   if (transforms) enterHeroTransformation(state, tower, skillId, rank);
   if (skillId === "A024") tower.enrageUntilUs = now + us(8);
-  const casts = triggerSpellEquipment(state, tower, skillId);
+  if (skillId === "A088") {
+    const token = state.nextId++;
+    tower.centaurBerserk = { token, damageTaken: 2, untilUs: now + us(8) };
+    scheduleEvent(state.queue, us(8), { type: "omni-buff-end", targetId: tower.id, kind: "centaurBerserk", token });
+    const effect = recordBattleAnimation(state, tower, "centaur-inner-fire", "model-effect");
+    effect.allyId = tower.id;
+    effect.attachment = "origin";
+    effect.durationUs = us(8);
+  }
+  const casts = skillId === "A285" || skillId === "A286" || skillId === "A287" ? 1 :
+    triggerSpellEquipment(state, tower, skillId); // Source IsUseless excludes the three element selectors.
   if (state.phase !== "running") return;
+  if (skillId === "A088") {
+    scheduleEvent(state.queue, 0, { type: "hero-spell-end", towerId: tower.id, skillId });
+    const amount = rank * (hasScepter(state, tower) ? 20 : 5);
+    for (const recipient of [...state.structures, ...(state.summons ?? [])]) {
+      if (recipient.abyssHidden || recipient.pending && !recipient.pending.upgradeTo ||
+          (recipient.life?.hp ?? 1) <= 0 || !/^[A-Z]/.test(recipient.templateId) || energyCircle(recipient) ||
+          (recipient.x - tower.x) ** 2 + (recipient.y - tower.y) ** 2 > 800 ** 2 ||
+          (recipient.centaurStrength?.amount ?? 0) > amount) continue;
+      syncTowerLife(state, recipient);
+      delete recipient.centaurStrength;
+      syncTowerLife(state, recipient);
+      const token = state.nextId++;
+      const untilUs = now + us(10);
+      recipient.centaurStrength = { token, amount, untilUs };
+      syncTowerLife(state, recipient);
+      scheduleEvent(state.queue, us(10), { type: "omni-buff-end", targetId: recipient.id, kind: "centaurStrength", token });
+      if (!towerSpellImmune(recipient, now)) {
+        recipient.centaurInnerFire = { token, armor: 5, untilUs };
+        scheduleEvent(state.queue, us(10), { type: "omni-buff-end", targetId: recipient.id, kind: "centaurInnerFire", token });
+        const effect = recordBattleAnimation(state, recipient, "centaur-inner-fire", "model-effect");
+        effect.allyId = recipient.id;
+        effect.attachment = "origin";
+        effect.durationUs = us(10);
+      }
+    }
+    return;
+  }
+  if (skillId === "A398") {
+    scheduleEvent(state.queue,0,{type:"hero-spell-end",towerId:tower.id,skillId});
+    scheduleEvent(state.queue,0,{type:"nethertoxin",towerId:tower.id,point:{...point},step:0});
+    recordBattleAnimation(state,point,"nethertoxin","model-effect").durationUs=us(4);
+    return;
+  }
+  if (skillId === "A390" || skillId === "A392" || skillId === "A393") {
+    scheduleEvent(state.queue,us(.1),{type:"hero-spell-end",towerId:tower.id,skillId});
+    if (skillId === "A393") {
+      const templateId=tower.templateId==="G336"?"b240":"b239";
+      const id=spawnSummon(state,point,templateId,{ownerId:tower.id,attack:0,speed:0,green:0,blue:0,skillId:"A393",
+        mobile:true,mobileLayer:"ground"},10);
+      const spirit=firingUnit(state,id)!;
+      spirit.hero=newHero(templateId)!;
+      spirit.hero.ranks=Object.fromEntries(["A390","A391","A392"].map(id=>[id,tower.hero!.ranks[id] ?? 0]));
+      tower.elderSpiritId=id;
+      recordBattleAnimation(state,spirit,"elder-spirit-born","model-effect").durationUs=us(1);
+      scheduleEvent(state.queue,us(.5),{type:"elder-spirit-cast",unitId:id,skillId:"A390"});
+      scheduleEvent(state.queue,us(1.5),{type:"elder-spirit-cast",unitId:id,skillId:"A392"});
+    } else {
+      if (skillId === "A390") elderStomp(state,tower);
+      else elderSplitter(state,tower,point);
+      const spirit=tower.elderSpiritId===undefined?undefined:firingUnit(state,tower.elderSpiritId);
+      if (spirit) {
+        if (skillId === "A390") elderStomp(state,spirit);
+        else {
+          const enemy=state.enemies.find(enemy=>enemy.hp>0 && (enemy.x-spirit.x)**2+(enemy.y-spirit.y)**2<=1200**2);
+          if (enemy) elderSplitter(state,spirit,enemy);
+        }
+      }
+    }
+    return;
+  }
+  if (skillId === "A394" || skillId === "A395") {
+    scheduleEvent(state.queue,us(.1),{type:"hero-spell-end",towerId:tower.id,skillId});
+    if (skillId === "A394") {
+      const targets=state.enemies.filter(enemy=>organicPhysicalTarget(state,enemy,["ground","air"]) &&
+        (enemy.x-point.x)**2+(enemy.y-point.y)**2<=600**2);
+      scheduleEvent(state.queue,us(.5),{type:"death-coil",towerId:tower.id,source:{id:tower.id,templateId:tower.templateId,x:tower.x,y:tower.y},
+        targets:targets.map(enemy=>enemy.id),damage:1000+500*rank+(3+2*rank)*combatAttributes(state,tower).STR,step:0});
+      for (const enemy of targets) if (!magicImmune(enemy) && !consumeEnemySpellShield(state,enemy)) stunEnemy(state,enemy,us(3));
+      recordBattleAnimation(state,point,"death-coil","model-effect").durationUs=us(.5);
+    } else {
+      tower.aphotic={rank,untilUs:now+us(15)};
+      scheduleEvent(state.queue,us(15),{type:"aphotic-end",towerId:tower.id,untilUs:tower.aphotic.untilUs});
+      weaponRatesDirty.add(state);
+    }
+    return;
+  }
+  if (skillId === "P100") {
+    if ((ally!.abyssStunUntilUs ?? 0)>now || (ally!.abyssWingUntilUs ?? 0)>now)
+      state.abyss!.helps=(state.abyss!.helps ?? 0)+1;
+    clearTowerDebuffs(state,ally!);
+    const effect=recordBattleAnimation(state,ally!,"abyss-help","model-effect");
+    effect.allyId=ally!.id;effect.durationUs=us(1);
+    scheduleEvent(state.queue,0,{type:"hero-spell-end",towerId:tower.id,skillId});
+    return;
+  }
+  if (skillId === "A383" || skillId === "A384" || skillId === "A385") {
+    scheduleEvent(state.queue,us(.83),{type:"hero-spell-end",towerId:tower.id,skillId});
+    if (skillId === "A383") {
+      delete tower.refraction;
+      tower.refraction={attack:Math.floor(weaponAttackAndBonus(state,tower)*.25*rank),untilUs:now+us(rank+2)};
+      scheduleEvent(state.queue,us(rank+2),{type:"templar-buff-end",towerId:tower.id,skillId,untilUs:tower.refraction.untilUs});
+      const effect=recordBattleAnimation(state,tower,"templar-refraction","model-effect");
+      effect.allyId=tower.id;effect.attachment="hand left";effect.durationUs=us(4);
+    } else if (skillId === "A384") {
+      tower.psiBladesUntilUs=now+us(rank+5);
+      scheduleEvent(state.queue,us(rank+5),{type:"templar-buff-end",towerId:tower.id,skillId,untilUs:tower.psiBladesUntilUs});
+      const effect=recordBattleAnimation(state,tower,"templar-blades","model-effect");
+      effect.allyId=tower.id;effect.attachment="hand right";effect.durationUs=us(rank+5);
+      weaponRatesDirty.add(state);
+    } else if (!tower.meld) {
+      tower.meld={rank};
+      const effect=recordBattleAnimation(state,tower,"templar-meld","model-effect");
+      effect.allyId=tower.id;effect.attachment="overhead";effect.durationUs=us(1);
+    }
+    return;
+  }
   if (transforms) {
     const baseCooldown = dragonAbility && hasScepter(state, tower) ? 21 : spec.cooldown[rank - 1] ?? spec.cooldown[0];
-    tower.heroSpellReady![skillId] = adjustedSpellCooldown(state, tower, now + us(baseCooldown), skillId === "A169" ? 19 : 0, skillId);
+    tower.heroSpellReady![skillId] = adjustedSpellCooldown(state, tower, now + us(baseCooldown), skillId === "A169" || skillId === "A309" ? 19 : 0, skillId);
+    return;
+  }
+  if (["A241", "A252", "A243", "A246", "A247", "A249", "A258", "A259", "A260", "A263"].includes(skillId)) {
+    scheduleEvent(state.queue, us(.1), { type: "hero-spell-end", towerId: tower.id, skillId });
+  }
+  if (skillId === "A285" || skillId === "A286" || skillId === "A287") {
+    scheduleEvent(state.queue, 0, { type: "hero-spell-end", towerId: tower.id, skillId });
+    const invoker = tower.invoker ??= { balls: [], nextBall: 0, slots: [], nextSlot: 0 };
+    if (invoker.balls.length < 3 || invoker.balls.some(ball => ball !== skillId) || invoker.inactiveBalls?.length) {
+      invoker.balls[invoker.nextBall] = skillId;
+      if (invoker.inactiveBalls) {
+        invoker.inactiveBalls = invoker.inactiveBalls.filter(i => i !== invoker.nextBall);
+        if (!invoker.inactiveBalls.length) delete invoker.inactiveBalls;
+      }
+      invoker.nextBall = (invoker.nextBall + 1) % 3;
+      weaponRatesDirty.add(state);
+    }
+    return;
+  }
+  if (skillId === "A288") {
+    const invoker = tower.invoker;
+    tower.heroSpellReady!.A288 = now + us(4);
+    scheduleEvent(state.queue, 0, { type: "hero-spell-end", towerId: tower.id, skillId });
+    if (!invoker || invoker.balls.length < 3) return;
+    const elements = [...invoker.balls].sort().join(",");
+    const invoked = Object.entries(invokerCombinations).find(([, balls]) => [...balls].sort().join(",") === elements)![0];
+    if (invoker.slots.includes(invoked) && invoker.slots[invoker.nextSlot] !== invoked) return;
+    const removed = invoker.slots[invoker.nextSlot];
+    if (removed) delete tower.hero.ranks[removed];
+    invoker.slots[invoker.nextSlot] = invoked;
+    invoker.nextSlot = (invoker.nextSlot + 1) % 2;
+    tower.hero.ranks[invoked] = 1;
+    scheduleEvent(state.queue, us(.1), { type: "invoker-cooldown", towerId: tower.id });
+    return;
+  }
+  if (skillId === "A374") {
+    scheduleEvent(state.queue,us(.6),{type:"hero-spell-end",towerId:tower.id,skillId});
+    for (const enemy of state.enemies) {
+      const old=enemy.whirling?.[tower.id];
+      if (old) { enemy.maxHp=(enemy.maxHp ?? enemy.hp)+old.amount; enemy.hp+=old.amount; delete enemy.whirling![tower.id]; }
+    }
+    for (const enemy of [...state.enemies]) {
+      if (state.phase!=="running") return;
+      if (enemy.hp<=0 || (enemy.x-tower.x)**2+(enemy.y-tower.y)**2>800**2) continue;
+      if (!["m998","m999"].includes(enemy.unitId)) {
+        const maximum=enemy.maxHp ?? enemy.hp,amount=Math.floor(maximum*.2),token=state.nextId++;
+        enemy.maxHp=maximum-amount; enemy.hp=Math.min(enemy.hp,enemy.maxHp);
+        (enemy.whirling??={})[tower.id]={amount,token};
+        scheduleEvent(state.queue,us(2),{type:"whirling-end",enemyId:enemy.id,towerId:tower.id,token});
+      }
+      const effect=recordBattleAnimation(state,enemy,"timber-hit","model-effect"); effect.enemyId=enemy.id; effect.attachment="chest"; effect.durationUs=us(1);
+      damageEnemy(state,tower,tower.templateId,enemy,physicalDamage(800+400*rank,"hero",armorAt(state,enemy),!!enemy.welfare),"physical",skillId);
+    }
+    cutNatureTrees(state,tower,tower,800);
+    recordBattleAnimation(state,tower,tower.templateId==="G332"?"timber-whirl-skin":"timber-whirl","model-effect").durationUs=us(.1);
+    return;
+  }
+  if (skillId === "A375") {
+    scheduleEvent(state.queue,us(.6),{type:"hero-spell-end",towerId:tower.id,skillId});
+    tower.timberOverloadUntilUs=now+us(10);
+    scheduleEvent(state.queue,us(10),{type:"timber-overload-end",towerId:tower.id,untilUs:tower.timberOverloadUntilUs});
+    return;
+  }
+  if (skillId === "A378") {
+    scheduleEvent(state.queue,us(.6),{type:"hero-spell-end",towerId:tower.id,skillId});
+    if (tower.chakram) tower.chakram.returning=true;
+    return;
+  }
+  if (skillId === "A376") {
+    scheduleEvent(state.queue,us(.6),{type:"hero-spell-end",towerId:tower.id,skillId});
+    const direction=spellDirection(tower,point),stats=combatAttributes(state,tower);
+    tower.hero.ranks.A378=rank;
+    tower.chakram={x:tower.x,y:tower.y,dx:direction.dx*30,dy:direction.dy*30,
+      remaining:Math.round(Math.hypot(point.x-tower.x,point.y-tower.y)/30),step:0,idle:0,startedUs:now,returning:false,rank,
+      damage:(300*rank+(stats.STR+stats.AGI+stats.INT)*rank)*.5,
+      timerId:scheduleEvent(state.queue,us(.02),{type:"chakram",towerId:tower.id},us(.02))};
+    return;
+  }
+  if (skillId === "A381") {
+    scheduleEvent(state.queue,us(.1),{type:"hero-spell-end",towerId:tower.id,skillId});
+    tower.livingArmorTargetId=ally!.id;
+    const token=state.nextId++;
+    (ally!.livingArmor??={})[token]={attack:100*rank,untilUs:now+us(7)};
+    scheduleEvent(state.queue,us(7),{type:"living-armor-end",towerId:ally!.id,token});
+    growNatureTrees(state,tower,ally!);
+    return;
+  }
+  if (skillId === "A382") {
+    scheduleEvent(state.queue,us(.1),{type:"hero-spell-end",towerId:tower.id,skillId});
+    const token=state.nextId++;tower.overgrowthToken=token;
+    const targets=state.enemies.filter(enemy=>enemy.hp>0 && enemy.layer!=="fly" && !magicImmune(enemy) &&
+      (enemy.x-tower.x)**2+(enemy.y-tower.y)**2<=1000**2);
+    for (const enemy of targets) {
+      enemy.overgrowthUntilUs=now+us(5);
+      const effect=recordBattleAnimation(state,enemy,"treant-roots","model-effect");
+      effect.enemyId=enemy.id;effect.durationUs=us(5);
+    }
+    scheduleEvent(state.queue,us(1),{type:"overgrowth-tick",towerId:tower.id,targets:targets.map(enemy=>enemy.id),step:1,token});
+    recordBattleAnimation(state,tower,"treant-grow","model-effect").durationUs=us(2);
+    growNatureTrees(state,tower,tower);
+    return;
+  }
+  if (skillId === "A372") {
+    scheduleEvent(state.queue,us(.1),{type:"hero-spell-end",towerId:tower.id,skillId});
+    const transformed=tower.templateId==="E036" || tower.templateId==="E037",skin=tower.templateId==="G335" || tower.templateId==="E037";
+    let lastImage: Construction | undefined;
+    for (let i=0;i<(hasScepter(state,tower)?2:1);i++) {
+      const id=spawnSummon(state,tower,transformed?(skin?"b238":"b236"):(skin?"b237":"b235"),
+        {ownerId:tower.id,attack:0,speed:0,green:0,blue:0,skillId,spiritImage:{baseAttack:0,expiresUs:now+us(20)}},20);
+      lastImage=firingUnit(state,id)!;
+      scheduleEvent(state.queue,0,{type:"weapon-ready",towerId:id});
+    }
+    refreshSpiritImages(state,tower,true);
+    for (const enemy of [...state.enemies]) {
+      if (state.phase!=="running") return;
+      if (enemy.hp<=0 || (enemy.x-tower.x)**2+(enemy.y-tower.y)**2>800**2) continue;
+      damageEnemy(state,tower,tower.templateId,enemy,enemy.hp*.1,"divine",skillId);
+      recordBattleAnimation(state,enemy,"T583","model-effect",lastImage!).durationUs=
+        Math.max(1,Math.ceil(Math.hypot(lastImage!.x-enemy.x,lastImage!.y-enemy.y)/Number(mapObjects.abilities.T583.profile.Missilespeed)*1e6));
+    }
+    return;
+  }
+  if (skillId === "A373" || skillId === "A388") {
+    scheduleEvent(state.queue,us(.1),{type:"hero-spell-end",towerId:tower.id,skillId});
+    syncTowerLife(state,tower);
+    if (tower.demonForm) {
+      tower.templateId=tower.demonForm.skin?"G335":"H084";
+      delete tower.demonForm;
+      delete tower.hero.ranks.I424;
+      syncTowerLife(state,tower);
+      recordBattleAnimation(state,tower,"terror-morph","model-effect").durationUs=us(1);
+      morphSpiritImages(state,tower,false);
+      weaponRatesDirty.add(state);
+      return;
+    }
+    const skin=tower.templateId==="G335" || tower.templateId==="E037",untilUs=now+us(15);
+    tower.hero.ranks.I424=rank;
+    tower.demonForm={untilUs,rank,skin}; tower.templateId=skin?"E037":"E036";
+    syncTowerLife(state,tower);
+    recordBattleAnimation(state,tower,"terror-morph","model-effect").durationUs=us(1);
+    morphSpiritImages(state,tower,true);
+    scheduleEvent(state.queue,us(15),{type:"demon-form-end",towerId:tower.id,untilUs});
+    weaponRatesDirty.add(state);
+    return;
+  }
+  if (skillId === "A368") {
+    scheduleEvent(state.queue, us(1.07), { type: "hero-spell-end", towerId: tower.id, skillId });
+    for (const enemy of state.enemies) {
+      if (enemy.hp <= 0 || (enemy.x-point.x)**2+(enemy.y-point.y)**2 > 375**2) continue;
+      const marks = enemy.napalm ??= {};
+      const previous = marks[tower.id];
+      if (previous) cancelEvent(state.queue, previous.timerId);
+      marks[tower.id] = { stacks: Math.min(rank+4, (previous?.stacks ?? 0)+1), untilUs: now+us(6),
+        intelligence: combatAttributes(state,tower).INT,
+        timerId: scheduleEvent(state.queue,us(6),{type:"napalm-end",enemyId:enemy.id,sourceId:tower.id}) };
+    }
+    for (const x of [-170,0,170]) for (const y of [-170,0,170])
+      recordBattleAnimation(state,{x:point.x+x,y:point.y+y},"bat-napalm","model-effect").durationUs=us(.8);
+    return;
+  }
+  if (skillId === "A369") {
+    scheduleEvent(state.queue,us(1.07),{type:"hero-spell-end",towerId:tower.id,skillId});
+    if (tower.flamebreak) return;
+    const direction=spellDirection(tower,point), total=Math.max(1,Math.round(Math.hypot(point.x-tower.x,point.y-tower.y)/30));
+    tower.flamebreak={x:tower.x,y:tower.y,dx:direction.dx*30,dy:direction.dy*30,total,remaining:total,height:300,
+      timerId:scheduleEvent(state.queue,us(.02),{type:"flamebreak",towerId:tower.id},us(.02))};
+    return;
+  }
+  if (skillId === "A370") {
+    scheduleEvent(state.queue,us(1.07),{type:"hero-spell-end",towerId:tower.id,skillId});
+    if (tower.fireflyIntro) cancelEvent(state.queue,tower.fireflyIntro.timerId);
+    tower.fireflyIntro={step:0,timerId:scheduleEvent(state.queue,us(.018),{type:"firefly-intro",towerId:tower.id},us(.018))};
+    scheduleEvent(state.queue,us(.9),{type:"firefly-start",towerId:tower.id,rank});
+    return;
+  }
+  if (skillId === "A363") {
+    scheduleEvent(state.queue, us(2.4), { type: "hero-spell-end", towerId: tower.id, skillId });
+    const targets = state.enemies.filter(enemy => enemy.hp > 0 &&
+      (enemy.x - point.x) ** 2 + (enemy.y - point.y) ** 2 <= 400 ** 2);
+    for (const enemy of targets) {
+      const effect = recordBattleAnimation(state, enemy, tower.templateId === "G331" ? "cold-feet-skin" : "cold-feet", "model-effect");
+      effect.enemyId = enemy.id; effect.attachment = "head"; effect.durationUs = us(.9);
+    }
+    scheduleEvent(state.queue, us(1), { type: "cold-feet", towerId: tower.id, targets: targets.map(enemy => enemy.id), step: 1 });
+    return;
+  }
+  if (skillId === "A364") {
+    scheduleEvent(state.queue, us(2.4), { type: "hero-spell-end", towerId: tower.id, skillId });
+    const untilUs = now + us(5);
+    tower.chillingTouch = { untilUs, damage: 300 + 200 * rank };
+    scheduleEvent(state.queue, us(5), { type: "chilling-touch-end", towerId: tower.id, untilUs });
+    recordBattleAnimation(state, tower, "chilling-touch", "model-effect").durationUs = us(3);
+    return;
+  }
+  if (skillId === "A367") {
+    scheduleEvent(state.queue, us(2.4), { type: "hero-spell-end", towerId: tower.id, skillId });
+    const distance = Math.hypot(point.x - tower.x, point.y - tower.y);
+    const travelUs = us(Math.round(distance * .0007 * 100) / 100);
+    scheduleEvent(state.queue, travelUs, { type: "ice-blast-flight", towerId: tower.id, point, distance, travelUs });
+    recordBattleAnimation(state, tower, "ice-blast-first", "model-effect", point).durationUs = Math.max(1, travelUs);
+    return;
+  }
+  if (skillId === "A360") {
+    scheduleEvent(state.queue, us(.1), { type: "hero-spell-end", towerId: tower.id, skillId });
+    const untilUs = now + us(8);
+    tower.ghoulRage = { untilUs, attack: 400 + 100 * rank };
+    tower.bloodlust = { untilUs, amount: .3 + .1 * rank, modelScale: 1.8 };
+    scheduleWeaponRateEnd(state, tower, "bloodlust", untilUs);
+    scheduleEvent(state.queue, us(8), { type: "ghoul-rage-end", towerId: tower.id, untilUs });
+    for (const [visual,attachment] of [["ghoul-rage-left","hand left"],["ghoul-rage-right","hand right"]] as const) {
+      const effect = recordBattleAnimation(state, tower, visual, "model-effect");
+      effect.allyId = tower.id; effect.attachment = attachment; effect.durationUs = us(8);
+    }
+    return;
+  }
+  if (skillId === "A362") {
+    scheduleEvent(state.queue, us(.1), { type: "hero-spell-end", towerId: tower.id, skillId });
+    if (consumeEnemySpellShield(state, target!)) return;
+    const untilUs = now + us(5);
+    target!.openWounds = { untilUs, factor: (75 - 5 * rank) / 100 };
+    scheduleEvent(state.queue, us(5), { type: "open-wounds-end", enemyId: target!.id, untilUs });
+    const effect = recordBattleAnimation(state, target!, "ghoul-wounds", "model-effect");
+    effect.enemyId = target!.id; effect.durationUs = us(5);
+    return;
+  }
+  if (skillId === "A351") {
+    scheduleEvent(state.queue, us(.1), { type: "hero-spell-end", towerId: tower.id, skillId });
+    tower.templateId = tower.templateId === "H080" ? "E035" : "H080";
+    weaponRatesDirty.add(state);
+    return;
+  }
+  if (skillId === "A355") {
+    scheduleEvent(state.queue, us(.1), { type: "hero-spell-end", towerId: tower.id, skillId });
+    const untilUs = now + us(8), amount = .4 + .1 * rank;
+    for (const unit of [...state.structures, ...(state.summons ?? [])]) {
+      if (unit.pending || (unit.life?.hp ?? 1) <= 0 || (unit.x - tower.x) ** 2 + (unit.y - tower.y) ** 2 > 800 ** 2) continue;
+      const token = state.nextId++;
+      (unit.trollFocus ??= {})[token] = { amount, untilUs };
+      scheduleEvent(state.queue, us(8), { type: "troll-speed-end", towerId: unit.id, token, kind: "trollFocus" });
+      for (const attachment of ["hand left", "hand right"] as const) {
+        const effect = recordBattleAnimation(state, unit, "troll-focus", "model-effect");
+        effect.allyId = unit.id; effect.attachment = attachment; effect.durationUs = us(8);
+      }
+    }
+    weaponRatesDirty.add(state);
+    return;
+  }
+  if (skillId === "A344") {
+    scheduleEvent(state.queue, us(.1), { type: "hero-spell-end", towerId: tower.id, skillId });
+    if (tower.pudgeHook) cancelEvent(state.queue, tower.pudgeHook.timerId);
+    const soul = state.enemies.find(enemy => enemy.id === tower.hookSoulId);
+    if (soul?.hookSoul) endHookSoul(state, soul);
+    const angle = Math.round(Math.atan2(point.y - tower.y, point.x - tower.x) * 1800 / Math.PI) * Math.PI / 1800;
+    const dx = Math.cos(angle), dy = Math.sin(angle);
+    tower.pudgeHook = { timerId: scheduleEvent(state.queue, us(.02), { type: "pudge-hook", towerId: tower.id }, us(.02)),
+      origin: { x: tower.x, y: tower.y }, head: { x: tower.x + 30 * dx, y: tower.y + 30 * dy }, dx, dy, rank, returning: false,
+      segments: [{ x: tower.x + 30 * dx, y: tower.y + 30 * dy }] };
+    return;
+  }
+  if (skillId === "A345") {
+    scheduleEvent(state.queue, us(.1), { type: "hero-spell-end", towerId: tower.id, skillId });
+    if (tower.rotRegen) { cancelEvent(state.queue, tower.rotRegen.timerId); delete tower.rotRegen; }
+    tower.hero.ranks.A347 = rank;
+    tower.rot = { timerId: scheduleEvent(state.queue, us(1), { type: "pudge-rot", towerId: tower.id }, us(1)),
+      auraTimer: scheduleEvent(state.queue, us(.1), { type: "pudge-rot-aura", towerId: tower.id }, us(.1)) };
+    return;
+  }
+  if (skillId === "A347") {
+    scheduleEvent(state.queue, us(.1), { type: "hero-spell-end", towerId: tower.id, skillId });
+    stopPudgeRot(state, tower);
+    return;
+  }
+  if (skillId === "A349") {
+    scheduleEvent(state.queue, us(.1), { type: "hero-spell-end", towerId: tower.id, skillId });
+    const targets = state.enemies.filter(enemy => enemy.hp > 0 &&
+      (enemy.x - tower.x) ** 2 + (enemy.y - tower.y) ** 2 <= 600 ** 2).map(enemy => enemy.id);
+    const token = tower.dismemberToken = state.nextId++;
+    const damage = combatAttributes(state, tower).STR * rank;
+    for (const enemy of state.enemies) {
+      if (targets.includes(enemy.id) && !magicImmune(enemy) && !consumeEnemySpellShield(state, enemy)) {
+        stunEnemy(state, enemy, us(3));
+        const effect = recordBattleAnimation(state, enemy, tower.templateId === "G328" ? "pudge-dismember-skin" : "pudge-dismember", "model-effect");
+        effect.enemyId = enemy.id; effect.attachment = "origin"; effect.durationUs = us(3);
+      }
+    }
+    pulseDismember(state, tower, targets, damage);
+    scheduleEvent(state.queue, us(1), { type: "dismember", towerId: tower.id, token, damage, targets, step: 1 });
+    return;
+  }
+  if (skillId === "A343") {
+    scheduleEvent(state.queue, us(.1), { type: "hero-spell-end", towerId: tower.id, skillId });
+    for (const enemy of [...state.enemies]) {
+      if (state.phase !== "running") return;
+      if (enemy.hp <= 0 || (enemy.x - point.x) ** 2 + (enemy.y - point.y) ** 2 > 400 ** 2) continue;
+      damageEnemy(state, tower, tower.templateId, enemy, spec.damage[rank - 1] * .8, "magic", skillId);
+      if (enemy.hp <= 0 || magicImmune(enemy) || consumeEnemySpellShield(state, enemy)) continue;
+      const untilUs = now + us(4);
+      enemy.queenPoisonUntilUs = untilUs;
+      scheduleEvent(state.queue, us(4), { type: "queen-poison-end", enemyId: enemy.id, untilUs });
+      const effect = recordBattleAnimation(state, tower, tower.templateId === "G333" ? "queen-dagger-skin" : "queen-dagger", "model-effect", enemy);
+      effect.durationUs = Math.max(1, Math.round(Math.hypot(enemy.x - tower.x, enemy.y - tower.y) / 1500 * 1_000_000));
+    }
+    return;
+  }
+  if (skillId === "A341" || skillId === "A386") {
+    scheduleEvent(state.queue, us(.1), { type: "hero-spell-end", towerId: tower.id, skillId });
+    let count = 0;
+    const victims = state.enemies.filter(enemy => enemy.hp > 0 && (enemy.x - tower.x) ** 2 + (enemy.y - tower.y) ** 2 <= 900 ** 2);
+    for (const enemy of victims) {
+      if (state.phase !== "running") return;
+      const weight = enemy.abilities?.includes("N534") && unitBalance.get(enemy.unitId)?.type?.split(",").includes("sapper") ? 5 : 1;
+      damageEnemy(state, tower, tower.templateId, enemy, spec.damage[rank - 1] * .8, "magic", skillId);
+      count += weight * (rollPercent(state) <= 30 ? 2 : 1);
+      const effect = recordBattleAnimation(state, tower, skillId === "A386" ? "queen-scream-skin" : "queen-scream", "model-effect", enemy);
+      effect.durationUs = us(.4);
+    }
+    tower.painStacks = Math.max(tower.painStacks ?? 0, Math.floor(count / (7 - rank)));
+    const effect = recordBattleAnimation(state, tower, "queen-scream-caster", "model-effect");
+    effect.allyId = tower.id; effect.durationUs = us(1);
+    return;
+  }
+  if (skillId === "A342") {
+    scheduleEvent(state.queue, us(.1), { type: "hero-spell-end", towerId: tower.id, skillId });
+    const damage = (spec.damage[rank - 1] + combatAttributes(state, tower).INT * rank * 2.5) *
+      (1 + (tower.painStacks ?? 0) * .2) * (hasScepter(state, tower) ? 1.4 : 1);
+    tower.painStacks = 0;
+    scheduleEvent(state.queue, 0, { type: "spell-sweep", sweep: { x: tower.x, y: tower.y, ...spellDirection(tower, point),
+      towerId: tower.id, sourceId: state.nextId++, name: skillId, speed: 1200, ...heroSweepGeometry(skillId, rank)!,
+      visual: tower.templateId === "G333" ? "queen-sonic-skin" : "queen-sonic", amount: damage, traveled: 0, hit: [], budget: 99_999_999 } });
+    if (hasScepter(state, tower)) scheduleEvent(state.queue, us(.1), { type: "sonic-rebate", towerId: tower.id });
+    return;
+  }
+  if (skillId === "A350") {
+    scheduleEvent(state.queue, us(.1), { type: "hero-spell-end", towerId: tower.id, skillId });
+    if (terrainAllowsConstruction(point)) scheduleEvent(state.queue, us(.1), { type: "queen-blink", towerId: tower.id, point });
+    return;
+  }
+  if (skillId === "A337" || skillId === "A338" || skillId === "A339") {
+    scheduleEvent(state.queue, us(.1), { type: "hero-spell-end", towerId: tower.id, skillId });
+    const kind = skillId === "A337" ? "land" : skillId === "A338" ? "stasis" : "remote";
+    const count = Object.values(state.techiesMines ?? {}).filter(mine => mine.towerId === tower.id && mine.kind === kind).length;
+    if (kind === "land" && count >= 10 || kind === "remote" && count >= 7) return;
+    const id = state.nextId++;
+    (state.techiesMines ??= {})[id] = { x: point.x, y: point.y, towerId: tower.id, kind, rank, placedUs: now };
+    if (state.techiesScan === undefined)
+      state.techiesScan = scheduleEvent(state.queue, us(.1), { type: "techies-scan" }, us(.1));
+    return;
+  }
+  if (skillId === "A340") {
+    scheduleEvent(state.queue, us(.1), { type: "hero-spell-end", towerId: tower.id, skillId });
+    for (const [id, mine] of Object.entries(state.techiesMines ?? {})) {
+      if (mine.towerId === tower.id && mine.kind === "remote") detonateTechiesMine(state, Number(id));
+    }
+    return;
+  }
+  if (skillId === "A334" || skillId === "A357") {
+    scheduleEvent(state.queue, us(.1), { type: "hero-spell-end", towerId: tower.id, skillId });
+    if (consumeEnemySpellShield(state, target!)) return;
+    const untilUs = now + us(5);
+    target!.fluxSlowUntilUs = untilUs;
+    scheduleEvent(state.queue, us(5), { type: "flux-slow-end", enemyId: target!.id, untilUs });
+    scheduleEvent(state.queue, us(.1), { type: "arc-flux", towerId: tower.id, targetId: target!.id,
+      point: { x: target!.x, y: target!.y }, skillId, step: 1 });
+    const effect = recordBattleAnimation(state, target!, skillId === "A357" ? "arc-flux-skin" : "arc-flux", "model-effect");
+    effect.enemyId = target!.id; effect.durationUs = us(5);
+    return;
+  }
+  if (skillId === "A335" || skillId === "A358") {
+    scheduleEvent(state.queue, us(.1), { type: "hero-spell-end", towerId: tower.id, skillId });
+    tower.magneticTarget = { x: point.x, y: point.y };
+    const id = state.nextId++;
+    (state.magneticFields ??= {})[id] = { x: point.x, y: point.y, towerId: tower.id, untilUs: now + us(7), skillId, haste: 0 };
+    scheduleEvent(state.queue, us(.1), { type: "magnetic-field", id }, us(.1));
+    recordBattleAnimation(state, point, skillId === "A358" ? "magnetic-field-skin" : "magnetic-field", "model-effect").durationUs = us(7);
+    return;
+  }
+  if (skillId === "A336" || skillId === "A359") {
+    scheduleEvent(state.queue, us(.1), { type: "hero-spell-end", towerId: tower.id, skillId });
+    if (tower.arcDoubleId !== undefined) scheduleEvent(state.queue, 0, { type: "summon-expire", unitId: tower.arcDoubleId });
+    const stats = combatAttributes(state, tower), life = syncTowerLife(state, tower);
+    const manaMaximum = tower.manaMaximum!;
+    const fields = weaponFields(state, tower, weapons[tower.templateId][0], towerGear(state, tower));
+    const angle = (1 + Math.floor(roll(state) * 360)) * Math.PI / 180;
+    const template = skillId === "A359" ? "G329" : "G119";
+    const id = spawnSummon(state, { x: tower.x + 100 * Math.cos(angle), y: tower.y + 100 * Math.sin(angle) }, template,
+      { ownerId: tower.id, skillId, attack: 0, speed: 0, green: 0, blue: 0,
+        arcDouble: { baseAttack: fields.attack + fields.bonus } }, rank + 9);
+    tower.arcDoubleId = id;
+    const copy = firingUnit(state, id)!;
+    const skills = skillId === "A359" ? ["A357", "A358"] : ["A334", "A335"];
+    copy.hero = { level: 1, xp: 0, points: 0, paid: [], natural: { ...stats },
+      ranks: Object.fromEntries(skills.filter(skill => tower.hero!.ranks[skill]).map(skill => [skill, tower.hero!.ranks[skill]])) };
+    syncMana(state,copy);
+    const nativeCopy = mapObjects.units[template];
+    copy.mana = Math.max(0,Math.min(copy.manaMaximum!,Number(nativeCopy.mana0) + 12 * (stats.INT - Number(nativeCopy.INT))));
+    copy.lastCastTarget = tower.lastCastTarget && { ...tower.lastCastTarget };
+    for (const item of [...towerGear(state, tower)].sort((left,right)=>left.slot! - right.slot!)) {
+      if (["i284", "i285", "y011"].includes(item.itemId)) continue;
+      const copiedItem: Item = { id: state.nextId++, itemId:item.itemId, towerId:id, slot:item.slot,
+        hp:itemInitialLife, charges:itemFields.get(item.itemId)?.uses ?? 0, point:{x:copy.x,y:copy.y} };
+      (state.inventory ??= []).push(copiedItem);
+      finishPickup(state, copiedItem, copy);
+    }
+    syncMana(state, copy);
+    copy.manaOffset = manaMaximum - copy.manaMaximum!;
+    syncMana(state, copy);
+    const copyLife = syncTowerLife(state, copy);
+    copy.lifeOffset = life.maximum - copyLife.maximum;
+    syncTowerLife(state, copy);
+    scheduleEvent(state.queue, 0, { type: "weapon-ready", towerId: id });
+    return;
+  }
+  if (skillId === "A326") {
+    scheduleEvent(state.queue, us(.1), { type: "hero-spell-end", towerId: tower.id, skillId });
+    if (consumeEnemySpellShield(state, target!)) return;
+    const center = { x: target!.x, y: target!.y };
+    const template = "b" + (228 + rank);
+    for (let index = 0; index < 4; index++) {
+      const expiresUs = now + us(30);
+      const id = spawnSummon(state, center, template, { ownerId: tower.id, skillId,
+        attack: 0, speed: 0, green: 0, blue: 0, eidolon: { hits: 0, canSplit: true, expiresUs } }, 30);
+      scheduleEvent(state.queue, 0, { type: "weapon-ready", towerId: id });
+    }
+    damageEnemy(state, tower, "q025", target!, 10_000_000, "divine", skillId, { ...tower, id: state.nextId++ });
+    return;
+  }
+  if (skillId === "A327") {
+    scheduleEvent(state.queue, us(.1), { type: "hero-spell-end", towerId: tower.id, skillId });
+    castMidnight(state, tower, point);
+    return;
+  }
+  if (skillId === "A328") {
+    scheduleEvent(state.queue, us(.1), { type: "hero-spell-end", towerId: tower.id, skillId });
+    if (tower.blackHoleId !== undefined) endBlackHole(state, tower.blackHoleId);
+    const id = state.nextId++;
+    const timerId = scheduleEvent(state.queue, us(.1), { type: "black-hole", id }, us(.1));
+    (state.blackHoles ??= {})[id] = { ...point, towerId: tower.id, timerId, step: 0, targets: [],
+      damage: rank * (combatAttributes(state, tower).INT * 4 + 800) / 10 };
+    tower.blackHoleId = id;
+    if (hasScepter(state, tower)) castMidnight(state, tower, point);
+    const visuals = tower.templateId === "G275" ? ["q203"] : ["q103", "q104", "q104", "q104", "q104"];
+    for (const visual of visuals) {
+      const effect = recordBattleAnimation(state, point, visual, "model-effect");
+      effect.durationUs = us(3); effect.instanceId = state.nextId++;
+    }
+    return;
+  }
+  if (skillId === "A323") {
+    scheduleEvent(state.queue, us(.1), { type: "hero-spell-end", towerId: tower.id, skillId });
+    const token = state.nextId++;
+    tower.burrowToken = token;
+    scheduleEvent(state.queue, us(.5), { type: "burrow-impact", towerId: tower.id, point, token });
+    const skin = tower.templateId === "G274";
+    for (let index = 0; index < (skin ? 3 : 1); index++) {
+      const effect = recordBattleAnimation(state, point, skin ? "burrow-dust-skin" : "burrow-dust", "model-effect");
+      effect.durationUs = us(2); effect.instanceId = state.nextId++;
+    }
+    return;
+  }
+  if (skillId === "A324") {
+    scheduleEvent(state.queue, us(.1), { type: "hero-spell-end", towerId: tower.id, skillId });
+    if (tower.sandStorm) cancelEvent(state.queue, tower.sandStorm.timerId);
+    tower.sandStorm = { timerId: scheduleEvent(state.queue, us(1), { type: "sand-storm", towerId: tower.id }, us(1)), pulses: 1 };
+    pulseSandStorm(state, tower);
+    return;
+  }
+  if (skillId === "A325") {
+    scheduleEvent(state.queue, us(1.6), { type: "hero-spell-end", towerId: tower.id, skillId });
+    const token = state.nextId++;
+    tower.epicenterToken = token;
+    scheduleEvent(state.queue, us(2), { type: "epicenter", towerId: tower.id, token, step: 1 });
+    return;
+  }
+  if (skillId === "A320" || skillId === "A321") {
+    scheduleEvent(state.queue, us(.1), { type: "hero-spell-end", towerId: tower.id, skillId });
+    const victims = [target!];
+    if (hasScepter(state, tower)) {
+      const second = state.enemies.find(enemy => enemy.id !== target!.id &&
+        eligibleHeroTarget(state, tower, enemy, 700, skillId));
+      if (second) victims.push(second);
+    }
+    for (const victim of victims) {
+      if (consumeEnemySpellShield(state, victim)) continue;
+      if (skillId === "A320") {
+        scheduleEvent(state.queue, us(.02), { type: "arcane-bolt", towerId: tower.id, targetId: victim.id,
+          position: { x: tower.x, y: tower.y }, visual: tower.templateId === "G117" ? "q107" : "q097" }, us(.02));
+      } else {
+        interruptEnemyCast(state, victim);
+        const untilUs = now + us(rank + 2);
+        victim.ancientSealUntilUs = untilUs;
+        scheduleEvent(state.queue, untilUs - now, { type: "ancient-seal-end", enemyId: victim.id, untilUs });
+        const effect = recordBattleAnimation(state, victim, "ancient-seal", "model-effect");
+        effect.enemyId = victim.id; effect.attachment = "overhead"; effect.durationUs = untilUs - now;
+      }
+    }
+    return;
+  }
+  if (skillId === "A322") {
+    scheduleEvent(state.queue, us(.1), { type: "hero-spell-end", towerId: tower.id, skillId });
+    const points = [point];
+    if (hasScepter(state, tower)) {
+      const second = state.enemies.find(enemy => enemy.id !== event.targetId && enemy.hp > 0 &&
+        (enemy.x - tower.x) ** 2 + (enemy.y - tower.y) ** 2 <= 700 ** 2);
+      if (second) points.push({ x: second.x, y: second.y });
+    }
+    points.forEach((center, index) => {
+      const lane = (index + 1) as 1 | 2, token = state.nextId++;
+      (tower.mysticFlareIds ??= {})[lane] = token;
+      scheduleEvent(state.queue, us(.1), { type: "mystic-flare", towerId: tower.id, lane, token, point: center,
+        damage: (combatAttributes(state, tower).INT * 7 + 2000) * rank / 20, step: 0 }, us(.1));
+      recordBattleAnimation(state, center, tower.templateId === "G117" ? "mystic-flare-skin" : "mystic-flare", "model-effect")
+        .durationUs = us(tower.templateId === "G117" ? 4 : .1);
+    });
+    return;
+  }
+  if (skillId === "A317") {
+    scheduleEvent(state.queue, us(.1), { type: "hero-spell-end", towerId: tower.id, skillId });
+    tower.purificationTargetId = ally!.id;
+    const damage = 2 * rank * (combatAttributes(state, tower).STR + 100);
+    const token = state.nextId++;
+    syncTowerLife(state, ally!);
+    ally!.purification = { token, bonus: 500 * rank, untilUs: now + us(10) };
+    syncTowerLife(state, ally!);
+    scheduleEvent(state.queue, us(10), { type: "omni-buff-end", targetId: ally!.id, kind: "purification", token });
+    scheduleEvent(state.queue, us(.7), { type: "purification-hit", towerId: tower.id, point: { x: ally!.x, y: ally!.y }, damage });
+    for (const id of tower.templateId === "G114" ? ["omni-purification-skin1", "omni-purification-skin2"] : ["omni-purification1", "omni-purification2"]) {
+      const effect = recordBattleAnimation(state, ally!, id, "model-effect");
+      effect.allyId = ally!.id; effect.attachment = "chest"; effect.durationUs = us(.1);
+    }
+    return;
+  }
+  if (skillId === "A318" || skillId === "A330") {
+    scheduleEvent(state.queue, us(.1), { type: "hero-spell-end", towerId: tower.id, skillId });
+    tower.heavenlyGraceTargetId = ally!.id;
+    syncMana(state, ally!); syncTowerLife(state, ally!);
+    const primary = unitBalance.get(ally!.templateId)?.Primary;
+    const token = state.nextId++, untilUs = now + us(rank + 9);
+    ally!.heavenlyGrace = { token, amount: (80 + 20 * rank) * (hasScepter(state, tower) ? 2 : 1),
+      armor: rank + 9, untilUs, ...(primary === "STR" || primary === "AGI" || primary === "INT" ? { attribute: primary } : {}) };
+    syncMana(state, ally!); syncTowerLife(state, ally!); weaponRatesDirty.add(state);
+    scheduleEvent(state.queue, untilUs - now, { type: "omni-buff-end", targetId: ally!.id, kind: "heavenlyGrace", token });
+    const effect = recordBattleAnimation(state, ally!, skillId === "A330" ? "omni-grace-skin" : "omni-grace", "model-effect");
+    effect.allyId = ally!.id; effect.durationUs = untilUs - now;
+    return;
+  }
+  if (skillId === "A319" || skillId === "A331") {
+    scheduleEvent(state.queue, us(.1), { type: "hero-spell-end", towerId: tower.id, skillId });
+    const untilUs = now + us(15);
+    for (const unit of [...state.structures, ...(state.summons ?? [])]) {
+      if (unit.pending || (unit.life?.hp ?? 1) <= 0 || (unit.x - tower.x) ** 2 + (unit.y - tower.y) ** 2 > 600 ** 2) continue;
+      (unit.guardianAngel ??= {})[tower.id] = { rank, untilUs };
+      scheduleEvent(state.queue, us(15), { type: "guardian-angel-end", targetId: unit.id, sourceId: tower.id, untilUs });
+    }
+    const effect = recordBattleAnimation(state, tower, skillId === "A331" ? "omni-angel-skin" : "omni-angel", "model-effect");
+    effect.allyId = tower.id; effect.attachment = "overhead"; effect.durationUs = us(1);
+    recordBattleAnimation(state, tower, "omni-divine-ring", "model-effect").durationUs = us(1);
+    return;
+  }
+  if (skillId === "A316") {
+    scheduleEvent(state.queue, us(.1), { type: "hero-spell-end", towerId: tower.id, skillId });
+    if (tower.chronosphereId !== undefined) endChronosphere(state, tower.chronosphereId);
+    const sphereId = state.nextId++;
+    const timerId = scheduleEvent(state.queue, us(.05), { type: "chronosphere", sphereId }, us(.05));
+    (state.chronospheres ??= {})[sphereId] = { ...point, towerId: tower.id, timerId, startedUs: now, step: 0, targets: [] };
+    tower.chronosphereId = sphereId;
+    const sphere = recordBattleAnimation(state, point, tower.templateId === "G110" ? "chrono-sphere-skin" : "chrono-sphere", "model-effect");
+    sphere.durationUs = us(1.8 + .2 * rank); sphere.instanceId = sphereId;
+    if (hasScepter(state, tower)) sphere.unitId += "-large";
+    return;
+  }
+  if (skillId === "A313") {
+    scheduleEvent(state.queue, us(.1), { type: "hero-spell-end", towerId: tower.id, skillId });
+    if (tower.rikiTricks) cancelEvent(state.queue, tower.rikiTricks.timerId);
+    tower.rikiTricks = { timerId: scheduleEvent(state.queue, us(1), { type: "riki-tricks", towerId: tower.id }, us(1)), step: 0 };
+    for (let index = 0; index < 3; index++) {
+      const cloud = recordBattleAnimation(state, tower,
+        tower.templateId === "G109" ? "riki-cloud-skin" : "riki-cloud", "model-effect");
+      cloud.durationUs = us(rank + 1); cloud.instanceId = state.nextId++;
+    }
+    pulseRikiTricks(state, tower);
+    return;
+  }
+  if (skillId === "A290" || skillId === "A291") {
+    scheduleEvent(state.queue, us(.1), { type: "hero-spell-end", towerId: tower.id, skillId });
+    const token = state.nextId++;
+    (tower.priestessAuras ??= {})[skillId] = { rank, untilUs: now + us(skillId === "A290" ? 10 : 11), token };
+    scheduleEvent(state.queue, 0, { type: "priestess-aura", towerId: tower.id, skillId, token });
+    if (skillId === "A290") {
+      tower.priestessLeap = { token, height: 0 };
+      scheduleEvent(state.queue, us(.01), { type: "priestess-leap", towerId: tower.id, token, step: 1 });
+    }
+    return;
+  }
+  if (skillId === "A289") {
+    scheduleEvent(state.queue, us(.1), { type: "hero-spell-end", towerId: tower.id, skillId });
+    const agility = combatAttributes(state, tower).AGI;
+    const damage = agility * Math.min(4, rawWeaponRate(state, tower, towerGear(state, tower), agility)) * (.6 + .2 * rank);
+    const targets = state.enemies.filter(enemy => enemy.hp > 0 && canSeeEnemy(state, enemy) &&
+      (enemy.x - tower.x) ** 2 + (enemy.y - tower.y) ** 2 <= 800 ** 2).map(enemy => enemy.id);
+    const caster = recordBattleAnimation(state, tower, tower.templateId === "G108" ? "priestess-star-caster-skin" : "priestess-star-caster", "model-effect");
+    caster.allyId = tower.id; caster.durationUs = us(1);
+    for (const enemy of state.enemies.filter(enemy => targets.includes(enemy.id))) {
+      const star = recordBattleAnimation(state, enemy, tower.templateId === "G108" ? "priestess-star-target-skin" : "priestess-star-target", "model-effect");
+      star.enemyId = enemy.id; star.durationUs = us(1);
+    }
+    scheduleEvent(state.queue, us(1), { type: "priestess-star-hit", towerId: tower.id, damage, targets });
+    scheduleEvent(state.queue, us(1), { type: "priestess-star-second", towerId: tower.id, damage, point: { x: tower.x, y: tower.y } });
+    return;
+  }
+  if (skillId === "A292") {
+    scheduleEvent(state.queue, us(.1), { type: "hero-spell-end", towerId: tower.id, skillId });
+    const damage = (3 + .8 * (tower.hero.ranks.A287 ?? 0)) * combatAttributes(state, tower).INT;
+    const points = [{ ...point }];
+    if (hasScepter(state, tower)) for (const enemy of state.enemies) {
+      if (enemy.hp > 0 && (mapBoss(enemy) || enemy.unitId === "m998" || enemy.unitId === "m999") &&
+          enemy.x ** 2 + enemy.y ** 2 <= 10000 ** 2) points.push({ x: enemy.x, y: enemy.y });
+    }
+    const skin = tower.templateId === "G102";
+    for (const point of points) {
+      recordBattleAnimation(state, point, skin ? "sun-strike-start-skin" : "sun-strike-start", "model-effect").durationUs = us(.7);
+      scheduleEvent(state.queue, us(.7), { type: "sun-strike", towerId: tower.id, point, damage, skin });
+    }
+    return;
+  }
+  if (skillId === "A298") {
+    scheduleEvent(state.queue, us(.1), { type: "hero-spell-end", towerId: tower.id, skillId });
+    const invoker = tower.invoker ??= { balls: [], nextBall: 0, slots: [], nextSlot: 0 };
+    const previous = firingUnit(state, invoker.alacrityTargetId ?? -2);
+    if (previous?.alacrity?.sourceId === tower.id) delete previous.alacrity;
+    invoker.alacrityTargetId = ally!.id;
+    const untilUs = now + us(9);
+    ally!.alacrity = { sourceId: tower.id, untilUs, attack: 100 + 100 * (tower.hero.ranks.A287 ?? 0),
+      speed: .2 + .2 * (tower.hero.ranks.A286 ?? 0) };
+    scheduleEvent(state.queue, us(9), { type: "alacrity-end", targetId: ally!.id, sourceId: tower.id, untilUs });
+    weaponRatesDirty.add(state);
+    const skin = tower.templateId === "G102";
+    if (skin) {
+      const start = recordBattleAnimation(state, ally!, "alacrity-start-skin", "model-effect");
+      start.durationUs = us(1); start.allyId = ally!.id;
+    }
+    const effect = recordBattleAnimation(state, ally!, skin ? "alacrity-skin" : "alacrity", "model-effect");
+    effect.durationUs = us(9); effect.allyId = ally!.id;
+    return;
+  }
+  if (skillId === "A293") {
+    scheduleEvent(state.queue, us(.1), { type: "hero-spell-end", towerId: tower.id, skillId });
+    const skin = tower.templateId === "G102";
+    const direction = spellDirection(tower, point);
+    recordBattleAnimation(state, point, skin ? "q087" : "q078", "model-effect").durationUs = us(1.5);
+    scheduleEvent(state.queue, us(1.5), { type: "meteor-land", towerId: tower.id, point, ...direction,
+      wexRank: tower.hero.ranks.A286 ?? 0, fireRank: tower.hero.ranks.A287 ?? 0, skin });
+    return;
+  }
+  if (skillId === "A294") {
+    scheduleEvent(state.queue, us(.1), { type: "hero-spell-end", towerId: tower.id, skillId });
+    const ice = tower.hero.ranks.A285 ?? 0, fire = tower.hero.ranks.A287 ?? 0;
+    const stats = combatAttributes(state, tower);
+    const gear = towerGear(state, tower).map(item => item.itemId);
+    const template = tower.templateId === "G102" ? "b222" : "b221";
+    const modifiers = summonModifiers(gear);
+    const attack = weaponFieldInt(100 + 100 * fire + summonInheritance(gear,state) * (stats.STR + stats.AGI + stats.INT)) - weapons[template][0].base;
+    const facing = spellDirection(tower, priorAim ?? tower.lastAttackTarget ?? tower);
+    for (const offset of [{ x: 100, y: 100 }, { x: 100, y: -100 }, ...(hasScepter(state, tower) ? [{ x: -100, y: 0 }] : [])]) {
+      const point = nearestSpawn({ x: tower.x + offset.x, y: tower.y + offset.y }, 0, "fly");
+      spawnSummon(state, point, template, { ownerId: tower.id, attack, ...modifiers,
+        speed: modifiers.speed + .25 * fire, range: 500 + 100 * ice, mobile: true, skillId }, 7 + 2 * ice);
+      state.summons!.at(-1)!.lastAttackTarget = { x: point.x + facing.dx, y: point.y + facing.dy };
+      if (template === "b222") recordBattleAnimation(state, point, "forge-born-skin", "model-effect").durationUs = us(1);
+    }
+    return;
+  }
+  if (skillId === "A297") {
+    scheduleEvent(state.queue, us(.1), { type: "hero-spell-end", towerId: tower.id, skillId });
+    const aim = priorAim && (priorAim.x !== tower.x || priorAim.y !== tower.y) ? priorAim : tower.lastAttackTarget ?? tower;
+    const { dx, dy } = spellDirection(tower, aim);
+    const center = { x: tower.x + 250 * dx, y: tower.y + 250 * dy };
+    const count = hasScepter(state, tower) ? 5 : 3;
+    const segments = Array.from({ length: 2 * count + 1 }, (_, i) => ({
+      x: center.x - (i - count) * 140 * dy, y: center.y + (i - count) * 140 * dx, id: state.nextId++,
+    }));
+    const wallId = state.nextId++;
+    const iceRank = tower.hero.ranks.A285 ?? 0;
+    (state.iceWalls ??= {})[wallId] = { towerId: tower.id, startedUs: now, untilUs: now + us(5 + iceRank), iceRank,
+      fireRank: tower.hero.ranks.A287 ?? 0, visual: tower.templateId === "G102" ? "q090" : "q081", segments };
+    scheduleEvent(state.queue, us(1), { type: "ice-wall-tick", wallId });
+    refreshIceWallSlows(state);
+    return;
+  }
+  if (skillId === "A299" || skillId === "A301") {
+    scheduleEvent(state.queue, us(.1), { type: "hero-spell-end", towerId: tower.id, skillId });
+    const directions = skillId === "A301" && hasScepter(state, tower) ?
+      Array.from({ length: 9 }, (_, i) => ({ dx: Math.cos((i + 1) * 40 * Math.PI / 180), dy: Math.sin((i + 1) * 40 * Math.PI / 180) })) :
+      [spellDirection(tower, point)];
+    for (const direction of directions) scheduleEvent(state.queue, 0, { type: "spell-sweep", sweep: {
+      x: tower.x, y: tower.y, ...direction, towerId: tower.id, sourceId: state.nextId++, name: skillId,
+      speed: skillId === "A299" ? 1200 : 1000, range: skillId === "A299" ? 640 + 80 * (tower.hero.ranks.A286 ?? 0) : 1000,
+      radiusStart: skillId === "A299" ? 425 : 300, radiusEnd: skillId === "A299" ? 425 : 500,
+      amount: 10, budget: skillId === "A299" ? 9999999 : 999999, traveled: 0, hit: [],
+      visual: skillId === "A299" ? tower.templateId === "G102" ? "T514" : "T513" : tower.templateId === "G102" ? "T511" : "T487",
+    } });
+    return;
+  }
+  if (skillId === "A300") {
+    scheduleEvent(state.queue, us(.1), { type: "hero-spell-end", towerId: tower.id, skillId });
+    if (tower.emp) detonateEmp(state, tower);
+    if (state.phase !== "running") return;
+    const timerId = scheduleEvent(state.queue, us(.1), { type: "emp-charge", towerId: tower.id }, us(.1));
+    tower.emp = { x: point.x, y: point.y, timerId, step: 0, visual: tower.templateId === "G102" ? "q092" : "q083" };
+    return;
+  }
+  if (skillId === "A295") {
+    scheduleEvent(state.queue, us(.1), { type: "hero-spell-end", towerId: tower.id, skillId });
+    for (const enemy of state.enemies) if (enemy.coldSnap?.towerId === tower.id) delete enemy.coldSnap;
+    const ice = tower.hero.ranks.A285 ?? 0;
+    const untilUs = now + us(3 + ice);
+    const center = { x: target!.x, y: target!.y };
+    const victims = state.enemies.filter(enemy=>(enemy.x-center.x)**2+(enemy.y-center.y)**2<=(200+30*ice)**2)
+      .sort((a,b)=>a.id-b.id);
+    for (const enemy of victims) {
+      if (state.phase !== "running") return;
+      if (enemy.hp <= 0 || enemy.coldSnap) continue;
+      enemy.coldSnap = { towerId: tower.id, untilUs, readyUs: now };
+      const effect = recordBattleAnimation(state, enemy, tower.templateId === "G102" ? "cold-snap-skin" : "cold-snap", "model-effect");
+      effect.enemyId = enemy.id; effect.durationUs = untilUs-now;
+      triggerColdSnap(state, enemy);
+    }
+    scheduleEvent(state.queue, untilUs-now, { type: "cold-snap-end", towerId: tower.id, untilUs });
+    return;
+  }
+  if (skillId === "A296") {
+    scheduleEvent(state.queue, us(.1), { type: "hero-spell-end", towerId: tower.id, skillId });
+    const iceRank = tower.hero.ranks.A285 ?? 0;
+    const untilUs = now + us(5 + iceRank * (hasScepter(state, tower) ? 2 : 1));
+    tower.ghostWalk = { untilUs, iceRank };
+    if (tower.templateId === "G102") {
+      const effect = recordBattleAnimation(state, tower, "ghost-walk-skin", "model-effect");
+      effect.durationUs = untilUs - now; effect.allyId = tower.id;
+    }
+    scheduleEvent(state.queue, untilUs - now, { type: "ghost-walk-end", towerId: tower.id, untilUs });
+    refreshGhostWalk(state);
+    return;
+  }
+  if (skillId === "A270") {
+    scheduleEvent(state.queue, us(.1), { type: "hero-spell-end", towerId: tower.id, skillId });
+    armWalrusPunch(state, tower);
+    return;
+  }
+  if (skillId === "A268") {
+    scheduleEvent(state.queue, us(.1), { type: "hero-spell-end", towerId: tower.id, skillId });
+    if (tower.iceShards) cancelEvent(state.queue, tower.iceShards.timerId);
+    const direction = spellDirection(tower, point);
+    const timerId = scheduleEvent(state.queue, us(.05), { type: "ice-shards", towerId: tower.id }, us(.05));
+    tower.iceShards = { timerId, x: tower.x, y: tower.y, ...direction, step: 0 };
+    return;
+  }
+  if (skillId === "A269" || skillId === "A276") {
+    scheduleEvent(state.queue, us(.1), { type: "hero-spell-end", towerId: tower.id, skillId });
+    if (tower.frozenSigil) cancelEvent(state.queue, tower.frozenSigil.timerId);
+    const timerId = scheduleEvent(state.queue, us(1), { type: "frozen-sigil", towerId: tower.id }, us(1));
+    tower.frozenSigil = { timerId, untilUs: now + us(10), x: tower.x, y: tower.y,
+      visual: `b${(skillId === "A276" ? 202 : 195) + rank}` };
+    return;
+  }
+  if (skillId === "A265" || skillId === "A273") {
+    scheduleEvent(state.queue, us(.1), { type: "hero-spell-end", towerId: tower.id, skillId });
+    if (tower.naturesAid) cancelEvent(state.queue, tower.naturesAid.timerId);
+    const timerId = scheduleEvent(state.queue, us(1), { type: "natures-aid", towerId: tower.id }, us(1));
+    tower.naturesAid = { timerId, untilUs: now + us(10) };
+    pulseNaturesAid(state, tower);
+    return;
+  }
+  if (skillId === "A258") {
+    const life = syncTowerLife(state, tower);
+    if (life.hp < life.maximum * .11) return;
+    const lifeCost = life.maximum * .1;
+    life.hp -= lifeCost;
+    if (tower.fireSpirits) finishFireSpirits(state, tower);
+    const timerId = scheduleEvent(state.queue, us(.03), { type: "phoenix-spirits", towerId: tower.id }, us(.03));
+    tower.fireSpirits = { timerId, origin: { x: tower.x, y: tower.y }, point: { ...point }, step: 0, lifeCost,
+      visual: tower.templateId === "G089" ? "q077" : "q076" };
+    return;
+  }
+  if (skillId === "A259") {
+    stopSunRay(state, tower);
+    const angle = Math.floor(Math.atan2(point.y - tower.y, point.x - tower.x) * 180 / Math.PI) * Math.PI / 180;
+    const timerId = scheduleEvent(state.queue, us(.1), { type: "phoenix-ray", towerId: tower.id }, us(.1));
+    tower.sunRay = { timerId, angle, templateId: tower.templateId };
+    return;
+  }
+  if (skillId === "A260" || skillId === "A263") {
+    stopSunRay(state, tower);
+    const timerId = scheduleEvent(state.queue, us(1), { type: "phoenix-supernova", towerId: tower.id }, us(1));
+    tower.supernova = { timerId, pulses: 0, untilUs: now + us(4), skillId, visual: skillId === "A263" ? "b187" : "b186" };
+    tower.heroCastUntilUs = tower.supernova.untilUs;
+    pulseSupernova(state, tower);
+    return;
+  }
+  if (skillId === "A247") {
+    createStormRemnant(state, tower);
+    return;
+  }
+  if (skillId === "A249") {
+    if (tower.ballLightning) cancelEvent(state.queue, tower.ballLightning.timerId);
+    const timerId = scheduleEvent(state.queue, us(.5 / (2 * rank + 13)), { type: "ball-lightning", towerId: tower.id }, us(.5 / (2 * rank + 13)));
+    tower.ballLightning = { x: tower.x, y: tower.y, timerId, ...spellDirection(tower, point), steps: 0,
+      total: Math.floor(Math.hypot(point.x - tower.x, point.y - tower.y) / 100) * 2, hit: [],
+      visual: tower.templateId === "G088" ? "q072" : "q071" };
+    return;
+  }
+  if (skillId === "A246") {
+    const source = { x: tower.x, y: tower.y, id: state.nextId++ };
+    launchTrackingProjectile(state, { type: "assassinate-projectile", towerId: tower.id, targetId: target!.id,
+      source, position: { ...source }, travelUs: 0, rank,
+      missile: tower.templateId === "G113" ? "T397" : tower.templateId === "G084" ? "T418" : "T414" }, target!);
+    for (const enemy of state.enemies) if (enemy.hp > 0 &&
+        (enemy.x - target!.x) ** 2 + (enemy.y - target!.y) ** 2 <= 500 ** 2) {
+      recordBattleAnimation(state, enemy, tower.templateId === "G113" ? "sniper-dragon-target" : "sniper-target", "model-effect").durationUs = us(1);
+    }
+    return;
+  }
+  if (skillId === "A241" || skillId === "A252") {
+    tower.doomTotem = { untilUs: now + us(14), scale: 1 + [4, 6, 8, 10, 12, 15][rank - 1] };
+    return;
+  }
+  if (skillId === "A243") {
+    const targets = state.enemies.filter(enemy => enemy.hp > 0 &&
+      (enemy.x - tower.x) ** 2 + (enemy.y - tower.y) ** 2 <= 600 ** 2).sort((a, b) => a.id - b.id);
+    const count = targets.reduce((total, enemy) => total + (mapBoss(enemy) ? 5 : 1), 0);
+    const amount = count * rank * combatAttributes(state, tower).STR;
+    if (amount > 100_000) creditTask(state,"autumn",9);
+    const impacts = hasScepter(state, tower) ? 2 : 1;
+    for (let impact = 0; impact < impacts; impact++) for (const enemy of targets) {
+      if (state.phase !== "running") return;
+      if (enemy.hp <= 0 || !state.enemies.includes(enemy)) continue;
+      damageEnemy(state, tower, tower.templateId, enemy, amount * .8, "magic", "A243");
+      if (enemy.hp > 0 && !magicImmune(enemy)) stunEnemy(state, enemy, us(.01));
+    }
     return;
   }
   if (skillId === "A008") {
@@ -3905,7 +6192,7 @@ function finishHeroSpell(state: Match, event: Extract<MatchEvent, { type: "hero-
     return;
   }
   if (skillId === "A075") {
-    const duration = us(5 - rank * .5);
+    const duration = us(4 - rank * .5);
     tower.heroCastUntilUs = now + duration;
     tower.rearmTimer = scheduleEvent(state.queue, duration, { type: "rearm-finish", towerId: tower.id });
     return;
@@ -3916,6 +6203,42 @@ function finishHeroSpell(state: Match, event: Extract<MatchEvent, { type: "hero-
     scheduleEvent(state.queue, us(recovery), { type: "hero-spell-end", towerId: tower.id, skillId });
   }
   const amount = spec.damage[rank - 1] ?? spec.damage[0];
+  if (skillId === "A086") {
+    const tier = Math.floor(Math.max(1, Math.min(11, combatAttributes(state, tower).STR / 100)));
+    recordBattleAnimation(state, tower, "centaur-stomp", "model-effect").durationUs = us(1);
+    const victims = state.enemies.filter(enemy => targetable(enemy, ["ground", "air", "mechanical", "structure"], now) &&
+      !magicImmune(enemy) && !enemy.abilities?.some(id => id === "Aloc" || id === "Avul") &&
+      (enemy.x - tower.x) ** 2 + (enemy.y - tower.y) ** 2 <= 1200 ** 2).sort((a, b) => a.id - b.id);
+    for (const enemy of victims) {
+      if (state.phase !== "running") break;
+      if (enemy.layer !== "fly") damageEnemy(state, tower, tower.templateId, enemy, amount * .8, "magic", skillId);
+      if (state.enemies.includes(enemy) && enemy.hp > 0 && !mechanicalEnemy(enemy) && unitTargetType.get(enemy.unitId) !== "structure") {
+        const duration = resistantToControl(enemy) ? 1 + .2 * (tier - 1) : tier === 11 ? 5 : 1 + .3 * (tier - 1);
+        stunEnemy(state, enemy, us(duration));
+      }
+    }
+    return;
+  }
+  if (skillId === "A087" && target) {
+    if (consumeEnemySpellShield(state, target)) return;
+    const life = syncTowerLife(state, tower);
+    const loss = life.hp * .1 * rank;
+    const balance = Math.max(life.hp - loss, life.maximum * .2);
+    const center = { x: target.x, y: target.y };
+    recordBattleAnimation(state, tower, "centaur-double-edge", "model-effect").durationUs = us(.5);
+    for (const enemy of [...state.enemies].sort((a, b) => a.id - b.id)) {
+      if (state.phase !== "running") break;
+      if (enemy.hp <= 0 || (enemy.x - center.x) ** 2 + (enemy.y - center.y) ** 2 > 400 ** 2) continue;
+      damageEnemy(state, tower, tower.templateId, enemy, 2 * loss, "divine", skillId);
+    }
+    for (const enemy of state.enemies) {
+      if (enemy.hp > 0 && (enemy.x - center.x) ** 2 + (enemy.y - center.y) ** 2 <= 400 ** 2)
+        recordBattleAnimation(state, enemy, "centaur-double-edge", "model-effect").durationUs = us(.5);
+    }
+    const current = syncTowerLife(state, tower);
+    current.hp = Math.min(current.hp, balance);
+    return;
+  }
   if (skillId === "A236") {
     const aim = point.x !== tower.x || point.y !== tower.y ? point : [priorAim, tower.lastAttackTarget]
       .find(aim => aim && (aim.x !== tower.x || aim.y !== tower.y)) ?? point;
@@ -3993,25 +6316,27 @@ function finishHeroSpell(state: Match, event: Extract<MatchEvent, { type: "hero-
   if (skillId === "A206") {
     const id = state.nextId++;
     const intervalUs = us(hasScepter(state, tower) ? .3 : .5);
-    tower.razorStormUntilUs = now + us(15);
+    tower.razorStormUntilUs = now + us(16);
     (state.razorStorms ??= {})[id] = { id, towerId: tower.id, x: tower.x, y: tower.y,
       intervalUs, untilUs: tower.razorStormUntilUs, inFlight: 0 };
     scheduleEvent(state.queue, intervalUs, { type: "razor-storm-shot", stormId: id });
     return;
   }
-  if (skillId === "A189" || skillId === "A191") {
+  if (skillId === "A191") {
+    const token = state.nextId++;
+    tower.willOWispToken = token;
+    const effect = recordBattleAnimation(state, point, tower.templateId === "G116" ? "willow-wisp-skin" : "willow-wisp", "model-effect");
+    effect.durationUs = us(5); effect.instanceId = token;
+    pulseWillOWisp(state, { type: "will-o-wisp", towerId: tower.id, token, point: { ...point }, remaining: 3 });
+    return;
+  }
+  if (skillId === "A189") {
     const direction = spellDirection(tower, point);
     const orb = { x: tower.x + direction.dx * 200, y: tower.y + direction.dy * 200 };
-    if (skillId === "A189") {
-      const maxUs = us(rank === 1 ? 1 : 2);
-      tower.heroCastUntilUs = now + maxUs;
-      tower.illuminateCharge = { point, orb, startedUs: now, maxUs,
-        timerId: scheduleEvent(state.queue, maxUs, { type: "illuminate-timeout", towerId: tower.id }) };
-    } else {
-      recordBattleAnimation(state, tower, "q063", "model-effect", orb).durationUs = us(2);
-      recordBattleAnimation(state, orb, "FarseerMissile", "model-effect").durationUs = us(2);
-      scheduleEvent(state.queue, us(1.2), { type: "spirit-wave", towerId: tower.id, aim: orb });
-    }
+    const maxUs = us(rank === 1 ? 1 : 2);
+    tower.heroCastUntilUs = now + maxUs;
+    tower.illuminateCharge = { point, orb, startedUs: now, maxUs,
+      timerId: scheduleEvent(state.queue, maxUs, { type: "illuminate-timeout", towerId: tower.id }) };
     return;
   }
   if (skillId === "A190" && ally) {
@@ -4188,7 +6513,7 @@ function finishHeroSpell(state: Match, event: Extract<MatchEvent, { type: "hero-
     tower.calldown = { first: scheduleEvent(state.queue, us(2), { type: "calldown", towerId: tower.id, point: center, stage: "first" }),
       second: scheduleEvent(state.queue, us(4), { type: "calldown", towerId: tower.id, point: center, stage: "second" }) };
     recordBattleAnimation(state, tower, "calldown_flyup", "model-effect");
-    recordBattleAnimation(state, center, tower.templateId === "G080" ? "jijie" : "calldown_4", "model-effect");
+    recordBattleAnimation(state, center, tower.templateId === "G111" ? "gyro-calldown-mark-skin" : tower.templateId === "G080" ? "jijie" : "calldown_4", "model-effect").durationUs = us(2);
     return;
   }
   if (skillId === "A207") {
@@ -4243,7 +6568,7 @@ function finishHeroSpell(state: Match, event: Extract<MatchEvent, { type: "hero-
       (enemy.x - point.x) ** 2 + (enemy.y - point.y) ** 2 <= pointSpellRadii.A132 ** 2).sort((a, b) => a.id - b.id);
     const weight = victims.reduce((sum, enemy) => sum + (mapBoss(enemy) || enemy.welfare ? 5 : 1), 0);
     const fields = weaponFields(state, tower, weapons[tower.templateId][0], towerGear(state, tower));
-    const raw = (Math.fround(fields.attack) + Math.fround(fields.bonus)) * weight * rank * .5;
+    const raw = (Math.fround(fields.attack) + Math.fround(fields.bonus)) * weight * rank * .6;
     if (raw > 0) for (const enemy of victims) {
       if (state.phase !== "running") break;
       if (!state.enemies.includes(enemy) || !targetable(enemy, ["ground", "air", "structure", "ward"], now) ||
@@ -4258,8 +6583,12 @@ function finishHeroSpell(state: Match, event: Extract<MatchEvent, { type: "hero-
     clearTowerDebuffs(state, ally);
     if (ally.pressTheAttack && ally.pressTheAttack.untilUs > now && ally.pressTheAttack.rank > rank) return;
     const untilUs = now + us(7);
-    ally.pressTheAttack = { rank, untilUs };
+    ally.pressTheAttack = { rank, untilUs, startedUs: now };
     scheduleWeaponRateEnd(state, ally, "pressTheAttack", untilUs);
+    const effect = recordBattleAnimation(state, ally, "A133", "model-effect");
+    effect.allyId = ally.id;
+    effect.attachment = "head";
+    effect.durationUs = us(7);
     return;
   }
   if (skillId === "A134" && target) {
@@ -4387,7 +6716,10 @@ function finishHeroSpell(state: Match, event: Extract<MatchEvent, { type: "hero-
   if (skillId === "A028") {
     const radius = pointSpellRadius("A028", rank)!;
     const carrier = { ...point, id: state.nextId++ };
-    recordBattleAnimation(state, carrier, tower.templateId, "stomp-impact");
+    recordBattleAnimation(state, point, "light-strike-earthquake", "model-effect").durationUs = us(1);
+    scheduleEvent(state.queue, us(.5), { type: "light-strike-intelligence", point: { ...point }, radius,
+      damage: .5 * rank * tower.hero.natural.INT,
+      source: { id: tower.id, templateId: tower.templateId, x: tower.x, y: tower.y } });
     const victims = state.enemies.filter(enemy => organicWaveTarget(state, enemy, ["ground"]) &&
       (enemy.x - point.x) ** 2 + (enemy.y - point.y) ** 2 <= radius ** 2).sort((a, b) => a.id - b.id);
     for (const enemy of victims) {
@@ -4512,13 +6844,29 @@ function finishHeroSpell(state: Match, event: Extract<MatchEvent, { type: "hero-
     }
     return;
   }
-  if ((skillId === "A198" || skillId === "T317") && target) {
+  if (skillId === "A198" && target) {
+    if (consumeEnemySpellShield(state, target)) return;
+    const center = { x: target.x, y: target.y };
+    const victims = state.enemies.filter(enemy => targetable(enemy, ["ground", "air"], now) &&
+      !magicImmune(enemy) && !enemy.abilities?.some(id => id === "Avul" || id === "Aloc") &&
+      (enemy.x - center.x) ** 2 + (enemy.y - center.y) ** 2 <= 500 ** 2).sort((a, b) => a.id - b.id);
+    recordBattleAnimation(state, center, "A198", "model-effect").durationUs = us(1);
+    for (const enemy of victims) {
+      if (state.phase !== "running") break;
+      enemy.frostNovaUntilUs = now + us(3);
+      scheduleEvent(state.queue, us(3), { type: "frost-expire", enemyId: enemy.id });
+      const damage = Number(mapObjects.abilities.A198[`DataA${rank}`]) +
+        (enemy === target ? Number(mapObjects.abilities.A198[`DataB${rank}`]) : 0);
+      damageEnemy(state, tower, tower.templateId, enemy, damage * .8, "magic", "A198");
+    }
+    return;
+  }
+  if (skillId === "T317" && target) {
     const maximum = target.maxHp ?? target.hp;
     damageEnemy(state, tower, "q025", target, 10_000_000, "divine", skillId,
       { x: tower.x, y: tower.y, id: state.nextId++ });
     const restore = Math.min(3000, Math.max(200, maximum * [.04, .06, .08, .10, .12, .14][rank - 1]));
     tower.mana = Math.min(tower.manaMaximum!, tower.mana! + restore);
-    if (skillId === "A198") recordBattleAnimation(state, target, "A198", "model-effect");
     return;
   }
   if ((skillId === "A199" || skillId === "T318") && ally) {
@@ -4635,7 +6983,7 @@ function finishHeroSpell(state: Match, event: Extract<MatchEvent, { type: "hero-
   if (skillId === "A085") {
     const targets = state.enemies.filter(enemy => enemy.hp > 0 &&
       (enemy.x - point.x) ** 2 + (enemy.y - point.y) ** 2 <= pointSpellRadii.A085 ** 2).sort((a, b) => a.id - b.id);
-    const intelligence = (tower.hero.ranks.A083 ?? 0) * targets.length;
+    const intelligence = tower.hero.ranks.A083 ? (tower.hero.ranks.A083 + 2) * targets.length : 0;
     if (intelligence && hasScepter(state, tower)) {
       changeAstralIntelligence(state, tower, intelligence);
       scheduleEvent(state.queue, us(70), { type: "astral-intelligence-end", towerId: tower.id, amount: intelligence });
@@ -4661,7 +7009,7 @@ function finishHeroSpell(state: Match, event: Extract<MatchEvent, { type: "hero-
     if (tower.exorcismToken !== undefined) clearExorcism(state, tower.id, tower.exorcismToken);
     const token = tower.exorcismToken = state.queue.nextSequence;
     const event = { type: "exorcism", towerId: tower.id, token } as const;
-    const count = 3 + 2 * rank + (hasScepter(state, tower) ? 8 : 0);
+    const count = 6 + 2 * rank + (hasScepter(state, tower) ? 8 : 0);
     scheduleEvent(state.queue, us(.1), { ...event, stage: "spawn", remaining: count });
     scheduleEvent(state.queue, us(15), { ...event, stage: "return" });
     scheduleEvent(state.queue, us(16), { ...event, stage: "remove" });
@@ -4693,7 +7041,7 @@ function finishHeroSpell(state: Match, event: Extract<MatchEvent, { type: "hero-
     const gear = towerGear(state, tower).map(item => item.itemId);
     const attributes = combatAttributes(state, tower);
     const modifiers = summonModifiers(gear);
-    const inheritance = modifiers.red || modifiers.green || modifiers.blue ? .6 : gear.includes("i240") ? .5 : .4;
+    const inheritance = summonInheritance(gear,state);
     const attack = Math.floor((attributes.STR + attributes.AGI + attributes.INT) * inheritance);
     const facing = spellDirection(tower, priorAim ?? tower.lastAttackTarget ?? tower);
     const rotation = Math.atan2(facing.dy, facing.dx);
@@ -4759,7 +7107,7 @@ function finishHeroSpell(state: Match, event: Extract<MatchEvent, { type: "hero-
   }
   if (skillId === "A106") {
     const cloudId = state.nextId++;
-    scheduleEvent(state.queue, us(1), { type: "zeus-cloud", cloudId, towerId: tower.id, point: { ...point }, remaining: 10,
+    scheduleEvent(state.queue, us(.5), { type: "zeus-cloud", cloudId, towerId: tower.id, point: { ...point }, remaining: 20,
       visualUntilUs: now + us(tower.templateId === "G048" ? 10 : 5),
       visualModelId: tower.templateId === "G048" ? "A106G048" : "A106H031" });
     return;
@@ -4776,7 +7124,7 @@ function finishHeroSpell(state: Match, event: Extract<MatchEvent, { type: "hero-
     castBristleGoo(state, tower, rank);
     return;
   }
-  if (skillId === "A182") {
+  if (skillId === "A182" || skillId === "A281") {
     sprayQuills(state, tower, rank);
     return;
   }
@@ -4787,7 +7135,11 @@ function finishHeroSpell(state: Match, event: Extract<MatchEvent, { type: "hero-
   if (skillId === "A179") {
     if (tower.flameGuard) cancelEvent(state.queue, tower.flameGuard.timerId);
     const timerId = scheduleEvent(state.queue, us(1), { type: "flame-guard", towerId: tower.id }, us(1));
-    tower.flameGuard = { timerId, remaining: 15 };
+    tower.flameGuard = { timerId, remaining: 15, startedUs: now };
+    const effect = recordBattleAnimation(state, tower, tower.templateId === "G065" ? "A179G065" : "A179", "model-effect");
+    effect.allyId = tower.id;
+    effect.attachment = tower.templateId === "G065" ? "origin" : "chest";
+    effect.durationUs = us(14);
     pulseEmberSpell(state, tower, "A179", timerId);
     return;
   }
@@ -4799,7 +7151,7 @@ function finishHeroSpell(state: Match, event: Extract<MatchEvent, { type: "hero-
     launchWildAxes(state, tower, point);
     return;
   }
-  if (skillId === "A215") {
+  if (skillId === "A215" || skillId === "A250") {
     callWildBeasts(state, tower, rank, tower.lastAttackTarget ?? priorAim ?? { x: tower.x + 1, y: tower.y });
     return;
   }
@@ -4812,9 +7164,13 @@ function finishHeroSpell(state: Match, event: Extract<MatchEvent, { type: "hero-
     pulsePitSpell(state, tower, skillId, timerId);
     return;
   }
-  if (skillId === "A049" || skillId === "A130" || skillId === "A167") {
+  if (skillId === "A049" || skillId === "A130" || skillId === "A271" || skillId === "A167" || skillId === "A308") {
     const facing = tower.lastAttackTarget ?? priorAim ?? { x: tower.x + 1, y: tower.y };
-    createFeralSpiritGroup(state, tower, rank, facing, skillId === "A167");
+    createFeralSpiritGroup(state, tower, rank, facing, skillId === "A167" || skillId === "A308");
+    if (skillId!=="A167" && skillId!=="A308" && (tower.natureAuraUntilUs ?? 0)>now) {
+      const extra=rollPercent(state)>50?2:1;
+      for (let i=0;i<extra;i++) createFeralSpirit(state,tower,tower,rank,false,false);
+    }
     return;
   }
   if (skillId === "A050") {
@@ -4865,14 +7221,14 @@ function finishHeroSpell(state: Match, event: Extract<MatchEvent, { type: "hero-
     return;
   }
   if (skillId === "A042" && target) {
-    const attack = Math.min(4000, (target.maxHp ?? target.hp) * (.08 + (rank - 1) * .01));
+    const attack = Math.min(8000, (target.maxHp ?? target.hp) * (9 + rank) / 100);
     damageEnemy(state, tower, "q025", target, amount, "divine", "A042", { x: tower.x, y: tower.y, id: state.nextId++ });
     const token = state.queue.nextSequence;
     (tower.contracts ??= {})[token] = Math.trunc(attack);
     scheduleEvent(state.queue, us(120), { type: "contract-expire", towerId: tower.id, token });
     return;
   }
-  if (skillId === "A020" && target) {
+  if ((skillId === "A020" || skillId === "A279") && target) {
     lagunaBlade(state, tower, target, amount);
     const extra = state.phase === "running" && hasScepter(state, tower)
       ? state.enemies.filter(enemy => enemy.hp > 0 && (enemy.x - tower.x) ** 2 + (enemy.y - tower.y) ** 2 <= 900 ** 2)
@@ -4886,6 +7242,9 @@ function finishHeroSpell(state: Match, event: Extract<MatchEvent, { type: "hero-
     return;
   }
   if (skillId === "A076") {
+    const fields = weaponFields(state, tower, weapons[tower.templateId][0], towerGear(state, tower));
+    tower.jinguWaveDamage = (fields.attack + fields.bonus) * (rank + 1) *
+      (state.battleStage === "endless" && hasScepter(state, tower) ? 3 : 1);
     const facing = priorAim && (priorAim.x !== origin.x || priorAim.y !== origin.y) ? priorAim : tower.lastAttackTarget;
     const aim = point.x === origin.x && point.y === origin.y && facing ? facing : point;
     scheduleEvent(state.queue, 0, { type: "spell-sweep", sweep: { ...origin, ...spellDirection(origin, aim),
@@ -4894,7 +7253,7 @@ function finishHeroSpell(state: Match, event: Extract<MatchEvent, { type: "hero-
       budget: 9_999_999, targets: ["ground", "structure"] } });
     return;
   }
-  if (skillId === "A094") {
+  if (skillId === "A094" || skillId === "A303" || skillId === "A304") {
     if (state.structures.includes(tower) && !tower.pending) createSerpentWards(state, tower, point, rank);
     return;
   }
@@ -4918,13 +7277,14 @@ function finishHeroSpell(state: Match, event: Extract<MatchEvent, { type: "hero-
   const direction = spellDirection(origin, aim.x === origin.x && aim.y === origin.y && facing ? facing : aim);
   const { dx, dy } = direction;
   const ahead = (d: number) => ({ x: origin.x + dx * d, y: origin.y + dy * d });
-  if (skillId === "A019") {
+  if (skillId === "A019" || skillId === "A278" || skillId === "A402") {
     scheduleEvent(state.queue, 0, { type: "spell-sweep", sweep: { ...origin, ...direction, towerId: tower.id, name: skillId,
-      speed: 2000, ...heroSweepGeometry(skillId, rank)!, amount, traveled: 0, hit: [],
+      speed: 2000, ...heroSweepGeometry("A019", rank)!, amount, traveled: 0, hit: [],
+      ...(skillId === "A019" ? {} : {visual:skillId === "A278" ? "lina-wave-skin" : "lina-wave-flame"}),
       budget: 9_999_999, targets: ["ground", "structure"] } });
     return;
   }
-  if (skillId === "A092" && target) {
+  if ((skillId === "A092" || skillId === "A302") && target) {
     const secondary = state.enemies.filter(enemy => {
       if (enemy === target || !organicWaveTarget(state, enemy)) return false;
       const x = enemy.x - origin.x, y = enemy.y - origin.y;
@@ -4936,7 +7296,10 @@ function finishHeroSpell(state: Match, event: Extract<MatchEvent, { type: "hero-
       if (state.phase !== "running") break;
       if (!state.enemies.includes(enemy) || !organicWaveTarget(state, enemy)) continue;
       if (enemy === target && consumeEnemySpellShield(state, enemy)) continue;
-      recordBattleAnimation(state, origin, tower.templateId, "spell-link", enemy);
+      if (skillId === "A302") {
+        recordBattleAnimation(state,origin,"shaman-fork-skin","spell-link",enemy).durationUs=us(.3);
+        recordBattleAnimation(state,enemy,"shaman-fork-impact","model-effect").durationUs=us(.3);
+      } else recordBattleAnimation(state, origin, tower.templateId, "spell-link", enemy);
       damageEnemy(state, tower, tower.templateId, enemy, amount * .8, "magic", skillId);
     }
     return;
@@ -4945,14 +7308,24 @@ function finishHeroSpell(state: Match, event: Extract<MatchEvent, { type: "hero-
     const centers = zoneGeometry[skillId].distances.map(ahead);
     const token = state.queue.nextSequence;
     if (skillId === "A171") tower.icePathToken = token;
+    const visuals: [string, number][] = skillId === "A171" ? tower.templateId === "G095" ?
+      [["jakiro-ice-boom-skin", .5], ["jakiro-ice-skin", .5], ["jakiro-ice-target-skin", 2.5]] :
+      [["jakiro-crystal", .5], ["jakiro-ice-nova", 2]] : tower.templateId === "G095" ?
+      [["jakiro-fire-skin", 3]] : [["jakiro-fire-cast", .1], ["jakiro-fire", 3], ["jakiro-fire-embers", 3], ["jakiro-fire-target", 3]];
+    for (const center of centers) for (const [id, seconds] of visuals)
+      recordBattleAnimation(state, center, id, "model-effect").durationUs = us(seconds);
     scheduleEvent(state.queue, us(.5), { type: "spell-zones", skillId, towerId: tower.id, token,
-      centers, rank, remaining: skillId === "A171" ? 6 : 10, hit: [],
+      centers, rank, remaining: 6, hit: [],
       ...(skillId === "A172" ? { sourceIds: centers.map(() => state.nextId++) } : {}) });
     return;
   }
   const sweep: SpellSweep = { ...origin, ...direction, towerId: tower.id, name: skillId, sourceId: state.nextId++, speed: skillId === "A170" ? 1050 : 2000,
     ...(skillId === "A170" ? heroSweepGeometry(skillId, rank)! : { range: 700, radiusStart: 300, radiusEnd: 300 }),
-    amount, traveled: 0, hit: [], budget: 9_999_999 };
+    amount: skillId === "A152" ? amount + 2 * tower.hero.natural.AGI : amount, traveled: 0, hit: [], budget: 9_999_999 };
+  if (skillId === "A152") {
+    sweep.sourceId = tower.id;
+    sweep.sourceTemplate = tower.templateId;
+  }
   scheduleEvent(state.queue, 0, { type: "spell-sweep", sweep });
   if (skillId === "A170") {
     const pendingIce = state.queue.pending.find(({ payload }) => payload.type === "spell-sweep" &&
@@ -4975,6 +7348,13 @@ function finishHeroSpell(state: Match, event: Extract<MatchEvent, { type: "hero-
 
 function lagunaBlade(state: Match, tower: Construction, target: Enemy, amount: number) {
   const caster = { x: tower.x, y: tower.y, id: state.nextId++ };
+  if (tower.templateId === "G101" || tower.templateId === "G122") {
+    recordBattleAnimation(state,tower,"lina-laguna-skin","spell-link",target).durationUs=us(.3);
+    recordBattleAnimation(state,target,"lina-laguna-impact","model-effect").durationUs=us(.3);
+  } else {
+    recordBattleAnimation(state,tower,"lina-laguna","spell-link",target).durationUs=us(.3);
+    recordBattleAnimation(state,target,"lina-laguna-base-impact","model-effect").durationUs=us(.3);
+  }
   if (!consumeEnemySpellShield(state, target)) damageEnemy(state, tower, "q010", target, amount, "magic", "A020", caster);
 }
 
@@ -5046,7 +7426,7 @@ function tickDoomScorch(state: Match, event: Extract<MatchEvent, { type: "doom-s
   if (!tower || tower.doomScorchToken !== event.token) return;
   const currentRank = tower.hero?.ranks.A165 ?? 0;
   const position = { x: tower.x, y: tower.y };
-  const amount = combatAttributes(state, tower).STR * (1 + 2 * currentRank);
+  const amount = combatAttributes(state, tower).STR * (event.remaining === 11 ? 1 + 2 * currentRank : 2 + 2 * currentRank);
   const targets = state.enemies.filter(enemy => targetable(enemy, ["ground", "air", "structure"], state.queue.nowUs) &&
     (enemy.x - position.x) ** 2 + (enemy.y - position.y) ** 2 <= 500 ** 2).sort((left, right) => left.id - right.id);
   for (const enemy of targets) {
@@ -5122,7 +7502,7 @@ function ghostWaveHit(state: Match, tower: Construction, target: Enemy, fleetId:
 function releaseTidebringer(state: Match, tower: Construction, target: Enemy) {
   if (tower.tidebringerTimer !== undefined) return;
   const rank = tower.hero!.ranks.A081 ?? 0;
-  tower.tidebringerTimer = scheduleEvent(state.queue, us(7 - .5 * rank), { type: "tidebringer-ready", towerId: tower.id });
+  tower.tidebringerTimer = scheduleEvent(state.queue, us(5.5 - .5 * rank), { type: "tidebringer-ready", towerId: tower.id });
   const weapon = weapons[tower.templateId][0];
   const gear = towerGear(state, tower);
   const field = weaponFields(state, tower, weapon, gear);
@@ -5274,21 +7654,34 @@ function finishSpectreRefraction(state: Match, towerId: number, timerId: number)
   }
 }
 
+function pulseWillOWisp(state: Match, event: Extract<MatchEvent, { type: "will-o-wisp" }>) {
+  const tower = firingUnit(state, event.towerId);
+  if (!tower || tower.willOWispToken !== event.token) return;
+  const pauseToken = state.nextId++;
+  const duration = us(hasScepter(state, tower) ? .9 : .6);
+  for (const enemy of state.enemies) {
+    if (enemy.hp <= 0 || (enemy.x - event.point.x) ** 2 + (enemy.y - event.point.y) ** 2 > 600 ** 2) continue;
+    const angle = Math.floor((Math.atan2(event.point.y - enemy.y, event.point.x - enemy.x) * 180 / Math.PI + 360) % 360) * Math.PI / 180;
+    enemy.willOWispFacing = { token: pauseToken, x: Math.cos(angle), y: Math.sin(angle) };
+    holdTime(state, enemy, pauseToken);
+    scheduleEvent(state.queue, duration, { type: "time-lock-end", enemyId: enemy.id, token: pauseToken });
+  }
+  if (event.remaining > 0) scheduleEvent(state.queue, us(1.5), { ...event, remaining: event.remaining - 1 });
+  else delete tower.willOWispToken;
+}
+
 function zeusStaticField(state: Match, tower: Construction) {
   const rank = tower.hero?.ranks.A105;
   if (!rank) return;
-  const intelligence = combatAttributes(state, tower).INT;
-  const share = Math.min(intelligence / 16000, [.06, .07, .08, .09, .10, .12][rank - 1]);
   const targets = state.enemies.filter(enemy => enemy.hp > 0 &&
     (enemy.x - tower.x) ** 2 + (enemy.y - tower.y) ** 2 <= 1000 ** 2).sort((left, right) => left.id - right.id);
   for (const target of targets) {
     if (state.phase !== "running") return;
     if (!state.enemies.includes(target)) continue;
-    const divine = target.hp * share * (mapBoss(target) ? .5 : 1);
+    const divine = (target.hp * .15 + 400 * rank) * (mapBoss(target) ? .5 : 1) * (state.battleStage === "abyss" ? .5 : 1);
     if (divine > 0) damageEnemy(state, tower, tower.templateId, target, divine, "divine", "A105");
-    if (state.phase === "running" && state.enemies.includes(target)) {
-      damageEnemy(state, tower, tower.templateId, target, 300 * rank * .8, "magic", "A105");
-    }
+    const effect = recordBattleAnimation(state, target, tower.templateId === "G048" ? "T562" : "T578", "model-effect");
+    effect.enemyId = target.id; effect.attachment = tower.templateId === "G048" ? "origin" : "head"; effect.durationUs = us(1);
   }
 }
 
@@ -5301,20 +7694,29 @@ function tickZeusCloud(state: Match, event: Extract<MatchEvent, { type: "zeus-cl
       (enemy.x - event.point.x) ** 2 + (enemy.y - event.point.y) ** 2 <= pointSpellRadii.A106 ** 2).sort((left, right) => left.id - right.id);
     for (const target of targets) {
       if (state.phase !== "running") return;
-      if (!state.enemies.includes(target) || consumeEnemySpellShield(state, target)) continue;
+      if (!state.enemies.includes(target)) continue;
       const source = { x: target.x, y: target.y, id: state.nextId++ };
-      stunEnemy(state, target, us(resistantToControl(target) ? .2 : .3));
+      const duration = us(resistantToControl(target) ? .2 : .3);
+      stunEnemy(state, target, duration);
+      target.zeusCloudUntilUs = now + duration;
       recordBattleAnimation(state, event.point, tower.templateId, "spell-link", target);
-      damageEnemy(state, tower.pending ? undefined : tower, "q001", target, 1000 * .8, "magic", "A106", source);
+      damageEnemy(state, tower.pending ? undefined : tower, "q001", target, 2000 * .8, "magic", "A106", source);
     }
   }
+  const size = Math.round((.25 + .35 * roll(state)) * 100) / 100;
+  const point = { x: event.point.x + Math.floor(roll(state) * 401) - 200,
+    y: event.point.y + Math.floor(roll(state) * 401) - 200 };
+  const flash = recordBattleAnimation(state, point, "T2412", "model-effect");
+  flash.scale = size; flash.durationUs = us(.3);
   if (event.remaining > 1 && state.phase === "running") {
-    scheduleEvent(state.queue, us(1), { ...event, remaining: event.remaining - 1 });
+    scheduleEvent(state.queue, us(.5), { ...event, remaining: event.remaining - 1 });
   }
 }
 
 function zeusWrath(state: Match, tower: Construction, damage: number) {
   const scepter = hasScepter(state, tower);
+  const skin = tower.templateId === "G048";
+  if (skin) recordBattleAnimation(state, tower, "zeus-wrath-caster", "model-effect").durationUs = us(.5);
   const centers = state.enemies.filter(enemy => enemy.hp > 0 &&
     (mapBoss(enemy) || enemy.unitId === "m998" || enemy.unitId === "m999")).sort((left, right) => left.id - right.id);
   let count = 0;
@@ -5322,13 +7724,16 @@ function zeusWrath(state: Match, tower: Construction, damage: number) {
     if (state.phase !== "running") return;
     if (!state.enemies.includes(center)) continue;
     const distance = Math.hypot(center.x - tower.x, center.y - tower.y);
-    const scale = center.unitId === "m998" || center.unitId === "m999" ? 2 :
+    let scale = center.unitId === "m998" || center.unitId === "m999" ? .5 :
       distance < 1500 ? 1 : 300 / (distance - 650);
+    if ((center.zeusCloudUntilUs ?? 0) > state.queue.nowUs) scale *= 2;
+    if (state.battleStage === "abyss") scale *= .5;
     const point = { x: center.x, y: center.y };
     const targets = state.enemies.filter(enemy => targetable(enemy, ["ground", "air", "structure"], state.queue.nowUs) &&
       (enemy.x - point.x) ** 2 + (enemy.y - point.y) ** 2 <= 200 ** 2).sort((left, right) => left.id - right.id);
     count++;
     recordBattleAnimation(state, tower, tower.templateId, "spell-link", point);
+    recordBattleAnimation(state, point, skin ? "zeus-wrath-skin" : "zeus-wrath", "model-effect").durationUs = us(.5);
     for (const target of targets) {
       if (state.phase !== "running") return;
       if (state.enemies.includes(target)) damageEnemy(state, tower, tower.templateId, target, damage * scale * .8, "magic", "A107");
@@ -5336,10 +7741,21 @@ function zeusWrath(state: Match, tower: Construction, damage: number) {
     if (scepter && state.enemies.includes(center)) {
       const missingLife = (center.maxHp ?? center.hp) - center.hp;
       if (missingLife > 0) damageEnemy(state, tower, tower.templateId, center,
-        missingLife * .12 * scale * (/^m5[0-7][1-3]$/.test(center.unitId) ? .5 : 1), "divine", "A107");
+        missingLife * .1 * scale * (/^m(?:5[0-9]|60)[1-3]$/.test(center.unitId) ? .5 : 1), "divine", "A107");
     }
   }
-  if (count) scheduleEvent(state.queue, us(.1), { type: "zeus-wrath-rebate", towerId: tower.id, count });
+  if (count) {
+    scheduleEvent(state.queue, us(.1), { type: "zeus-wrath-rebate", towerId: tower.id, count });
+    const maximum = 100 * (tower.hero?.ranks.A105 ?? 0);
+    const gained = Math.min(2 * count, Math.max(0, maximum - (tower.zeusFeedbackInt ?? 0)));
+    if (gained) {
+      syncMana(state, tower);
+      tower.zeusFeedbackInt = (tower.zeusFeedbackInt ?? 0) + gained;
+      tower.hero!.natural.INT += gained;
+      syncMana(state, tower);
+      weaponRatesDirty.add(state);
+    }
+  }
 }
 
 function axeBerserkCall(state: Match, tower: Construction, rank: number) {
@@ -5413,7 +7829,7 @@ function runAxeHelix(state: Match, tower: Construction, rank: number) {
 
 function axeCull(state: Match, tower: Construction, target: Enemy) {
   const maximum = syncTowerLife(state, tower).maximum;
-  const threshold = (1 + Math.floor(roll(state) * 5)) * ((tower.axeFailures ?? 0) + 1);
+  const threshold = (3 + Math.floor(roll(state) * 6)) * ((tower.axeFailures ?? 0) + 1);
   const success = target.hp < maximum * threshold && target.unitId !== "m998" && target.unitId !== "m999";
   if (success) {
     const point = { x: target.x, y: target.y };
@@ -5477,7 +7893,7 @@ function sprayQuills(state: Match, tower: Construction, rank: number) {
   const targets = state.enemies.filter(enemy => enemy.hp > 0 && !enemyIsInvisible(enemy, now) &&
     !enemy.abilities?.includes("Aloc") && (tower.x - enemy.x) ** 2 + (tower.y - enemy.y) ** 2 <= 800 ** 2)
     .sort((left, right) => left.id - right.id);
-  recordBattleAnimation(state, tower, "A182", "model-effect");
+  recordBattleAnimation(state, tower, tower.hero?.ranks.A281 ? "A281" : "A182", "model-effect");
   for (const enemy of targets) {
     if (state.phase !== "running") return;
     if (enemy.hp <= 0) continue;
@@ -5542,7 +7958,8 @@ function pulseEmberSpell(state: Match, tower: Construction, skillId: "A178" | "A
     tower.searingChains!.targets.flatMap(id => state.enemies.find(enemy => enemy.id === id) ?? []);
   for (const enemy of targets) {
     if (state.phase !== "running") break;
-    damageEnemy(state, tower, tower.templateId, enemy, (skillId === "A178" ? 40 : 160) * rank, "magic", skillId);
+    const amount = skillId === "A178" ? 40 * rank : (200 + 400 * rank) * .8;
+    damageEnemy(state, tower, tower.templateId, enemy, amount, "magic", skillId);
   }
   if (--active.remaining === 0) {
     cancelEvent(state.queue, timerId);
@@ -5648,7 +8065,7 @@ function advanceSleight(state: Match, tower: Construction, sequence: number) {
   recordBattleAnimation(state, tower, tower.templateId === "G065" ? "A180G065" : "A180", "model-effect");
 }
 
-const jinguMultipliers = [3.5, 3.8, 4.1, 4.4, 4.7, 5];
+const jinguMultipliers = [3.4, 3.8, 4.2, 4.6, 5, 5.5];
 const monkeyTemplates = new Set(["b117", "b118", "b139", "b140"]);
 
 function jinguRank(tower: Construction, now: number) {
@@ -5679,7 +8096,7 @@ function hitJinguWave(state: Match, tower: Construction, target: Enemy) {
     source, expiresUs: now + us(1), travelUs: 0 });
   const fields = weaponFields(state, tower, weapon, towerGear(state, tower));
   const critical = jinguRank(tower, now);
-  const amount = (fields.attack + fields.bonus) * (1 + rank) * (critical ? jinguMultipliers[critical - 1] : 1);
+  const amount = (tower.jinguWaveDamage ?? (fields.attack + fields.bonus) * (1 + rank)) * (critical ? 2.5 + .5 * critical : 1);
   if (critical) damageEnemy(state, tower, "q019", target, amount, "divine", "A076",
     { x: tower.x, y: tower.y, id: state.nextId++ });
   else damageEnemy(state, tower, tower.templateId, target, amount, "divine", "A076");
@@ -5710,7 +8127,7 @@ function createMonkeyFormation(state: Match, tower: Construction, point: Point, 
   const templateId = scepter ? form ? "b140" : "b139" : form ? "b118" : "b117";
   const [weapon] = weapons[tower.templateId];
   const fields = weaponFields(state, tower, weapon, gear);
-  const attack = weaponFieldInt((fields.attack + fields.bonus) * (.4 + .1 * rank)) - weapons[templateId][0].base;
+  const attack = weaponFieldInt((fields.attack + fields.bonus) * (.7 + .1 * rank)) - weapons[templateId][0].base;
   const behavior = { ownerId: tower.id, attack, speed: scepter ? .25 : 0, green: 0, blue: 0, skillId: "A079" };
   for (const [count, radius] of monkeyFormation) {
     for (let index = 1; index <= count; index++) {
@@ -5727,27 +8144,42 @@ function createMonkeyFormation(state: Match, tower: Construction, point: Point, 
 
 const summonContracts = ["i243", "i245", "i247", "i249", "i250", "i251", "i252", "i253", "i254"];
 
+function summonInheritance(gear: string[], state: Match) {
+  return gear.includes("i337") ? (state.battleStage==="endless"?1.5:.9) : gear.some(id => summonContracts.includes(id)) ? .7 : gear.includes("i240") ? .6 : .5;
+}
+
 function summonModifiers(gear: string[]) {
   return {
-    speed: gear.reduce((sum, id) => sum + (summonContracts.includes(id) ? .5 : id === "i240" ? .3 : id === "i242" ? .2 : 0), 0),
-    red: gear.includes("i250") ? 3 : gear.includes("i249") ? 2 : gear.includes("i243") ? 1 : 0,
-    green: gear.includes("i252") ? 1 : gear.includes("i251") ? .8 : gear.includes("i245") ? .6 : 0,
-    blue: gear.includes("i254") ? 10 : gear.includes("i253") ? 8 : gear.includes("i247") ? 6 : 0,
+    speed: gear.reduce((sum, id) => sum + (id === "i337" ? 1.5 : summonContracts.includes(id) ? .5 : id === "i240" ? .3 : id === "i242" ? .2 : 0), 0),
+    red: gear.includes("i250") || gear.includes("i337") ? 3 : gear.includes("i249") ? 2 : gear.includes("i243") ? 1 : 0,
+    green: gear.includes("i252") || gear.includes("i337") ? 1 : gear.includes("i251") ? .8 : gear.includes("i245") ? .6 : 0,
+    blue: gear.includes("i254") || gear.includes("i337") ? 10 : gear.includes("i253") ? 8 : gear.includes("i247") ? 6 : 0,
+  };
+}
+
+function summonBirthBenefits(state: Match, templateId: string, behavior: NonNullable<Construction["summon"]>) {
+  // BIil returns before this handler; these scripted creations never call it.
+  if (behavior.illusion || behavior.independent || behavior.arcDouble || behavior.spiritImage ||
+      ["A066", "A079", "A314", "A393"].includes(behavior.skillId ?? "")) return { attack: 0, speed: 0 };
+  return {
+    attack: (weapons[templateId]?.[0]?.base ?? 0) * (.15 + (state.eliteBonuses?.["summoned.atk_pro"] ?? 0)),
+    speed: .1 + (state.eliteBonuses?.["summoned.atk_speed"] ?? 0),
   };
 }
 
 function spawnSummon(state: Match, point: Point, templateId: string, behavior: NonNullable<Construction["summon"]>, duration: number | null) {
   const id = state.nextId++;
   const unit: Construction = { x: point.x, y: point.y, id, templateId, pending: null,
-    radius: behavior.independent ? unitBalance.get(templateId)?.collision ?? 0 : 0,
-    qualification: null, population: 0, summon: behavior };
-  if (behavior.independent) {
+    radius: behavior.independent || behavior.mobileLayer === "ground" ? unitBalance.get(templateId)?.collision ?? 0 : 0,
+    qualification: null, population: 0, summon: { ...behavior, birthBenefits: summonBirthBenefits(state, templateId, behavior) } };
+  if (behavior.independent || behavior.mobileLayer === "ground") {
     unit.spawnOverlaps = wolfOccupants(state).filter(other => overlaps(unit, other)).map(other => other.id);
     for (const enemy of state.enemies) {
       if (unit.spawnOverlaps.includes(enemy.id)) enemy.initialOverlaps.push(id);
     }
   }
   (state.summons ??= []).push(unit);
+  syncMana(state,unit);
   if (duration !== null) scheduleEvent(state.queue, us(duration), { type: "summon-expire", unitId: id });
   return id;
 }
@@ -5759,57 +8191,68 @@ function clearDeathWardShots(state: Match, unitId: number) {
 }
 
 function createDeathWard(state: Match, tower: Construction, rank: number, aim: Point) {
-  const old = state.summons?.find(unit => unit.id === tower.deathWardId);
-  if (old) {
-    interruptWeapon(state, old);
-    for (const { timerId, payload } of [...state.queue.pending]) {
-      if (payload.type === "summon-expire" && payload.unitId === old.id ||
-          (payload.type === "weapon-ready" || payload.type === "weapon-backswing-end") && payload.towerId === old.id) cancelEvent(state.queue, timerId);
+  for (const unitId of tower.deathWardIds ?? (tower.deathWardId === undefined ? [] : [tower.deathWardId])) {
+    const old = state.summons?.find(unit => unit.id === unitId);
+    if (old) {
+      interruptWeapon(state, old);
+      for (const { timerId, payload } of [...state.queue.pending]) {
+        if (payload.type === "summon-expire" && payload.unitId === old.id ||
+            (payload.type === "weapon-ready" || payload.type === "weapon-backswing-end") && payload.towerId === old.id) cancelEvent(state.queue, timerId);
+      }
+      state.summons!.splice(state.summons!.indexOf(old), 1);
     }
-    state.summons!.splice(state.summons!.indexOf(old), 1);
+    clearDeathWardShots(state, unitId);
   }
-  if (tower.deathWardId !== undefined) clearDeathWardShots(state, tower.deathWardId);
+  tower.deathWardIds = [];
   const gear = towerGear(state, tower).map(item => item.itemId);
   const stats = combatAttributes(state, tower);
-  const inheritance = gear.some(item => summonContracts.includes(item)) ? .6 : gear.includes("i240") ? .5 : .4;
+  const inheritance = summonInheritance(gear,state);
   const direction = spellDirection(tower, aim);
   const templateId = "b" + (155 + rank);
   const radius = unitBalance.get(templateId)?.collision ?? 0;
-  const location = nearestSpawn({ x: tower.x + 100 * direction.dx, y: tower.y + 100 * direction.dy }, radius, "ground");
-  tower.deathWardId = spawnSummon(state, location, templateId, { ownerId: tower.id,
-    attack: weaponFieldInt(inheritance * (stats.STR + stats.AGI + stats.INT)), ...summonModifiers(gear), skillId: "A209",
-    ...(hasScepter(state, tower) ? { projectileGroup: { extra: 2, range: 1000, speed: 1800, budget: 9_999_999 } } : {}),
-  }, 15);
-  const ward = state.summons!.at(-1)!;
-  ward.radius = radius;
-  syncTowerLife(state, ward);
-  if (radius) {
-    for (const enemy of state.enemies) {
-      if (enemy.layer === "ground" && overlaps(ward, enemy)) enemy.initialOverlaps.push(ward.id);
+  const count = rank >= 4 ? 2 : 1;
+  for (let index = 0; index < count; index++) {
+    const forward = count === 2 ? 80 : 100;
+    const lateral = count === 2 ? index === 0 ? -60 : 60 : 0;
+    const location = nearestSpawn({ x: tower.x + forward * direction.dx - lateral * direction.dy,
+      y: tower.y + forward * direction.dy + lateral * direction.dx }, radius, "ground");
+    tower.deathWardIds.push(spawnSummon(state, location, templateId, { ownerId: tower.id,
+      attack: weaponFieldInt(inheritance * (stats.STR + stats.AGI + stats.INT)), ...summonModifiers(gear), skillId: "A209",
+      ...(hasScepter(state, tower) ? { projectileGroup: { extra: 2, range: 1000, speed: 1800, budget: 9_999_999 } } : {}),
+    }, 15));
+    const ward = state.summons!.at(-1)!;
+    ward.radius = radius;
+    syncTowerLife(state, ward);
+    if (radius) {
+      for (const enemy of state.enemies) {
+        if (enemy.layer === "ground" && overlaps(ward, enemy)) enemy.initialOverlaps.push(ward.id);
+      }
     }
+    recordBattleAnimation(state, ward, "FeralSpiritTarget", "model-effect");
+    startWeapon(state, ward);
   }
+  tower.deathWardId = tower.deathWardIds[0];
   recordBattleAnimation(state, tower, "UndeadMineCircle", "model-effect");
-  recordBattleAnimation(state, ward, "FeralSpiritTarget", "model-effect");
-  startWeapon(state, ward);
 }
 
-const treantTemplates = new Set(["b100", "b101", "b102", "b119", "b120", "b121", "b144", "b145", "b146", "b147", "b148", "b149"]);
+const treantTemplates = new Set(["b100", "b101", "b102", "b119", "b120", "b121", "b144", "b145", "b146", "b147", "b148", "b149", "b189", "b190", "b191", "b192", "b193", "b194"]);
 
 function createFeralSpirit(state: Match, tower: Construction, point: Point, rank: number, temporary: boolean, wolf = false) {
   const skin = tower.templateId === "G055";
-  const base = skin ? temporary ? 147 : 144 : temporary ? 119 : 100;
-  const template = "b" + (wolf ? 149 + rank : base + Math.floor((rank - 1) / 2));
+  const base = tower.templateId === "G092" ? temporary ? 192 : 189 : skin ? temporary ? 147 : 144 : temporary ? 119 : 100;
+  const winterWolf=wolf && (tower.hero?.ranks.A308 ?? 0)>0;
+  const template = "b" + (wolf ? (winterWolf?222:149) + rank : base + Math.floor((rank - 1) / 2));
   const { STR, AGI, INT } = combatAttributes(state, tower);
   const gear = towerGear(state, tower).map(item => item.itemId);
   const contracts = summonModifiers(gear);
-  const inherited = contracts.red || contracts.green || contracts.blue ? .6 : gear.includes("i240") ? .5 : .4;
+  const inherited = summonInheritance(gear,state);
   const unit = unitBalance.get(template)!;
   const radius = unit.collision ?? 0;
   const location = nearestSpawn(point, radius, "ground");
   const wildHowlRank = wolf ? tower.hero?.ranks.A168 : undefined;
   spawnSummon(state, location, template, {
     ownerId: tower.id, attack: weaponFieldInt(inherited * (STR + AGI + INT)), ...contracts,
-    skillId: wolf ? "A167" : temporary ? "A051" : skin ? "A130" : "A049",
+    skillId: wolf ? winterWolf ? "A308" : "A167" : temporary ? "A051" : tower.templateId === "G092" ? "A271" : skin ? "A130" : "A049",
     ...(wildHowlRank ? { wildHowlRank } : {}),
   }, temporary ? 10 : 25);
   const summoned = state.summons!.at(-1)!;
@@ -5826,7 +8269,7 @@ function createFeralSpirit(state: Match, tower: Construction, point: Point, rank
 
 function createFeralSpiritGroup(state: Match, tower: Construction, rank: number, aim: Point, wolf: boolean) {
   const previous = state.summons?.filter(unit => unit.summon?.ownerId === tower.id &&
-    (wolf ? unit.summon.skillId === "A167" : unit.summon.skillId === "A049" || unit.summon.skillId === "A130")) ?? [];
+    (wolf ? ["A167","A308"].includes(unit.summon.skillId ?? "") : unit.summon.skillId === "A049" || unit.summon.skillId === "A130" || unit.summon.skillId === "A271")) ?? [];
   for (const unit of previous) {
     interruptWeapon(state, unit);
     for (const { timerId, payload } of [...state.queue.pending]) {
@@ -5840,7 +8283,8 @@ function createFeralSpiritGroup(state: Match, tower: Construction, rank: number,
   if (previous.length > 0) state.summons = state.summons!.filter(unit => !previous.includes(unit));
   const { dx, dy } = spellDirection(tower, aim);
   const facing = Math.atan2(dy, dx);
-  const count = (wolf ? [2, 2, 3, 3, 3, 3] : [2, 3, 3, 4, 4, 5])[rank - 1];
+  const count = wolf && tower.hero?.ranks.A308 ? Number(mapObjects.abilities.A308[`DataB${rank}`]) :
+    (wolf ? [2, 2, 3, 3, 3, 3] : [2, 2, 2, 3, 3, 3])[rank - 1];
   for (let index = 0; index < count; index++) {
     const angle = facing + index * 2 * Math.PI / count;
     createFeralSpirit(state, tower, { x: tower.x + 50 * Math.cos(angle), y: tower.y + 50 * Math.sin(angle) }, rank, false, wolf);
@@ -5870,7 +8314,8 @@ function moveWildAxes(state: Match, castId: number) {
     delete state.wildAxes![castId];
     return;
   }
-  const amount = syncTowerLife(state, tower).maximum * ((tower.hero?.ranks.A214 ?? 0) + 3) / 10;
+  const rank = tower.hero?.ranks.A214 ?? 0;
+  const amount = syncTowerLife(state, tower).maximum * (rank + 3) / 10 + 200 * rank + 300;
   for (const [index, axe] of cast.axes.entries()) {
     const from = step < 12 ? tower : step <= 32 ? cast.turns[index] : step <= 53 ? cast.crossing : cast.turns[1 - index];
     const to = step < 12 ? cast.turns[index] : step <= 32 ? cast.crossing : step <= 53 ? cast.turns[1 - index] : tower;
@@ -5891,20 +8336,22 @@ function moveWildAxes(state: Match, castId: number) {
 }
 
 function callWildBeasts(state: Match, tower: Construction, rank: number, point: Point) {
+  const skillId=tower.hero?.ranks.A250 ? "A250" : "A215";
+  const ability=mapObjects.abilities[skillId];
   const gear = towerGear(state, tower).map(item => item.itemId);
   const contracts = summonModifiers(gear);
   const stats = combatAttributes(state, tower);
-  const inherit = contracts.red || contracts.green || contracts.blue ? .6 : gear.includes("i240") ? .5 : .4;
+  const inherit = summonInheritance(gear,state);
   const attack = weaponFieldInt(inherit * (stats.STR + stats.AGI + stats.INT));
   const haste = tower.hero?.ranks.A216;
   const { dx, dy } = spellDirection(tower, point);
   for (const layer of ["fly", "ground"] as const) {
     const hawk = layer === "fly";
-    const templateId = (hawk ? beastmasterHawks : beastmasterBoars)[rank - 1];
+    const templateId = String(ability[`${hawk?"DataC":"DataD"}${rank}`]);
     const side = hawk ? 100 : -100;
     const location = nearestSpawn({ x: tower.x - dy * side, y: tower.y + dx * side }, 0, layer);
     spawnSummon(state, location, templateId, { ownerId: tower.id, attack, ...contracts,
-      skillId: "A215", ...(haste ? { beastmasterHasteRank: haste } : {}),
+      skillId, ...(haste ? { beastmasterHasteRank: haste } : {}),
       ...(hawk ? {} : { projectileGroup: { extra: rank, range: 800, speed: 1500, budget: 99_999_999 } }),
     }, 12);
     const summoned = state.summons!.at(-1)!;
@@ -5926,7 +8373,7 @@ function natureWrath(state: Match, tower: Construction, primary: Enemy, rank: nu
     recordBattleAnimation(state, from, "T088", "spell-link", point);
     damageEnemy(state, tower, "q023", target, raw, "magic", "A051", source);
     if (state.phase === "running" && hasScepter(state, tower) && rollPercent(state) <= 15) {
-      const current = tower.hero?.ranks.A049 ?? tower.hero?.ranks.A130;
+      const current = tower.hero?.ranks.A049 ?? tower.hero?.ranks.A130 ?? tower.hero?.ranks.A271;
       if (current) createFeralSpirit(state, tower, point, current, true);
     }
     if (visited.size >= 8 + rank * 2) break;
@@ -5974,7 +8421,7 @@ function eclipseTick(state: Match, towerId: number, timerId: number) {
     for (const enemy of state.enemies.filter(target => select(target)).sort((a, b) => a.id - b.id)) {
       if (state.phase !== "running") break;
       if (targetable(enemy, ["ground", "air", "structure"], state.queue.nowUs)) {
-        damageEnemy(state, tower, tower.templateId, enemy, amount, "magic", "A054");
+        damageEnemy(state, tower, tower.templateId, enemy, amount, "divine", "A054");
       }
     }
   }
@@ -5986,8 +8433,8 @@ function eclipseTick(state: Match, towerId: number, timerId: number) {
 }
 
 function bladeStormTarget(state: Match, enemy: Enemy, center: Point, radius: number) {
-  return targetable(enemy, ["ground", "structure"], state.queue.nowUs) &&
-    !magicImmune(enemy) && !enemy.abilities?.some(id => id === "Avul" || id === "Aloc") &&
+  return targetable(enemy, ["ground", "air", "structure", "mechanical", "ward"], state.queue.nowUs) &&
+    !enemy.abilities?.some(id => id === "Avul" || id === "Aloc") &&
     (enemy.x - center.x) ** 2 + (enemy.y - center.y) ** 2 <= radius ** 2;
 }
 
@@ -5995,15 +8442,11 @@ function bladeStormTick(state: Match, id: number) {
   const storms = state.bladeStorms!;
   const storm = storms[id];
   if (!storm) return;
-  const now = state.queue.nowUs;
   const tower = state.structures.find(unit => unit.id === storm.towerId);
   for (const enemy of [...state.enemies].sort((a, b) => a.id - b.id)) {
     if (state.phase !== "running") break;
     if (!bladeStormTarget(state, enemy, storm, 600)) continue;
-    const superseded = Object.entries(storms).some(([otherId, other]) =>
-      other.untilUs > now && (other.raw > storm.raw || other.raw === storm.raw && Number(otherId) < id) &&
-      bladeStormTarget(state, enemy, other, 600));
-    if (!superseded) damageEnemy(state, tower, "q008", enemy, storm.raw, "magic", "T051", { ...storm, id });
+    damageEnemy(state, tower, tower?.templateId ?? "q008", enemy, storm.raw, "divine", "A043", tower);
   }
 }
 
@@ -6012,8 +8455,9 @@ function startBladeStorm(state: Match, tower: Construction, rank: number) {
   const untilUs = state.queue.nowUs + us(5);
   tower.bladeStormHasteUs = untilUs;
   scheduleWeaponRateEnd(state, tower, "bladeStormHasteUs", untilUs);
-  (state.bladeStorms ??= {})[id] = { x: tower.x, y: tower.y, towerId: tower.id, untilUs, raw: 200 + rank * 200 };
-  for (let tick = 1; tick < 5; tick++) scheduleEvent(state.queue, us(tick), { type: "blade-storm-tick", id });
+  (state.bladeStorms ??= {})[id] = { x: tower.x, y: tower.y, towerId: tower.id, untilUs,
+    raw: 150 * rank + weaponAttackAndBonus(state, tower) };
+  for (let tick = 1; tick <= 5; tick++) scheduleEvent(state.queue, us(tick), { type: "blade-storm-tick", id });
   scheduleEvent(state.queue, us(5), { type: "blade-storm-end", id });
   recordBattleAnimation(state, tower, tower.templateId === "G041" ? "T051G041" : "T051", "model-effect");
   bladeStormTick(state, id);
@@ -6299,7 +8743,7 @@ function updateSpiritBear(state: Match, unitId: number, timerId: number) {
   const contracts = summonModifiers(gear);
   const { STR, AGI, INT } = combatAttributes(state, owner);
   const scale = contracts.red || contracts.green || contracts.blue ? .9 : gear.includes("i240") ? .8 : .7;
-  tracking.inheritedAttack = Math.floor(scale * (STR + AGI + INT));
+  tracking.inheritedAttack = Math.floor((scale+(gear.includes("i337") && state.battleStage==="endless" ? .6 : 0)+((owner.natureAuraUntilUs ?? 0)>state.queue.nowUs ? .2 : 0)) * (STR + AGI + INT));
   const scepter = hasScepter(state, owner);
   if (tracking.scepter !== scepter) {
     tracking.scepter = scepter;
@@ -6417,7 +8861,7 @@ function triggerBearEnsnare(state: Match, bear: Construction, enemy: Enemy) {
   recordBattleAnimation(state, enemy, "B136", "model-effect");
 }
 
-function spawnTowerIllusions(state: Match, tower: Construction, skillId: "i722" | "i272" | "i274" | "A232" | "T132" | "T134",
+function spawnTowerIllusions(state: Match, tower: Construction, skillId: "i722" | "i272" | "i274" | "i343" | "A232" | "T132" | "T134",
   count: number, seconds: number, output: number, damageTaken: number, point: Point = tower, focus?: Enemy) {
   const weapon = weapons[tower.templateId]?.[0];
   if (!weapon) return;
@@ -6425,22 +8869,36 @@ function spawnTowerIllusions(state: Match, tower: Construction, skillId: "i722" 
   const criticalItems = gear.filter(item => ["i141", "i213", "i215", "i306", "i322"].includes(item.itemId))
     .sort((left, right) => left.id - right.id).map(item => item.itemId);
   const vital = syncTowerLife(state, tower);
+  syncMana(state, tower);
+  const nativeStats = unitBalance.get(tower.templateId)!;
+  const baseLifeRegen = nativeStats.regenType === "always" || nativeStats.regenType === (state.worldNight ? "night" : "day") ? nativeStats.regenHP ?? 0 : 0;
+  const manaPercent = gear.reduce((sum, item) => sum + (manaRate.get(item.itemId) ?? 0), 0);
+  const baseManaRegen = tower.alchemistShape ? .01 + 3 * tower.alchemistShape.rank : nativeStats.regenMana ?? 0;
   const moonGlaive = tower.hero?.ranks.A052;
   const splitRank = splitArrowRank(tower);
   const cleave = tower.hero?.ranks.A062 ?? tower.hero?.ranks.A121 ?? 0;
   const shadow = tower.hero?.ranks.A039;
   const forkRank = tower.hero?.ranks.A123;
   const edgeRank = tower.hero?.ranks.A124 ?? 0;
-  const temporaryLife = (skillId === "i272" || skillId === "i274") && (tower.hero?.ranks.A225 ?? 0) > 0 ? 1000 : 0;
+  const temporaryLife = ["i272","i274","i343"].includes(skillId) && (tower.hero?.ranks.A225 ?? 0) > 0 ? 1000 : 0;
   // Each image receives its own snapshot and timer, independent of the original tower.
   for (let index = 0; index < count; index++) {
     const attributes = combatAttributes(state, tower);
-    const { base, percent, fixed } = weaponContributions(state, tower, weapon, gear);
+    const { base, percent, fixed, moonAura, presenceAura } = weaponContributions(state, tower, weapon, gear);
     spawnSummon(state, point, tower.templateId, {
       ownerId: tower.id, attack: base * (1 + percent - troopAttackAura(state, tower, weapon)) + fixed -
-        (tower.furySwipes?.amount ?? 0) - weapon.base - splitArrowEngineeringAttack(tower),
+        moonAura - presenceAura - (tower.furySwipes?.amount ?? 0) - weapon.base - splitArrowEngineeringAttack(tower),
       speed: .002 * attributes.AGI + weaponSpeedBonus(state, tower, gear), green: 0, blue: 0, skillId,
       illusion: true, output, damageTaken, criticalItems,
+      illusionStats: {
+        attributes: { ...attributes }, lifeMaximum: vital.maximum, lifeRegenBonus: vital.regen - baseLifeRegen,
+        manaMaximum: tower.manaMaximum!,
+        manaRegen: (baseManaRegen + .03 * attributes.INT) * (1 + manaPercent),
+        ...((tower.hero?.masteryLevel ?? 0) >= 5 ? { masteryManaAura: 5 as const } : {}),
+      },
+      ...(tower.hero?.ranks.A371 ? { soulEdge: {rank:tower.hero.ranks.A371,agility:attributes.AGI} } : {}),
+      ...(tower.hero?.ranks.A361 ? { feastRank: tower.hero.ranks.A361 } : {}),
+      ...(tower.hero?.ranks.A314 || tower.hero?.ranks.A315 ? { voidRanks: { walk: tower.hero.ranks.A314 ?? 0, lock: tower.hero.ranks.A315 ?? 0 } } : {}),
       ...(tower.hero?.ranks.A027 ? { criticalRank: tower.hero.ranks.A027 } : {}),
       ...(moonGlaive ? { moonGlaiveRank: moonGlaive } : {}),
       ...(splitRank ? { projectileGroup: { extra: [2, 3, 4, 5, 6, 8][splitRank - 1], range: 1300, speed: 1200,
@@ -6453,21 +8911,22 @@ function spawnTowerIllusions(state: Match, tower: Construction, skillId: "i722" 
       ...(tower.hero?.ranks.A158 ? { manaBreak: true } : {}),
       ...(tower.hero?.ranks.A159 ? { manaCounter: true } : {}),
       ...(forkRank || edgeRank || skillId === "T134" ? { phantom: { forkRank: forkRank ?? 0, edgeRank,
-        agility: attributes.AGI, counted: skillId === "T134" } } : {}),
+        agility: attributes.AGI, counted: skillId === "T134", ...(forkRank ? { agilityGift: 50 as const } : {}) } } : {}),
       ...(tower.doomBorrowed?.id === "T316" ? { doomOverpowerRank: tower.doomBorrowed.rank } : {}),
       intervalReduction: gear.some(item => item.itemId === "i304") ? .2 : 0,
     }, seconds);
     const image = state.summons!.at(-1)!;
+    image.mana = tower.mana!;
     if (focus) {
       image.focusTarget = focus.id;
       image.lastAttackTarget = { x: focus.x, y: focus.y };
     }
     if (temporaryLife) image.lifeOffset = temporaryLife;
     image.life = {
-      ...vital, hp: vital.hp + temporaryLife, maximum: vital.maximum + temporaryLife,
+      ...vital, hp: vital.hp + temporaryLife, maximum: vital.maximum + temporaryLife, staticMaximum: vital.maximum,
     };
     if (forkRank) {
-      tower.hero!.natural.AGI += 20;
+      tower.hero!.natural.AGI += 50;
       weaponRatesDirty.add(state);
     }
   }
@@ -6498,25 +8957,37 @@ const necromancyBooks = ["i193", "i194", "i195", "i196"];
 const necromancyPriority = [...necromancyBooks].reverse();
 
 export function isActiveTowerEquipment(id: string) {
-  return necromancyBooks.includes(id) || id === "i272" || id === "i274" || id === "i326" || id === "i238" || id === "i232" || id === "i330" || id === "i332" || id === "i255";
+  return necromancyBooks.includes(id) || id === "i341" || id === "i343" || id === "i272" || id === "i274" || id === "i326" || id === "i238" || id === "i232" || id === "i255";
 }
 
-function switchDemonflame(state: Match, tower: Construction, item: Item) {
-  syncTowerLife(state, tower);
-  const lighting = item.itemId === "i332";
-  if (tower.demonflameTimer !== undefined) {
-    cancelEvent(state.queue, tower.demonflameTimer);
-    delete tower.demonflameTimer;
+function useFestivalEquipment(state: Match, tower: Construction, itemId: "i341"|"i343"): Result {
+  const now = state.queue.nowUs;
+  if (now < Math.max(tower.festivalReady?.[itemId] ?? 0,tower.stunnedUntilUs ?? 0,tower.heroCastUntilUs ?? 0)) return {ok:false,reason:"cooldown"};
+  const ability = mapObjects.abilities[itemId === "i341" ? "I292" : "I295"];
+  syncMana(state,tower);
+  const cost = Number(ability.Cost1);
+  if (tower.mana! < cost) return {ok:false,reason:"resources"};
+  tower.mana! -= cost;
+  (tower.festivalReady ??= {})[itemId] = now+us(Number(ability.Cool1));
+  tower.lastCastUs=now;tower.lastCastTarget={x:tower.x,y:tower.y};
+  zeusStaticField(state,tower);
+  if (itemId === "i343") {
+    const illusion = mapObjects.abilities.I294;
+    const angle = 1+Math.floor(roll(state)*360);
+    for (const degrees of [angle,angle-60<0?angle+60:angle-60]) {
+      const point={x:tower.x+100*Math.cos(degrees*Math.PI/180),y:tower.y+100*Math.sin(degrees*Math.PI/180)};
+      spawnTowerIllusions(state,tower,"i343",1,Number(illusion.Dur1),Number(illusion.DataA1),Number(illusion.DataB1),point);
+    }
+  } else {
+    const gear=towerGear(state,tower).map(item=>item.itemId);
+    const attributes=combatAttributes(state,tower);
+    const inherited=summonInheritance(gear,state)*(attributes.STR+attributes.AGI+attributes.INT);
+    for (const [templateId,dx,dy] of [["q085",100,100],["q085",100,-100],["q086",-100,100],["q086",-100,-100]] as const) {
+      spawnSummon(state,{x:tower.x+dx,y:tower.y+dy},templateId,{ownerId:tower.id,
+        attack:Math.trunc(inherited),...summonModifiers(gear),skillId:"I292",range:templateId==="q085"?600:1000},60);
+    }
   }
-  removeItem(state, item);
-  syncTowerLife(state, tower);
-  const replacement = { ...item, id: state.nextId++, itemId: lighting ? "i330" : "i332" };
-  (state.inventory ??= []).push(replacement);
-  syncTowerLife(state, tower);
-  if (lighting) {
-    tower.demonflameTimer = scheduleEvent(state.queue, us(1), { type: "demonflame", towerId: tower.id, itemId: replacement.id });
-  }
-  return replacement.id;
+  return {ok:true};
 }
 
 function useGuldanSkull(state: Match, tower: Construction, skull: Item): Result {
@@ -6563,6 +9034,7 @@ function beginSnow(state: Match, tower: Construction, point: Point | undefined):
   zeusStaticField(state, tower);
   interruptWeapon(state, tower);
   tower.snowReadyUs = now + us(20);
+  creditTask(state,"winter",9);
   const duration = state.snowDuration ?? 4;
   const token = state.queue.nextSequence;
   tower.snow = { token, point: { ...point }, startedUs: now, duration };
@@ -6603,15 +9075,17 @@ function mapBoss(enemy: Enemy) {
   return enemy.abilities?.includes("N534") && unitBalance.get(enemy.unitId)?.type?.split(",").includes("sapper");
 }
 
-type TargetedEquipment = "i224" | "i226" | "i276" | "i281";
+type TargetedEquipment = "i224" | "i226" | "i276" | "i281" | "i800";
 
 export function isTargetedEquipment(itemId: string): itemId is TargetedEquipment {
-  return itemId === "i224" || itemId === "i226" || itemId === "i276" || itemId === "i281";
+  return itemId === "i224" || itemId === "i226" || itemId === "i276" || itemId === "i281" || itemId === "i800";
 }
 
 export function controlEquipmentTargets(state: Match, towerId: number, itemId: TargetedEquipment) {
   const tower = itemOwner(state, towerId);
   if (!tower || tower.pending || energyCircle(tower)) return [];
+  if (itemId === "i800") return state.enemies.filter(enemy => enemy.hp>0 && !magicImmune(enemy) &&
+    canSeeEnemy(state,enemy) && (enemy.x-tower.x)**2+(enemy.y-tower.y)**2<=700**2);
   const range = itemId === "i276" ? 1000 : itemId === "i281" ? 900 : 800;
   return state.enemies.filter(enemy => eligibleHeroTarget(state, tower, enemy, range, "A020") &&
     (itemId !== "i276" || enemy.unitId !== "ma01") && (itemId !== "i281" || mapBoss(enemy)));
@@ -6624,6 +9098,22 @@ function useControlEquipment(state: Match, tower: Construction, itemId: Targeted
   if (now < Math.max(tower.stunnedUntilUs ?? 0, tower.heroCastUntilUs ?? 0, readyUs ?? 0)) {
     return { ok: false, reason: "cooldown" } as const;
   }
+  if (itemId === "i800") {
+    const ally=firingUnit(state,targetId ?? -1);
+    const enemy=controlEquipmentTargets(state,tower.id,itemId).find(unit=>unit.id===targetId);
+    if (ally && (ally.abyssHidden || (ally.x-tower.x)**2+(ally.y-tower.y)**2>700**2) || !ally && !enemy)
+      return {ok:false,reason:"range"} as const;
+    (tower.controlEquipmentReady??={}).i800=now+us(25);
+    triggerSpellEquipment(state,tower);
+    if (ally) clearTowerDebuffs(state,ally);
+    else if (!consumeEnemySpellShield(state,enemy!)) {
+      clearEnemyPositiveBuffs(enemy!);
+      const duration=nativeControlHero(enemy!)?5:15;
+      enemy!.purge={startUs:now,stages:5,middleUs:now+us(duration/2),endUs:now+us(duration),factor:.2};
+      if (enemy!.swarmOwnerId!==undefined) damageEnemy(state,tower,tower.templateId,enemy!,400*.8,"magic",itemId);
+    }
+    return {ok:true} as const;
+  }
   const target = controlEquipmentTargets(state, tower.id, itemId).find(enemy => enemy.id === targetId);
   if (!target) return { ok: false, reason: "range" } as const;
   const cost = itemId === "i276" ? 300 : itemId === "i281" ? 100 : 70;
@@ -6631,6 +9121,7 @@ function useControlEquipment(state: Match, tower: Construction, itemId: Targeted
   if (tower.mana! < cost) return { ok: false, reason: "resources" } as const;
   tower.mana! -= cost;
   if (itemId !== "i281") zeusStaticField(state, tower);
+  if (itemId === "i281") creditTask(state,"summerWar",7);
   if (soulBurn) {
     tower.soulBurnReadyUs = now + us(25);
     if (state.phase !== "running" || !state.enemies.includes(target) || consumeEnemySpellShield(state, target)) return { ok: true } as const;
@@ -6655,7 +9146,7 @@ function useControlEquipment(state: Match, tower: Construction, itemId: Targeted
   } else {
     triggerSpellEquipment(state, tower);
     if (state.phase !== "running" || target.hp <= 0 || now < (target.doomReadyUs ?? 0)) return { ok: true } as const;
-    target.doomReadyUs = now + us(10);
+    target.doomReadyUs = now + us(8);
     scheduleEvent(state.queue, 0, { type: "equipment-doom-impact", targetId: target.id,
       point: { x: tower.x, y: tower.y }, expiresUs: now + us(1), travelUs: 0 });
   }
@@ -6680,20 +9171,6 @@ function advanceEquipmentDoom(state: Match, event: Extract<MatchEvent, { type: "
   target.doomUntilUs = now + us(5);
 }
 
-function useDemonflame(state: Match, tower: Construction, item: Item): Result {
-  const now = state.queue.nowUs;
-  if (now < Math.max(tower.demonflameReadyUs ?? 0, tower.stunnedUntilUs ?? 0, tower.heroCastUntilUs ?? 0)) {
-    return { ok: false, reason: "cooldown" };
-  }
-  tower.demonflameReadyUs = now + us(1);
-  if (item.charges === 1) item.charges = 0;
-  const lighting = item.itemId === "i332";
-  const life = syncTowerLife(state, tower);
-  tower.demonflameAuto = lighting;
-  if (lighting && life.hp <= life.maximum * .8) return { ok: false, reason: "resources" };
-  return { ok: true, createdId: switchDemonflame(state, tower, item) };
-}
-
 function tickDemonflame(state: Match, towerId: number, itemId: number) {
   const tower = state.structures.find(entry => entry.id === towerId);
   if (!tower) return;
@@ -6701,19 +9178,14 @@ function tickDemonflame(state: Match, towerId: number, itemId: number) {
   const item = towerGear(state, tower).find(entry => entry.id === itemId && entry.itemId === "i330");
   if (!item) return;
   const life = syncTowerLife(state, tower);
-  if (life.hp < life.maximum * .2) {
-    switchDemonflame(state, tower, item);
-    return;
-  }
-  const damage = 2.5 * (life.maximum - life.hp);
-  life.hp -= life.maximum * .08;
+  const damage = .6 * life.maximum;
   tower.demonflameTimer = scheduleEvent(state.queue, us(1), { type: "demonflame", towerId, itemId });
   if (damage <= 0) return;
   for (const enemy of [...state.enemies].sort((left, right) => left.id - right.id)) {
     if (state.phase !== "running") return;
     if (!targetable(enemy, ["ground", "air", "structure", "mechanical"], state.queue.nowUs) ||
         enemy.abilities?.some(id => id === "Avul" || id === "Aloc" || id === "Aeth") ||
-        (enemy.x - tower.x) ** 2 + (enemy.y - tower.y) ** 2 > 700 ** 2) continue;
+        (enemy.x - tower.x) ** 2 + (enemy.y - tower.y) ** 2 > 600 ** 2) continue;
     damageEnemy(state, tower, tower.templateId, enemy,
       physicalDamage(damage, "normal", armorAt(state, enemy), !!enemy.welfare), "physical", "i330");
   }
@@ -6759,25 +9231,35 @@ function resolveScepterSwap(state: Match, event: Extract<MatchEvent, { type: "sc
 }
 
 export function isPointTargetedTowerEquipment(id: string) {
-  return id === "i207" || id === "i230" || id === "i325";
+  return id === "i207" || id === "i230" || id === "i236" || id === "i325";
 }
 
-function useTeleportEquipment(state: Match, tower: Construction, item: Item, id: "i207" | "i230", point: Point | undefined): Result {
+function useTeleportEquipment(state: Match, tower: Construction, item: Item, id: "i207" | "i230" | "i236", point: Point | undefined): Result {
   if (!point || !contains(map.bounds, point)) return { ok: false, reason: "range" };
+  if (id === "i236" && state.abyss?.phase!=="fighting") return {ok:false,reason:"closed"};
   if (id === "i207" && item.charges < 1) return { ok: false, reason: "missing" };
   const now = state.queue.nowUs;
   if (now < Math.max(tower.teleportReadyUs?.[id] ?? 0, tower.stunnedUntilUs ?? 0, tower.heroCastUntilUs ?? 0)) {
     return { ok: false, reason: "cooldown" };
   }
   syncMana(state, tower);
-  if (tower.mana! < 50) return { ok: false, reason: "resources" };
-  tower.mana! -= 50;
+  const cost=id==="i236"?20:50;
+  if (tower.mana! < cost) return { ok: false, reason: "resources" };
+  tower.mana! -= cost;
   zeusStaticField(state, tower);
-  (tower.teleportReadyUs ??= {})[id] = now + us(id === "i207" ? 10 : 25);
+  (tower.teleportReadyUs ??= {})[id] = now + us(id === "i207" ? 10 : id==="i236" ? 4 : 25);
   tower.lastCastUs = now;
   tower.lastCastTarget = { ...point };
   if (id === "i207") item.charges--;
-  if (!terrainAllowsConstruction(point)) {
+  if (id !== "i236") {
+    creditTask(state,"autumn",2);
+    creditTask(state,"springWar",5);
+  }
+  if (id==="i236") {
+    const direction=spellDirection(tower,point),distance=Math.min(1400,Math.hypot(point.x-tower.x,point.y-tower.y));
+    point={x:tower.x+distance*direction.dx,y:tower.y+distance*direction.dy};
+  }
+  if (state.battleStage!=="abyss" && !terrainAllowsConstruction(point)) {
     if (id === "i230") return { ok: true };
     const firstStaff = towerGear(state, tower).filter(entry => entry.itemId === id)
       .sort((left, right) => left.slot! - right.slot!)[0];
@@ -6840,6 +9322,7 @@ function useRestoration(state: Match, tower: Construction, item: Item): Result {
     }
   } else {
     tower.soulRingReadyUs = now + us(10);
+    creditTask(state,"springWar",2);
     const amount = Math.min(250, tower.manaMaximum! - tower.mana!);
     tower.mana! += amount;
     scheduleEvent(state.queue, us(7), { type: "mana-debt", towerId: tower.id, amount });
@@ -6877,9 +9360,10 @@ function createSerpentWards(state: Match, tower: Construction, point: Point, ran
   const gear = towerGear(state, tower).map(item => item.itemId);
   const upgraded = tower.scepterWard === true;
   const stats = combatAttributes(state, tower);
-  const inherited = summonContracts.some(id => gear.includes(id)) ? .6 : gear.includes("i240") ? .5 : .4;
+  const inherited = summonInheritance(gear,state);
   const attack = Math.trunc(inherited * (stats.AGI + stats.INT + stats.STR));
-  const behavior = { ownerId: tower.id, attack, skillId: upgraded ? "A095" : "A094", ...summonModifiers(gear),
+  const skillId=tower.templateId==="G105" ? upgraded?"A304":"A303" : upgraded?"A095":"A094";
+  const behavior = { ownerId: tower.id, attack, skillId, ...summonModifiers(gear),
     ...(upgraded ? { projectileGroup: { extra: 3, range: 700, speed: 900 } } : {}) };
   const sites = Array.from({ length: 8 }, (_, index) => {
     const angle = index * Math.PI / 4;
@@ -6901,7 +9385,7 @@ function createSerpentWards(state: Match, tower: Construction, point: Point, ran
       }
       occupied.push(site);
     }
-    spawnSummon(state, site, "b" + ((upgraded ? 131 : 121) + rank), behavior, upgraded ? 15 : 12);
+    spawnSummon(state, site, String(mapObjects.abilities[skillId][`UnitID${rank}`]), behavior, upgraded ? 15 : 12);
   }
 }
 
@@ -6941,7 +9425,7 @@ function hitDeathPulse(state: Match, event: DeathPulseProjectile) {
     recordBattleAnimation(state, target, "T066", "model-effect");
   }
   const { INT } = combatAttributes(state, tower);
-  const amount = ([100, 250, 400, 550, 700, 850][rank - 1] + INT * (.5 + .5 * rank)) * (doubled ? 2 : 1);
+  const amount = (400 + 200 * rank + INT * (1.5 + .5 * rank)) * (doubled ? 2 : 1);
   recordBattleAnimation(state, target, event.visual, "model-effect");
   damageEnemy(state, tower, tower.templateId, target, amount, "magic", "A046");
 }
@@ -6954,8 +9438,8 @@ function pulseHeartstopper(state: Match, id: number, timerId: number) {
   }
   const rank = tower.hero?.ranks.A047;
   if (!rank) return;
-  const amount = ([80, 100, 120, 140, 160, 200][rank - 1] +
-    [0, .10, .16, .22, .28, .40][rank - 1] * combatAttributes(state, tower).INT) / 2;
+  const amount = ([160, 200, 240, 280, 320, 400][rank - 1] +
+    .2 * (rank - 1) * combatAttributes(state, tower).INT) / 2;
   for (const target of [...state.enemies].sort((a, b) => a.id - b.id)) {
     if (state.phase !== "running") break;
     if (targetable(target, ["ground", "air", "structure"], state.queue.nowUs) &&
@@ -6966,7 +9450,7 @@ function pulseHeartstopper(state: Match, id: number, timerId: number) {
 }
 
 type DuelProjectile = { type: "duel-projectile"; targetId: number; position: Point; travelUs: number; expiresUs: number };
-type TrackingProjectile = Extract<MatchEvent, { type: "razor-storm-impact" | "morph-bolt" | "bristle-goo-projectile" }> | DeathPulseProjectile | DuelProjectile | BountyProjectile | CaskProjectile | PhantomSpear | TideProjectile | FirestormProjectile | Extract<MatchEvent, { type: "storm-hammer" | "mana-void-projectile" | "barrage-rocket" | "wraith-projectile" | "boulder-projectile" | "ogre-projectile" | "freezing-scepter" | "shackle-projectile" }> | DoomProjectile;
+type TrackingProjectile = Extract<MatchEvent, { type: "feather-arrow" | "assassinate-projectile" | "razor-storm-impact" | "morph-bolt" | "bristle-goo-projectile" | "cold-snap-stun" }> | DeathPulseProjectile | DuelProjectile | BountyProjectile | CaskProjectile | PhantomSpear | TideProjectile | FirestormProjectile | Extract<MatchEvent, { type: "storm-hammer" | "mana-void-projectile" | "barrage-rocket" | "wraith-projectile" | "boulder-projectile" | "ogre-projectile" | "freezing-scepter" | "shackle-projectile" }> | DoomProjectile;
 
 function nativeAttackEffectHero(enemy: Enemy) {
   return /^[A-Z]/.test(enemy.unitId) || enemy.abilities?.includes("Arsk") || unitBalance.get(enemy.unitId)?.type?.split(",").includes("hero");
@@ -6977,6 +9461,7 @@ function nativeControlHero(enemy: Enemy) {
 }
 
 function trackingProjectileSpeed(event: TrackingProjectile) {
+  if (event.type === "cold-snap-stun") return 99999;
   if (event.type === "bristle-goo-projectile") return 800;
   if (event.type === "firestorm-projectile") return 1400;
   if (event.type === "tide-projectile") return event.skillId === "T276" ? 1400 : 1200;
@@ -6985,6 +9470,7 @@ function trackingProjectileSpeed(event: TrackingProjectile) {
   if (event.type === "shackle-projectile") return 3000;
   if (event.type === "barrage-rocket") return 900;
   if (event.type === "duel-projectile") return 5000;
+  if (event.type === "assassinate-projectile") return 2500;
   if (event.type === "storm-hammer") return 1200;
   if (event.type === "death-pulse") return 640;
   if (event.type === "doom-projectile") {
@@ -7282,7 +9768,7 @@ function attackWithPhantom(state: Match, tower: Construction | undefined, actor:
         actorId: actor.id, point: { x: point.x, y: point.y } });
     }
   }
-  if (clone) damageEnemy(state, tower, actor.templateId, enemy, clone.agility * .5, "divine", "A123", actor, true);
+  if (clone) damageEnemy(state, tower, actor.templateId, enemy, clone.agility * (state.battleStage === "endless" ? 1 : .5), "divine", "A123", actor, true);
 }
 
 function resolvePhantomIllusion(state: Match, event: Extract<MatchEvent, { type: "phantom-illusion" }>) {
@@ -7397,7 +9883,7 @@ function infernalLand(state: Match, { towerId, rank, source }: Extract<MatchEven
   if (state.phase !== "running") return;
   const gear = tower ? towerGear(state, tower).map(item => item.itemId) : [];
   const modifiers = summonModifiers(gear);
-  const inheritance = modifiers.red || modifiers.green || modifiers.blue ? .6 : gear.includes("i240") ? .5 : .4;
+  const inheritance = summonInheritance(gear,state);
   const attributes = tower ? combatAttributes(state, tower) : { STR: 0, AGI: 0, INT: 0 };
   const templateId = "n" + (260 + rank);
   const position = nearestSpawn(source, 0, "ground");
@@ -7483,16 +9969,43 @@ function refreshShadowWind(state: Match, enemies = state.enemies) {
   }
 }
 
+function refreshGhostWalk(state: Match, enemies = state.enemies) {
+  const sources = state.structures.filter(tower => tower.ghostWalk && tower.ghostWalk.untilUs > state.queue.nowUs &&
+    !tower.pending && (tower.life?.hp ?? 1) > 0);
+  for (const enemy of enemies) {
+    const factor = !shadowWindEligible(enemy) || enemy.abilities?.includes("Avul") ? 1 : sources.reduce((minimum, tower) =>
+      (tower.x - enemy.x) ** 2 + (tower.y - enemy.y) ** 2 <= 500 ** 2 ?
+        Math.min(minimum, 1 - .1 - .03 * tower.ghostWalk!.iceRank) : minimum, 1);
+    if (factor < 1) enemy.ghostWalkSlow = factor;
+    else delete enemy.ghostWalkSlow;
+  }
+}
+
+function refreshIceWallSlows(state: Match, enemies = state.enemies) {
+  const walls = Object.values(state.iceWalls ?? {}).filter(wall => wall.untilUs > state.queue.nowUs);
+  for (const enemy of enemies) {
+    const factor = !shadowWindEligible(enemy) || enemy.abilities?.includes("Avul") ? 1 : walls.reduce((minimum, wall) =>
+      wall.segments.some(segment => (segment.x - enemy.x) ** 2 + (segment.y - enemy.y) ** 2 <= 200 ** 2) ?
+        Math.min(minimum, 1 - .35 - .05 * wall.iceRank) : minimum, 1);
+    if (factor < 1) enemy.iceWallSlow = factor;
+    else delete enemy.iceWallSlow;
+  }
+}
+
 function scheduleSlowAuraBoundary(state: Match, enemy: Enemy, span: RouteSpan) {
-  if ((!state.shadowWindAuras && !state.upheavalAuras) || !shadowWindEligible(enemy)) return;
+  if (!shadowWindEligible(enemy)) return;
   const now = state.queue.nowUs;
   const length = Math.hypot(span.to.x - enemy.x, span.to.y - enemy.y);
   if (length <= 0 || span.untilUs <= now) return;
   const direction = spellDirection(enemy, span.to);
   let earliest = Infinity;
   const sources = [
+    ...Object.values(state.iceWalls ?? {}).flatMap(wall => wall.segments.map(segment => ({ source: { ...segment, untilUs: wall.untilUs }, radius: 200 }))),
     ...Object.values(state.shadowWindAuras ?? {}).map(source => ({ source, radius: 400 })),
     ...Object.values(state.upheavalAuras ?? {}).map(source => ({ source, radius: 500 })),
+    ...state.structures.flatMap(tower => tower.ghostWalk && tower.ghostWalk.untilUs > now &&
+      !tower.pending && (tower.life?.hp ?? 1) > 0 ?
+      [{ source: { x: tower.x, y: tower.y, untilUs: tower.ghostWalk.untilUs }, radius: 500 }] : []),
   ];
   for (const { source, radius } of sources) {
     const motion: SpellSweep = { ...direction, x: enemy.x, y: enemy.y, towerId: 0, name: "aura",
@@ -7528,7 +10041,7 @@ function launchGyroBarrage(state: Match, event: Extract<MatchEvent, { type: "bar
   const target = candidates[Math.floor(roll(state) * candidates.length)];
   launchTrackingProjectile(state, { type: "barrage-rocket", towerId: tower.id, targetId: target.id, amount: event.amount,
     position: { x: tower.x, y: tower.y }, travelUs: 0 }, target);
-  recordBattleAnimation(state, tower, "T216", "model-effect", target);
+  recordBattleAnimation(state, tower, tower.templateId === "G111" ? "T398" : "T216", "model-effect", target);
 }
 
 function launchCask(state: Match, tower: Construction, from: Point, target: Enemy, cask: CaskProjectile["source"]["cask"]) {
@@ -7583,7 +10096,7 @@ function displaceEnemy(state: Match, enemy: Enemy, point: Point, allies: Pick<En
 
 function placeMagnusTarget(state: Match, enemy: Enemy, point: Point) {
   const ground = enemy.layer === "ground";
-  const blocked = ground ? state.structures.filter(unit => footprintTowers.has(unit.templateId)).map(buildFootprint) : [];
+  const blocked = ground ? pathingFootprints(state) : [];
   displaceEnemy(state, enemy, nearestSpawn(point, enemy.radius, enemy.layer, blocked), ground ? groundAllies(state) : []);
 }
 
@@ -7677,7 +10190,7 @@ function replicateEnemies(state: Match, point: Point, rank: number) {
   for (const enemy of targets.slice(0, 4 + rank)) {
     const wave = waves.find(entry => entry.unitId === enemy.unitId);
     const stat = unitBalance.get(enemy.unitId);
-    const oldBase = waves[enemy.wave - 1];
+    const oldBase = modeWave(enemy.wave-1,state.mode);
     const overdraftLife = enemy.overdraftLife ?? (oldBase ? oldBase.hp * .2 * (enemy.overdraftArmor ?? 0) : 0);
     const maximum = (enemy.maxHp ?? enemy.hp) - overdraftLife;
     if (overdraftLife > 0) {
@@ -7737,8 +10250,8 @@ function settleOraclePromise(state: Match, tower: Construction) {
   const loss = promise.initialHp - (alive ? target.hp : 0);
   if (loss <= 0) return;
   const point = alive ? target : tower;
-  const radius = alive ? 425 : 500;
-  const amount = loss * (hasScepter(state, tower) ? 2 : 1) * (alive ? 1 : 1.5);
+  const radius = 475;
+  const amount = loss * 1.4 * (hasScepter(state, tower) ? 2 : 1) * (alive ? 1 : 1.5);
   recordBattleAnimation(state, point, tower.templateId === "G064" ? "HAJT2" : "shenYuZhe", "model-effect").durationUs = us(1);
   const enemies = state.enemies.filter(enemy => (enemy.x - point.x) ** 2 + (enemy.y - point.y) ** 2 <= radius ** 2)
     .sort((left, right) => left.id - right.id);
@@ -7795,14 +10308,19 @@ function resolveCalldown(state: Match, event: Extract<MatchEvent, { type: "calld
   const { point } = event;
   const first = event.stage === "first";
   const rank = tower.hero?.ranks.A197 || 1;
-  const raw = heroSpells.A197.damage[rank - 1] * (first ? 1 : 1.5);
+  const raw = heroSpells.A197.damage[rank - 1] + (first ? 0 : 1000);
   scheduleEvent(state.queue, 0, { type: "calldown-damage", source: { x: tower.x, y: tower.y, id: tower.id },
     sourceTemplate: tower.templateId, point, amount: raw });
-  if (first) {
-    recordBattleAnimation(state, point, tower.templateId === "G080" ? "jijie" : "calldown_4", "model-effect");
-    recordBattleAnimation(state, point, "calldown_flydown", "model-effect");
+  if (tower.templateId === "G111") {
+    recordBattleAnimation(state, point, "gyro-calldown-ground-skin", "model-effect").durationUs = us(2);
+    recordBattleAnimation(state, point, "gyro-calldown-burst-skin", "model-effect").durationUs = us(.5);
+  } else {
+    if (first) {
+      recordBattleAnimation(state, point, tower.templateId === "G080" ? "jijie" : "calldown_4", "model-effect");
+      recordBattleAnimation(state, point, "calldown_flydown", "model-effect");
+    }
+    recordBattleAnimation(state, point, "VolcanoMissile", "model-effect");
   }
-  recordBattleAnimation(state, point, "VolcanoMissile", "model-effect");
   const victims = state.enemies.filter(enemy => enemy.hp > 0 &&
     (enemy.x - point.x) ** 2 + (enemy.y - point.y) ** 2 <= pointSpellRadii.A197 ** 2).sort((a, b) => a.id - b.id);
   const untilUs = now + us(first ? 2 : 5);
@@ -7823,7 +10341,7 @@ function commitCalldownDamage(state: Match, event: Extract<MatchEvent, { type: "
     if (state.phase !== "running") return;
     if (!state.enemies.includes(enemy) || !targetable(enemy, ["ground", "air", "mechanical", "structure"], state.queue.nowUs) ||
         (enemy.x - event.point.x) ** 2 + (enemy.y - event.point.y) ** 2 > pointSpellRadii.A197 ** 2) continue;
-    damageEnemy(state, owner, event.sourceTemplate, enemy, event.amount * .8, "magic", "A197", owner ?? event.source);
+    damageEnemy(state, owner, event.sourceTemplate, enemy, event.amount, "divine", "A197", owner ?? event.source);
   }
 }
 
@@ -8008,7 +10526,9 @@ function resolveOgreBlast(state: Match, event: Extract<MatchEvent, { type: "ogre
   const target = state.enemies.find(enemy => enemy.id === event.targetId);
   const temporary = event.sourceId !== undefined;
   if ((!tower && !temporary) || !target || !ogreBlastTarget(state, target) || !trackingProjectileArrived(state, event, target)) return;
-  stunEnemy(state, target, us(nativeControlHero(target) ? .6 : .8 + event.rank * .2));
+  const duration = us(nativeControlHero(target) ? .6 : .8 + event.rank * .2);
+  stunEnemy(state, target, duration);
+  target.ogreBlastUntilUs = state.queue.nowUs + duration;
   const source = temporary ? { ...event.source, id: event.sourceId! } : tower;
   damageEnemy(state, tower, temporary ? "q001" : tower!.templateId, target, heroSpells.A058.damage[event.rank - 1] * .8,
     "magic", "A058", source);
@@ -8025,6 +10545,344 @@ function resolveWraithProjectile(state: Match, event: Extract<MatchEvent, { type
   interruptEnemyCast(state, target);
   scheduleEvent(state.queue, duration, { type: "stun-expire", enemyId: target.id });
   recordBattleAnimation(state, event.source, "q001", "spell-link", target);
+}
+
+function createStormRemnant(state: Match, tower: Construction) {
+  const id = state.nextId++;
+  const timerId = scheduleEvent(state.queue, us(.2), { type: "storm-remnant", towerId: tower.id, remnantId: id }, us(.2));
+  (tower.stormRemnants ??= []).push({ x: tower.x, y: tower.y, id, timerId, checks: 0,
+    visual: tower.templateId === "G088" ? "q073" : "q070" });
+  recordBattleAnimation(state, tower, tower.templateId === "G088" ? "storm-remnant-skin" : "storm-remnant", "model-effect");
+}
+
+function tickStormRemnant(state: Match, towerId: number, remnantId: number, timerId: number) {
+  const tower = state.structures.find(unit => unit.id === towerId);
+  const remnant = tower?.stormRemnants?.find(unit => unit.id === remnantId);
+  if (!tower || !remnant) {
+    cancelEvent(state.queue, timerId);
+    return;
+  }
+  const targets = state.enemies.filter(enemy => enemy.hp > 0 &&
+    (enemy.x - remnant.x) ** 2 + (enemy.y - remnant.y) ** 2 <= 500 ** 2).sort((a, b) => a.id - b.id);
+  if (targets.length) {
+    syncMana(state, tower);
+    const rank = tower.hero!.ranks.A247 ?? 0;
+    const raw = Math.trunc(combatAttributes(state, tower).INT * [0, 1, 3, 5, 7, 9, 9][rank] + 100 * rank +
+      (rank === 6 ? .1 * tower.manaMaximum! : 0));
+    recordBattleAnimation(state, remnant, tower.templateId === "G088" ? "storm-remnant-skin" : "storm-remnant", "model-effect");
+    for (const enemy of targets) {
+      if (state.phase !== "running") break;
+      damageEnemy(state, tower, tower.templateId, enemy, raw * .8, "magic", "A247");
+    }
+  }
+  if (targets.length || ++remnant.checks >= 60) {
+    cancelEvent(state.queue, timerId);
+    tower.stormRemnants = tower.stormRemnants!.filter(unit => unit !== remnant);
+  }
+}
+
+function tickBallLightning(state: Match, towerId: number, timerId: number) {
+  const tower = state.structures.find(unit => unit.id === towerId);
+  const flight = tower?.ballLightning;
+  if (!tower || flight?.timerId !== timerId) {
+    cancelEvent(state.queue, timerId);
+    return;
+  }
+  syncMana(state, tower);
+  const cost = 13 + tower.manaMaximum! * .005;
+  if (flight.steps >= flight.total || tower.mana! < cost || (tower.life?.hp ?? 1) <= 0) {
+    cancelEvent(state.queue, timerId);
+    delete tower.ballLightning;
+    return;
+  }
+  tower.mana! -= cost;
+  const rank = tower.hero!.ranks.A249;
+  // The dedicated tooltip defines the complete base packet; each extra 100 adds one base packet.
+  const base = (combatAttributes(state, tower).INT + 50 * rank) * 4 + 150 * rank;
+  const raw = Math.floor(base * (1 + Math.floor(flight.steps / 2)));
+  flight.steps++;
+  for (const enemy of [...state.enemies].sort((a, b) => a.id - b.id)) {
+    if (state.phase !== "running") return;
+    if (enemy.hp <= 0 || flight.hit.includes(enemy.id) || (enemy.x - tower.x) ** 2 + (enemy.y - tower.y) ** 2 > 200 ** 2) continue;
+    flight.hit.push(enemy.id);
+    damageEnemy(state, tower, tower.templateId, enemy, raw * .8, "magic", "A249");
+  }
+  if (flight.steps % 3 === 0) recordBattleAnimation(state, tower,
+    tower.templateId === "G088" ? "storm-flight-skin" : "storm-flight", "model-effect");
+  if (flight.steps % 10 === 0 && hasScepter(state, tower)) createStormRemnant(state, tower);
+  tower.x += 50 * flight.dx;
+  tower.y += 50 * flight.dy;
+}
+
+function meteorDamage(state: Match, tower: Construction, point: Point, damage: number) {
+  for (const enemy of [...state.enemies].sort((a,b)=>a.id-b.id)) {
+    if (state.phase !== "running") return;
+    if (enemy.hp>0 && (enemy.x-point.x)**2+(enemy.y-point.y)**2<=300**2)
+      damageEnemy(state,tower,tower.templateId,enemy,damage*.8,"magic","A293");
+  }
+  if (hasScepter(state,tower)) triggerSpellEquipment(state,tower,"A293");
+}
+
+function detonateEmp(state: Match, tower: Construction) {
+  const bomb = tower.emp!;
+  cancelEvent(state.queue, bomb.timerId);
+  delete tower.emp;
+  recordBattleAnimation(state,bomb,"emp-explosion","model-effect").durationUs=us(1);
+  const rank = tower.hero!.ranks.A286 ?? 0;
+  const victims = state.enemies.filter(enemy=>enemy.hp>0 && (enemy.x-bomb.x)**2+(enemy.y-bomb.y)**2<=675**2)
+    .sort((a,b)=>a.id-b.id);
+  let drained = 0;
+  for (const enemy of victims) {
+    syncEnemyMana(state,enemy);
+    const amount = Math.min(enemy.mana,500+200*rank);
+    enemy.mana -= amount;
+    drained += amount;
+  }
+  syncMana(state,tower);
+  const damage = tower.mana! * (.5+.25*rank);
+  if (damage>0) for (const enemy of victims) {
+    if (state.phase!=="running") break;
+    damageEnemy(state,tower,tower.templateId,enemy,damage,"divine","A300");
+  }
+  syncMana(state,tower);
+  tower.mana = Math.min(tower.manaMaximum!,tower.mana!+.5*drained);
+}
+
+function triggerColdSnap(state: Match, enemy: Enemy) {
+  const mark = enemy.coldSnap;
+  const now = state.queue.nowUs;
+  if (!mark || now >= mark.untilUs || now < mark.readyUs) return;
+  const tower = firingUnit(state, mark.towerId);
+  if (!tower) return;
+  mark.readyUs = now + us(1); // Set before the divine packet so it cannot trigger itself.
+  if (!magicImmune(enemy) && !enemy.abilities?.some(id=>id==="Avul"||id==="Aloc") && canSeeEnemy(state,enemy)) {
+    launchTrackingProjectile(state, { type: "cold-snap-stun", targetId: enemy.id, position: { x:tower.x,y:tower.y },
+      expiresUs: now+us(1), travelUs:0 }, enemy);
+  }
+  const ice = tower.hero!.ranks.A285 ?? 0;
+  if (ice) damageEnemy(state,tower,tower.templateId,enemy,1300+500*ice,"divine","A295");
+}
+
+function armWalrusPunch(state: Match, tower: Construction) {
+  if (state.queue.nowUs < (tower.walrusArmReadyUs ?? 0)) return;
+  tower.walrusPunchRank = tower.hero!.ranks.A270;
+  tower.walrusArmReadyUs = state.queue.nowUs + us(.6);
+}
+
+function beginWalrusFlight(state: Match, tower: Construction, enemy: Enemy) {
+  const fields = weaponFields(state, tower, weapons[tower.templateId][0], towerGear(state, tower));
+  const id = state.nextId++;
+  const timerId = scheduleEvent(state.queue, us(.02), { type: "walrus-flight", flightId: id }, us(.02));
+  (state.walrusFlights ??= {})[id] = { towerId: tower.id, targetId: enemy.id, x: enemy.x, y: enemy.y,
+    attack: Math.fround(fields.attack) + Math.fround(fields.bonus), height: 0, step: 0, timerId };
+  const lift = enemy.walrusLift ??= { tokens: [], height: 0 };
+  lift.tokens.push(id);
+  interruptEnemyCast(state, enemy);
+  const effect = recordBattleAnimation(state, enemy, tower.templateId === "G094" ? "walrus-hit-skin" : "walrus-hit", "model-effect");
+  effect.enemyId = enemy.id; effect.durationUs = us(tower.templateId === "G094" ? 2 : 1);
+  if (tower.templateId === "G094") {
+    const source = recordBattleAnimation(state, tower, "walrus-source-skin", "model-effect");
+    source.durationUs = us(1); source.allyId = tower.id;
+  }
+  else {
+    const labels = ["海象神拳","蚊虫叮咬","海象神拳","下辈子见","海象神拳","一拳上天","海象神拳","超级加倍","海象神拳","海象神拳"];
+    recordBattleAnimation(state, tower, labels[Math.floor(roll(state) * 10)], "walrus-caption").durationUs = us(3);
+  }
+}
+
+function advanceWalrusFlight(state: Match, id: number, timerId: number) {
+  const flight = state.walrusFlights?.[id];
+  if (!flight) { cancelEvent(state.queue, timerId); return; }
+  const enemy = state.enemies.find(unit => unit.id === flight.targetId);
+  if (enemy) { flight.x = enemy.x; flight.y = enemy.y; }
+  if (++flight.step < 80) {
+    const delta = flight.step <= 40 ? 20 : -20;
+    flight.height += delta;
+    if (enemy?.walrusLift) enemy.walrusLift.height += delta;
+    return;
+  }
+  cancelEvent(state.queue, timerId);
+  delete state.walrusFlights![id];
+  if (enemy?.walrusLift) {
+    enemy.walrusLift.tokens = enemy.walrusLift.tokens.filter(token => token !== id);
+    enemy.walrusLift.height -= flight.height;
+    if (!enemy.walrusLift.tokens.length) delete enemy.walrusLift;
+  }
+  const tower = state.structures.find(unit => unit.id === flight.towerId);
+  if (!tower) return; // Recycling still releases control; the removed caster cannot deal new damage.
+  if (enemy && !magicImmune(enemy) && !enemy.abilities?.some(ability => ability === "Avul" || ability === "Aloc") &&
+      (enemy.x - tower.x) ** 2 + (enemy.y - tower.y) ** 2 <= 1000 ** 2 && !consumeEnemySpellShield(state, enemy)) {
+    enemy.walrusSlowUntilUs = state.queue.nowUs + us(2);
+    scheduleEvent(state.queue, us(2), { type: "walrus-slow-end", enemyId: enemy.id, untilUs: enemy.walrusSlowUntilUs });
+  }
+  const raw = flight.attack * (4 * tower.hero!.ranks.A270 + 16) * .5;
+  for (const victim of [...state.enemies].sort((a,b) => a.id - b.id)) {
+    if (state.phase !== "running") return;
+    if (victim.hp <= 0 || (victim.x - flight.x) ** 2 + (victim.y - flight.y) ** 2 > 300 ** 2) continue;
+    damageEnemy(state, tower, tower.templateId, victim,
+      physicalDamage(raw, "hero", armorAt(state, victim), !!victim.welfare), "physical", "A270");
+  }
+}
+
+function endIceShards(state: Match, tower: Construction) {
+  const flight = tower.iceShards!;
+  cancelEvent(state.queue, flight.timerId);
+  delete tower.iceShards;
+  const angle = Math.atan2(flight.dy, flight.dx);
+  const points = [0,-30,30,-60,60,-90,90].map(offset => ({
+    x: flight.x + 250 * Math.cos(angle + offset * Math.PI / 180),
+    y: flight.y + 250 * Math.sin(angle + offset * Math.PI / 180),
+  }));
+  const id = state.nextId++;
+  const timerId = scheduleEvent(state.queue, us(1), { type: "ice-barrier", barrierId: id }, us(1));
+  (state.iceBarriers ??= []).push({ id, towerId: tower.id, x: flight.x, y: flight.y, points,
+    rank: tower.hero!.ranks.A268, skin: tower.templateId === "G094", untilUs: state.queue.nowUs + us(5), timerId });
+}
+
+function advanceIceShards(state: Match, towerId: number, timerId: number) {
+  const tower = state.structures.find(unit => unit.id === towerId);
+  if (!tower || tower.iceShards?.timerId !== timerId) { cancelEvent(state.queue, timerId); return; }
+  const flight = tower.iceShards;
+  if (++flight.step > 15) { endIceShards(state, tower); return; }
+  const targets = state.enemies.filter(enemy => enemy.hp > 0 &&
+    (enemy.x - flight.x) ** 2 + (enemy.y - flight.y) ** 2 <= 200 ** 2).sort((a,b) => a.id - b.id);
+  if (targets.length) {
+    const raw = tower.hero!.ranks.A268 * tower.hero!.natural.STR;
+    for (const enemy of targets) {
+      if (state.phase !== "running") return;
+      damageEnemy(state, tower, tower.templateId, enemy,
+        physicalDamage(raw, "hero", armorAt(state, enemy), !!enemy.welfare), "physical", "A268");
+    }
+    endIceShards(state, tower);
+  } else { flight.x += 100 * flight.dx; flight.y += 100 * flight.dy; }
+}
+
+function pulseFrozenSigil(state: Match, tower: Construction) {
+  const skillId = tower.templateId === "G094" ? "A276" : "A269";
+  const rank = tower.hero!.ranks[skillId];
+  for (const enemy of [...state.enemies].sort((a, b) => a.id - b.id)) {
+    if (state.phase !== "running") return;
+    if (enemy.hp <= 0 || (enemy.x - tower.x) ** 2 + (enemy.y - tower.y) ** 2 > 500 ** 2) continue;
+    damageEnemy(state, tower, tower.templateId, enemy,
+      physicalDamage(400 * rank + 200, "hero", armorAt(state, enemy), !!enemy.welfare), "physical", skillId);
+  }
+}
+
+function pulseNaturesAid(state: Match, tower: Construction) {
+  syncMana(state, tower);
+  const skillId = tower.templateId === "G093" ? "A273" : "A265";
+  const rank = tower.hero!.ranks[skillId];
+  const raw = 150 * rank + .1 * tower.manaMaximum!;
+  for (const enemy of [...state.enemies].sort((a, b) => a.id - b.id)) {
+    if (state.phase !== "running") return;
+    if (enemy.hp > 0 && (enemy.x - tower.x) ** 2 + (enemy.y - tower.y) ** 2 <= 400 ** 2)
+      damageEnemy(state, tower, tower.templateId, enemy, raw * .8, "magic", skillId);
+  }
+}
+
+function finishFireSpirits(state: Match, tower: Construction) {
+  const spirits = tower.fireSpirits!;
+  cancelEvent(state.queue, spirits.timerId);
+  delete tower.fireSpirits;
+  const raw = spirits.lifeCost * tower.hero!.ranks.A258;
+  for (const enemy of [...state.enemies].sort((a, b) => a.id - b.id)) {
+    if (state.phase !== "running") return;
+    if (enemy.hp <= 0 || (enemy.x - spirits.point.x) ** 2 + (enemy.y - spirits.point.y) ** 2 > 500 ** 2) continue;
+    damageEnemy(state, tower, tower.templateId, enemy, raw * .8, "magic", "A258");
+  }
+  recordBattleAnimation(state, spirits.point, tower.templateId === "G089" ? "phoenix-spirit-burst-ice" : "phoenix-spirit-burst", "model-effect").durationUs = us(1);
+  const life = syncTowerLife(state, tower);
+  life.hp = Math.min(life.maximum, life.hp + life.maximum * .2);
+}
+
+function stopSunRay(state: Match, tower: Construction) {
+  if (!tower.sunRay) return;
+  cancelEvent(state.queue, tower.sunRay.timerId);
+  delete tower.sunRay;
+}
+
+function tickSunRay(state: Match, towerId: number, timerId: number) {
+  const tower = state.structures.find(unit => unit.id === towerId);
+  if (!tower || tower.sunRay?.timerId !== timerId) {
+    cancelEvent(state.queue, timerId);
+    return;
+  }
+  const life = syncTowerLife(state, tower);
+  if (life.hp <= life.maximum * .1) { stopSunRay(state, tower); return; }
+  life.hp -= life.maximum * .01;
+  const focus = state.enemies.find(enemy => enemy.id === tower.focusTarget && enemy.hp > 0);
+  const aim = focus ?? tower.lastCastTarget;
+  if (aim && (aim.x !== tower.x || aim.y !== tower.y)) {
+    const desired = Math.atan2(aim.y - tower.y, aim.x - tower.x);
+    const delta = Math.atan2(Math.sin(desired - tower.sunRay.angle), Math.cos(desired - tower.sunRay.angle));
+    tower.sunRay.angle += Math.max(-.096, Math.min(.096, delta));
+  }
+  const rank = tower.hero!.ranks.A259;
+  const fixed = (life.maximum * .1 + 200 * rank) * .1;
+  const percent = Math.min(.13, (3 + rank * .5 + life.maximum / 10000) / 100) * .1;
+  const dx = Math.cos(tower.sunRay.angle), dy = Math.sin(tower.sunRay.angle);
+  for (let sample = 1; sample <= 8; sample++) {
+    const center = { x: tower.x + sample * 180 * dx, y: tower.y + sample * 180 * dy };
+    for (const enemy of [...state.enemies].sort((a, b) => a.id - b.id)) {
+      if (state.phase !== "running") return;
+      if (enemy.hp <= 0 || (enemy.x - center.x) ** 2 + (enemy.y - center.y) ** 2 > 150 ** 2) continue;
+      const boss = enemy.unitId === "mBOS" || challengeTemplates.some(template => template.unitId === enemy.unitId);
+      damageEnemy(state, tower, tower.templateId, enemy, fixed + enemy.hp * percent * (boss ? .1 : 1), "divine", "A259");
+      const effect = recordBattleAnimation(state, enemy, tower.templateId === "G089" ? "phoenix-ray-hit-ice" : "phoenix-ray-hit", "model-effect");
+      effect.enemyId = enemy.id;
+      effect.durationUs = us(1);
+    }
+  }
+  recordBattleAnimation(state, { x: tower.x + 1400 * dx, y: tower.y + 1400 * dy },
+    tower.templateId === "G089" ? "phoenix-ray-end-ice" : "phoenix-ray-end", "model-effect").durationUs = us(.1);
+}
+
+function pulseSupernova(state: Match, tower: Construction) {
+  const nova = tower.supernova!;
+  const rank = tower.hero!.ranks[nova.skillId];
+  const life = syncTowerLife(state, tower);
+  const raw = life.maximum * (.7 + .1 * rank);
+  for (const enemy of [...state.enemies].sort((a, b) => a.id - b.id)) {
+    if (state.phase !== "running") return;
+    if (enemy.hp <= 0 || (enemy.x - tower.x) ** 2 + (enemy.y - tower.y) ** 2 > 800 ** 2) continue;
+    const effect = recordBattleAnimation(state, enemy, tower.templateId === "G089" ? "phoenix-nova-hit-ice" : "phoenix-nova-hit", "model-effect");
+    effect.enemyId = enemy.id;
+    effect.durationUs = us(1);
+    damageEnemy(state, tower, tower.templateId, enemy, raw, "divine", nova.skillId);
+  }
+  nova.pulses++;
+  if (state.queue.nowUs < nova.untilUs) return;
+  cancelEvent(state.queue, nova.timerId);
+  delete tower.supernova;
+  tower.heroCastUntilUs = state.queue.nowUs;
+  const restored = syncTowerLife(state, tower);
+  restored.hp = restored.maximum;
+  syncMana(state, tower);
+  tower.mana = tower.manaMaximum;
+  (tower.heroSpellReady ??= {}).A258 = state.queue.nowUs;
+  tower.heroSpellReady.A259 = state.queue.nowUs;
+  for (const enemy of state.enemies) {
+    if (targetable(enemy, ["ground", "air", "mechanical", "structure", "ward"], state.queue.nowUs) && !magicImmune(enemy) &&
+        !enemy.abilities?.some(id => id === "Avul" || id === "Aloc") &&
+        (enemy.x - tower.x) ** 2 + (enemy.y - tower.y) ** 2 <= 800 ** 2) stunEnemy(state, enemy, us(2));
+  }
+  recordBattleAnimation(state, tower, tower.templateId === "G089" ? "phoenix-rebirth-ice" : "phoenix-rebirth", "model-effect").durationUs = us(1);
+}
+
+function resolveAssassinate(state: Match, event: Extract<MatchEvent, { type: "assassinate-projectile" }>) {
+  const tower = state.structures.find(unit => unit.id === event.towerId);
+  const target = state.enemies.find(enemy => enemy.id === event.targetId);
+  if (!target || target.hp <= 0 || magicImmune(target) || target.abilities?.some(id => id === "Avul" || id === "Aloc") ||
+      !trackingProjectileArrived(state, event, target) || consumeEnemySpellShield(state, target)) return;
+  const center = { x: target.x, y: target.y };
+  stunEnemy(state, target, us(event.rank * (nativeControlHero(target) ? .4 : .5)));
+  damageEnemy(state, tower, "q069", target, heroSpells.A246.damage[event.rank - 1] * .8, "magic", "A246", event.source);
+  const rank = tower?.hero?.ranks.A246 ?? event.rank;
+  for (const enemy of [...state.enemies].sort((a, b) => a.id - b.id)) {
+    if (state.phase !== "running") return;
+    if (enemy.hp <= 0 || (enemy.x - center.x) ** 2 + (enemy.y - center.y) ** 2 > 500 ** 2) continue;
+    damageEnemy(state, tower, tower?.templateId ?? "H063", enemy, 300 * rank * .8, "magic", "A246");
+  }
 }
 
 function resolveBoulderProjectile(state: Match, event: Extract<MatchEvent, { type: "boulder-projectile" }>) {
@@ -8179,7 +11037,7 @@ function* advanceSpellSweep(state: Match, sweep: SpellSweep, order: number): Gen
   const duration = us(sweep.range / sweep.speed);
   const distance = Math.min(sweep.range, elapsed * sweep.speed / 1_000_000);
   const point = { x: sweep.x + sweep.dx * distance, y: sweep.y + sweep.dy * distance };
-  const organic = sweep.lightCarrier !== undefined || sweep.name === "A223" || sweep.name === "N017" || sweep.name === "N018" || sweep.name === "N019" || sweep.name === "A001" || sweep.name === "A162";
+  const organic = sweep.lightCarrier !== undefined || sweep.name === "A384" || sweep.name === "A301" || sweep.name === "A223" || sweep.name === "N017" || sweep.name === "N018" || sweep.name === "N019" || sweep.name === "A001" || sweep.name === "A162";
   const targets = sweep.targets ?? ["ground", "air", "structure"];
   const eligible = (enemy: Enemy) => organic ? organicWaveTarget(state, enemy) && (sweep.name !== "A162" || canSeeEnemy(state, enemy)) :
     sweep.tide?.excludeId !== enemy.id && (sweep.name !== "A064" || canSeeEnemy(state, enemy)) && targetable(enemy, targets, now) && !magicImmune(enemy) &&
@@ -8203,6 +11061,30 @@ function* advanceSpellSweep(state: Match, sweep: SpellSweep, order: number): Gen
     if (state.phase !== "running" || sweep.budget === 0) return;
     if (!state.enemies.includes(enemy) || !eligible(enemy)) continue;
     sweep.hit.push(enemy.id);
+    if (sweep.name === "A299" || sweep.name === "A301") {
+      if (tower?.hero) {
+        const raw = sweep.name === "A299" ? 2000 + 900 * (tower.hero.ranks.A285 ?? 0) :
+          (2 + 2 * (tower.hero.ranks.A287 ?? 0)) * combatAttributes(state, tower).INT;
+        damageEnemy(state, tower, tower.templateId, enemy, raw * .8, "magic", sweep.name);
+        if (state.enemies.includes(enemy) && enemy.hp > 0) {
+          if (sweep.name === "A299" && !enemy.tornadoLift) {
+            const token = state.nextId++;
+            enemy.tornadoLift = { token, height: 0 };
+            interruptEnemyCast(state, enemy);
+            scheduleEvent(state.queue, us(.02), { type: "tornado-lift", towerId: tower.id, targetId: enemy.id, token, step: 1 });
+          } else if (sweep.name === "A301") {
+            scheduleEvent(state.queue, 0, { type: "blast-control", targetId: enemy.id,
+              iceRank: tower.hero.ranks.A285 ?? 0, wexRank: tower.hero.ranks.A286 ?? 0 });
+          }
+        }
+      }
+      const native = Math.min(10, sweep.budget!);
+      sweep.budget! -= native;
+      if (state.enemies.includes(enemy) && enemy.hp > 0)
+        damageEnemy(state, tower, sweep.name === "A299" ? "q082" : "q084", enemy, native * .8, "magic", sweep.name,
+          { ...point, id: sweep.sourceId! });
+      continue;
+    }
     if (sweep.tide) {
       if (tower) damageEnemy(state, tower, "q054", enemy, sweep.amount, "magic", "T277",
         { ...point, id: sweep.sourceId!, ...(sweep.name === "A217" && { tideRank: sweep.tide.rank }) });
@@ -8219,7 +11101,8 @@ function* advanceSpellSweep(state: Match, sweep: SpellSweep, order: number): Gen
       }
       continue;
     }
-    const damage = Math.min(sweep.amount, sweep.budget ?? Infinity);
+    const raw = sweep.name === "A152" && tower ? 500 * tower.hero!.ranks.A152 + 2 * tower.hero!.natural.AGI : sweep.amount;
+    const damage = Math.min(raw, sweep.budget ?? Infinity);
     if (sweep.lightCarrier) {
       sweep.budget! -= damage;
       if (damage > 0) {
@@ -8234,7 +11117,28 @@ function* advanceSpellSweep(state: Match, sweep: SpellSweep, order: number): Gen
     if (sweep.budget !== undefined) sweep.budget -= damage;
     const owner = state.structures.find(entry => entry.id === sweep.towerId && (!entry.pending || entry.pending.upgradeTo));
     if (sweep.sourceId === undefined && !owner) return;
-    if (sweep.name === "A186") {
+    if (sweep.name === "A392") {
+      if (owner?.hero) {
+        const rank=owner.hero.ranks.A392 ?? 0;
+        const damage=[2000,2500,3000,3500,3500,4000][rank-1]+Math.floor((.1+.1*rank)*syncTowerLife(state,owner).maximum);
+        if (!magicImmune(enemy) && !consumeEnemySpellShield(state,enemy)) {
+          enemy.frost={factor:1-.05*rank,expiresUs:now+us(4)};
+          scheduleEvent(state.queue,us(4),{type:"frost-expire",enemyId:enemy.id});
+        }
+        damageEnemy(state,owner,"q147",enemy,physicalDamage(damage,"hero",armorAt(state,enemy),!!enemy.welfare),"physical","A392",{x:sweep.x,y:sweep.y,id:sweep.sourceId!});
+      }
+    } else if (sweep.name === "A384") {
+      if (owner) {
+        const victims=(owner.psiBladesUntilUs ?? 0)>now ? [...state.enemies].filter(victim=>targetable(victim,["ground","air","structure"],now) &&
+          (victim.x-enemy.x)**2+(victim.y-enemy.y)**2<=200**2) : [enemy];
+        for (const victim of victims) damageEnemy(state,owner,"q197",victim,
+          physicalDamage(owner.psiBladeDamage ?? 0,"hero",armorAt(state,victim),!!victim.welfare),"physical","A384",{x:sweep.x,y:sweep.y,id:sweep.sourceId!});
+      }
+    } else if (sweep.name === "i356") {
+      if (owner) damageEnemy(state,owner,"q112",enemy,combatAttributes(state,owner).AGI*30,"divine","i356",{x:sweep.x,y:sweep.y,id:sweep.sourceId!});
+    } else if (sweep.name === "A342") {
+      damageEnemy(state, owner, "q109", enemy, damage * .8, "magic", sweep.name, { x: sweep.x, y: sweep.y, id: sweep.sourceId! });
+    } else if (sweep.name === "A186") {
       damageEnemy(state, owner, "q041", enemy, damage * .8, "magic", sweep.name, { x: sweep.x, y: sweep.y, id: sweep.sourceId! });
     } else if (sweep.name === "A223") {
       recordBattleAnimation(state, enemy, "T297", "model-effect").durationUs = us(.5);
@@ -8256,7 +11160,8 @@ function* advanceSpellSweep(state: Match, sweep: SpellSweep, order: number): Gen
     } else {
       const actual = sweep.sourceId === undefined ? owner : { x: sweep.x, y: sweep.y, id: sweep.sourceId };
       const raw = sweep.name === "A152" || sweep.name === "A170" ? damage : damage * .8;
-      damageEnemy(state, owner, sweep.sourceId === undefined ? owner!.templateId : "q001", enemy, raw, "magic", sweep.name, actual);
+      damageEnemy(state, owner, sweep.name === "A152" ? sweep.sourceTemplate ?? owner?.templateId ?? "q001" : sweep.sourceId === undefined ? owner!.templateId : "q001",
+        enemy, raw, sweep.name === "A152" ? "divine" : "magic", sweep.name, sweep.name === "A152" ? owner ?? actual : actual);
     }
   }
   if (state.phase !== "running" || sweep.budget === 0) return;
@@ -8341,10 +11246,13 @@ function resolveSpellZones(state: Match, event: Extract<MatchEvent, { type: "spe
     if (!targetable(enemy, ["ground", "air"], now) ||
         (enemy.x - center.x) ** 2 + (enemy.y - center.y) ** 2 > zoneGeometry.A171.radius ** 2 || event.hit.includes(enemy.id)) continue;
     event.hit.push(enemy.id);
-    const source = { x: enemy.x, y: enemy.y, id: state.nextId++ };
+    const source = { x: tower!.x, y: tower!.y, id: state.nextId++ };
     if (magicImmune(enemy) || enemy.abilities?.some(id => id === "Aloc" || id === "Avul")) continue;
     scheduleEvent(state.queue, 0, { type: "ice-path-impact", towerId: event.towerId, targetId: enemy.id,
-      source, amount: damage, expiresUs: now + us(1), travelUs: 0 });
+      source, amount: 0, expiresUs: now + us(1), travelUs: 0 });
+    const rank = tower!.hero!.ranks.A171;
+    const amount = (heroSpells.A171.damage[rank - 1] + tower!.hero!.natural.INT * rank) * .8;
+    damageEnemy(state, tower, tower!.templateId, enemy, amount, "magic", "A171");
   }
   event.remaining--;
   scheduleEvent(state.queue, us(.5), event);
@@ -8367,13 +11275,15 @@ function resolveIcePath(state: Match, event: Extract<MatchEvent, { type: "ice-pa
   if (consumeEnemySpellShield(state, target)) return;
   stunEnemy(state, target, us(2.5));
   const owner = firingUnit(state, event.towerId);
-  damageEnemy(state, owner, "q001", target, event.amount, "magic", "A171", event.source);
+  if (event.amount > 0) damageEnemy(state, owner, "q001", target, event.amount, "magic", "A171", event.source);
 }
 
 function weaponSpeedBonus(state: Match, tower: Construction, gear: Item[]) {
-  if (tower.summon?.illusion) return tower.summon.speed;
+  if (tower.summon?.illusion) return tower.summon.speed + (tower.alacrity?.speed ?? 0);
   const now = state.queue.nowUs;
-  const equipmentHaste = ((tower.bladeStormHasteUs ?? 0) > now ? .8 : 0) + (tower.bearFrenzyBonus ?? tower.bearFrenzy?.amount ?? 0) + (nearbyEquipment(state, tower, ["i217"], 800) ? .20 : 0) +
+  const equipmentHaste = ((tower.aphotic?.untilUs ?? 0)>now ? .4+.1*tower.aphotic!.rank : 0) + ((tower.psiBladesUntilUs ?? 0)>now ? .5 : 0) + ((tower.bladelessHasteUs ?? 0)>now ? .6 : 0) + ((tower.bladeStormHasteUs ?? 0) > now ? .8 : 0) + (tower.bearFrenzyBonus ?? tower.bearFrenzy?.amount ?? 0) + (nearbyEquipment(state, tower, ["i217"], 800) ? .20 : 0) +
+    (tower.alacrity?.speed ?? 0) +
+    .2 * (tower.invoker?.balls.filter((ball, i) => ball === "A286" && !tower.invoker!.inactiveBalls?.includes(i)).length ?? 0) +
     (nearbyEquipment(state, tower, ["i228"], 800) ? .10 : 0) + (hasBattleBanner(state, tower) ? .50 : 0) +
     (tower.summon?.speed ?? 0) + ((tower.strafeUntilUs ?? -1) >= now ? 1.5 : 0) +
     ((tower.axeBloodlustUntilUs ?? 0) > now ? .9 : 0);
@@ -8392,6 +11302,11 @@ function hasEnduranceAura(state: Match, unit: Point) {
     (source.x - unit.x) ** 2 + (source.y - unit.y) ** 2 <= 1000 ** 2);
 }
 
+function priestessBuffRank(tower: Pick<Construction, "priestessBuffs">, skillId: "A290" | "A291", now: number) {
+  return Object.values(tower.priestessBuffs?.[skillId] ?? {}).reduce((rank, buff) =>
+    buff.untilUs > now ? Math.max(rank, buff.rank) : rank, 0);
+}
+
 function rawWeaponRate(state: Match, tower: Construction, gear: Item[], agility: number) {
   const now = state.queue.nowUs;
   const clapSlow = tower.thunderClap && tower.thunderClap.untilUs >= now ? tower.thunderClap.amount : 0;
@@ -8406,7 +11321,7 @@ function rawWeaponRate(state: Match, tower: Construction, gear: Item[], agility:
   const doomBloodlust = tower.doomBloodlust && tower.doomBloodlust.untilUs > now ? tower.doomBloodlust.amount : 0;
   const press = tower.pressTheAttack && tower.pressTheAttack.untilUs > now ? .6 + .1 * tower.pressTheAttack.rank : 0;
   const berserk = tower.berserkerBlood?.tier ? berserkerAttackSpeed[tower.berserkerBlood.tier - 1] : 0;
-  const beastmasterRanks = [.15, .20, .25, .30, .35, .40];
+  const beastmasterRanks = [.10, .20, .30, .40, .50, .60];
   const personalRank = tower.hero?.ranks.A216 ?? tower.summon?.beastmasterHasteRank ?? 0;
   const surroundingRank = state.structures.reduce((rank, source) => {
     const learned = source.hero?.ranks.A216 ?? 0;
@@ -8414,8 +11329,16 @@ function rawWeaponRate(state: Match, tower: Construction, gear: Item[], agility:
       (source.x - tower.x) ** 2 + (source.y - tower.y) ** 2 <= 900 ** 2 ? learned : rank;
   }, 0);
   const beastmasterSpeed = (beastmasterRanks[personalRank - 1] ?? 0) + (beastmasterRanks[surroundingRank - 1] ?? 0);
-  return 1 + .002 * agility + weaponSpeedBonus(state, tower, gear) + endurance + bloodlust + doomBloodlust + .05 * fleetAura + press + berserk +
-    (tower.overpower ? 5 : 0) + (tower.focusFire ? 5 : 0) + (tower.sleight ? 5 : 0) + beastmasterSpeed - clapSlow - untouchableSlow -
+  const magnetic = tower.hero ? Math.max(0, ...Object.values(state.magneticFields ?? {}).filter(field =>
+    field.untilUs > now && (tower.x - field.x) ** 2 + (tower.y - field.y) ** 2 <= 400 ** 2).map(field => field.haste)) : 0;
+  const soulEdge=tower.hero?.ranks.A371 ?? 0;
+  const attiredSpeed = tower.summon ? tower.summon.birthBenefits?.speed ?? 0 : state.eliteBonuses?.atk_speed ?? 0;
+  return 1 + attiredSpeed + (soulEdge ? .3+.1*soulEdge : 0) + (tower.summon?.illusion ? 0 : .002 * agility) + weaponSpeedBonus(state, tower, gear) + endurance + bloodlust + doomBloodlust + .05 * fleetAura + press + berserk +
+    (tower.godsStrength && tower.godsStrength.untilUs > now ? .05 + .05 * tower.godsStrength.rank : 0) +
+    .1 * priestessBuffRank(tower, "A290", now) + magnetic +
+    [...Object.values(tower.trollFervor ?? {}), ...Object.values(tower.trollFocus ?? {})]
+      .reduce((sum, buff) => sum + (buff.untilUs > now ? buff.amount : 0), 0) +
+    (tower.overpower ? 5 : 0) + (tower.focusFire ? 5 : 0) + (tower.sleight ? 5 : 0) + beastmasterSpeed - ((tower.abyssDegenerationUntilUs ?? 0)>now ? .3 : 0) - clapSlow - untouchableSlow -
     ((tower.armorFrostUntilUs ?? -1) >= now ? .25 : 0);
 }
 
@@ -8448,7 +11371,7 @@ function applyOverpower(state: Match, tower: Construction, skillId: "T007" | "T1
   scheduleEvent(state.queue, us(.5), { type: "ursa-carrier-expire", sourceId, towerId: tower.id,
     skillId, rank, mana: 1000, point: { x: tower.x, y: tower.y } });
   if (towerSpellImmune(tower, state.queue.nowUs)) return;
-  const untilUs = state.queue.nowUs + us([2, 2, 3, 3, 4, 4][rank - 1]);
+  const untilUs = state.queue.nowUs + us((skillId === "T007" ? [4, 4, 5, 5, 6, 6] : [2, 2, 3, 3, 4, 4])[rank - 1]);
   tower.overpower = { untilUs, sourceId, rank };
   scheduleWeaponRateEnd(state, tower, "overpower", untilUs);
 }
@@ -8510,6 +11433,9 @@ function interruptWeapon(state: Match, tower: Construction) {
 function beginWeaponTiming(state: Match, tower: Construction, weapon: Weapon, gear: Item[], point: Point,
   targetId?: number, artillery?: ArtilleryTarget) {
   const now = state.queue.nowUs;
+  const target = state.enemies.find(enemy => enemy.id === targetId);
+  if (target) triggerTrollAttack(state, tower, target);
+  if (state.phase !== "running") return;
   const rawRate = rawWeaponRate(state, tower, gear, combatAttributes(state, tower).AGI);
   const rate = weaponScheduleRate(rawRate);
   const timing: WeaponTiming = { version: 1, slot: weapon.slot, rawRate, cycleUs: weaponCycleUs(tower, weapon, gear),
@@ -8538,11 +11464,18 @@ function reserveFlakRound(state: Match, tower: Construction) {
 }
 
 function startWeapon(state: Match, tower: Construction) {
+  if (tower.abyssHidden || (tower.abyssBanishUntilUs ?? 0)>state.queue.nowUs) return;
   const now = state.queue.nowUs;
+  if (tower.summon?.voidWalker?.used) return;
   if (tower.pending || tower.attack?.winding || tower.attack?.timing?.cooldown ||
     now < Math.max(tower.attack?.readyUs ?? 0, tower.stunnedUntilUs ?? 0, tower.heroCastUntilUs ?? 0)) return;
   const slots = weapons[tower.templateId];
-  if (!slots?.length) return;
+  if (!slots?.length) {
+    for (const skillId of tower.abyssMobile || tower.summon?.skillId==="A393" ? [] : heroAutoCastOrder) {
+      if (tower.hero?.ranks[skillId] && tower.autoModes?.[skillId] !== false && beginHeroSpell(state, tower, skillId, true).ok) break;
+    }
+    return;
+  }
   if (tower.spiritOrder) {
     const order = tower.spiritOrder;
     const enemy = !order.move && state.enemies.find(unit => unit.id === order.targetId && canSeeEnemy(state, unit));
@@ -8590,6 +11523,7 @@ function startWeapon(state: Match, tower: Construction) {
     }
   }
   if (target && weapon) {
+    for (const id of ["i341","i343"] as const) if (gear.some(item=>item.itemId===id) && tower.autoModes?.[id]!==false) useFestivalEquipment(state,tower,id);
     const book = necromancyPriority.find(id => gear.some(item => item.itemId === id));
     if (book && tower.autoModes?.[book] !== false) useNecromancy(state, tower, book);
     for (const id of mirrorItems) {
@@ -8613,23 +11547,29 @@ function startWeapon(state: Match, tower: Construction) {
     if (next) scheduleEvent(state.queue, 0, { type: "auto-control-equipment", towerId: tower.id,
       itemId: snow.id, point: { x: next.x, y: next.y } });
   }
-  const heart = gear.find(item => item.itemId === "i332");
-  if (heart && tower.autoModes?.[heart.itemId] !== false && tower.demonflameAuto !== false && state.enemies.some(enemy => enemy.hp > 0 &&
-      (tower.x - enemy.x) ** 2 + (tower.y - enemy.y) ** 2 <= 700 ** 2)) {
-    const life = syncTowerLife(state, tower);
-    if (life.hp >= life.maximum) switchDemonflame(state, tower, heart);
-  }
   if (!target || !weapon) return;
   let flakToken = reserveFlakRound(state, tower);
   const hero = tower.hero;
   if (hero && !manual) {
     let focusOrdered = false;
-    for (const skillId of heroAutoCastOrder) {
+    const invoker = tower.invoker;
+    const nextInvoked = invoker?.sequence ? invokerSequenceSkills[Number(invoker.sequence[invoker.sequenceIndex!])] : undefined;
+    if (invoker?.preparing !== undefined) return;
+    if (nextInvoked && !invoker!.slots.includes(nextInvoked) && tower.autoModes?.[nextInvoked] !== false &&
+        hero.ranks.A288 && invokerCombinations[nextInvoked].every(element => hero.ranks[element]) &&
+        now >= Math.max(tower.heroSpellReady?.A288 ?? 0, tower.heroCastUntilUs ?? 0, tower.stunnedUntilUs ?? 0)) {
+      const token = invoker!.preparing = state.nextId++;
+      scheduleEvent(state.queue, 0, { type: "invoker-prepare", towerId: tower.id, token, step: 0 });
+      return;
+    }
+    const automaticSkills: readonly HeroSpell[] = nextInvoked ? invoker!.slots.includes(nextInvoked) ? [nextInvoked] : [] :
+      invoker ? invoker.slots.filter((id): id is HeroSpell => Object.hasOwn(heroSpells, id)) : heroAutoCastOrder;
+    for (const skillId of tower.abyssMobile || tower.summon?.skillId==="A393" ? [] : automaticSkills) {
       if ((skillId === "A221" || skillId === "A222") && hero.ranks[skillId] && tower.autoModes?.[skillId] !== false &&
           now >= (tower.heroSpellReady?.[skillId] ?? 0) && !state.enemies.some(enemy => enemy.hp > 0 &&
             (tower.x - enemy.x) ** 2 + (tower.y - enemy.y) ** 2 <= 600 ** 2)) break;
       if (((skillId === "A010" || skillId === "A239") && tower.dragonShape || skillId === "A110" && tower.alchemistShape ||
-          skillId === "A169" && tower.lycanShape) &&
+          (skillId === "A169" || skillId === "A309") && tower.lycanShape) &&
           hero.ranks[skillId] && tower.autoModes?.[skillId] !== false &&
           now >= (tower.heroSpellReady?.[skillId] ?? 0)) {
         syncMana(state, tower);
@@ -8638,6 +11578,7 @@ function startWeapon(state: Match, tower: Construction) {
       const actual = skillId === "A217" && tower.tideWaveScepter ? "A218" : skillId;
       if (hero.ranks[skillId] && tower.autoModes?.[skillId] !== false &&
           beginHeroSpell(state, tower, actual, true, skillId === "A160" || skillId === "A217" || skillId === "A224" ? { targetId: target.id } : undefined).ok) {
+        if (nextInvoked) invoker!.sequenceIndex = (invoker!.sequenceIndex! + 1) % invoker!.sequence!.length;
         if (skillId === "A196") {
           flakToken = reserveFlakRound(state, tower);
           break;
@@ -8646,7 +11587,7 @@ function startWeapon(state: Match, tower: Construction) {
           focusOrdered = true;
           continue;
         }
-        if (skillId !== "A024" && skillId !== "A037" && skillId !== "A043" && skillId !== "A126") return;
+        if (skillId !== "A024" && skillId !== "A037" && skillId !== "A043" && skillId !== "A088" && skillId !== "A126") return;
       }
     }
     if (focusOrdered) return;
@@ -8686,10 +11627,10 @@ function startWeapon(state: Match, tower: Construction) {
     const prior = tower.furySwipes;
     if (prior) cancelEvent(state.queue, prior.timerId);
     const count = prior?.count ?? 0;
-    const canStack = count < (hasScepter(state, tower) ? 450 : 300);
-    const untilUs = now + us(6);
-    const timerId = scheduleEvent(state.queue, us(6), { type: "fury-swipes-end", towerId: tower.id, expiresUs: untilUs });
-    tower.furySwipes = { count: count + Number(canStack), amount: (prior?.amount ?? 0) + (canStack ? hero.ranks.A023 + 2 : 0), untilUs, timerId };
+    const canStack = count < (hasScepter(state, tower) ? 600 : 300);
+    const untilUs = now + us(15);
+    const timerId = scheduleEvent(state.queue, us(15), { type: "fury-swipes-end", towerId: tower.id, expiresUs: untilUs });
+    tower.furySwipes = { count: count + Number(canStack), amount: (prior?.amount ?? 0) + (canStack ? hero.ranks.A023 + 4 : 0), untilUs, timerId };
   }
   delete tower.tauntedTarget;
   if (flame && (!flame.cost || manual) && (manual || tower.flameArrows === true) &&
@@ -8733,43 +11674,66 @@ function triggerAttackEquipment(state: Match, tower: Construction, target: Enemy
 function triggerSpecialAttackEquipment(state: Match, tower: Construction, target: Enemy, weapon: Weapon, gear: Item[]) {
   const melee = weapon.kind === "normal";
   const stats = combatAttributes(state, tower);
+  if (gear.some(item=>item.itemId==="i008" || item.itemId==="i455") && rollPercent(state)<=25 &&
+      (tower.bladelessHasteUs ?? 0)<=state.queue.nowUs) {
+    tower.bladelessHasteUs=state.queue.nowUs+us(3);
+    scheduleWeaponRateEnd(state,tower,"bladelessHasteUs",tower.bladelessHasteUs);
+    recordBattleAnimation(state,tower,"bladeless-haste","model-effect").durationUs=us(3);
+  }
   const fits = (enemy: Enemy, origin: Point, radius: number) => targetable(enemy, ["ground", "air", "structure"], state.queue.nowUs) &&
     !enemy.abilities?.some(id => id === "Aloc" || id === "Avul") &&
     (enemy.x - origin.x) ** 2 + (enemy.y - origin.y) ** 2 <= radius ** 2;
 
+  if (gear.some(item=>item.itemId==="i350" || item.itemId==="i351") && Math.floor(roll(state)*101)<20) {
+    const amount=averageWeaponField(state,tower,weapons[tower.templateId][0],gear)*5+syncTowerLife(state,tower).maximum*.3;
+    for (const enemy of [...state.enemies]) {
+      if (state.phase!=="running") return;
+      if (fits(enemy,target,460)) damageEnemy(state,tower,tower.templateId,enemy,
+        physicalDamage(amount,"hero",armorAt(state,enemy),!!enemy.welfare),"physical","evolved-cleave");
+    }
+    recordBattleAnimation(state,target,"evolved-cleave","model-effect").durationUs=us(.5);
+  }
+
   if (gear.some(item => item.itemId === "i132") && rollPercent(state) <= 20) {
     const firstWeapon = weapons[tower.templateId]?.[0] ?? weapon;
     const average = averageWeaponField(state, tower, firstWeapon, gear);
-    const baseDamage = average * 3.6 + syncTowerLife(state, tower).maximum * .15;
+    const baseDamage = average * 4 + syncTowerLife(state, tower).maximum * .25;
     const amount = baseDamage > 0 && tower.focusFire && !hasScepter(state, tower) ? baseDamage * .8 : baseDamage;
     for (const enemy of [...state.enemies]) {
       if (state.phase !== "running") return;
       if (fits(enemy, target, 460)) damageEnemy(state, tower, tower.templateId, enemy,
         physicalDamage(amount, "hero", armorAt(state, enemy), !!enemy.welfare), "physical", "i132");
     }
+    recordBattleAnimation(state, target, "muramasa-cleave", "model-effect").durationUs = us(.5);
   }
   if (!melee && gear.some(item => item.itemId === "i302") && rollPercent(state) <= 12 &&
       (tower.flak || state.queue.nowUs >= (tower.starfallReadyUs ?? 0))) {
     if (!tower.flak) tower.starfallReadyUs = state.queue.nowUs + us(.3);
-    const amount = 13 * stats.AGI * (weapon.max + weaponRange(weapon, gear, tower)) / 1000;
+    const amount = 13 * stats.AGI * (weapon.max + weaponRange(weapon, gear, tower)) / (state.battleStage==="endless"?200:1000) *
+      (priestessBuffRank(tower, "A291", state.queue.nowUs) ? 1.4 : 1);
     for (const enemy of [...state.enemies]) {
       if (state.phase !== "running") return;
-      if (fits(enemy, target, 425)) damageEnemy(state, tower, tower.templateId, enemy, amount, "divine", "i302");
+      if (fits(enemy, target, 450)) damageEnemy(state, tower, tower.templateId, enemy, amount, "divine", "i302");
     }
+    recordBattleAnimation(state, target, "item-starfall", "model-effect").durationUs = us(1);
   }
-  if (gear.some(item => item.itemId === "i316") && rollPercent(state) <= (melee ? 25 : 15) &&
+  if (gear.some(item => item.itemId === "i316") &&
       (tower.flak || state.queue.nowUs >= (tower.conquestReadyUs ?? 0))) {
-    if (!tower.flak) tower.conquestReadyUs = state.queue.nowUs + us(2);
-    const victims = state.enemies.filter(enemy => fits(enemy, melee ? tower : target, melee ? 500 : 350));
+    const speed = rawWeaponRate(state, tower, gear, stats.AGI);
+    const cooldown = Math.max(1.7, 2.4 - .3 * Math.floor(Math.max(0, speed - 1)));
+    if (!tower.flak) tower.conquestReadyUs = state.queue.nowUs + us(cooldown);
+    const center = melee ? tower : target;
+    const victims = state.enemies.filter(enemy => fits(enemy, center, melee ? 500 : 400));
     if (!victims.length) return;
-    const strengthDifference = stats.STR - (tower.hero?.natural.AGI ?? 0);
-    const amount = strengthDifference * victims.length * (melee ? 10 : 8) + (melee ? .6 * syncTowerLife(state, tower).hp : 0);
+    const strengthDifference = stats.STR - .5 * (tower.hero?.natural.AGI ?? 0);
+    const amount = strengthDifference * victims.length * 10 + .6 * syncTowerLife(state, tower).hp;
     if (amount <= 0) return;
     for (const enemy of victims) {
       if (state.phase !== "running") return;
       damageEnemy(state, tower, tower.templateId, enemy,
         physicalDamage(amount, "hero", armorAt(state, enemy), !!enemy.welfare), "physical", "i316");
     }
+    recordBattleAnimation(state, center, melee ? "conquest-melee" : "conquest-ranged", "model-effect", target).durationUs = us(melee ? .5 : 1);
   }
 }
 
@@ -8816,16 +11780,19 @@ function ordinaryMiss(state: Match, enemy: Enemy) {
   return threshold > 0 && rollPercent(state) <= threshold;
 }
 
-const temporaryDamageSources = new Set(["q001", "q006", "q008", "q007", "q010", "q014", "q016", "q017", "q019", "q023", "q025", "q026", "q029", "q032", "q033", "q039", "q041", "q052", "q056", "q057", "q059", "q062", "q064", ...monkeyTemplates]);
+const temporaryDamageSources = new Set(["q001", "q006", "q008", "q007", "q010", "q014", "q016", "q017", "q019", "q023", "q025", "q026", "q029", "q032", "q033", "q039", "q041", "q052", "q056", "q057", "q059", "q062", "q064", "q069", "q102", "q109", "q200", ...monkeyTemplates]);
+const nativeTemporaryUnits = new Set(temporaryUnits);
 
 function damageEnemy(state: Match, tower: Construction | undefined, sourceTemplate: string, enemy: Enemy, amount: number,
   kind: "weapon" | "physical" | "magic" | "divine", skillId?: string,
   source: (Point & { id: number; weakenedUntilUs?: number; bounty?: { throwId: number; remaining: number };
+    priestessBuffs?: Construction["priestessBuffs"];
+    guardianAngel?: Construction["guardianAngel"];
     cask?: CaskProjectile["source"]["cask"]; spear?: PhantomSpearLink; powershotIndex?: number; razorLinkId?: number;
     tideRank?: number }) | undefined = tower, illusion = false,
   retiredContract?: NonNullable<WeaponShot["summon"]>["contract"], appliedArmorFactor = 1, arcaneOrbPaid = false): number | undefined {
   const now = state.queue.nowUs;
-  if (enemy.hp <= 0 || now < (enemy.phaseUntilUs ?? 0) ||
+  if (amount === 0 || enemy.hp <= 0 || now < (enemy.phaseUntilUs ?? 0) ||
       enemy.abilities?.some(id => id === "Avul" || id === "Aloc") || kind === "magic" && (magicImmune(enemy) || enemy.oracleEdict) ||
       sourceTemplate === "q004" || sourceTemplate === "q005") return;
   if (sourceTemplate === "q054" && skillId === "T277") {
@@ -8841,14 +11808,50 @@ function damageEnemy(state: Match, tower: Construction | undefined, sourceTempla
   }
   syncEnemyMana(state, enemy);
   syncEnemyHealth(state, enemy);
+  // Native attired-data hooks run independently of the unit's own critical strike.
+  const attackerUnit = source ? firingUnit(state, source.id) : tower;
+  const summoned = !!attackerUnit?.summon && !attackerUnit.summon.spiritImage && !attackerUnit.summon.arcDouble &&
+    !nativeTemporaryUnits.has(sourceTemplate) &&
+    !String(mapObjects.units[sourceTemplate]?.abilList ?? "").split(",").includes("Aloc");
+  const bonuses = state.eliteBonuses;
+  if (kind === "weapon") {
+    const chance = summoned ? .07 + (bonuses?.["summoned.atk_crit"] ?? 0) : .05 + (bonuses?.atk_crit ?? 0);
+    if (chance > 0 && chance * 100 > rollPercent(state)) amount *= 2 + (summoned ? .1 : bonuses?.atk_crit_dmg ?? 0);
+  } else if (!summoned && kind === "magic" && (bonuses?.mag_crit ?? 0) * 100 > rollPercent(state)) {
+    amount *= 2 + bonuses!.mag_crit_dmg;
+  }
+  if (!summoned && bonuses) {
+    const physical = kind === "weapon" || kind === "physical";
+    amount *= 1 + bonuses[physical ? "dmg_phy_pro" : kind === "magic" ? "dmg_mag_pro" : "dmg_rea_pro"];
+    if (physical || kind === "magic") {
+      const armor = armorAt(state, enemy);
+      const ignored = Math.max(0, Math.min(armor, armor * bonuses[physical ? "pene_phy" : "pene_mag"]));
+      amount *= 1 + .007 * ignored;
+    }
+  }
+  if (mapBoss(enemy)) amount *= 1.1;
+  if (kind === "magic" && source === tower && tower?.ghostWalk && now < tower.ghostWalk.untilUs)
+    amount *= 1.13 + .02 * (tower.hero!.ranks.A286 ?? 0);
+  if ((kind === "physical" || kind === "weapon") && tower?.frozenSigil && now <= tower.frozenSigil.untilUs) {
+    const rank = tower.hero!.ranks[tower.templateId === "G094" ? "A276" : "A269"];
+    amount *= 1 + .05 * rank;
+  }
   let magicResistance = 0;
   if (kind === "magic") {
+    if (Object.values(enemy.iceVortex ?? {}).some(buff => buff.untilUs > now)) amount *= 1.3;
+    if ((enemy.queenPoisonUntilUs ?? 0) > now) amount *= 1.1;
+    if ((enemy.ancientSealUntilUs ?? 0) > now) amount *= 1.3;
+    if (tower?.naturesAid && now < tower.naturesAid.untilUs) {
+      const rank = tower.hero!.ranks[tower.templateId === "G093" ? "A273" : "A265"];
+      amount *= 1 + .05 * (rank + 2);
+    }
     const resist = [0.15, 0.4, 0.5, 0.6, 0.8, 0.9].reduce((value, factor, index) =>
       enemyHasAbility(enemy, "T0" + (13 + index)) ? value * (1 - factor) : value, 1);
     const berserkerRank = enemy.abilities?.includes("N709") ? enemy.berserkerResistanceRank ?? 1 : 0;
     const remaining = resist * (1 - Math.min(.99, berserkerRank / 10));
     magicResistance = 1 - remaining;
     amount *= remaining;
+    if (sourceTemplate === "q102" && (state.battleStage==="abyss" || enemy.unitId === "mBOS" || /^m(?:5[0-9]|60)[1-3]$/.test(enemy.unitId))) amount = Math.trunc(amount / 4);
   }
   if (enemy.shield && amount > 0) {
     const absorbed = Math.min(0.9 * amount, 2 * enemy.mana);
@@ -8858,10 +11861,46 @@ function damageEnemy(state: Match, tower: Construction | undefined, sourceTempla
   if (skillId && nonlethalCreepSkills.has(skillId)) amount = Math.min(amount, Math.max(0, enemy.hp - 2));
   if (sourceTemplate === "q022" && tower && source) ghostWaveHit(state, tower, enemy, source.id);
   if (amount === 0) return;
+  if (enemy.hookSoul) enemy.hookSoul.damage += Math.floor(Math.min(enemy.hp, Math.max(0, amount)));
+  if (kind === "magic" && enemy.napalm) {
+    const originalAmount = amount;
+    for (const [id, mark] of Object.entries(enemy.napalm)) {
+      if (mark.untilUs <= now) continue;
+      const caster = firingUnit(state, Number(id));
+      const intelligence = caster ? combatAttributes(state, caster).INT : mark.intelligence;
+      const layers = Math.min(5, mark.stacks);
+      const augmented = (originalAmount + layers * intelligence * .5) * (1 + layers * .2) +
+        .02 * Math.max(0, mark.stacks - 5) * (enemy.maxHp ?? enemy.hp);
+      amount = Math.max(amount, augmented);
+    }
+  }
+  if (/^b23[5-8]$/.test(sourceTemplate) && tower?.hero) amount*=.4+.1*(tower.hero.ranks.A372 ?? 0);
+  if (["E036","E037","b236","b238"].includes(sourceTemplate) && tower?.hero)
+    amount*=.9+.1*(tower.hero.ranks.A373 ?? tower.hero.ranks.A388 ?? 0);
+  if (tower) {
+    if ((tower.treeCut?.untilUs ?? 0)>now) amount*=1+.25*tower.treeCut!.stacks;
+    if ((tower.timberOverloadUntilUs ?? 0)>now) amount*=1+.1*(tower.hero?.ranks.A375 ?? 0);
+    if (tower.templateId==="H066" && (tower.natureAuraUntilUs ?? 0)>now) amount*=1.15;
+  }
+  if (tower?.hero && state.mode?.mode==="extreme")
+    amount *= 1 + .1*(state.extremeStartingClears ?? 0) + .002*(state.extremeStartingBossKills ?? 0);
+  if ((tower?.hero?.masteryLevel ?? 0)>=10) amount *= 1.01;
+  const backstabRank = tower?.hero?.ranks.A311;
+  if (backstabRank && sourceTemplate !== "q039" && skillId !== "A313" && amount > 0) {
+    const facing = enemyFacingVector(enemy);
+    const x = enemy.x - tower!.x, y = enemy.y - tower!.y;
+    if (x * facing.x + y * facing.y > 0 && x * facing.y - y * facing.x !== 0) {
+      amount += .5 * backstabRank * combatAttributes(state, tower!).AGI;
+      const hit = recordBattleAnimation(state, enemy,
+        tower!.templateId === "G109" ? "riki-hit-skin" : "riki-hit", "model-effect");
+      hit.enemyId = enemy.id; hit.durationUs = us(.1);
+    }
+  }
   if (sourceTemplate === "q059" && skillId === "A238" && tower) {
     const rank = tower.hero!.ranks.A238;
     const fraction = enemy.unitId === "mBOS" || /^m5[0-7][1-3]$/.test(enemy.unitId) ? .01 : .1;
-    amount = 1000 + 500 * rank + (rank === 1 ? enemy.maxHp ?? enemy.hp : enemy.hp) * fraction + (tower.fingerStacks ?? 0) * 150;
+    amount = 1000 + 500 * rank + (rank === 1 ? enemy.maxHp ?? enemy.hp : enemy.hp) * fraction +
+      (tower.fingerStacks ?? 0) * (state.battleStage === "endless" ? 300 : 150);
   }
   if ((skillId === "A189" && sourceTemplate === "q064") ||
       (skillId === "A191" && (sourceTemplate === "q001" || sourceTemplate === "q062"))) {
@@ -8888,7 +11927,7 @@ function damageEnemy(state: Match, tower: Construction | undefined, sourceTempla
     const rank = tower.hero?.ranks.A066 ?? 0;
     if (rank) {
       const raw = [200, 250, 300, 350, 400, 500][rank - 1] +
-        combatAttributes(state, tower).INT * [.8, .9, 1, 1.1, 1.2, 1.4][rank - 1];
+        combatAttributes(state, tower).INT * (.8 + .2 * rank);
       damageEnemy(state, tower, tower.templateId, enemy, raw * .8, "magic", "A066");
     }
     syncMana(state, tower);
@@ -8906,7 +11945,9 @@ function damageEnemy(state: Match, tower: Construction | undefined, sourceTempla
   }
   if (kind === "weapon" && tower && source === tower && tower.doomTotem && tower.doomTotem.untilUs > now) {
     delete tower.doomTotem;
-    return commitEnemyDamage(state, tower, sourceTemplate, enemy, amount, skillId, source);
+    if (amount !== 0) triggerColdSnap(state, enemy);
+    if (state.phase !== "running" || enemy.hp <= 0) return;
+    return commitEnemyDamage(state, tower, sourceTemplate, enemy, amount * 1.05 * 1.1, skillId, source);
   }
   if (kind === "weapon") {
     const fistRoll = rollPercent(state);
@@ -8944,7 +11985,7 @@ function damageEnemy(state: Match, tower: Construction | undefined, sourceTempla
   if (tower && helixRank) {
     const near = state.enemies.filter(enemy => enemy.hp > 0 &&
       (tower.x - enemy.x) ** 2 + (tower.y - enemy.y) ** 2 <= 700 ** 2).length;
-    if (rollPercent(state) <= Math.min(100, 8 + 2 * helixRank + 2 * near)) {
+    if (rollPercent(state) <= Math.min(100, 6 + 4 * helixRank + 2 * near)) {
       interruptWeapon(state, tower);
       stopTowerCast(state, tower);
       runAxeHelix(state, tower, helixRank);
@@ -9006,7 +12047,7 @@ function damageEnemy(state: Match, tower: Construction | undefined, sourceTempla
     amount = 0;
     const rank = tower?.hero?.ranks.A073 ?? 0;
     if (tower && rank) damageEnemy(state, tower, tower.templateId, enemy,
-      combatAttributes(state, tower).INT * (6 + rank * 2) * .8, "magic", "A073");
+      combatAttributes(state, tower).INT * (8 + rank * 2) * .8, "magic", "A073");
     if (state.phase !== "running" || enemy.hp <= 0) return;
   }
   if (tower && monkeyTemplates.has(sourceTemplate)) countJingu(state, tower);
@@ -9019,7 +12060,7 @@ function damageEnemy(state: Match, tower: Construction | undefined, sourceTempla
         const stats = combatAttributes(state, tower);
         const interval = weapon.cooldown - (gear.some(item => item.itemId === "i304") ? .2 : 0);
         const speed = rawWeaponRate(state, tower, gear, stats.AGI);
-        const amount = Math.max(1000, Math.floor(6300 / interval + speed * 1000) + stats.AGI * 2.5);
+        const amount = Math.max(1000, Math.floor(6300 / interval + speed * 1300) + stats.AGI * 3.5);
         if (interval !== 0 && Number.isFinite(amount)) {
           damageEnemy(state, tower, "q019", enemy, amount, "divine", "i322", { x: tower.x, y: tower.y, id: state.nextId++ });
           if (state.phase !== "running" || enemy.hp <= 0) return;
@@ -9039,6 +12080,73 @@ function damageEnemy(state: Match, tower: Construction | undefined, sourceTempla
     (tower?.templateId === "H041" || tower?.templateId === "G072");
   const actualTower = source === tower && (sourceTemplate === tower?.templateId || wraithShape || manaShape || astralShape || gyroShape || windShape) ? tower :
     state.summons?.find(unit => unit === source && unit.templateId === sourceTemplate);
+  if (kind === "weapon" && actualTower && tower?.chillingTouch && tower.chillingTouch.untilUs > now) {
+    damageEnemy(state, tower, tower.templateId, enemy, tower.chillingTouch.damage * .8, "magic", "A364");
+    if (state.phase !== "running" || enemy.hp <= 0) return;
+  }
+  if (kind === "weapon" && actualTower && (actualTower.templateId === "H081" || actualTower.templateId === "G337")) {
+    const feast = actualTower.hero?.ranks.A361 ?? actualTower.summon?.feastRank ?? 0;
+    if (feast) {
+      const raw = Math.ceil(enemy.hp * feast * .01) * (/^m(?:5[0-9]|60)[1-3]$/.test(enemy.unitId) ? .5 : 1);
+      damageEnemy(state, tower, actualTower.templateId, enemy,
+        physicalDamage(raw, "hero", armorAt(state, enemy), !!enemy.welfare), "physical", "A361", actualTower, illusion);
+      if (state.phase !== "running" || enemy.hp <= 0) return;
+    }
+  }
+  if (kind==="weapon" && actualTower && (tower?.hero?.ranks.A371 || actualTower.summon?.soulEdge)) {
+    const edge=actualTower.summon?.soulEdge,rank=edge?.rank ?? tower!.hero!.ranks.A371;
+    const agility=edge?.agility ?? combatAttributes(state,tower!).AGI;
+    const raw=Math.ceil(rank/2)*agility*(illusion ? .3 : 1);
+    const area=["E036","E037","b236","b238"].includes(sourceTemplate);
+    recordBattleAnimation(state,enemy,area?"terror-edge-area":"terror-edge","model-effect").durationUs=us(area ? .1 : 1);
+    const point={x:enemy.x,y:enemy.y};
+    for (const victim of area?[...state.enemies].filter(unit=>unit.hp>0 && (unit.x-point.x)**2+(unit.y-point.y)**2<=500**2):[enemy]) {
+      if (state.phase!=="running") return;
+      damageEnemy(state,tower,sourceTemplate,victim,physicalDamage(raw,"hero",armorAt(state,victim),!!victim.welfare),"physical","A371",actualTower,illusion);
+    }
+    if (state.phase!=="running" || enemy.hp<=0) return;
+  }
+  const eidolon = actualTower?.summon?.eidolon;
+  if (kind === "weapon" && eidolon?.canSplit && ++eidolon.hits >= 6) {
+    eidolon.canSplit = false;
+    scheduleEvent(state.queue, us(.01), { type: "eidolon-split", unitId: actualTower!.id });
+  }
+  if (kind === "weapon" && tower?.hero && (tower.templateId === "H071" || tower.templateId === "G110")) {
+    const walk = source === tower ? tower.hero.ranks.A314 ?? 0 : actualTower?.summon?.voidRanks?.walk ?? 0;
+    const lock = source === tower ? tower.hero.ranks.A315 ?? 0 : actualTower?.summon?.voidRanks?.lock ?? 0;
+    if (rollPercent(state) <= (walk ? 14 + 2 * walk : 0)) timeWalk(state, tower, enemy);
+    if (actualTower?.summon?.voidWalker && !actualTower.summon.voidWalker.used) {
+      actualTower.summon.voidWalker.used = true;
+      interruptWeapon(state, actualTower);
+      scheduleEvent(state.queue, us(.1), { type: "summon-expire", unitId: actualTower.id });
+      const rank = tower.hero.ranks.A314 ?? 0;
+      const raw = (weaponAttackAndBonus(state, tower) * (rank + 1) + 200 + 200 * rank) * (enemy.timePause ? 2 : 1);
+      const center = { x: enemy.x, y: enemy.y };
+      triggerNativeAttackEquipment(state, tower, enemy, weapons[tower.templateId][0], towerGear(state, tower));
+      triggerAttackEquipment(state, tower, enemy, weapons[tower.templateId][0], towerGear(state, tower));
+      for (const victim of [...state.enemies]) {
+        if (state.phase !== "running") return;
+        if (victim.hp > 0 && (victim.x - center.x) ** 2 + (victim.y - center.y) ** 2 <= 260 ** 2)
+          damageEnemy(state, tower, tower.templateId, victim, raw, "divine", "A314");
+      }
+      recordBattleAnimation(state, center, "void-walk-hit", "model-effect").durationUs = us(.1);
+    }
+    if (rollPercent(state) <= (lock ? 13 + 2 * lock : 0) && enemy.hp > 0) {
+      const token = state.nextId++;
+      holdTime(state, enemy, token);
+      scheduleEvent(state.queue, us(1.5), { type: "time-lock-end", enemyId: enemy.id, token });
+      const effect = recordBattleAnimation(state, enemy, "void-time-lock", "model-effect");
+      effect.enemyId = enemy.id; effect.instanceId = token; effect.attachment = "head"; effect.durationUs = us(1.5);
+    }
+    if (state.phase !== "running" || enemy.hp <= 0) return;
+  }
+  if (kind === "weapon" && actualTower?.hero?.ranks.A270 && !illusion) {
+    if (actualTower.walrusPunchRank) {
+      delete actualTower.walrusPunchRank;
+      beginWalrusFlight(state, actualTower, enemy);
+    }
+    if (rollPercent(state) < (hasScepter(state, actualTower) ? 16 : 8)) armWalrusPunch(state, actualTower);
+  }
   if (kind === "weapon" && actualTower?.empower && weapons[actualTower.templateId]?.[0]?.kind === "normal") {
     const ratio = [.50, .60, .70, .80, .90, 1][actualTower.empower.rank - 1];
     const targets = state.enemies.filter(unit => unit !== enemy && unit.hp > 0 &&
@@ -9067,7 +12175,7 @@ function damageEnemy(state: Match, tower: Construction | undefined, sourceTempla
   if (kind === "weapon" && actualTower?.focusFire && !hasScepter(state, actualTower)) amount *= .8;
   if (kind === "weapon" && tower?.templateId === "H055" && source && /^b15[6-9]$|^b16[01]$/.test(sourceTemplate)) {
     scheduleEvent(state.queue, 0, { type: "death-ward-area", towerId: tower.id,
-      point: { x: enemy.x, y: enemy.y }, amount: .5 * combatAttributes(state, tower).INT });
+      point: { x: enemy.x, y: enemy.y }, amount: (.2 + .3 * tower.hero!.ranks.A209) * combatAttributes(state, tower).INT });
   }
   if (sourceTemplate === "H034" && actualTower && kind === "weapon") applyBurningSpear(state, actualTower, enemy);
   if (kind === "weapon" && !illusion && actualTower?.flak) {
@@ -9075,10 +12183,37 @@ function damageEnemy(state: Match, tower: Construction | undefined, sourceTempla
     if (state.phase !== "running" || enemy.hp <= 0) return;
   }
   const wraith = actualTower?.hero?.ranks;
+  const headshotRank = actualTower?.hero?.ranks.A244;
+  if (actualTower?.overload && kind === "weapon") {
+    delete actualTower.overload;
+    syncMana(state, actualTower);
+    const rank = actualTower.hero!.ranks.A248;
+    const stats = combatAttributes(state, actualTower);
+    const raw = Math.trunc(rank * (stats.STR + stats.AGI + stats.INT + .05 * actualTower.mana!));
+    const center = { x: enemy.x, y: enemy.y };
+    for (const victim of [...state.enemies].sort((a, b) => a.id - b.id)) {
+      if (state.phase !== "running") return;
+      if (victim.hp <= 0 || (victim.x - center.x) ** 2 + (victim.y - center.y) ** 2 > 350 ** 2) continue;
+      damageEnemy(state, tower, sourceTemplate, victim, raw * .8, "magic", "A248", source, illusion);
+      if (organicWaveTarget(state, victim) && !consumeEnemySpellShield(state, victim)) {
+        victim.overloadSlowUntilUs = now + us(1.5);
+        scheduleEvent(state.queue, us(1.5), { type: "overload-end", enemyId: victim.id, untilUs: victim.overloadSlowUntilUs });
+      }
+    }
+    recordBattleAnimation(state, center, actualTower.templateId === "G088" ? "storm-overload-skin" : "storm-overload", "model-effect");
+    if (state.phase !== "running" || enemy.hp <= 0) return;
+  }
+  if (actualTower && headshotRank && kind === "weapon" && Math.floor(roll(state) * 101) < 50) {
+    const range = weapons[actualTower.templateId][0].max + weaponRange(weapons[actualTower.templateId][0], towerGear(state, actualTower), actualTower);
+    const raw = Math.trunc(combatAttributes(state, actualTower).AGI * (headshotRank + 2) * range / 800 * (illusion ? .4 : 1));
+    recordBattleAnimation(state, enemy, "XiaoYuRenAtt", "model-effect");
+    damageEnemy(state, tower, sourceTemplate, enemy, raw, "divine", "A244", source, illusion);
+    if (state.phase !== "running" || enemy.hp <= 0) return;
+  }
   if (wraith?.A034 && (enemy.wraithMarkUntilUs ?? 0) > now) amount *= 1.3;
   const enrageRank = actualTower?.hero?.ranks.A024;
   if (actualTower && enrageRank && kind === "weapon" && now < (actualTower.enrageUntilUs ?? 0)) {
-    const raw = syncTowerLife(state, actualTower).maximum * (8 + enrageRank * 2) / 100;
+    const raw = combatAttributes(state, actualTower).AGI * (.4 + .1 * enrageRank) + 200 * enrageRank;
     if (raw > 0) {
       recordBattleAnimation(state, enemy, "Disenchant", "model-effect");
       damageEnemy(state, tower, sourceTemplate, enemy,
@@ -9112,8 +12247,8 @@ function damageEnemy(state: Match, tower: Construction | undefined, sourceTempla
   if (actualTower && kind === "weapon") {
     const essence = actualTower.hero?.ranks.A038;
     if (essence && !illusion) {
-      changeEssence(state, actualTower, essence);
-      scheduleEvent(state.queue, us(18 + essence * 2), { type: "essence-expire", towerId: actualTower.id, amount: essence });
+      changeEssence(state, actualTower, essence + 2);
+      scheduleEvent(state.queue, us(18 + essence * 2), { type: "essence-expire", towerId: actualTower.id, amount: essence + 2 });
     }
     const imageShadow = actualTower.summon?.shadowDance;
     const shadow = actualTower.hero?.ranks.A039 ?? imageShadow?.rank;
@@ -9121,7 +12256,7 @@ function damageEnemy(state: Match, tower: Construction | undefined, sourceTempla
       const { STR, AGI, INT } = combatAttributes(state, actualTower);
       const total = imageShadow?.attributes ?? (STR + AGI + INT);
       if (actualTower.templateId === "G051") recordBattleAnimation(state, actualTower, "XiaoYuRenAtt", "model-effect");
-      damageEnemy(state, tower, sourceTemplate, enemy, total * shadow / 10 * (illusion ? .2 : 1),
+      damageEnemy(state, tower, sourceTemplate, enemy, total * shadow / 5 * (illusion ? .2 : 1),
         "divine", "A039", source, illusion);
       if (state.phase !== "running" || enemy.hp <= 0) return;
     }
@@ -9149,15 +12284,15 @@ function damageEnemy(state: Match, tower: Construction | undefined, sourceTempla
   if (actualTower && kind === "weapon" && arcaneOrbPaid && (enemy.arcanePoisonUntilUs ?? 0) > now) {
     const rank = actualTower.hero?.ranks.A083;
     if (rank) {
-      changeAstralIntelligence(state, actualTower, rank);
-      scheduleEvent(state.queue, us(70), { type: "astral-intelligence-end", towerId: actualTower.id, amount: rank });
+      changeAstralIntelligence(state, actualTower, rank + 2);
+      scheduleEvent(state.queue, us(70), { type: "astral-intelligence-end", towerId: actualTower.id, amount: rank + 2 });
       const packet = actualTower.mana! * (.06 + rank * .01);
       const victims = hasScepter(state, actualTower) ? state.enemies.filter(target =>
         targetable(target, ["ground", "air", "mechanical", "structure", "ward"], now) &&
         (target.x - enemy.x) ** 2 + (target.y - enemy.y) ** 2 <= 285 ** 2).sort((a, b) => a.id - b.id) : [enemy];
       for (const target of victims) {
         if (state.phase !== "running") break;
-        damageEnemy(state, tower, actualTower.templateId, target, packet, "divine", "A083", actualTower, illusion);
+        damageEnemy(state, tower, actualTower.templateId, target, packet * .8, "magic", "A083", actualTower, illusion);
       }
       recoverEssenceMana(state, actualTower, essenceAuraRank(state, actualTower));
       if (state.phase !== "running" || enemy.hp <= 0) return;
@@ -9165,22 +12300,80 @@ function damageEnemy(state: Match, tower: Construction | undefined, sourceTempla
   }
   if (tower?.hero && actualTower && kind === "weapon" && enemy.mana > 0 &&
       (actualTower.hero?.ranks.A158 || actualTower.summon?.manaBreak)) {
-    const base = Math.min(enemy.mana, (tower.hero.ranks.A158 ?? 0) * 30);
+    const counterBasis = Math.min(enemy.mana, (tower.hero.ranks.A158 ?? 0) * 30);
     const rank = tower.hero.ranks.A159;
     if (rank && (actualTower.hero?.ranks.A159 || actualTower.summon?.manaCounter)) {
-      const gained = Math.floor(base * [.10, .12, .15, .20, .28, .40][rank - 1] * (actualTower === tower ? 1 : .5));
+      const gained = Math.floor(counterBasis * rank * .1 * (actualTower === tower ? 1 : .5));
       if (gained > 0) {
         tower.hero.natural.AGI += gained;
-        scheduleEvent(state.queue, us(4), { type: "mana-counter-expire", towerId: tower.id, amount: gained });
+        scheduleEvent(state.queue, us(5), { type: "mana-counter-expire", towerId: tower.id, amount: gained });
         weaponRatesDirty.add(state);
       }
     }
     const bonus = hasScepter(state, tower) ? (enemy.manaMax ?? enemy.mana) * .01 : 0;
-    enemy.mana = Math.max(0, enemy.mana - base - bonus);
+    const drained = Math.min(enemy.mana, 40 + (tower.hero.ranks.A158 ?? 0) * 30 + bonus);
+    enemy.mana -= drained;
     recordBattleAnimation(state, enemy, tower.templateId === "G068" ? "AZ_D036" : "SpellBreakerAttack", "model-effect");
   }
   if (tower && isNightHunter(tower)) amount *= 1.8;
   const ownedGear = tower && !illusion ? towerGear(state, tower) : [];
+  const corrosive=tower?.hero?.ranks.A399 ?? 0;
+  if (corrosive) {
+    amount*=1.4+.1*corrosive;
+    if (kind==="weapon" && !magicImmune(enemy) && (enemy.x-tower!.x)**2+(enemy.y-tower!.y)**2<=600**2 && !consumeEnemySpellShield(state,enemy)) {
+      enemy.frost={factor:1-(.05+.05*corrosive),expiresUs:now+us(3)};
+      scheduleEvent(state.queue,us(3),{type:"frost-expire",enemyId:enemy.id});
+    }
+  }
+  const toxicAttack=tower?.hero?.ranks.A400 ?? 0;
+  if (kind==="weapon" && toxicAttack) {
+    const raw=tower!.hero!.natural.AGI*toxicAttack*.5;
+    damageEnemy(state,tower,sourceTemplate,enemy,physicalDamage(raw,"hero",armorAt(state,enemy),!!enemy.welfare),"physical","A400",source);
+    if (state.phase!=="running" || enemy.hp<=0) return;
+  }
+  if (kind!=="weapon" && kind!=="physical" && (enemy.naturalOrder?.untilUs ?? 0)>now) amount*=1+.05*enemy.naturalOrder!.rank;
+  if (actualTower) {
+    if (kind==="weapon" && (actualTower.hero?.ranks.A396 ?? 0)>0) {
+      const rank=actualTower.hero!.ranks.A396;
+      enemy.frostmourne={rank,highestRank:Math.max(enemy.frostmourne?.highestRank ?? 0,rank),untilUs:now+us(2.5)};
+    }
+    if (kind==="weapon" && actualTower.hero?.ranks.A397 && now>=(actualTower.mistCurseReadyUs ?? Infinity)) {
+      actualTower.mistCurseReadyUs=now+us(2);
+      const damage=weaponAttackAndBonus(state,actualTower)*5;
+      damageEnemy(state,tower,sourceTemplate,enemy,physicalDamage(damage,"hero",armorAt(state,enemy),!!enemy.welfare),"physical","A397",source);
+      if (state.phase!=="running" || enemy.hp<=0) return;
+    }
+    if ((enemy.frostmourne?.untilUs ?? 0)>now && !towerSpellImmune(actualTower,now)) applyBloodlust(state,actualTower,.1*enemy.frostmourne!.highestRank,3);
+  }
+  if (actualTower===tower && tower?.hero && kind==="weapon") {
+    const rank=tower.hero.ranks.A384 ?? 0;
+    if (rank) {
+      const direction=spellDirection(tower,enemy);
+      tower.psiBladeDamage=amount*.5;
+      if (!tower.psiCarrier || tower.psiCarrier.untilUs<=now) tower.psiCarrier={id:state.nextId++,untilUs:now+us(5)};
+      scheduleEvent(state.queue,0,{type:"spell-sweep",sweep:{towerId:tower.id,sourceId:tower.psiCarrier.id,name:"A384",
+        x:enemy.x-direction.dx*30,y:enemy.y-direction.dy*30,...direction,speed:1100,range:200+100*rank,
+        radiusStart:100,radiusEnd:300,amount:1,traveled:0,hit:[],budget:999999,visual:"templar-wave"}});
+    }
+    if (tower.meld) {
+      const armorRank=tower.meld.rank;
+      delete tower.meld;
+      enemy.meldArmor={rank:armorRank,untilUs:now+us(3)};
+      const effect=recordBattleAnimation(state,tower,"templar-meld","model-effect");
+      effect.allyId=tower.id;effect.attachment="overhead";effect.durationUs=us(1);
+      const meldRank=tower.hero.ranks.A385 ?? 0;
+      damageEnemy(state,tower,tower.templateId,enemy,meldRank*(100+combatAttributes(state,tower).AGI*2),"divine","A385");
+      if (state.phase!=="running" || enemy.hp<=0) return;
+    }
+  }
+  if (ownedGear.some(item=>item.itemId==="i334" || item.itemId==="i453")) amount*=1.15;
+  const attackerGear = actualTower && !illusion ? towerGear(state,actualTower) : [];
+  if (mapBoss(enemy) && attackerGear.some(item=>item.itemId==="i342")) amount*=1.2;
+  if (kind === "magic" && attackerGear.some(item=>item.itemId==="i344")) amount*=1.3;
+  if (kind === "weapon" && actualTower?.hero && attackerGear.some(item=>item.itemId==="i345")) {
+    damageEnemy(state,tower,sourceTemplate,enemy,combatAttributes(state,actualTower).INT*3,"magic","i345",source);
+    if (state.phase!=="running" || enemy.hp<=0) return;
+  }
   if (tower && sourceTemplate === "q015" && skillId === "A016" && source && ownedGear.some(item => item.itemId === "i310")) {
     const field = state.freezingFields?.[source.id];
     if (field && rollPercent(state) <= 35) {
@@ -9208,6 +12401,9 @@ function damageEnemy(state: Match, tower: Construction | undefined, sourceTempla
           scheduleEvent(state.queue, 0, { type: "spell-sweep", sweep: { towerId: tower.id, sourceId: state.nextId++,
             name: "i322", x: tower.x, y: tower.y, ...direction, speed: 2500, range: 900, radiusStart: 300, radiusEnd: 300,
             amount: 10, traveled: 0, hit: [], targets: ["ground", "air"], budget: 9_999_999 } });
+          recordBattleAnimation(state, tower, "T077", "model-effect", {
+            x: tower.x + direction.dx * 900, y: tower.y + direction.dy * 900,
+          }).durationUs = us(900 / 2500);
         }
       }
     }
@@ -9325,10 +12521,11 @@ function damageEnemy(state: Match, tower: Construction | undefined, sourceTempla
     treeGrabCleave(state, tower, enemy, amount);
     if (state.phase !== "running") return;
   }
+  if (kind === "weapon" && enemy.openWounds && enemy.openWounds.untilUs > now) amount *= 1.3;
   const emitter = kind === "magic" ? "n248" : kind === "divine" ? "n220" : "n198";
   if ((kind === "physical" || kind === "weapon") && enemy.decrepifyUntilUs !== undefined) amount *= .5;
   if ((kind === "physical" || kind === "weapon") && enemy.oracleEdict) {
-    amount *= enemy.unitId === "m998" || enemy.unitId === "m999" ? 1.25 : 1.5;
+    amount *= enemy.unitId === "m998" || enemy.unitId === "m999" ? 1.35 : 1.5;
   }
   if ((kind === "physical" || kind === "weapon") && !magicImmune(enemy)) {
     let rank = 0;
@@ -9338,7 +12535,7 @@ function damageEnemy(state: Match, tower: Construction | undefined, sourceTempla
       rank = source.hero!.ranks.A003;
       if (rank === 6) break;
     }
-    if (rank) amount *= [1.10, 1.16, 1.22, 1.28, 1.34, 1.40][rank - 1];
+    if (rank) amount *= 1.3;
   }
   const auraRecipient = actualTower;
   if (auraRecipient && (!auraRecipient.pending || auraRecipient.pending.upgradeTo) && (auraRecipient.life?.hp ?? 1) > 0 &&
@@ -9386,6 +12583,63 @@ function damageEnemy(state: Match, tower: Construction | undefined, sourceTempla
       amount *= (1 + .018 * armor) / (1 + .018 * armor * (1 - ignored));
     }
   }
+  if ((kind === "weapon" || kind === "physical") && source) amount *= 1 + Object.values(source.guardianAngel ?? {})
+    .reduce((max, buff) => buff.untilUs > now ? Math.max(max, .02 + .03 * buff.rank) : max, 0);
+  if (kind === "divine" && source) amount *= 1 + .05 * priestessBuffRank(source, "A291", now);
+  if (tower && ownedGear.length) {
+    const physical = kind === "weapon" || kind === "physical";
+    if (physical && ownedGear.some(item=>item.itemId==="i350" || item.itemId==="i351")) amount*=1.3;
+    if (ownedGear.some(item=>item.itemId==="i350") && enemy.hp>(enemy.maxHp ?? enemy.hp)*.6 && !enemy.welfare) amount*=1.3;
+    if (kind==="weapon" && source===tower && ownedGear.some(item=>item.itemId==="i351") && !enemy.swordArmor) {
+      const untilUs=now+us(5);
+      enemy.swordArmor={amount:armorAt(state,enemy)*.2+80,untilUs};
+      scheduleEvent(state.queue,us(5),{type:"sword-armor-end",enemyId:enemy.id,untilUs});
+    }
+    if (kind==="magic" && ownedGear.some(item=>item.itemId==="i352" || item.itemId==="i353")) amount*=1.4;
+    const myriad=ownedGear.find(item=>item.itemId==="i353");
+    if (myriad) {
+      const status=tower.wanxiang ??= {untilUs:0,readyUs:0,stackReadyUs:0};
+      if (status.untilUs>now) {if (kind!=="weapon") amount*=1.26;}
+      else if (now>=Math.max(status.readyUs,status.stackReadyUs)) {
+        myriad.charges+=kind==="weapon"?1:3;
+        if (myriad.charges>=20) {
+          myriad.charges=0;status.untilUs=now+us(5);status.readyUs=now+us(10);
+        } else status.stackReadyUs=now+us(.2);
+      }
+    }
+    const spiritSword=ownedGear.find(item=>["i354","i355","i356"].includes(item.itemId));
+    if (spiritSword) {
+      amount*=1.21;
+      if (kind==="divine") {
+        if (Math.floor(roll(state)*101)<=20) amount*=2.5;
+      } else if (amount>0) {
+        damageEnemy(state,tower,tower.templateId,enemy,amount*.18,"divine",spiritSword.itemId);
+        if (state.phase!=="running" || enemy.hp<=0) return;
+      }
+      if (kind==="weapon" && source===tower) {
+        if (spiritSword.itemId==="i354" && (tower.soulBladeCharges ?? 0)>0) {
+          tower.soulBladeCharges = tower.soulBladeCharges! - 1;
+          damageEnemy(state,tower,tower.templateId,enemy,combatAttributes(state,tower).AGI*10,"divine","i354");
+        } else if (spiritSword.itemId==="i355" && rollPercent(state)<20) {
+          const targets=state.enemies.filter(target=>targetable(target,["ground","air","structure"],now) && canSeeEnemy(state,target) &&
+            (target.x-tower.x)**2+(target.y-tower.y)**2<=1300**2).sort((a,b)=>a.id-b.id)
+            .slice(0,weapons[tower.templateId][0].kind==="normal"?3:6);
+          const sourceId=state.nextId++;
+          for (const target of targets) launchTrackingProjectile(state,{type:"feather-arrow",towerId:tower.id,targetId:target.id,
+            sourceId,source:{x:tower.x,y:tower.y},position:{x:tower.x,y:tower.y},travelUs:0},target);
+        } else if (spiritSword.itemId==="i356") {
+          spiritSword.charges++;
+          if (spiritSword.charges>=20) {
+            spiritSword.charges=0;
+            scheduleEvent(state.queue,0,{type:"spell-sweep",sweep:{towerId:tower.id,sourceId:state.nextId++,name:"i356",
+              x:tower.x,y:tower.y,...spellDirection(tower,enemy),speed:3000,range:500,radiusStart:100,radiusEnd:500,
+              amount:1,traveled:0,hit:[],targets:["ground","air","structure"],budget:9999999,visual:"sword-thrust"}});
+          }
+        }
+        if (state.phase!=="running" || enemy.hp<=0) return;
+      }
+    }
+  }
   if (tower && amount !== 0 && ownedGear.some(item => item.itemId === "i263")) {
     amount *= 1.18;
     if (kind === "divine") {
@@ -9414,6 +12668,9 @@ function damageEnemy(state: Match, tower: Construction | undefined, sourceTempla
     damageEnemy(state, tower, tower.templateId, enemy, (enemy.maxHp ?? enemy.hp) * ratio, "divine", "T099");
     if (state.phase !== "running" || enemy.hp <= 0) return;
   }
+  // Native hero callbacks replace packets and emit cleave children before
+  // BOXITEM004/030, 006/032 or 005/031 apply to each resulting packet.
+  if (tower && !summoned) amount *= 1.05 * 1.1;
   if (tower && hero && amount > 0) {
     const stats = combatAttributes(state, tower);
     const bonus = kind === "weapon" || kind === "physical" ? stats.STR * 0.0006 : kind === "magic" ? stats.INT * 0.001 : stats.AGI * 0.0005;
@@ -9422,6 +12679,7 @@ function damageEnemy(state: Match, tower: Construction | undefined, sourceTempla
     amount *= divineDamageFactor(hero.divineForm, kind);
   }
   if (now < (enemy.doomUntilUs ?? 0)) amount *= 1.1;
+  if (now < (enemy.ogreBlastUntilUs ?? 0)) amount *= 1.1;
   if (tower && source === tower && sourceTemplate === tower.templateId && hasBattleBanner(state, tower)) amount *= 1.2;
   if (tower?.wispLinked && source === tower && sourceTemplate === tower.templateId) {
     const wisp = state.structures.find(unit => unit.wispLink?.targetId === tower.id);
@@ -9429,8 +12687,14 @@ function damageEnemy(state: Match, tower: Construction | undefined, sourceTempla
   }
   if (tower?.sleight) amount *= 2.7;
   if (tower) amount *= talentHeroDamageFactor(state, tower.id);
+  if (amount !== 0) triggerColdSnap(state, enemy);
+  if (state.phase !== "running" || enemy.hp <= 0) return;
   if (tower && sourceTemplate === "q010" && skillId === "A020" && amount > enemy.hp) {
     const excess = amount - enemy.hp;
+    if (tower.templateId === "G101" || tower.templateId === "G122") {
+      recordBattleAnimation(state,enemy,tower.templateId === "G101" ? "lina-spill-ice" : "lina-spill-flame","model-effect").durationUs=us(.1);
+      recordBattleAnimation(state,enemy,"lina-spill-column","model-effect").durationUs=us(1);
+    }
     for (const bystander of [...state.enemies]) {
       if (state.phase !== "running") return;
       if ((bystander.x - enemy.x) ** 2 + (bystander.y - enemy.y) ** 2 <= 600 ** 2 &&
@@ -9510,7 +12774,48 @@ function damageEnemy(state: Match, tower: Construction | undefined, sourceTempla
   }
   if (enemy.abilities?.includes("N574")) purgeEnemyDebuffs(state, enemy, amount, "N574");
   startEnemyReaction(state, enemy, tower, ["N711", "N712"]);
+  if (state.battleStage==="abyss") {
+    if (enemy.unitId==="b115") {
+      amount=kind==="weapon" && source===tower && !!tower?.hero && amount>0?1:0;
+      const boss=state.enemies.find(unit=>unit.id===state.abyss?.bossId);
+      if (amount && boss) startEnemyReaction(state,boss,enemy,["N557"]);
+    }
+    if (enemy.abyssGuard && enemy.abyssGuard.untilUs>now &&
+        (enemy.abyssGuard.kind==="magic"?kind==="magic":kind==="weapon"||kind==="physical")) {
+      enemy.hp=Math.min(enemy.maxHp ?? enemy.hp,enemy.hp+amount*5);amount=0;
+    }
+    if ((enemy.abyssRageUntilUs ?? 0)>now) amount*=1.5;
+    if (enemy.abilities?.includes("N568")) {
+      const guard=enemy.abyssRefraction;
+      if (guard && guard.untilUs>now) {
+        if (--guard.charges>=0) amount=0;
+        else delete enemy.abyssRefraction;
+      } else startEnemyReaction(state,enemy,tower,["N568"]);
+    }
+    if (source && (firingUnit(state,source.id)?.abyssWingUntilUs ?? 0)>now) amount*=.5;
+    if (enemy.unitId==="ma99" && enemy.dragonSwarm) {
+      const living=enemy.dragonSwarm.ids.filter(id=>state.enemies.some(unit=>unit.id===id && unit.hp>0)).length;
+      amount*=Math.max(0,1-.01*living);
+    }
+    startEnemyReaction(state,enemy,tower,["N550","N551","N554","N555",...(kind==="weapon"||kind==="physical"?["N557" as const]:[]),"N558","N567","N566","N562","N563","N564","N565"]);
+  }
   if (enemy.overdraftArmor && sourceTemplate !== "q025") amount *= (100 - Math.min(99, (kind === "magic" ? 3.2 : kind === "divine" ? 3.7 : 4.4) * enemy.overdraftArmor)) / 100;
+  if (enemy.abilities?.includes("N172")) amount*=1-.004*Math.min(80,state.mode?.mode==="extreme"?state.mode.level:(state.extremeStartingClears ?? 0)+1);
+  if (state.battleStage==="endless" && sourceTemplate!=="q025") {
+    let factor=endlessDamageFactor(state.endlessWave ?? 0);
+    if (enemy.abilities?.includes("T176")) factor*=Math.min(2.5,1/factor);
+    amount*=factor*(kind==="magic"?5:kind==="divine"?2:3);
+  }
+  if (state.abyss?.bossId===enemy.id) {
+    state.abyss.damage+=Math.floor(amount);
+    if (enemy.unitId==="ma01") {
+      if (amount>50 && rollPercent(state)<12) {
+        const point={x:enemy.x+Math.floor(roll(state)*500)-249,y:enemy.y+Math.floor(roll(state)*500)-249};
+        (state.inventory??=[]).push({id:state.nextId++,itemId:"i421",charges:1,slot:null,point});
+      }
+      amount=0;
+    }
+  }
   if (illusion && tower?.hero?.ranks.A232) {
     if (enemy.unitId === "m998" || enemy.unitId === "m999") amount *= state.wave <= 35 ? 1.6 : 1.8;
   }
@@ -9542,7 +12847,7 @@ function damageEnemy(state: Match, tower: Construction | undefined, sourceTempla
   }
   if (amount > enemy.hp) {
     if (enemy.abilities?.includes("N521")) {
-      if (enemy.abilities.includes("T045") && !activeSoulBurn(enemy, now) && now >= Math.max(enemy.spellCastingUntilUs ?? 0,
+      if (enemy.abilities.includes("T045") && (enemy.ancientSealUntilUs ?? 0) <= now && !activeSoulBurn(enemy, now) && now >= Math.max(enemy.spellCastingUntilUs ?? 0,
         enemy.stunUntilUs ?? 0, enemy.wraithMarkUntilUs ?? 0, enemy.iceBindingUntilUs ?? 0, enemy.hexUntilUs ?? 0, enemy.doomUntilUs ?? 0, enemy.graveSpellReadyUs ?? 0)) {
         enemy.graveCastUs = now;
         enemy.graveSpellReadyUs = now + us(1);
@@ -9636,7 +12941,7 @@ function commitEnemyDamage(state: Match, tower: Construction | undefined, source
   }
   if (enemy.hp !== 0) return hpBefore - enemy.hp;
   if (sourceTemplate === "q059" && skillId === "A238" && tower && source) {
-    tower.fingerStacks = Math.min(800, (tower.fingerStacks ?? 0) + (mapBoss(enemy) ? 5 : 1));
+    tower.fingerStacks = Math.min(998, (tower.fingerStacks ?? 0) + (mapBoss(enemy) ? 10 : 2));
     tower.fingerDisplayUntilUs = now + us(5);
     tower.fingerDisplayPoint = { x: tower.x, y: tower.y };
   }
@@ -9703,7 +13008,7 @@ function armorAt(state: Match, enemy: Enemy) {
     if (tower.pending || (tower.life?.hp ?? 1) <= 0) continue;
     const distance = (tower.x - enemy.x) ** 2 + (tower.y - enemy.y) ** 2;
     if (distance <= 900 ** 2 && auraEligible) {
-      const rank = tower.hero?.ranks.A033;
+      const rank = tower.hero?.ranks.A033 ?? tower.hero?.ranks.A283;
       if (rank) b008 = Math.max(b008, [20, 35, 50, 65, 80, 100][rank - 1]);
       b150 ||= !!tower.slardarScepterAura;
     }
@@ -9720,11 +13025,13 @@ function armorAt(state: Match, enemy: Enemy) {
   const tracking = enemy.doomTrack && enemy.doomTrack.untilUs > now ? enemy.doomTrack.amount : 0;
   const bountyArmor = enemy.bountyArmor?.amount ?? 0;
   const doomWave = enemy.doomWave && enemy.doomWave.untilUs > now ? enemy.doomWave.amount : 0;
-  return (enemy.armor ?? 0) - weave - tracking - bountyArmor - doomWave + divineArmor - aura - acidArmor - (howl && howl.expiresUs > state.queue.nowUs ? howl.amount : 0) - (wave && wave.expiresUs > state.queue.nowUs ? wave.amount : 0) + (buff && buff.untilUs > state.queue.nowUs ? buff.value : 0) -
+  return (enemy.armor ?? 0) - ((enemy.swordArmor?.untilUs ?? 0)>now ? enemy.swordArmor!.amount : 0) - weave - tracking - bountyArmor - doomWave + divineArmor - aura - acidArmor - (howl && howl.expiresUs > state.queue.nowUs ? howl.amount : 0) - (wave && wave.expiresUs > state.queue.nowUs ? wave.amount : 0) + (buff && buff.untilUs > state.queue.nowUs ? buff.value : 0) -
     (corrosion && corrosion.untilUs > state.queue.nowUs ? corrosion.value : 0) -
     (nativeCorrosion && nativeCorrosion.untilUs > state.queue.nowUs ? nativeCorrosion.value : 0) -
+    ((enemy.forgeCorrosionUntilUs ?? 0) > state.queue.nowUs ? 60 : 0) -
     (enemy.tideCorrosion && enemy.tideCorrosion.untilUs > now ? enemy.tideCorrosion.armor : 0) -
-    (enemy.bristleGooArmor?.value ?? 0);
+    (enemy.bristleGooArmor?.value ?? 0) - ((enemy.meldArmor?.untilUs ?? 0)>now ? 10*enemy.meldArmor!.rank : 0) -
+    ((enemy.naturalOrder?.untilUs ?? 0)>now ? [30,45,60,75,90,110][enemy.naturalOrder!.rank-1] : 0);
 }
 
 function syncEnemyMana(state: Match, enemy: Enemy) {
@@ -9740,11 +13047,29 @@ function activeSoulBurn(enemy: Enemy, now: number) {
   return window && !window.dispelled && window.untilUs > now ? window : undefined;
 }
 
-function startEnemyReaction(state: Match, enemy: Enemy, attacker: Construction | undefined, skills: EnemySpellId[]) {
+function abyssSkillRank(state: Match, skill: EnemySpellId) {
+  const layer=state.abyss?.dragonLayer ?? 0;
+  const offset=skill==="N562"?3:skill==="N563"?5:skill==="N565"?10:skill==="N564"?15:skill==="N568"?20:0;
+  return Math.max(1,Math.min(20,layer-offset));
+}
+
+function enemySpellProfile(state: Match, skill: EnemySpellId) {
+  const spec=enemySpells[skill];
+  if (!/^N56[2-8]$/.test(skill)) return spec;
+  const data=mapObjects.abilities[skill],rank=abyssSkillRank(state,skill);
+  return {...spec,cooldown:Number(data[`Cool${rank}`] ?? spec.cooldown)};
+}
+
+function warnAbyssSun(state: Match, point: Point, rank: number) {
+  recordBattleAnimation(state,point,"abyss-sun-warning","model-effect").durationUs=us(1);
+  scheduleEvent(state.queue,us(1.9-.06*rank),{type:"abyss-blast",kind:"sun",point,stage:1});
+}
+
+function startEnemyReaction(state: Match, enemy: Enemy, attacker: (Point & {id:number}) | undefined, skills: EnemySpellId[]) {
   const now = state.queue.nowUs;
-  if (enemy.oraclePauseUntilUs || enemy.torrentLift || enemy.ravageLift || enemy.impaleLift || enemy.stoneGaze?.paused || enemy.hexSourceId !== undefined || enemy.leashes?.length || enemy.doomCurse || activeSoulBurn(enemy, now) || now < Math.max(enemy.stunUntilUs ?? 0, enemy.wraithMarkUntilUs ?? 0, enemy.iceBindingUntilUs ?? 0, enemy.doomUntilUs ?? 0,
+  if (enemy.oraclePauseUntilUs || enemy.torrentLift || enemy.ravageLift || enemy.impaleLift || enemy.walrusLift || enemy.tornadoLift || enemy.stoneGaze?.paused || enemy.timePause || enemy.hexSourceId !== undefined || enemy.leashes?.length || enemy.doomCurse || (enemy.ancientSealUntilUs ?? 0) > now || activeSoulBurn(enemy, now) || now < Math.max(enemy.stunUntilUs ?? 0, enemy.wraithMarkUntilUs ?? 0, enemy.iceBindingUntilUs ?? 0, enemy.doomUntilUs ?? 0,
     enemy.spellCastingUntilUs ?? 0, enemy.hexUntilUs ?? 0)) return;
-  for (const skill of skills) {
+  for (let skill of skills) {
     if (!enemy.abilities?.includes(skill)) continue;
     if (skill === "N514" && enemy.hp >= (enemy.maxHp ?? enemy.hp) * 0.4) continue;
     if (skill === "N522" && (!attacker || (enemy.x - attacker.x) ** 2 + (enemy.y - attacker.y) ** 2 >= 800 ** 2)) continue;
@@ -9754,7 +13079,16 @@ function startEnemyReaction(state: Match, enemy: Enemy, attacker: Construction |
          (skill === "N531" || skill === "N532" || skill === "N571") && life >= .7 ||
          skill === "N581" && life >= .5) continue;
     if ((skill === "N526" || skill === "N575") && (enemy.barrier?.untilUs ?? 0) > now) continue;
-    const spec = enemySpells[skill];
+    if (skill==="N550" && life>=.8) continue;
+    if (skill==="N551") {
+      if ((enemy.abyssGuard?.untilUs ?? 0)>now || now<Math.max(enemy.spellReady?.N551 ?? 0,enemy.spellReady?.N552 ?? 0)) continue;
+      if (rollPercent(state)>50) skill="N552";
+    }
+    if ((skill==="N554" || skill==="N567") && (!attacker || (attacker.x-enemy.x)**2+(attacker.y-enemy.y)**2>2000**2)) continue;
+    if (skill==="N558" && !state.enemies.some(unit=>unit.unitId==="b115" && unit.hp>0)) continue;
+    if ((skill==="N562" && (state.abyss?.dragonLayer ?? 0)<=3) || (skill==="N563" && (state.abyss?.dragonLayer ?? 0)<=5) ||
+        (skill==="N564" && (state.abyss?.dragonLayer ?? 0)<=15) || (skill==="N565" && (state.abyss?.dragonLayer ?? 0)<=10)) continue;
+    const spec = enemySpellProfile(state,skill);
     if (now < (enemy.spellReady?.[skill] ?? 0) || enemy.mana < spec.cost) continue;
     const point = attacker ? { x: attacker.x, y: attacker.y } : { x: enemy.x, y: enemy.y };
     const weaknessTarget = skill === "N519" ? weaknessTargets(state).find(target =>
@@ -9763,7 +13097,7 @@ function startEnemyReaction(state: Match, enemy: Enemy, attacker: Construction |
     enemy.spellCastingUntilUs = now + us(spec.cast);
     if (spec.cast === 0) finishEnemyReaction(state, enemy.id, skill, point);
     else scheduleEvent(state.queue, us(spec.cast), { type: "enemy-cast", enemyId: enemy.id, skill, point,
-      ...(weaknessTarget ? { targetId: weaknessTarget.id } : {}) });
+      ...(weaknessTarget ? { targetId: weaknessTarget.id } : skill==="N557" && attacker ? {targetId:attacker.id} : {}) });
     break;
   }
 }
@@ -9785,10 +13119,10 @@ function weaknessTargets(state: Match) {
 function finishEnemyReaction(state: Match, enemyId: number, skill: EnemySpellId, point: Point, targetId?: number) {
   const enemy = state.enemies.find(entry => entry.id === enemyId);
   const now = state.queue.nowUs;
-  if (!enemy || enemy.hp <= 0 || enemy.oraclePauseUntilUs || enemy.torrentLift || enemy.ravageLift || enemy.impaleLift || enemy.stoneGaze?.paused || enemy.hexSourceId !== undefined || enemy.leashes?.length || enemy.doomCurse || activeSoulBurn(enemy, now) ||
+  if (!enemy || enemy.hp <= 0 || enemy.oraclePauseUntilUs || enemy.torrentLift || enemy.ravageLift || enemy.impaleLift || enemy.walrusLift || enemy.tornadoLift || enemy.stoneGaze?.paused || enemy.timePause || enemy.hexSourceId !== undefined || enemy.leashes?.length || enemy.doomCurse || (enemy.ancientSealUntilUs ?? 0) > now || activeSoulBurn(enemy, now) ||
       now < Math.max(enemy.stunUntilUs ?? 0, enemy.wraithMarkUntilUs ?? 0, enemy.iceBindingUntilUs ?? 0, enemy.doomUntilUs ?? 0, enemy.hexUntilUs ?? 0)) return;
   syncEnemyMana(state, enemy);
-  const spell = enemySpells[skill];
+  const spell = enemySpellProfile(state,skill);
   if (enemy.mana < spell.cost || (skill === "N522" && (enemy.x - point.x) ** 2 + (enemy.y - point.y) ** 2 > 900 ** 2)) return;
   const weakTarget = skill === "N519" ? weaknessTargets(state).find(target => target.id === targetId) : undefined;
   if (skill === "N519" && (!weakTarget || weakTarget.pending || weakTarget.immune ||
@@ -9800,6 +13134,100 @@ function finishEnemyReaction(state: Match, enemyId: number, skill: EnemySpellId,
   enemy.mana -= spell.cost;
   enemy.lastSpellUs = now;
   (enemy.spellReady ??= {})[skill] = now + us(spell.cooldown);
+  if (skill==="N550" || skill==="N563") {
+    const untilUs=now+us(skill==="N550"?3:3.4);
+    enemy.spellCastingUntilUs=untilUs;
+    scheduleEvent(state.queue,untilUs-now,{type:"abyss-enemy-channel",enemyId,skill,untilUs});
+    if (skill==="N563") {
+      const warning=recordBattleAnimation(state,enemy,"abyss-repulse-warning","model-effect");
+      warning.enemyId=enemy.id;warning.durationUs=us(3.4);
+    }
+    return;
+  }
+  if (skill==="N551" || skill==="N552") {
+    const untilUs=now+us(18);
+    enemy.abyssGuard={kind:skill==="N551"?"magic":"physical",untilUs};
+    scheduleEvent(state.queue,us(18),{type:"abyss-guard-end",enemyId,untilUs});
+    const effect=recordBattleAnimation(state,enemy,skill==="N551"?"abyss-magic-guard":"abyss-physical-guard","model-effect");
+    effect.enemyId=enemy.id;effect.durationUs=us(18);
+    return;
+  }
+  if (skill==="N554") {
+    recordBattleAnimation(state,point,"abyss-pugna-warning","model-effect").durationUs=us(1.5);
+    scheduleEvent(state.queue,us(1.5),{type:"abyss-blast",point,kind:"pugna",stage:0});
+    return;
+  }
+  if (skill==="N555") {
+    const unit=unitBalance.get("b115")!;
+    const ward=spawn(state,{unitId:"b115",hp:unit.HP!,mana:0,armor:unit.def ?? 0,points:0,radius:unit.collision ?? 1,
+      speed:0,layer:"ground",wave:55,abilities:enemyTemplateAbilities("b115")},false,enemy);
+    ward.x+=1+Math.floor(roll(state)*1400)-700;ward.y+=1+Math.floor(roll(state)*1400)-700;
+    scheduleEvent(state.queue,us(40),{type:"enemy-summon-expire",enemyId:ward.id});
+    return;
+  }
+  if (skill==="N557") {
+    const ward=state.enemies.find(unit=>unit.id===targetId && unit.unitId==="b115");
+    const hero=firingUnit(state,targetId ?? -1);
+    if (ward || !hero || rollPercent(state)<=50) {
+      const target=ward ?? enemy,untilUs=now+us(8);
+      target.decrepifyUntilUs=untilUs;
+      scheduleEvent(state.queue,us(8),{type:"decrepify-end",enemyId:target.id,untilUs});
+    } else {
+      hero.abyssBanishUntilUs=now+us(8);
+      scheduleEvent(state.queue,us(8),{type:"abyss-unit-debuff-end",towerId:hero.id,kind:"banish",untilUs:hero.abyssBanishUntilUs});
+    }
+    return;
+  }
+  if (skill==="N558") {
+    const wards=state.enemies.filter(unit=>unit.unitId==="b115" && unit.hp>0);
+    const ward=wards[Math.floor(roll(state)*wards.length)];
+    if (ward) scheduleEvent(state.queue,us(.1),{type:"abyss-drain",enemyId,targetId:ward.id,remaining:80});
+    return;
+  }
+  if (skill==="N562") {
+    const rank=abyssSkillRank(state,skill);
+    for (const hero of [...state.structures,...(state.summons ?? [])].filter(unit=>!unit.abyssHidden && (unit.life?.hp ?? 1)>0 && (unit.abyssStunUntilUs ?? 0)<=now)) {
+      for (let i=0;i<3;i++) warnAbyssSun(state,{x:hero.x+1+Math.floor(roll(state)*400)-200,y:hero.y+1+Math.floor(roll(state)*400)-200},rank);
+    }
+    return;
+  }
+  if (skill==="N564") {
+    const token=state.nextId++;enemy.abyssStormToken=token;
+    scheduleEvent(state.queue,us(.1),{type:"abyss-storm",enemyId,token,step:1,elapsed:.1,interval:1});
+    return;
+  }
+  if (skill==="N565") {
+    if (enemy.dragonSwarm) {
+      const old=enemy.dragonSwarm.ids;
+      state.enemies=state.enemies.filter(unit=>!old.includes(unit.id));
+    }
+    const token=state.nextId++;enemy.dragonSwarm={token,ids:[],returning:false};
+    // The source reads N564 here, including its initial native level.
+    const count=10+abyssSkillRank(state,"N564");
+    scheduleEvent(state.queue,us(.1),{type:"abyss-swarm",enemyId,token,step:1,count});
+    scheduleEvent(state.queue,us(16),{type:"abyss-swarm-return",enemyId,token,remove:false});
+    return;
+  }
+  if (skill==="N566") {
+    for (const hero of [...state.structures,...(state.summons ?? [])]) {
+      if (hero.abyssHidden || (hero.x-enemy.x)**2+(hero.y-enemy.y)**2>2000**2) continue;
+      hero.abyssWingUntilUs=now+us(12);
+      scheduleEvent(state.queue,us(12),{type:"abyss-unit-debuff-end",towerId:hero.id,kind:"wing",untilUs:hero.abyssWingUntilUs});
+    }
+    return;
+  }
+  if (skill==="N567") {
+    const delay=1-.05*abyssSkillRank(state,skill);
+    recordBattleAnimation(state,point,"abyss-meteor-warning","model-effect").durationUs=us(delay+.8);
+    scheduleEvent(state.queue,us(delay),{type:"abyss-blast",point,kind:"meteor",stage:0});
+    return;
+  }
+  if (skill==="N568") {
+    enemy.abyssRefraction={charges:50+2*abyssSkillRank(state,skill),untilUs:now+us(25)};
+    enemy.abyssRageUntilUs=now+us(12);
+    const effect=recordBattleAnimation(state,enemy,"abyss-refraction","model-effect");effect.enemyId=enemyId;effect.durationUs=us(25);
+    return;
+  }
   if (skill === "N511") {
     enemy.armorBuff = { value: 9999, untilUs: now + us(2.5) };
     const eligible = [...state.structures, ...(state.summons ?? [])].filter(tower => !tower.pending && !towerSpellImmune(tower, now) &&
@@ -9895,6 +13323,10 @@ function stunNearbyTowers(state: Match, center: Point, radius: number, normal: n
 }
 
 function clearTowerDebuffs(state: Match, tower: Construction) {
+  delete tower.abyssStunUntilUs;
+  delete tower.abyssDegenerationUntilUs;
+  delete tower.abyssWingUntilUs;
+  delete tower.abyssBanishUntilUs;
   delete tower.weakenedUntilUs;
   delete tower.weakAttackUntilUs;
   delete tower.stunnedUntilUs;
@@ -9919,12 +13351,24 @@ function purgeEnemyDebuffs(state: Match, enemy: Enemy, amount: number, skill: "N
 }
 
 function clearEnemyDebuffs(state: Match, enemy: Enemy) {
+  if (enemy.frostmourne) {enemy.frostmourne.rank=0;enemy.frostmourne.untilUs=state.queue.nowUs;}
+  delete enemy.meldArmor;
+  delete enemy.overgrowthUntilUs;delete enemy.chakramSlow;
+  if (enemy.batBurn) { cancelEvent(state.queue, enemy.batBurn.timerId); delete enemy.batBurn; }
+  if (enemy.iceVortex) enemy.iceVortex = {};
+  delete enemy.openWounds;
+  delete enemy.queenPoisonUntilUs;
+  delete enemy.fluxSlowUntilUs;
+  delete enemy.ancientSealUntilUs;
+  delete enemy.overloadSlowUntilUs;
+  delete enemy.walrusSlowUntilUs;
   if (enemy.firestormBurn) {
     cancelEvent(state.queue, enemy.firestormBurn.timerId);
     delete enemy.firestormBurn;
   }
   if (enemy.soulBurn) enemy.soulBurn.dispelled = true;
   delete enemy.frost;
+  delete enemy.frostNovaUntilUs;
   delete enemy.coldArrow;
   delete enemy.axeBleed;
   endEnemyLeashes(state, enemy);
@@ -9948,6 +13392,8 @@ function clearEnemyDebuffs(state: Match, enemy: Enemy) {
   }
   delete enemy.howlArmor;
   delete enemy.wraithMarkUntilUs;
+  delete enemy.ogreBlastUntilUs;
+  delete enemy.zeusCloudUntilUs;
   delete enemy.bearRoarUntilUs;
   delete enemy.stormHammerMarkUntilUs;
   delete enemy.clapSlow;
@@ -10010,10 +13456,12 @@ function finishEnemyForm(state: Match, enemyId: number) {
 }
 
 function syncEnemyHealth(state: Match, enemy: Enemy) {
-  if (!enemy.form || enemy.unitId !== "e009") return;
+  const regeneration = enemy.abilities?.includes("N589") ? .006 * (enemy.maxHp ?? enemy.hp) :
+    enemy.form && enemy.unitId === "e009" ? 14_000 : 0;
+  if (regeneration === 0) return;
   const now = state.queue.nowUs;
   const time = enemy.healthTickUs ?? now;
-  enemy.hp = Math.min(enemy.maxHp ?? enemy.hp, enemy.hp + 14_000 * (now - time) / 1_000_000);
+  enemy.hp = Math.min(enemy.maxHp ?? enemy.hp, enemy.hp + regeneration * (now - time) / 1_000_000);
   enemy.healthTickUs = now;
 }
 
@@ -10050,6 +13498,13 @@ function applyWeaponDamage(state: Match, shot: WeaponShot, enemy: Enemy, multipl
     const source = unit ?? { ...(shot.summon.point ?? shot.point), id };
     const output = shot.summon.illusion ? shot.summon.output ?? .4 : 1;
     const extra = shot.summon.illusion && primary && !shot.secondary ? (shot.fixedHitBonus ?? 0) * output : 0;
+    if (primary && !shot.secondary && (shot.sourceTemplate === "b221" || shot.sourceTemplate === "b222") &&
+        targetable(enemy, ["ground", "air", "ward"], state.queue.nowUs) &&
+        !enemy.abilities?.some(id => id === "Avul" || id === "Aloc" || id === "Aeth")) {
+      const untilUs = state.queue.nowUs + us(5);
+      enemy.forgeCorrosionUntilUs = untilUs;
+      scheduleEvent(state.queue, us(5), { type: "forge-corrosion-end", targetId: enemy.id, untilUs });
+    }
     const armor = armorAt(state, enemy);
     const welfare = !!enemy.welfare;
     const heroMultiplier = monkeyTemplates.has(shot.sourceTemplate) && /^[A-Z]/.test(enemy.unitId) ? 1.25 : 1;
@@ -10057,11 +13512,12 @@ function applyWeaponDamage(state: Match, shot: WeaponShot, enemy: Enemy, multipl
       shot.weapon.attackType, armor, welfare);
     damageEnemy(state, tower?.pending ? undefined : tower, shot.sourceTemplate, enemy, raw, "weapon", shot.summon.skillId ?? "A094", source,
       shot.summon.illusion, unit ? undefined : shot.summon.contract, physicalDamage(1, "chaos", armor, welfare));
-    if (primary && !shot.secondary && /^b(?:16[89]|17[0-3])$/.test(shot.sourceTemplate) &&
+    if (primary && !shot.secondary && /^b(?:16[89]|17[0-3]|18[0-5])$/.test(shot.sourceTemplate) &&
         targetable(enemy, ["ground", "air"], state.queue.nowUs) && canSeeEnemy(state, enemy) &&
         !enemy.abilities?.some(ability => ["Aloc", "Avul", "Aeth"].includes(ability))) {
       const untilUs = state.queue.nowUs + us(3);
-      (enemy.boarVenom ??= {})[id] = { untilUs, rate: (177 - Number(shot.sourceTemplate.slice(1))) / 10 };
+      const template=Number(shot.sourceTemplate.slice(1));
+      (enemy.boarVenom ??= {})[id] = { untilUs, rate: ((template>=180?189:177) - template) / 10 };
       scheduleEvent(state.queue, us(3), { type: "boar-venom-end", sourceId: id, enemyId: enemy.id, untilUs });
     }
     return;
@@ -10149,6 +13605,15 @@ function applyWeaponDamage(state: Match, shot: WeaponShot, enemy: Enemy, multipl
     enemy.coldArrow = { factor: 1 - (rank ? rank / 10 : shot.frost!), expiresUs: state.queue.nowUs + duration };
     scheduleEvent(state.queue, duration, { type: "frost-expire", enemyId: enemy.id });
   }
+  if (shot.impetusPaid && primary && !shot.secondary && tower?.hero) {
+    syncMana(state, tower);
+    const skillId = tower.templateId === "G093" ? "A274" : "A267";
+    const rank = tower.hero.ranks[skillId];
+    const distance = Math.min(2000, Math.hypot(enemy.x - tower.x, enemy.y - tower.y));
+    const raw = Math.trunc(tower.mana! * distance / [2800,2400,2000,1600,1200,800][rank - 1]);
+    damageEnemy(state, tower, shot.sourceTemplate, enemy, raw * .8, "magic", skillId);
+    if (enemy.hp <= 0 || state.phase !== "running") return;
+  }
   const arcaneOrbPaid = shot.arcaneOrbPaid === true && primary && !shot.secondary && organicWaveTarget(state, enemy);
   if (arcaneOrbPaid) {
     const untilUs = state.queue.nowUs + us(.01);
@@ -10205,7 +13670,9 @@ function avalanche(state: Match, { towerId, point, rank, skillId, source }: Extr
       stunEnemy(state, enemy, us(durations[rank - 1]));
     }
     const owner = firingUnit(state, towerId);
-    damageEnemy(state, owner, "q001", enemy, [150, 275, 420, 650, 860, 1120][rank - 1] * .8, "magic", skillId, actual);
+    const amount = [150, 275, 420, 650, 860, 1120][rank - 1] + (skillId === "A067" ? owner?.hero?.natural.STR ?? 0 : 0);
+    damageEnemy(state, owner, skillId === "A067" ? owner?.templateId ?? "q001" : "q001", enemy,
+      amount * .8, "magic", skillId, skillId === "A067" ? owner ?? actual : actual);
   }
 }
 
@@ -10238,8 +13705,8 @@ function rollWeaponCritical(state: Match, shot: WeaponShot, main: Enemy | undefi
     multiplier = Math.max(multiplier, blademasterCriticalMultiplier[shot.blademasterCritRank - 1]);
   }
   const coupRank = shot.coupCritRank ?? shot.summon?.criticalRank;
-  if (main && !shot.secondary && coupRank && rollPercent(state) <= 10) {
-    multiplier = Math.max(multiplier, [10, 14, 18, 22, 25, 30][coupRank - 1]);
+  if (main && !shot.secondary && coupRank && rollPercent(state) <= coupCriticalChance) {
+    multiplier = Math.max(multiplier, coupCriticalMultiplier[coupRank - 1]);
   }
   if (main && !shot.secondary && shot.doomCritRank && rollPercent(state) <= 10) {
     multiplier = Math.max(multiplier, [10, 14, 18, 22][shot.doomCritRank - 1]);
@@ -10251,6 +13718,10 @@ function rollWeaponCritical(state: Match, shot: WeaponShot, main: Enemy | undefi
   let sureHit = monkeyTemplates.has(shot.sourceTemplate) ||
     !!(main && !shot.secondary && shot.summon?.trueHit && rollPercent(state) <= shot.summon.trueHit);
   const attacker = main && !shot.secondary && !shot.summon ? firingUnit(state, shot.towerId) : undefined;
+  if (attacker?.walrusPunchRank) {
+    multiplier = Math.max(multiplier, 16 + 4 * attacker.walrusPunchRank);
+    sureHit = true; // T433 Ocr5/DataE=1, distinct from the old critical families without it.
+  }
   const jingu = attacker ? jinguRank(attacker, state.queue.nowUs) : 0;
   if (jingu && rollPercent(state) <= 100) {
     multiplier = Math.max(multiplier, jinguMultipliers[jingu - 1]);
@@ -10266,7 +13737,7 @@ function rollWeaponCritical(state: Match, shot: WeaponShot, main: Enemy | undefi
       { id: "i213", chance: 20, multiple: 2, bonus: 0, sureHit: false },
       { id: "i215", chance: 25, multiple: 3.8, bonus: 0, sureHit: true },
       { id: "i322", chance: 70, multiple: 1, bonus: 1, sureHit: true },
-      { id: "i306", chance: 50, multiple: 1, bonus: 1, sureHit: true },
+      { id: "i306", chance: 30, multiple: 1, bonus: 1, sureHit: true },
     ];
     const gear = shot.attackEquipment;
     const checks = coupRank ? gear.flatMap(item => criticalItems.filter(profile => profile.id === item)) :
@@ -10381,9 +13852,9 @@ function finishWeapon(state: Match, shot: WeaponShot) {
 
 function scheduleWeaponImpact(state: Match, shot: WeaponShot) {
   const distance = Math.hypot(shot.destination.x - shot.point.x, shot.destination.y - shot.point.y);
-  const travel = us(distance / shot.weapon.speed);
+  const travel = shot.weapon.speed === 0 ? 0 : us(distance / shot.weapon.speed);
   const delay = shot.weapon.homing ? Math.min(movementStepUs, travel) : travel;
-  scheduleEvent(state.queue, distance > 0 ? Math.max(1, delay) : 0, { type: "weapon-impact", shot, travelUs: delay });
+  scheduleEvent(state.queue, delay > 0 ? Math.max(1, delay) : 0, { type: "weapon-impact", shot, travelUs: delay });
 }
 
 function advanceWeaponShot(state: Match, shot: WeaponShot, travelUs: number) {
@@ -10399,7 +13870,7 @@ function advanceWeaponShot(state: Match, shot: WeaponShot, travelUs: number) {
     const { x, y } = shot.destination;
     const distance = Math.hypot(x - shot.point.x, y - shot.point.y);
     const step = shot.weapon.speed * travelUs / 1_000_000;
-    if (distance > step + shot.weapon.speed / 1_000_000) {
+    if (shot.weapon.speed > 0 && distance > step + shot.weapon.speed / 1_000_000) {
       shot.point.x += (x - shot.point.x) * step / distance;
       shot.point.y += (y - shot.point.y) * step / distance;
       scheduleWeaponImpact(state, shot);
@@ -10462,7 +13933,7 @@ function fireWeapon(state: Match, towerId: number, targetId: number | undefined,
   const frost = /^n00[6-9]$|^n010$/.test(tower.templateId)
     ? [0.06, 0.08, 0.10, 0.12, 0.15][Number(tower.templateId.slice(1)) - 6] : undefined;
   const shot: WeaponShot = {
-    towerId: tower.summon?.independent ? towerId : tower.summon?.ownerId ?? towerId,
+    towerId: tower.summon?.independent || tower.summon?.arcDouble ? towerId : tower.summon?.ownerId ?? towerId,
     ...(frost === undefined ? {} : { frost }),
     ...(wraithRank ? { wraithCritRank: wraithRank } : {}),
     ...(coupRank ? { coupCritRank: coupRank } : {}),
@@ -10518,7 +13989,8 @@ function fireWeapon(state: Match, towerId: number, targetId: number | undefined,
   }
   if (orb?.frostRank) shot.heroFrostRank = orb.frostRank;
   if (orb?.id === "A083") shot.arcaneOrbPaid = true;
-  if (shot.orbBonus || shot.heroFrostRank || shot.arcaneOrbPaid) shot.weapon = { ...weapon, homing: true, speed: 1500 };
+  if (orb?.id === "A267" || orb?.id === "A274") shot.impetusPaid = true;
+  if (shot.orbBonus || shot.heroFrostRank || shot.arcaneOrbPaid || shot.impetusPaid) shot.weapon = { ...weapon, homing: true, speed: 1500 };
   if (weapon.kind === "artillery") {
     shot.artilleryCritical = rollWeaponCritical(state, shot, target);
     shot.artilleryMiss = !shot.artilleryCritical.sureHit && ordinaryMiss(state, target);
@@ -10581,9 +14053,11 @@ function fireWeapon(state: Match, towerId: number, targetId: number | undefined,
 function buySpecial(state: Match, shop: "challenge" | "mystery", itemId: string, towerId?: number): Result {
   if (!(shop === "challenge" ? state.challengeShopOpen : state.mysteryShopOpen)) return { ok: false, reason: "closed" };
   if (shop === "mystery" && itemId === "i399") {
-    if (state.mysteryRefreshed) return { ok: false, reason: "stock" };
-    state.mysteryRefreshed = true;
-    state.mysteryStock = drawMysteryStock(() => roll(state));
+    if (state.mysteryRefreshUsed! < mysteryRefreshLimit(state)) state.mysteryRefreshUsed!++;
+    else if (state.mysteryRefreshTokens === 1) state.mysteryRefreshTokens = 0;
+    else return { ok: false, reason: "stock" };
+    state.mysteryStock = drawMysteryStock(() => roll(state), state.battleStage === "endless");
+    creditTask(state,"autumn",4);
     return { ok: true };
   }
   const stock = shop === "challenge" ? state.challengeStock : state.mysteryStock;
@@ -10596,10 +14070,61 @@ function buySpecial(state: Match, shop: "challenge" | "mystery", itemId: string,
   if (freeItemSlot(state, buyer) === null) return { ok: false, reason: "full" };
   pay(state, cost, 1);
   stock[itemId]--;
+  if (itemId === "i174") creditTask(state,"springWar",8);
+  if (shop === "mystery") {
+    if (itemId === "i311") creditTask(state,"autumn",3);
+    if (itemId === "i331") {creditTask(state,"winter",4);creditTask(state,"summerWar",4);}
+    if (itemId === "i333") creditTask(state,"springWar",1);
+    if (itemId === "i324") creditTask(state,"summerWar",5);
+  }
   return { ok: true, createdId: deliverItem(state, itemId, undefined, buyer) };
 }
 
-export const heroSkins = [
+export const heroSkins: {choice:string;unlock:string;from:string;to:string;name:string;skills:Readonly<Record<string,string>>}[] = [
+  {choice:"S570",unlock:"k278",from:"H090",to:"G339",name:"幽暝古龙",skills:{} as Readonly<Record<string,string>>},
+  {choice:"S566",unlock:"k271",from:"H089",to:"G336",name:"血蹄者",skills:{} as Readonly<Record<string,string>>},
+  {choice:"S568",unlock:"k277",from:"H088",to:"G338",name:"亡灵领主",skills:{} as Readonly<Record<string,string>>},
+  {choice:"S510",unlock:"k266",from:"H087",to:"G334",name:"天外飞仙",skills:{} as Readonly<Record<string,string>>},
+  { choice: "S679", unlock: "k280", from: "H086", to: "G340", name: "森林庇护", skills: {} as Readonly<Record<string,string>> },
+  { choice: "S661", unlock: "k263", from: "H085", to: "G332", name: "森林灾劫", skills: {} as Readonly<Record<string,string>> },
+  { choice: "S657", unlock: "k261", from: "H084", to: "G335", name: "灵魂少女",
+    skills: { A373: "A388" } as Readonly<Record<string,string>> },
+  { choice: "S614", unlock: "k564", from: "H082", to: "G331", name: "极寒幽魂",
+    skills: {} as Readonly<Record<string, string>> },
+  { choice: "S672", unlock: "k272", from: "H081", to: "G337", name: "丧尸来袭",
+    skills: {} as Readonly<Record<string, string>> },
+  { choice: "S653", unlock: "k258", from: "H079", to: "G328", name: "屠夫",
+    skills: {} as Readonly<Record<string, string>> },
+  { choice: "S665", unlock: "k265", from: "H078", to: "G333", name: "魅魔女王",
+    skills: { A341: "A386" } as Readonly<Record<string, string>> },
+  { choice: "S655", unlock: "k260", from: "H076", to: "G330", name: "阴阳双子",
+    skills: { A334: "A357", A335: "A358", A336: "A359" } as Readonly<Record<string, string>> },
+  { choice: "S636", unlock: "k248", from: "H075", to: "G275", name: "死兆星",
+    skills: {} as Readonly<Record<string, string>> },
+  { choice: "S680", unlock: "k281", from: "H075", to: "G341", name: "冰霜谜团",
+    skills: {} as Readonly<Record<string, string>> },
+  { choice: "S643", unlock: "k251", from: "H074", to: "G274", name: "沙漠皇帝",
+    skills: {} as Readonly<Record<string, string>> },
+  { choice: "S508", unlock: "k239", from: "H073", to: "G117", name: "暗黑小魔女",
+    skills: {} as Readonly<Record<string, string>> },
+  { choice: "S500", unlock: "k233", from: "H072", to: "G114", name: "龙王三太子",
+    skills: { A318: "A330", A319: "A331" } as Readonly<Record<string, string>> },
+  { choice: "S498", unlock: "k229", from: "H071", to: "G110", name: "虚空行者",
+    skills: {} as Readonly<Record<string, string>> },
+  { choice: "S496", unlock: "k227", from: "H070", to: "G109", name: "寒狱刺客",
+    skills: {} as Readonly<Record<string, string>> },
+  { choice: "S494", unlock: "k226", from: "H069", to: "G108", name: "暗夜女神",
+    skills: {} as Readonly<Record<string, string>> },
+  { choice: "S802", unlock: "k219", from: "H068", to: "G102", name: "卧龙",
+    skills: {} as Readonly<Record<string, string>> },
+  { choice: "S472", unlock: "k195", from: "H065", to: "G089", name: "冰晶凤凰",
+    skills: { A260: "A263" } as Readonly<Record<string, string>> },
+  { choice: "S502", unlock: "k207", from: "H067", to: "G094", name: "雪橇矮人",
+    skills: { A269: "A276" } as Readonly<Record<string, string>> },
+  { choice: "S492", unlock: "k206", from: "H066", to: "G093", name: "麋鹿精灵",
+    skills: { A265: "A273", A267: "A274" } as Readonly<Record<string, string>> },
+  { choice: "S462", unlock: "k193", from: "H064", to: "G088", name: "雷电之灵",
+    skills: {} as Readonly<Record<string, string>> },
   { choice: "S382", unlock: "k178", from: "H060", to: "G078", name: "炼狱魔王",
     skills: {} as Readonly<Record<string, string>> },
   { choice: "S322", unlock: "k202", from: "H050", to: "G071", name: "恐惧之主",
@@ -10699,6 +14224,9 @@ export const heroSkins = [
     skills: { A071: "A211", A070: "A210" } as Readonly<Record<string, string>> },
 ];
 
+heroSkins.push(...versionedHeroSkins.filter(skin=>!heroSkins.some(existing=>existing.choice===skin.choice))
+  .map(skin=>({...skin,skills:skin.skills as Readonly<Record<string,string>>})));
+
 function chooseSkin(state: Match, towerId: number, choice: string): Result {
   const tower = state.structures.find(entry => entry.id === towerId);
   const skin = heroSkins.find(skin => skin.choice === choice && skin.from === tower?.templateId);
@@ -10708,11 +14236,11 @@ function chooseSkin(state: Match, towerId: number, choice: string): Result {
   }
   syncMana(state, tower);
   const target = tower.hero;
-  if (choice === "S292") {
+  if (choice === "S292" || choice === "S646") {
     triggerSpellEquipment(state, tower, choice);
     const rank = target.ranks.A084;
     if (rank) {
-      tower.manaOffset = (tower.manaOffset ?? 0) - 250 * rank;
+      tower.manaOffset = (tower.manaOffset ?? 0) - 500 * rank;
       syncMana(state, tower);
     }
   }
@@ -10720,9 +14248,11 @@ function chooseSkin(state: Match, towerId: number, choice: string): Result {
     const item = state.inventory?.find(entry => entry.towerId === tower.id && entry.slot === slot);
     if (item && item.itemId !== "i310" && item.itemId !== "i304") dropItem(state, item);
   }
-  target.natural.STR += 30 + (choice === "S352" ? target.level + 1 : 0);
-  target.natural.AGI += 30;
-  target.natural.INT += 30;
+  const attributeBonus = 40;
+  target.skinAttributeBonus = attributeBonus;
+  target.natural.STR += attributeBonus + (choice === "S352" ? target.level + 1 : 0);
+  target.natural.AGI += attributeBonus;
+  target.natural.INT += attributeBonus;
   for (const [old, replacement] of Object.entries(skin.skills)) {
     if (Object.hasOwn(target.ranks, old)) {
       target.ranks[replacement] = target.ranks[old];
@@ -10738,6 +14268,7 @@ function chooseSkin(state: Match, towerId: number, choice: string): Result {
     }
   }
   target.paid = target.paid.map(id => skin.skills[id] ?? id);
+  if (choice === "S802" && tower.invoker) tower.invoker.inactiveBalls = tower.invoker.balls.map((_, i) => i);
   tower.templateId = skin.to;
   weaponRatesDirty.add(state);
   syncMana(state, tower);
@@ -10747,15 +14278,163 @@ function chooseSkin(state: Match, towerId: number, choice: string): Result {
 
 function execute(state: Match, action: Action): Result {
   switch (action.type) {
+    case "forge-equipment": {
+      if (state.workerHidden || state.wave<25) return {ok:false,reason:"closed"};
+      const reward=(activities.forging as Record<string,string>)[action.offer];
+      if (!reward) return {ok:false,reason:"missing"};
+      if (!(state.forgingTokens ?? 0)) return {ok:false,reason:"stock"};
+      const price=30000+5000*(state.forgingPurchases ?? 0);
+      if (state.gold<price) return {ok:false,reason:"resources"};
+      state.gold-=price;
+      state.forgingTokens = state.forgingTokens! - 1;
+      state.forgingPurchases=(state.forgingPurchases ?? 0)+1;
+      return {ok:true,createdId:deliverItem(state,reward)};
+    }
+    case "spin-roulette": {
+      const roulette=state.roulette;
+      if (state.battleStage!=="main" || state.workerHidden || !roulette) return {ok:false,reason:"closed"};
+      if (roulette.spin) return {ok:false,reason:"cooldown"};
+      if (roulette.tokens<1 || roulette.tier>5) return {ok:false,reason:"stock"};
+      roulette.tokens--;
+      roulette.spin={step:0,max:121+Math.floor(roll(state)*80),timerId:scheduleEvent(state.queue,us(.03),{type:"roulette-spin"})};
+      return {ok:true};
+    }
+    case "buy-kill-reward": {
+      if (state.wave<1 || state.workerHidden) return {ok:false,reason:"closed"};
+      const price=(activities.killPrices as Record<string,number>)[action.offer];
+      if (price===undefined) return {ok:false,reason:"missing"};
+      if (2*(state.kills ?? 0)-(state.spentKills ?? 0)<price) return {ok:false,reason:"resources"};
+      state.spentKills=(state.spentKills ?? 0)+price;
+      const gold=action.offer==="i362"?2000:action.offer==="i364"?5000:0;
+      if (gold) {state.gold+=gold;return {ok:true};}
+      const boxes:Record<string,number>={i363:1,i365:2,i366:3,i367:4};
+      const tier=boxes[action.offer];
+      if (tier) {
+        deliverItem(state,`i${410+tier}`);
+        return {ok:true,createdId:deliverItem(state,`i${400+tier}`)};
+      }
+      const rewards:Record<string,string>={i753:"i442",i754:"i443",i755:"i444",i756:"i445",i757:"i449",i758:"i451"};
+      const result=action.offer==="i368"?["i132","i134","i263"][Math.floor(roll(state)*3)]:rewards[action.offer];
+      return {ok:true,createdId:deliverItem(state,result)};
+    }
+    case "choose-item-reward": {
+      const item = state.inventory?.find(entry=>entry.id===action.itemId && entry.slot!==null && entry.charges>0);
+      const rewards = item && (choiceRewards.items as Record<string,string[]>)[item.itemId];
+      if (!item || !rewards?.includes(action.resultId)) return {ok:false,reason:"missing"};
+      if (state.itemRewardClaims?.includes(item.itemId)) return {ok:false,reason:"stock"};
+      const minimumWave = item.itemId === "i299" ? 19 : item.itemId === "i298" ? 21 : 0;
+      if (state.wave < minimumWave) return {ok:false,reason:"closed"};
+      const carrier = itemOwner(state,item.towerId);
+      if (carrier?.abyssHidden || !carrier && state.workerHidden) return {ok:false,reason:"closed"};
+      (state.itemRewardClaims ??= []).push(item.itemId);
+      if (--item.charges === 0) removeItem(state,item);
+      const recipient = item.itemId === "i299" ? circle : undefined;
+      return {ok:true,createdId:deliverItem(state,action.resultId,item.itemId === "i287" ? 400 : undefined,recipient)};
+    }
+    case "claim-owned-choice": {
+      if (state.battleStage !== "main" || state.workerHidden) return {ok:false,reason:"closed"};
+      if (!choiceRewards.owned[action.kind].includes(action.resultId)) return {ok:false,reason:"missing"};
+      if (state.ownedChoiceClaims?.includes(action.kind)) return {ok:false,reason:"stock"};
+      const minimumWave = action.kind === "divine" ? 11 : action.kind === "artifact" ? 6 : 0;
+      if (state.wave < minimumWave) return {ok:false,reason:"closed"};
+      if (action.kind === "SR") {
+        const material = state.cards.filter(card=>card.slot!==null && summonCards.get(card.card)?.itemFields.Level===13)
+          .sort((left,right)=>left.slot!-right.slot!)[0];
+        if (!material) return {ok:false,reason:"materials"};
+        state.cards.splice(state.cards.indexOf(material),1);
+      } else if (action.kind === "divine") {
+        if (state.gold < 1500) return {ok:false,reason:"resources"};
+        state.gold -= 1500;
+      }
+      (state.ownedChoiceClaims ??= []).push(action.kind);
+      return {ok:true,createdId:action.kind === "SR" ? deliverCard(state,action.resultId) : deliverItem(state,action.resultId)};
+    }
+    case "buy-hero-upgrade": {
+      if (state.workerHidden) return {ok:false,reason:"closed"};
+      const crystal = action.itemId === "i284" || action.itemId === "i285";
+      if (crystal && state.knifeUpgradePurchased) return {ok:false,reason:"stock"};
+      if (action.itemId === "i285" && state.wave < 36) return {ok:false,reason:"closed"};
+      const price = action.itemId === "i284" ? 1300 : action.itemId === "i285" ? 80000 :
+        100000 * 2 ** (action.itemId === "i292" ? state.awakeningPurchases ?? 0 : state.scepterStonePurchases ?? 0);
+      if (state.gold < price) return {ok:false,reason:"resources"};
+      state.gold -= price;
+      if (crystal) state.knifeUpgradePurchased = true;
+      else if (action.itemId === "i292") state.awakeningPurchases = (state.awakeningPurchases ?? 0) + 1;
+      else state.scepterStonePurchases = (state.scepterStonePurchases ?? 0) + 1;
+      return {ok:true,createdId:deliverItem(state,action.itemId)};
+    }
+    case "awaken-hero": {
+      const item = state.inventory?.find(entry=>entry.id===action.itemId && entry.slot!==null && entry.charges>0);
+      const tower = state.structures.find(unit=>unit.id===action.towerId && !unit.pending);
+      if (!item || !tower?.hero || !["i292","i297"].includes(item.itemId)) return {ok:false,reason:"missing"};
+      if (tower.hero.level !== 30 || !qualified(state,tower.id)) return {ok:false,reason:"equipment"};
+      const stone = item.itemId === "i297";
+      const carrier = itemOwner(state,item.towerId);
+      if (carrier?.abyssHidden || !carrier && state.workerHidden) return {ok:false,reason:"closed"};
+      if (stone !== (action.direction === "scepter")) return {ok:false,reason:"missing"};
+      if (stone ? tower.hero.scepterStone : tower.hero.awakening) return {ok:false,reason:"stock"};
+      syncMana(state,tower);syncTowerLife(state,tower);
+      if (stone) {
+        const hadScepter = hasScepter(state,tower);
+        tower.hero.scepterStone = true;
+        if (!hadScepter) grantScepterEffects(state,tower);
+      } else tower.hero.awakening = action.direction as "STR"|"AGI"|"INT"|"attack";
+      if (--item.charges === 0) removeItem(state,item);
+      syncMana(state,tower);syncTowerLife(state,tower);
+      weaponRatesDirty.add(state);
+      return {ok:true};
+    }
+    case "evolve-sword": {
+      if (state.knifeUpgradeUsed) return {ok:false,reason:"stock"};
+      const crystal = state.inventory?.find(entry=>entry.id===action.itemId && entry.itemId==="i285" && entry.slot!==null && entry.charges>0);
+      const sword = state.inventory?.find(entry=>entry.id===action.swordId && entry.slot===null);
+      const evolutions: Record<string,string[]> = {i132:["i350","i351"],i134:["i352","i353"],i263:["i354","i355","i356"]};
+      if (!crystal || !sword || !evolutions[sword.itemId]?.includes(action.resultId)) return {ok:false,reason:"missing"};
+      const carrier = itemOwner(state,crystal.towerId);
+      if (carrier?.abyssHidden || !carrier && state.workerHidden) return {ok:false,reason:"closed"};
+      removeItem(state,sword);
+      if (--crystal.charges === 0) removeItem(state,crystal);
+      state.knifeUpgradeUsed = true;
+      return {ok:true,createdId:deliverItem(state,action.resultId,undefined,carrier)};
+    }
+    case "set-invoker-sequence": {
+      const tower = state.structures.find(unit => unit.id === action.towerId);
+      if (!tower?.hero || tower.pending || !["H068", "G102"].includes(tower.templateId) ||
+          action.sequence !== "" && !/^[0-9]+$/.test(action.sequence)) return { ok: false, reason: "missing" };
+      const invoker = tower.invoker ??= { balls: [], nextBall: 0, slots: [], nextSlot: 0 };
+      delete invoker.preparing;
+      for (const event of state.queue.pending) if (event.payload.type === "invoker-prepare" && event.payload.towerId === tower.id) cancelEvent(state.queue, event.timerId);
+      if (action.sequence) { invoker.sequence = action.sequence; invoker.sequenceIndex = 0; }
+      else { delete invoker.sequence; delete invoker.sequenceIndex; }
+      return { ok: true };
+    }
+    case "train-mastery": {
+      if (!masteryHeroes.some(hero=>hero.id===action.heroId)) return {ok:false,reason:"missing"};
+      return trainMastery(state.progression ??= newProgression(),action.heroId) ? {ok:true} : {ok:false,reason:"resources"};
+    }
+    case "set-mastery-portrait":
+      (state.progression ??= newProgression()).firePortrait=action.enabled;
+      return {ok:true};
+    case "select-endless-wave":
+      if (!state.endlessSelection || state.queue.nowUs < state.endlessSelection.opensUs) return { ok: false, reason: "closed" };
+      if (![1,50,100,150,200,250,300].includes(action.wave)) return { ok: false, reason: "missing" };
+      selectEndlessWave(state, action.wave);
+      return { ok: true };
+    case "select-abyss-hero": {
+      const hero=state.structures.find(unit=>unit.id===action.towerId && unit.hero && !unit.pending);
+      if (state.abyss?.phase!=="preparing" || !hero) return {ok:false,reason:"missing"};
+      state.abyss.heroId=hero.id;beginAbyssFight(state);return {ok:true};
+    }
     case "unit-order": {
-      const unit = action.unitId === -1 ? state.worker : firingUnit(state, action.unitId);
+      const actor = firingUnit(state, action.unitId);
+      const unit = action.unitId === -1 ? state.worker : actor;
       if (!unit) return { ok: false, reason: "missing" };
-      const mobile = action.unitId === -1 || !!firingUnit(state, action.unitId)?.summon?.independent;
+      const mobile = action.unitId === -1 || !!(actor?.abyssMobile || actor?.summon?.independent || actor?.summon?.mobile);
+      const layer = action.unitId === -1 ? "fly" : actor?.summon?.mobile ? actor.summon.mobileLayer ?? "fly" : "ground";
       if (action.order !== "hold" && !mobile) return { ok: false, reason: "missing" };
       if (action.order === "follow" && action.targetId !== -1 && !firingUnit(state, action.targetId!)) return { ok: false, reason: "missing" };
       if ((action.order === "patrol" || action.order === "attack-move") &&
-          (!action.point || !staticSweep(action.point, action.point, action.unitId === -1 ? 1 : firingUnit(state, action.unitId)!.radius,
-            action.unitId === -1 ? "fly" : "ground"))) return { ok: false, reason: "placement" };
+          (!action.point || !staticSweep(action.point, action.point, action.unitId === -1 ? 1 : actor!.radius,layer))) return { ok: false, reason: "placement" };
       (state.unitStances ??= {})[action.unitId] = { kind: action.order, origin: { x: unit.x, y: unit.y },
         ...(action.point ? { point: action.point } : {}), ...(action.targetId !== undefined ? { targetId: action.targetId } : {}) };
       if (action.unitId === -1) execute(state, { type: "stop-worker" });
@@ -10777,10 +14456,14 @@ function execute(state: Match, action: Action): Result {
       const tower = firingUnit(state, action.towerId);
       const nativeSlow = action.key === "nativeSlow" && tower && /^n(?:199|200|201)$/.test(tower.templateId);
       const nativeBloodlust = action.key === "nativeBloodlust" && tower &&
-        (/^n21[4-7]$/.test(tower.templateId) || tower.templateId === "H018" && !!tower.hero?.ranks.A059);
+        (/^n21[4-7]$/.test(tower.templateId) || ["H018","G096"].includes(tower.templateId) && !!tower.hero?.ranks.A059);
       if (!tower || !nativeSlow && !nativeBloodlust && !bearAbilities(tower).some(ability => ability.id === action.key) && ![...(towerLevels.get(tower.templateId)?.bindings.map(binding => binding.skillId) ?? []),
         ...Object.keys(tower.hero?.ranks ?? {}), ...(state.inventory ?? []).filter(item => item.towerId === tower.id).map(item => item.itemId)].includes(action.key)) return { ok: false, reason: "missing" };
       (tower.autoModes ??= {})[action.key] = action.enabled;
+      if (["H018","G096"].includes(tower.templateId)) {
+        if (action.key === "A059") tower.autoModes.nativeBloodlust = action.enabled;
+        if (action.key === "nativeBloodlust") tower.autoModes.A059 = action.enabled;
+      }
       if (action.key === "A091") scheduleBountyTracking(state, tower);
       return { ok: true };
     }
@@ -10788,7 +14471,8 @@ function execute(state: Match, action: Action): Result {
       const tower = itemOwner(state, action.towerId);
       if (!tower || tower.pending || energyCircle(tower)) return { ok: false, reason: "missing" };
       if (action.targetId !== undefined && !state.enemies.some(enemy => enemy.id === action.targetId && canSeeEnemy(state, enemy) &&
-        weapons[tower.templateId]?.some(weapon => inWeaponRange(tower, enemy, weapon, weaponRange(weapon, towerGear(state, tower), tower), false, state.queue.nowUs)))) return { ok: false, reason: "range" };
+        (tower.sunRay ? (enemy.x - tower.x) ** 2 + (enemy.y - tower.y) ** 2 <= 1300 ** 2 :
+          weapons[tower.templateId]?.some(weapon => inWeaponRange(tower, enemy, weapon, weaponRange(weapon, towerGear(state, tower), tower), false, state.queue.nowUs))))) return { ok: false, reason: "range" };
       stopLifeDrain(state, tower);
       stopUpheaval(state, tower);
       tower.focusTarget = action.targetId;
@@ -10797,6 +14481,7 @@ function execute(state: Match, action: Action): Result {
     }
 
     case "choose-talent": {
+      if (state.battleStage !== undefined && state.battleStage !== "main") return { ok: false, reason: "closed" };
       const choice = talentChoices.find(entry => entry.choice === action.choice);
       if (!choice || state.talent) return { ok: false, reason: "missing" };
       state.talent = { id: choice.id, rank: 1, readyUs: 0, busyUntilUs: 0 };
@@ -10835,6 +14520,7 @@ function execute(state: Match, action: Action): Result {
     case "drop-item": {
       const item = carriedItem(state, action.itemId);
       if (!item || !canMoveItem(item.itemId)) return { ok: false, reason: "missing" };
+      if (itemOwner(state,item.towerId)?.summon?.arcDouble) return {ok:false,reason:"equipment"};
       if (action.point) {
         if (!contains(map.bounds, action.point)) return { ok: false, reason: "placement" };
         const owner = itemOwner(state, item.towerId) ?? state.worker;
@@ -10857,6 +14543,7 @@ function execute(state: Match, action: Action): Result {
         return { ok: false, reason: "missing" };
       }
       const previousTower = itemOwner(state, item.towerId);
+      if (previousTower?.summon?.arcDouble) return {ok:false,reason:"equipment"};
       const source = previousTower ?? state.worker;
       const destination = tower ?? state.worker;
       if (Math.hypot(source.x - destination.x, source.y - destination.y) > 1000) return { ok: false, reason: "range" };
@@ -10932,6 +14619,7 @@ function execute(state: Match, action: Action): Result {
       state.gold -= definition.gold;
       state.lumber -= definition.lumber;
       const createdId = deliverItem(state, id, undefined, buyer);
+      if (id === "i174") creditTask(state,"springWar",8);
       if (action.type === "draw") return useWorkerItem(state, state.inventory!.find(item => item.id === createdId)!);
       return { ok: true, createdId };
     }
@@ -10961,6 +14649,7 @@ function execute(state: Match, action: Action): Result {
         (state.knowledgeReady ??= {})[key] = state.queue.nowUs + us(180);
         if (item.charges > 0) item.charges--;
         grantHeroExperience(state, tower.id, bookExperience(item.itemId, tower.hero.level));
+        creditTask(state,"autumn",6);
         return { ok: true };
       }
       if (book.charges < 1) return { ok: false, reason: "missing" };
@@ -10983,10 +14672,11 @@ function execute(state: Match, action: Action): Result {
     case "move-wolf":
     case "attack-with-wolf":
     case "stop-wolf": {
-      const wolf = state.summons?.find(unit => unit.id === action.unitId && unit.summon?.independent);
+      const wolf = firingUnit(state,action.unitId);
+      if (wolf && !wolf.abyssMobile && !wolf.summon?.independent && !wolf.summon?.mobile) return {ok:false,reason:"missing"};
       if (!wolf) return { ok: false, reason: "missing" };
       if (action.type === "move-wolf") {
-        if (!staticSweep(action.point, action.point, wolf.radius, "ground")) return { ok: false, reason: "placement" };
+        if (!staticSweep(action.point, action.point, wolf.radius, wolf.summon?.mobile ? wolf.summon.mobileLayer ?? "fly" : "ground")) return { ok: false, reason: "placement" };
         wolf.wolfOrder = { type: "move", point: { ...action.point }, path: [] };
       } else if (action.type === "attack-with-wolf") {
         if (!wolfTargets(state, wolf.id).some(enemy => enemy.id === action.targetId)) return { ok: false, reason: "range" };
@@ -11058,13 +14748,13 @@ function execute(state: Match, action: Action): Result {
       const tower = itemOwner(state, action.towerId);
       const book = tower && towerGear(state, tower).find(item => item.id === action.itemId);
       if (!tower || !book || tower.pending) return { ok: false, reason: "missing" };
+      if (book.itemId === "i341" || book.itemId === "i343") return useFestivalEquipment(state,tower,book.itemId);
       if (book.itemId === "i255") return useGuldanSkull(state, tower, book);
       if (book.itemId === "i232") return useBlackKingBar(state, tower);
       if (book.itemId === "i272" || book.itemId === "i274") return useMirror(state, tower, book.itemId);
-      if (book.itemId === "i207" || book.itemId === "i230") return useTeleportEquipment(state, tower, book, book.itemId, action.point);
+      if (book.itemId === "i207" || book.itemId === "i230" || book.itemId === "i236") return useTeleportEquipment(state, tower, book, book.itemId, action.point);
       if (book.itemId === "i325") return beginSnow(state, tower, action.point);
       if (isTargetedEquipment(book.itemId)) return useControlEquipment(state, tower, book.itemId, action.targetId);
-      if (book.itemId === "i330" || book.itemId === "i332") return useDemonflame(state, tower, book);
       return necromancyBooks.includes(book.itemId) ? useNecromancy(state, tower, book.itemId) : useRestoration(state, tower, book);
     }
     case "set-snow-duration": {
@@ -11095,10 +14785,22 @@ function execute(state: Match, action: Action): Result {
       const tower = state.structures.find(entry => entry.id === action.towerId);
       return tower ? toggleMorph(state, tower, action.attribute) : { ok: false, reason: "missing" };
     }
+    case "detonate-mine": {
+      const tower = state.structures.find(tower => tower.id === action.towerId);
+      const mine = state.techiesMines?.[action.mineId];
+      if (!tower || tower.pending || !mine || mine.towerId !== tower.id || mine.kind !== "remote") return { ok: false, reason: "missing" };
+      detonateTechiesMine(state, action.mineId);
+      return { ok: true };
+    }
     case "cast-hero": {
       const tower = state.structures.find(entry => entry.id === action.towerId);
       if (!tower) return { ok: false, reason: "missing" };
       const { skillId } = action;
+      if (skillId === "A261") {
+        if (!tower.sunRay) return { ok: false, reason: "missing" };
+        stopSunRay(state, tower);
+        return { ok: true };
+      }
       if (skillId === "A068" || skillId === "A149") return activateTreeGrab(state, tower, skillId);
       if (isAccuracySkill(skillId)) return activateAccuracy(state, tower, skillId);
       if (isWispOverload(skillId)) return toggleWispOverload(state, tower, skillId);
@@ -11108,9 +14810,15 @@ function execute(state: Match, action: Action): Result {
       const tower = state.structures.find(tower => tower.id === action.towerId);
       if (!tower?.hero || tower.pending) return { ok: false, reason: "missing" };
       if (!learnHeroSkill(tower.hero, tower.templateId, action.skillId)) return { ok: false, reason: "learning" };
+      if (action.skillId === "A059") {
+        const modes = tower.autoModes ??= {};
+        modes.A059 ??= modes.nativeBloodlust ?? false;
+      }
       weaponRatesDirty.add(state);
+      if (action.skillId === "A339") tower.hero.ranks.A340 = 1;
+      if (action.skillId === "A364") reconcileIceVortex(state, tower);
       if (action.skillId === "A225" && tower.life) syncTowerLife(state, tower);
-      if (action.skillId === "A040") tower.flameArrows = true;
+      if (action.skillId === "A040" || action.skillId === "A333") tower.flameArrows = true;
       if (action.skillId === "A025") tower.attackSpeedTrainingRank = tower.hero.ranks.A025;
       if (action.skillId === "A193") learnHunterInTheNight(state, tower);
       if (action.skillId === "A127") {
@@ -11123,10 +14831,7 @@ function execute(state: Match, action: Action): Result {
         if (tower.hero.ranks.T082) tower.permanentAttack = (tower.permanentAttack ?? 0) + 400;
       }
       if (action.skillId === "A084") {
-        syncMana(state, tower);
-        tower.manaOffset = (tower.manaOffset ?? 0) + 500;
-        syncMana(state, tower);
-        tower.mana! += 500;
+        grantEssenceCapacity(state, tower, tower.essenceCapacityGranted ?? 500 * (tower.hero.ranks.A084 - 1));
       }
       if (action.skillId === "A164") tower.hero.ranks.T329 = tower.hero.ranks.A164;
       if (action.skillId === "A047") {
@@ -11137,7 +14842,7 @@ function execute(state: Match, action: Action): Result {
       if (action.skillId === "A116" && tower.hero.ranks.A116 === 1) {
         if (tower.berserkerBlood) cancelEvent(state.queue, tower.berserkerBlood.timerId);
         const timerId = scheduleEvent(state.queue, us(1), { type: "berserker-blood", towerId: tower.id }, us(1));
-        tower.berserkerBlood = { timerId, tier: 0 };
+        tower.berserkerBlood = { timerId, tier: 0, attack: 0 };
       }
       if (action.skillId === "A030") {
         if (tower.novaTimer !== undefined) cancelEvent(state.queue, tower.novaTimer);
@@ -11161,7 +14866,7 @@ function execute(state: Match, action: Action): Result {
       state.gold += Math.floor(points * recycleRate);
       state.population -= tower.population;
       if (tower.spiritBear) detachSpiritBear(state, tower);
-      if (tower.deathWardId !== undefined) clearDeathWardShots(state, tower.deathWardId);
+      for (const unitId of tower.deathWardIds ?? (tower.deathWardId === undefined ? [] : [tower.deathWardId])) clearDeathWardShots(state, unitId);
       if (tower.vacuum) cancelEvent(state.queue, tower.vacuum.timerId);
       if (state.ionShells) {
         for (const [targetId, shell] of Object.entries(state.ionShells)) {
@@ -11189,6 +14894,30 @@ function execute(state: Match, action: Action): Result {
       if (tower.firestorm) cancelEvent(state.queue, tower.firestorm.timerId);
       if (tower.pit) cancelEvent(state.queue, tower.pit.timerId);
       if (tower.sleight) cancelEvent(state.queue, tower.sleight.timerId);
+      if (tower.ballLightning) cancelEvent(state.queue, tower.ballLightning.timerId);
+      if (tower.iceShards) cancelEvent(state.queue, tower.iceShards.timerId);
+      if (tower.frozenSigil) cancelEvent(state.queue, tower.frozenSigil.timerId);
+      if (tower.emp) cancelEvent(state.queue, tower.emp.timerId);
+      if (tower.meteor) cancelEvent(state.queue, tower.meteor.timerId);
+      if (tower.flamebreak) cancelEvent(state.queue,tower.flamebreak.timerId);
+      if (tower.fireflyIntro) cancelEvent(state.queue,tower.fireflyIntro.timerId);
+      if (tower.chakram) cancelEvent(state.queue,tower.chakram.timerId);
+      for (const image of state.summons ?? []) if (image.summon?.spiritImage && image.summon.ownerId===tower.id) scheduleEvent(state.queue,0,{type:"summon-expire",unitId:image.id});
+      if (tower.pudgeHook) cancelEvent(state.queue, tower.pudgeHook.timerId);
+      if (tower.rot) { cancelEvent(state.queue, tower.rot.timerId); cancelEvent(state.queue, tower.rot.auraTimer); }
+      if (tower.rotRegen) cancelEvent(state.queue, tower.rotRegen.timerId);
+      const soul = state.enemies.find(enemy => enemy.id === tower.hookSoulId && enemy.hookSoul);
+      if (soul) endHookSoul(state, soul);
+      if (tower.naturesAid) cancelEvent(state.queue, tower.naturesAid.timerId);
+      if (tower.fireSpirits) cancelEvent(state.queue, tower.fireSpirits.timerId);
+      if (tower.supernova) cancelEvent(state.queue, tower.supernova.timerId);
+      stopSunRay(state, tower);
+      for (const remnant of tower.stormRemnants ?? []) cancelEvent(state.queue, remnant.timerId);
+      for (const [id, mine] of Object.entries(state.techiesMines ?? {})) {
+        if (mine.towerId !== tower.id || mine.kind === "stasis") continue;
+        if (mine.kind === "remote") detonateTechiesMine(state, Number(id));
+        else delete state.techiesMines![Number(id)];
+      }
       state.structures.splice(index, 1);
       if (emitsManaAura(tower)) refreshManaAuras(state, tower);
       if (diseaseCloudSources.has(tower.templateId) || tower.templateId === "n219" || tower.templateId === "n220" || tower.hero?.ranks.A010 || tower.hero?.ranks.A239) {
@@ -11223,14 +14952,42 @@ function execute(state: Match, action: Action): Result {
     case "buy-weight": {
       if (!Object.hasOwn(state.blackWeights, action.card)) return { ok: false, reason: "missing" };
       const weight = state.blackWeights[action.card];
-      const price = 500 + (weight - 100) * 11;
+      const price = blackWeightPrice(weight);
       if (state.gold < price) return { ok: false, reason: "resources" };
       const chance = rollPercent(state);
       const multiplier = chance === 1 ? 3 : chance <= 24 ? 2 : 1;
       state.gold -= price;
       state.blackWeights[action.card] = weight + Math.floor(weight * multiplier * 15 / 100);
+      return { ok: true, weightMultiplier: multiplier };
+    }
+    case "upgrade-lumber-mill": {
+      const mill = state.lumberMill!;
+      if (mill.research >= 20) return { ok: false, reason: "stock" };
+      if (mill.readyUs !== undefined) return { ok: false, reason: "cooldown" };
+      const price = 700 + 300 * mill.research;
+      if (state.gold < price) return { ok: false, reason: "resources" };
+      state.gold -= price;
+      mill.readyUs = state.queue.nowUs + us(1);
+      scheduleEvent(state.queue, us(1), { type: "lumber-mill-upgraded" });
       return { ok: true };
     }
+    case "buy-mystery-refresh": {
+      if (state.workerHidden) return { ok: false, reason: "closed" };
+      if (state.mysteryRefreshClaims?.includes(action.tier)) return { ok: false, reason: "stock" };
+      const fragments = 40 * action.tier;
+      const score = 150 * action.tier;
+      if ((state.fragments ?? 0) >= fragments) state.fragments! -= fragments;
+      else if (spendableScore(state) >= score) state.spentScore = (state.spentScore ?? 0) + score;
+      else return { ok: false, reason: "resources" };
+      (state.mysteryRefreshClaims ??= []).push(action.tier);
+      return { ok: true };
+    }
+    case "exchange-fragments":
+      if (state.workerHidden) return { ok: false, reason: "closed" };
+      if ((state.fragments ?? 0) < 20) return { ok: false, reason: "resources" };
+      state.fragments! -= 20;
+      state.eventScore = (state.eventScore ?? 0) + 100;
+      return { ok: true };
     case "drop-card": {
       const card = state.cards.find(card => card.id === action.cardId && card.slot !== null);
       if (!card || card.bound || summonCards.get(card.card)?.itemFields.droppable !== 1) return { ok: false, reason: "missing" };
@@ -11285,13 +15042,21 @@ function execute(state: Match, action: Action): Result {
         action.offer === "i546" ? true : undefined) };
     }
     case "exchange": {
-      if (!state.qualificationShopOpen) return { ok: false, reason: "closed" };
       const chain = qualificationChains.get(action.qualification);
       if (!chain) return { ok: false, reason: "missing" };
-      const materials = state.cards.filter(card => card.slot !== null && summonCards.get(card.card)?.itemFields.Level === 12)
-        .sort((a, b) => a.slot! - b.slot!).slice(0, 5);
-      if (materials.length !== 5) return { ok: false, reason: "materials" };
-      state.cards = state.cards.filter(card => !materials.includes(card));
+      const voucher = state.inventory?.find(item=>item.itemId === "v099" && item.slot!==null && item.towerId===undefined);
+      if (voucher) {
+        if (state.breakthroughVoucherUsed) return {ok:false,reason:"stock"};
+        removeItem(state,voucher);
+        state.breakthroughVoucherUsed = true;
+      } else {
+        if (!state.qualificationShopOpen) return { ok: false, reason: "closed" };
+        const materials = state.cards.filter(card => card.slot !== null && summonCards.get(card.card)?.itemFields.Level === 12)
+          .sort((a, b) => a.slot! - b.slot!).slice(0, 5);
+        if (materials.length !== 5) return { ok: false, reason: "materials" };
+        state.cards = state.cards.filter(card => !materials.includes(card));
+      }
+      creditTask(state,"winter",7);
       return { ok: true, createdId: deliverCard(state, chain.targetedCard) };
     }
     case "cancel-construction": {
@@ -11494,7 +15259,7 @@ function* moveWorker(state: Match): Generator<void> {
 function groundAllies(state: Match) {
   return [
     ...state.structures.map(({ id, x, y, radius }) => ({ id, x, y, radius, layer: "ground" as const })),
-    ...(state.summons ?? []).filter(unit => unit.summon?.independent || unit.bear || treantTemplates.has(unit.templateId))
+    ...(state.summons ?? []).filter(unit => unit.summon?.independent || unit.summon?.mobileLayer === "ground" || unit.bear || treantTemplates.has(unit.templateId))
       .map(({ id, x, y, radius, templateId }) => ({ id, x, y, radius: unitBalance.get(templateId)?.collision ?? radius, layer: "ground" as const })),
   ];
 }
@@ -11529,6 +15294,8 @@ function* publishEnemyRoutes(state: Match, corner?: Enemy): Generator<void> {
   const enemies = corner ? [corner] : [...state.enemies].sort((left, right) => left.id - right.id);
   refreshShadowWind(state, enemies);
   refreshUpheavalSlows(state, enemies);
+  refreshGhostWalk(state, enemies);
+  refreshIceWallSlows(state, enemies);
   yield;
   const waiting = new Set<number>();
   for (const enemy of enemies) {
@@ -11545,7 +15312,7 @@ function* publishEnemyRoutes(state: Match, corner?: Enemy): Generator<void> {
     const phasing = new Set(state.enemies.filter(enemy => enemyIsInvisible(enemy, now)).map(enemy => enemy.id));
     const solidEnemies = state.enemies.filter(enemy => !phasing.has(enemy.id));
     const obstacles = ground ? [...solidEnemies, ...groundAllies(state)] : solidEnemies;
-    const blocked = ground ? state.structures.filter(tower => footprintTowers.has(tower.templateId)).map(buildFootprint) : [];
+    const blocked = ground ? pathingFootprints(state) : [];
     const candidates = movementCandidates(obstacles);
     const byId = new Map(obstacles.map(unit => [unit.id, unit]));
     const published = new Map<number, { enemy: Enemy; span: RouteSpan }>();
@@ -11611,7 +15378,8 @@ function* publishEnemyRoutes(state: Match, corner?: Enemy): Generator<void> {
       span.timerId = scheduleEvent(state.queue, span.untilUs - now, { type: "move-route", enemyId: enemy.id });
     }
     enemy.routeSpan = span;
-    if (!blocked && (state.shadowWindAuras || state.upheavalAuras)) scheduleSlowAuraBoundary(state, enemy, span);
+    if (!blocked && (state.shadowWindAuras || state.upheavalAuras || state.iceWalls || state.structures.some(tower=>tower.ghostWalk)))
+      scheduleSlowAuraBoundary(state, enemy, span);
   }
   if (corner) {
     rescheduleSweepContact(state, corner);
@@ -11641,9 +15409,10 @@ function routeNeedsPublication(state: Match, enemy: Enemy) {
 function routeObstacleKey(state: Match) {
   let key = "";
   for (const tower of state.structures) key += `${tower.id}:${tower.templateId}:${tower.x}:${tower.y}:${tower.radius};`;
-  for (const unit of state.summons ?? []) if (unit.summon?.independent || unit.bear) {
+  for (const unit of state.summons ?? []) if (unit.summon?.independent || unit.summon?.mobileLayer === "ground" || unit.bear) {
     key += `${unit.id}:${unit.templateId}:${unit.x}:${unit.y}:${unit.radius};`;
   }
+  for (const barrier of state.iceBarriers ?? []) key += `ice:${barrier.id};`;
   return key;
 }
 
@@ -11670,23 +15439,25 @@ function moveWolf(state: Match, wolf: Construction) {
     delete wolf.wolfOrder;
     return;
   }
-  if (target && weapon && inWeaponRange(wolf, target, weapon, 0, false, state.queue.nowUs)) return;
+  if (target && weapon && inWeaponRange(wolf, target, weapon, weaponRange(weapon, towerGear(state, wolf), wolf), false, state.queue.nowUs)) return;
   let goal: Point;
   if (order.type === "move") {
     goal = order.point;
   } else {
     const direction = spellDirection(target!, wolf);
-    const reach = Math.min(weapon!.max, weapon!.acquire) - gridSize;
+    const reach = Math.min(wolf.summon?.range ?? weapon!.max, weapon!.acquire) - gridSize;
     goal = { x: target!.x + direction.dx * reach, y: target!.y + direction.dy * reach };
   }
-  const speed = (unitBalance.get(wolf.templateId)?.spd ?? 320) *
+  const speed = ((unitBalance.get(wolf.templateId)?.spd ?? 320)+(towerGear(state,wolf).some(item=>item.itemId==="i236")?20:0)) *
     (wolf.untouchable && wolf.untouchable.untilUs >= state.queue.nowUs ? wolf.untouchable.movement : 1) *
     ((wolf.armorFrostUntilUs ?? -1) >= state.queue.nowUs ? .5 : 1) *
+    ((wolf.abyssDegenerationUntilUs ?? 0)>state.queue.nowUs ? .8 : 1) *
     (hasEnduranceAura(state, wolf) ? 1.1 : 1);
-  const unit: Mobile = { ...wolf, radius: unitBalance.get(wolf.templateId)?.collision ?? wolf.radius, speed,
-    waypoint: 0, previousWaypoint: null, layer: "ground", initialOverlaps: wolf.spawnOverlaps ?? [] };
+  const layer = wolf.summon?.mobile ? wolf.summon.mobileLayer ?? "fly" : "ground";
+  const unit: Mobile = { ...wolf, radius: layer === "fly" ? 0 : unitBalance.get(wolf.templateId)?.collision ?? wolf.radius, speed,
+    waypoint: 0, previousWaypoint: null, layer, initialOverlaps: wolf.spawnOverlaps ?? [] };
   const occupants = wolfOccupants(state).filter(other => other.id !== target?.id);
-  const blocked = state.structures.filter(tower => footprintTowers.has(tower.templateId)).map(buildFootprint);
+  const blocked = pathingFootprints(state);
   const sweep = movementSweep(unit, occupants, blocked);
   const end = order.path.at(-1);
   if (!end || !sweep(unit, order.path[0]) ||
@@ -11795,12 +15566,969 @@ export function drain(state: Match, eventLimit: number, shouldYield?: () => bool
 function* dispatchEvent(state: Match, event: MatchEvent, timerId: number): Generator<void, void | false> {
     syncEnemyRoutes(state);
     const terrain = state.movementAnchorUs !== undefined && state.enemies.some(enemy => enemy.layer === "ground") &&
-      (event.type === "command" || event.type === "hero-spell" || event.type === "tower-spell" || event.type === "equipment-teleport" ||
+      (event.type === "ice-shards" || event.type === "ice-barrier" || event.type === "command" || event.type === "hero-spell" || event.type === "tower-spell" || event.type === "equipment-teleport" ||
        event.type === "wisp-relocate" || event.type === "scepter-swap" || event.type === "summon-expire" || event.type === "bear-cast" ||
-       event.type === "doom-blink" || event.type === "finish-construction" || event.type === "sleight-of-fist") ? routeObstacleKey(state) : undefined;
+       event.type === "queen-blink" || event.type === "doom-blink" || event.type === "finish-construction" || event.type === "sleight-of-fist") ? routeObstacleKey(state) : undefined;
     let refreshRoutes = false;
     let routeCorner: Enemy | undefined;
     switch (event.type) {
+      case "lumber-mill-income":
+        state.lumber += Math.floor(Math.min(20, 1 + state.lumberMill!.research) * 1.5);
+        break;
+      case "lumber-mill-upgraded":
+        state.lumberMill!.research++;
+        delete state.lumberMill!.readyUs;
+        break;
+      case "abyss-enemy-channel": {
+        const enemy = state.enemies.find(unit => unit.id === event.enemyId);
+        if (!enemy || enemy.spellCastingUntilUs !== event.untilUs) break;
+        delete enemy.spellCastingUntilUs;
+        if (event.skill === "N550") {
+          enemy.hp = Math.min(enemy.maxHp ?? enemy.hp, enemy.hp + (enemy.maxHp ?? enemy.hp) / 4);
+          const effect = recordBattleAnimation(state, enemy, "abyss-purification", "model-effect");
+          effect.enemyId = enemy.id;
+          effect.durationUs = us(1);
+        } else {
+          stunNearbyTowers(state, enemy, 1200, 12, 10);
+          recordBattleAnimation(state, enemy, "abyss-repulse", "model-effect").durationUs = us(1);
+        }
+        break;
+      }
+      case "abyss-blast": {
+        if (event.stage === 0) {
+          recordBattleAnimation(state, event.point, event.kind === "pugna" ? "abyss-pugna-blast" : "abyss-meteor", "model-effect").durationUs = us(1);
+          scheduleEvent(state.queue, us(event.kind === "pugna" ? .5 : .8), { ...event, stage: 1 });
+        } else {
+          const radius = event.kind === "sun" ? 100 : event.kind === "pugna" ? 700 : 400;
+          stunNearbyTowers(state, event.point, radius, event.kind === "pugna" ? 7 : 12, event.kind === "pugna" ? 5 : 10);
+          if (event.kind!=="pugna") for (const tower of [...state.structures,...(state.summons ?? [])]) {
+            if (!tower.abyssHidden && !towerSpellImmune(tower,state.queue.nowUs) && (tower.x-event.point.x)**2+(tower.y-event.point.y)**2<=radius**2)
+              tower.abyssStunUntilUs=state.queue.nowUs+us(tower.hero?10:12);
+          }
+          if (event.kind === "sun") recordBattleAnimation(state, event.point, "abyss-sun", "model-effect").durationUs = us(1);
+        }
+        break;
+      }
+      case "abyss-drain": {
+        const enemy = state.enemies.find(unit => unit.id === event.enemyId);
+        const ward = state.enemies.find(unit => unit.id === event.targetId);
+        if (!enemy || !ward || enemy.hp <= 0 || ward.hp <= 0) break;
+        enemy.hp = Math.min(enemy.maxHp ?? enemy.hp, enemy.hp + (enemy.maxHp ?? enemy.hp) * .002);
+        recordBattleAnimation(state, enemy, "DRAL", "spell-link", ward).durationUs = us(.1);
+        if (event.remaining > 1) scheduleEvent(state.queue, us(.1), { ...event, remaining: event.remaining - 1 });
+        break;
+      }
+      case "abyss-storm": {
+        const enemy = state.enemies.find(unit => unit.id === event.enemyId);
+        if (!enemy || enemy.abyssStormToken !== event.token || event.step > 80) break;
+        const elapsed = event.elapsed + .1;
+        let interval = event.interval;
+        if (elapsed >= interval) {
+          warnAbyssSun(state, {
+            x: enemy.x + 1 + Math.floor(roll(state) * 2400) - 1200,
+            y: enemy.y + 1 + Math.floor(roll(state) * 2400) - 1200,
+          }, abyssSkillRank(state, "N564"));
+          interval = Math.max(.1, interval - .2);
+        }
+        scheduleEvent(state.queue, us(.1), { ...event, step: event.step + 1, elapsed: elapsed >= event.interval ? 0 : elapsed, interval });
+        break;
+      }
+      case "abyss-swarm": {
+        const enemy = state.enemies.find(unit => unit.id === event.enemyId);
+        if (!enemy || enemy.dragonSwarm?.token !== event.token) break;
+        const stats = unitBalance.get("mb01")!;
+        const dragon = spawn(state, {
+          unitId: "mb01", hp: (enemy.maxHp ?? enemy.hp) * .1, mana: stats.manaN ?? 0,
+          armor: stats.def ?? 0, layer: "fly", radius: stats.collision!, speed: stats.spd!,
+          points: 0, wave: 55, abilities: enemyTemplateAbilities("mb01"), swarmOwnerId: enemy.id,
+        }, false, enemy);
+        enemy.dragonSwarm.ids.push(dragon.id);
+        if (event.step < event.count) scheduleEvent(state.queue, us(.1), { ...event, step: event.step + 1 });
+        break;
+      }
+      case "abyss-swarm-return": {
+        const enemy = state.enemies.find(unit => unit.id === event.enemyId);
+        if (!enemy || enemy.dragonSwarm?.token !== event.token) break;
+        if (event.remove) {
+          const ids = enemy.dragonSwarm.ids;
+          state.enemies = state.enemies.filter(unit => !ids.includes(unit.id));
+          delete enemy.dragonSwarm;
+        } else {
+          enemy.dragonSwarm.returning = true;
+          scheduleEvent(state.queue, us(1), { ...event, remove: true });
+        }
+        break;
+      }
+      case "abyss-guard-end": {
+        const enemy = state.enemies.find(unit => unit.id === event.enemyId);
+        if (enemy?.abyssGuard?.untilUs === event.untilUs) delete enemy.abyssGuard;
+        break;
+      }
+      case "abyss-unit-debuff-end": {
+        const tower = firingUnit(state, event.towerId);
+        const field = event.kind === "wing" ? "abyssWingUntilUs" : "abyssBanishUntilUs";
+        if (tower?.[field] === event.untilUs) delete tower[field];
+        break;
+      }
+      case "abyss-prepare":prepareAbyss(state);break;
+      case "abyss-fight":beginAbyssFight(state);break;
+      case "abyss-birth":spawnAbyssBoss(state);break;
+      case "abyss-timeout":endAbyssRound(state,false);break;
+      case "abyss-rebirth":spawnAbyssBoss(state,event.point);break;
+      case "abyss-chicken": {
+        const boss=state.enemies.find(unit=>unit.id===state.abyss?.bossId && unit.unitId==="ma01");
+        if (!boss) {cancelEvent(state.queue,timerId);break;}
+        clearEnemyDebuffs(state,boss);delete boss.stunUntilUs;delete boss.timePause;
+        break;
+      }
+      case "abyss-contact": {
+        const abyss=state.abyss,boss=state.enemies.find(unit=>unit.id===abyss?.bossId),hero=firingUnit(state,abyss?.heroId ?? -1);
+        if (!boss || !hero || abyss?.phase!=="fighting") {cancelEvent(state.queue,timerId);break;}
+        if ((boss.x-hero.x)**2+(boss.y-hero.y)**2<1200**2)
+          damageEnemy(state,hero,hero.templateId,boss,physicalDamage(1,"hero",armorAt(state,boss),!!boss.welfare),"physical","abyss-contact");
+        break;
+      }
+      case "endless-start":
+        state.overdraftOpen=false;state.activeOverdraft=0;
+        delete state.talent;state.luckLevel=0;
+        nextEndlessWave(state);break;
+      case "endless-choice-end":selectEndlessWave(state,1);break;
+      case "endless-shop-close":state.mysteryShopOpen=false;break;
+      case "sword-armor-end": {
+        const enemy=state.enemies.find(unit=>unit.id===event.enemyId);
+        if (enemy?.swordArmor?.untilUs===event.untilUs) delete enemy.swordArmor;
+        break;
+      }
+      case "giant-ring": {
+        const tower=firingUnit(state,event.towerId);
+        if (!tower || !towerGear(state,tower).some(item=>item.itemId==="i007" || item.itemId==="i454")) break;
+        const primary: unknown=unitBalance.get(tower.templateId)?.Primary;
+        const attributes=combatAttributes(state,tower);
+        const amount=primary==="STR" || primary==="AGI" || primary==="INT" ? Math.floor(attributes[primary]*3) : 0;
+        for (const enemy of [...state.enemies]) if (targetable(enemy,["ground","air","structure"],state.queue.nowUs) &&
+            (enemy.x-tower.x)**2+(enemy.y-tower.y)**2<=300**2)
+          damageEnemy(state,tower,tower.templateId,enemy,physicalDamage(amount,"hero",armorAt(state,enemy),!!enemy.welfare),"physical","giant-ring");
+        recordBattleAnimation(state,tower,"giant-ring","model-effect").durationUs=us(.5);
+        tower.giantRingTimer=scheduleEvent(state.queue,us(3),event);
+        break;
+      }
+      case "templar-buff-end": {
+        const tower=firingUnit(state,event.towerId);
+        if (!tower) break;
+        if (event.skillId==="A383" && tower.refraction?.untilUs===event.untilUs) delete tower.refraction;
+        if (event.skillId==="A384" && tower.psiBladesUntilUs===event.untilUs) {delete tower.psiBladesUntilUs;weaponRatesDirty.add(state);}
+        break;
+      }
+      case "death-coil": {
+        const tower=firingUnit(state,event.towerId);
+        for (const id of event.targets) {
+          const enemy=state.enemies.find(enemy=>enemy.id===id);
+          if (enemy && enemy.hp>0) damageEnemy(state,tower,event.source.templateId,enemy,
+            physicalDamage(event.damage,"hero",armorAt(state,enemy),!!enemy.welfare),"physical","A394",event.source);
+        }
+        if (event.step<5) scheduleEvent(state.queue,us(.5),{...event,step:event.step+1});
+        break;
+      }
+      case "aphotic-end": {
+        const tower=firingUnit(state,event.towerId);
+        if (tower?.aphotic?.untilUs===event.untilUs) {delete tower.aphotic;weaponRatesDirty.add(state);}
+        break;
+      }
+      case "elder-stomp": {
+        const tower=firingUnit(state,event.towerId);
+        for (const id of event.targets) {
+          const enemy=state.enemies.find(enemy=>enemy.id===id);
+          if (enemy && enemy.hp>0) damageEnemy(state,tower,event.source.templateId,enemy,
+            physicalDamage(event.damage,"hero",armorAt(state,enemy),!!enemy.welfare),"physical","A390",event.source);
+        }
+        const caster=firingUnit(state,event.source.id);
+        if (caster) for (const enemy of state.enemies) if (organicPhysicalTarget(state,enemy,["ground"]) && !magicImmune(enemy) &&
+            (enemy.x-caster.x)**2+(enemy.y-caster.y)**2<=600**2) {
+          damageEnemy(state,tower,"q025",enemy,.8,"magic","T593",{x:caster.x,y:caster.y,id:state.nextId++});
+          if (enemy.hp>0) stunEnemy(state,enemy,us(2));
+        }
+        break;
+      }
+      case "elder-spirit-cast": {
+        const spirit=firingUnit(state,event.unitId);
+        if (!spirit) break;
+        if (event.skillId==="A390") elderStomp(state,spirit);
+        else {
+          const enemy=state.enemies.find(enemy=>enemy.hp>0 && (enemy.x-spirit.x)**2+(enemy.y-spirit.y)**2<=1200**2);
+          if (enemy) elderSplitter(state,spirit,enemy);
+        }
+        break;
+      }
+      case "nethertoxin": {
+        const tower=firingUnit(state,event.towerId);
+        const rank=tower?.hero?.ranks.A398 ?? 0;
+        if (!tower || !rank) break;
+        const damage=(tower.hero!.natural.AGI+500)*(rank+1);
+        for (const enemy of [...state.enemies]) if (organicPhysicalTarget(state,enemy,["ground","air"]) &&
+            (enemy.x-event.point.x)**2+(enemy.y-event.point.y)**2<=600**2)
+          damageEnemy(state,tower,tower.templateId,enemy,damage,"divine","A398");
+        if (event.step<5) scheduleEvent(state.queue,us(1),{...event,step:event.step+1});
+        break;
+      }
+      case "roulette-spin": {
+        const roulette=state.roulette!;
+        const spin=roulette.spin!;
+        if (spin.step>spin.max) {
+          const reward=roulette.offers[roulette.position-1];
+          if (reward.kind==="item") deliverItem(state,reward.itemId!,reward.itemId==="i329"?reward.amount:undefined);
+          else if (reward.kind==="gold") state.gold+=reward.amount;
+          else if (reward.kind==="lumber") state.lumber+=reward.amount;
+          else state.eventScore=(state.eventScore ?? 0)+reward.amount;
+          delete roulette.spin;
+          roulette.tier++;
+          refreshRoulette(state);
+          creditTask(state,"springWar",7);
+        } else {
+          spin.step++;
+          const speed=spin.step>120?8:spin.step>100?6:spin.step>80?4:spin.step>60?3:spin.step>40?2:1;
+          if (spin.step%speed===0) roulette.position=roulette.position%10+1;
+          spin.timerId=scheduleEvent(state.queue,us(.03),event);
+        }
+        break;
+      }
+      case "feather-arrow": {
+        const enemy=state.enemies.find(unit=>unit.id===event.targetId);
+        if (!enemy || enemy.hp<=0 || !trackingProjectileArrived(state,event,enemy)) break;
+        const tower=firingUnit(state,event.towerId);
+        if (tower) damageEnemy(state,tower,"q110",enemy,weaponAttackAndBonus(state,tower),"divine","i355",{...event.source,id:event.sourceId});
+        break;
+      }
+      case "endless-next":nextEndlessWave(state);break;
+      case "endless-spawn":spawnEndless(state);state.batch++;break;
+      case "endless-stop":
+        if (state.spawner!==null) cancelEvent(state.queue,state.spawner);
+        state.spawner=null;break;
+      case "whirling-end": {
+        const enemy=state.enemies.find(unit=>unit.id===event.enemyId),mark=enemy?.whirling?.[event.towerId];
+        if (!enemy || mark?.token!==event.token) break;
+        enemy.maxHp=(enemy.maxHp ?? enemy.hp)+mark.amount;enemy.hp+=mark.amount;delete enemy.whirling![event.towerId];
+        if (!Object.keys(enemy.whirling!).length) delete enemy.whirling;
+        break;
+      }
+      case "timber-overload-end": {
+        const tower=firingUnit(state,event.towerId);
+        if (tower?.timberOverloadUntilUs===event.untilUs) delete tower.timberOverloadUntilUs;
+        break;
+      }
+      case "chakram": {
+        const tower=firingUnit(state,event.towerId),wheel=tower?.chakram;
+        if (!tower || wheel?.timerId!==timerId) {cancelEvent(state.queue,timerId);break;}
+        wheel.step++;wheel.idle++;
+        if (wheel.step%25===0) {
+          let hit=false;
+          for (const enemy of [...state.enemies]) {
+            if (state.phase!=="running") return false;
+            if (enemy.hp<=0 || (enemy.x-wheel.x)**2+(enemy.y-wheel.y)**2>300**2) continue;
+            hit=true;
+            damageEnemy(state,tower,tower.templateId,enemy,physicalDamage(wheel.damage,"hero",armorAt(state,enemy),!!enemy.welfare),"physical","A376");
+            if (state.enemies.includes(enemy) && !magicImmune(enemy)) enemy.chakramSlow={factor:1-[.2,.25,.3,.35,.4,.5][wheel.rank-1],untilUs:state.queue.nowUs+us(3)};
+            const effect=recordBattleAnimation(state,enemy,"timber-hit","model-effect");effect.enemyId=enemy.id;effect.attachment="chest";effect.durationUs=us(1);
+          }
+          cutNatureTrees(state,tower,wheel,300);
+          if (hit) wheel.idle=0;
+        }
+        const distance=Math.hypot(wheel.x-tower.x,wheel.y-tower.y);
+        if (!wheel.returning) {
+          if (--wheel.remaining>0) {wheel.x+=wheel.dx;wheel.y+=wheel.dy;}
+          syncMana(state,tower);tower.mana=Math.max(0,tower.mana!-(5+5*wheel.rank)*.02);
+          if (tower.mana<=0 || distance>2000 || wheel.idle>=150 && tower.autoModes?.A376!==false) wheel.returning=true;
+        } else if (distance>30) {
+          wheel.x-=30*(wheel.x-tower.x)/distance;wheel.y-=30*(wheel.y-tower.y)/distance;
+        } else {
+          cancelEvent(state.queue,timerId);delete tower.chakram;delete tower.hero!.ranks.A378;
+          let cooldown=Math.max(0,8-(state.queue.nowUs-wheel.startedUs)/1e6);
+          if ((tower.timberOverloadUntilUs ?? 0)>state.queue.nowUs) cooldown=Math.ceil(cooldown*.8);
+          (tower.heroSpellReady??={}).A376=state.queue.nowUs+us(cooldown);
+        }
+        break;
+      }
+      case "nature-tree-end": {
+        if (state.natureTrees?.[event.id]) {
+          recordBattleAnimation(state,state.natureTrees[event.id],"q143","death");delete state.natureTrees[event.id];
+          if (!Object.keys(state.natureTrees).length) delete state.natureTrees;
+        }
+        break;
+      }
+      case "nature-aura-end": {
+        const tower=firingUnit(state,event.towerId);
+        if (!tower?.natureAuraUntilUs) break;
+        if (tower.natureAuraUntilUs<=state.queue.nowUs) delete tower.natureAuraUntilUs;
+        else scheduleEvent(state.queue,tower.natureAuraUntilUs-state.queue.nowUs,event);
+        break;
+      }
+      case "tree-cut-end": {
+        const tower=firingUnit(state,event.towerId);
+        if (tower?.treeCut?.untilUs===event.untilUs) delete tower.treeCut;
+        break;
+      }
+      case "living-armor-end": {
+        const tower=firingUnit(state,event.towerId);
+        if (tower?.livingArmor) {delete tower.livingArmor[event.token];if (!Object.keys(tower.livingArmor).length) delete tower.livingArmor;}
+        break;
+      }
+      case "overgrowth-tick": {
+        const tower=firingUnit(state,event.towerId);
+        for (const enemy of [...state.enemies]) {
+          if (state.phase!=="running") return false;
+          if (event.targets.includes(enemy.id) && (enemy.overgrowthUntilUs ?? 0)>state.queue.nowUs && !magicImmune(enemy))
+            damageEnemy(state,tower,"q200",enemy,.8,"magic","T351");
+        }
+        if (event.step<5) scheduleEvent(state.queue,us(1),{...event,step:event.step+1});
+        else if (tower?.overgrowthToken===event.token) {
+          for (const enemy of [...state.enemies]) {
+            if (state.phase!=="running") return false;
+            if ((enemy.x-tower.x)**2+(enemy.y-tower.y)**2<=10000**2)
+              damageEnemy(state,tower,tower.templateId,enemy,physicalDamage(1,"hero",armorAt(state,enemy),!!enemy.welfare),"physical","A382");
+          }
+        }
+        break;
+      }
+      case "demon-form-end": {
+        const tower=firingUnit(state,event.towerId);
+        if (tower?.demonForm?.untilUs!==event.untilUs) break;
+        syncTowerLife(state,tower);
+        tower.templateId=tower.demonForm.skin?"G335":"H084"; delete tower.demonForm;
+        syncTowerLife(state,tower);
+        const skillId=tower.templateId==="G335"?"A388":"A373";
+        captureChakra(state,tower,skillId);
+        triggerSpellEquipment(state,tower,skillId);
+        delete tower.hero!.ranks.I424;
+        recordBattleAnimation(state,tower,"terror-morph","model-effect").durationUs=us(1);
+        morphSpiritImages(state,tower,false);
+        scheduleEvent(state.queue,us(.1),{type:"hero-spell-end",towerId:tower.id,skillId});
+        weaponRatesDirty.add(state);
+        break;
+      }
+      case "demon-image-sync": {
+        const tower=firingUnit(state,event.towerId);
+        if (tower) refreshSpiritImages(state,tower,false);
+        break;
+      }
+      case "napalm-end": {
+        const enemy=state.enemies.find(unit=>unit.id===event.enemyId);
+        if (enemy?.napalm?.[event.sourceId]?.timerId===timerId) {
+          delete enemy.napalm[event.sourceId];
+          if (!Object.keys(enemy.napalm).length) delete enemy.napalm;
+        }
+        break;
+      }
+      case "flamebreak": {
+        const tower=firingUnit(state,event.towerId), flight=tower?.flamebreak;
+        if (!tower || flight?.timerId!==timerId) { cancelEvent(state.queue,timerId); break; }
+        flight.x+=flight.dx; flight.y+=flight.dy; flight.height=Math.max(0,flight.height-300/flight.total);
+        if (--flight.remaining>0) break;
+        cancelEvent(state.queue,timerId); delete tower.flamebreak;
+        recordBattleAnimation(state,flight,"q141","death");
+        const source={x:flight.x,y:flight.y,id:state.nextId++}, rank=tower.hero!.ranks.A369;
+        for (const enemy of [...state.enemies]) {
+          if (state.phase!=="running") return false;
+          if (enemy.hp<=0 || (enemy.x-flight.x)**2+(enemy.y-flight.y)**2>500**2) continue;
+          stunEnemy(state,enemy,us(1));
+          damageEnemy(state,tower,"q200",enemy,250*rank*.8,"magic","A369",source);
+          if (!state.enemies.includes(enemy)) continue;
+          if (enemy.batBurn) cancelEvent(state.queue,enemy.batBurn.timerId);
+          enemy.batBurn={timerId:scheduleEvent(state.queue,us(1),{type:"bat-burn",towerId:tower.id,targetId:enemy.id,source,remaining:rank+3})};
+          const effect=recordBattleAnimation(state,enemy,"bat-burn","model-effect");
+          effect.enemyId=enemy.id; effect.attachment="chest"; effect.durationUs=us(rank+3);
+        }
+        break;
+      }
+      case "bat-burn": {
+        const enemy=state.enemies.find(unit=>unit.id===event.targetId);
+        if (enemy?.batBurn?.timerId!==timerId) break;
+        damageEnemy(state,firingUnit(state,event.towerId),"q200",enemy,200*.8,"magic","A369",event.source);
+        if (enemy.batBurn?.timerId===timerId) {
+          if (event.remaining>1 && state.enemies.includes(enemy))
+            enemy.batBurn.timerId=scheduleEvent(state.queue,us(1),{...event,remaining:event.remaining-1});
+          else delete enemy.batBurn;
+        }
+        break;
+      }
+      case "firefly-intro": {
+        const tower=firingUnit(state,event.towerId), intro=tower?.fireflyIntro;
+        if (!tower || intro?.timerId!==timerId) { cancelEvent(state.queue,timerId); break; }
+        if (++intro.step>=55) {
+          const angle=-intro.step*3*Math.PI/180;
+          recordBattleAnimation(state,{x:tower.x+800*Math.cos(angle),y:tower.y+800*Math.sin(angle)},"bat-explosion","model-effect").durationUs=us(.5);
+          cancelEvent(state.queue,timerId); delete tower.fireflyIntro;
+        }
+        break;
+      }
+      case "firefly-start": {
+        const tower=firingUnit(state,event.towerId);
+        if (!tower) break;
+        const id=state.nextId++;
+        (state.fireflyZones??={})[id]={x:tower.x,y:tower.y,towerId:tower.id,rank:event.rank,pulses:0,carrierId:state.nextId++};
+        scheduleEvent(state.queue,us(1),{type:"firefly-pulse",id},us(1));
+        for (let j=1;j<=9;j++) for (let copy=0;copy<3;copy++) {
+          const angle=j*40*Math.PI/180;
+          const effect=recordBattleAnimation(state,{x:tower.x+800*Math.cos(angle),y:tower.y+800*Math.sin(angle)},"q118","model-effect");
+          effect.durationUs=us(15); effect.instanceId=state.nextId++;
+        }
+        break;
+      }
+      case "firefly-pulse": {
+        const zone=state.fireflyZones?.[event.id];
+        if (!zone) { cancelEvent(state.queue,timerId); break; }
+        for (const enemy of [...state.enemies]) {
+          if (state.phase!=="running") return false;
+          if (enemy.hp<=0 || (enemy.x-zone.x)**2+(enemy.y-zone.y)**2>800**2) continue;
+          damageEnemy(state,firingUnit(state,zone.towerId),"q200",enemy,400*zone.rank*.8,"magic","A370",{x:zone.x,y:zone.y,id:zone.carrierId});
+        }
+        if (++zone.pulses>=15) {
+          cancelEvent(state.queue,timerId); delete state.fireflyZones![event.id];
+          if (!Object.keys(state.fireflyZones!).length) delete state.fireflyZones;
+        }
+        break;
+      }
+      case "cold-feet": {
+        const tower = firingUnit(state, event.towerId);
+        if (!tower) break;
+        const rank = tower.hero?.ranks.A363 ?? 0;
+        const raw = .5 * rank * combatAttributes(state, tower).INT + 200 * rank + 400;
+        for (const enemy of [...state.enemies]) {
+          if (state.phase !== "running") return false;
+          if (enemy.hp <= 0 || !event.targets.includes(enemy.id) || (enemy.x - tower.x) ** 2 + (enemy.y - tower.y) ** 2 > 800 ** 2) continue;
+          damageEnemy(state, tower, tower.templateId, enemy, raw * .8, "magic", "A363");
+          if (event.step === 4) {
+            if (enemy.hp > 0 && !magicImmune(enemy) && !consumeEnemySpellShield(state, enemy)) {
+              stunEnemy(state, enemy, us(3));
+              const effect = recordBattleAnimation(state, enemy, tower.templateId === "G331" ? "cold-feet-stun-skin" : "cold-feet-stun", "model-effect");
+              effect.enemyId = enemy.id; effect.durationUs = us(3);
+            }
+          } else {
+            const effect = recordBattleAnimation(state, enemy, tower.templateId === "G331" ? "cold-feet-skin" : "cold-feet", "model-effect");
+            effect.enemyId = enemy.id; effect.attachment = "head"; effect.durationUs = us(.9);
+          }
+        }
+        if (event.step < 4) scheduleEvent(state.queue, us(1), { ...event, step: event.step + 1 });
+        break;
+      }
+      case "chilling-touch-end": {
+        const tower = firingUnit(state, event.towerId);
+        if (tower?.chillingTouch?.untilUs === event.untilUs) delete tower.chillingTouch;
+        break;
+      }
+      case "ice-vortex": {
+        const tower = firingUnit(state, event.towerId);
+        if (!tower || tower.iceVortexTimer !== timerId) { cancelEvent(state.queue, timerId); break; }
+        if (!hasScepter(state, tower) || !tower.hero?.ranks.A364) { reconcileIceVortex(state, tower); break; }
+        for (const enemy of state.enemies) {
+          if (enemy.hp <= 0 || magicImmune(enemy) || (enemy.x - tower.x) ** 2 + (enemy.y - tower.y) ** 2 > 800 ** 2) continue;
+          const first = enemy.iceVortex === undefined;
+          (enemy.iceVortex ??= {})[tower.id] = { rank: tower.hero.ranks.A364, untilUs: state.queue.nowUs + us(3) };
+          if (first) scheduleEvent(state.queue, us(3), { type: "ice-vortex-end", enemyId: enemy.id });
+        }
+        break;
+      }
+      case "ice-vortex-end": {
+        const enemy = state.enemies.find(enemy => enemy.id === event.enemyId);
+        if (!enemy?.iceVortex) break;
+        for (const [id, buff] of Object.entries(enemy.iceVortex)) if (buff.untilUs <= state.queue.nowUs) delete enemy.iceVortex[Number(id)];
+        const remaining = Object.values(enemy.iceVortex);
+        if (!remaining.length) delete enemy.iceVortex;
+        else scheduleEvent(state.queue, Math.min(...remaining.map(buff => buff.untilUs)) - state.queue.nowUs, event);
+        break;
+      }
+      case "ice-blast-flight": {
+        const tower = firingUnit(state, event.towerId);
+        if (!tower) break;
+        const travelUs = Math.round(event.travelUs * .6);
+        recordBattleAnimation(state, tower, "ice-blast-second", "model-effect", event.point).durationUs = Math.max(1, travelUs);
+        scheduleEvent(state.queue, travelUs, { type: "ice-blast-impact", towerId: tower.id, point: event.point, distance: event.distance });
+        break;
+      }
+      case "ice-blast-impact": {
+        const tower = firingUnit(state, event.towerId);
+        if (!tower) break;
+        const tier = Math.min(4, Math.floor(event.distance / 1000));
+        const radius = 400 + tier * 100, rank = tower.hero?.ranks.A367 ?? 0;
+        const victims = state.enemies.filter(enemy => enemy.hp > 0 &&
+          (enemy.x - event.point.x) ** 2 + (enemy.y - event.point.y) ** 2 <= radius ** 2);
+        const threshold = .01 * (rank + 1) + combatAttributes(state, tower).INT / 40000;
+        for (const enemy of victims) {
+          if (state.phase !== "running") return false;
+          const effect = recordBattleAnimation(state, enemy, "ice-blast-plasma", "model-effect");
+          effect.enemyId = enemy.id; effect.attachment = "chest"; effect.durationUs = us(8);
+          damageEnemy(state, tower, tower.templateId, enemy, (500 + 500 * rank) * .8, "magic", "A367");
+        }
+        recordBattleAnimation(state, event.point, `ice-blast-boom-${tier}`, "model-effect").durationUs = us(.01);
+        scheduleEvent(state.queue, us(1), { type: "ice-blast-tick", towerId: tower.id, targets: victims.map(enemy => enemy.id),
+          damage: 60 + 40 * rank, threshold, step: 1 });
+        break;
+      }
+      case "ice-blast-tick": {
+        const tower = firingUnit(state, event.towerId);
+        if (!tower) break;
+        for (const enemy of [...state.enemies]) {
+          if (state.phase !== "running") return false;
+          if (enemy.hp <= 0 || !event.targets.includes(enemy.id)) continue;
+          const threshold = event.threshold * (enemy.unitId === "mBOS" || /^m(?:5[0-9]|60)[1-3]$/.test(enemy.unitId) ? .5 : 1);
+          if (enemy.hp < (enemy.maxHp ?? enemy.hp) * threshold) damageEnemy(state, tower, "q025", enemy, 10_000_000, "divine", "A367",
+            { x: tower.x, y: tower.y, id: state.nextId++ });
+          else damageEnemy(state, tower, tower.templateId, enemy, event.damage * .8, "magic", "A367");
+        }
+        if (event.step < 8) scheduleEvent(state.queue, us(1), { ...event, step: event.step + 1 });
+        break;
+      }
+      case "ghoul-rage-end": {
+        const tower = firingUnit(state, event.towerId);
+        if (tower?.ghoulRage?.untilUs === event.untilUs) delete tower.ghoulRage;
+        break;
+      }
+      case "open-wounds-end": {
+        const enemy = state.enemies.find(enemy => enemy.id === event.enemyId);
+        if (enemy?.openWounds?.untilUs === event.untilUs) delete enemy.openWounds;
+        break;
+      }
+      case "troll-speed-end": {
+        const tower = firingUnit(state, event.towerId);
+        if (tower?.[event.kind]?.[event.token]) {
+          delete tower[event.kind]![event.token];
+          if (!Object.keys(tower[event.kind]!).length) delete tower[event.kind];
+          weaponRatesDirty.add(state);
+        }
+        break;
+      }
+      case "troll-bash": {
+        const enemy = state.enemies.find(enemy => enemy.id === event.enemyId && enemy.hp > 0);
+        if (enemy) stunEnemy(state, enemy, us(nativeControlHero(enemy) ? .4 : 1));
+        break;
+      }
+      case "pudge-hook": {
+        const tower = firingUnit(state, event.towerId);
+        const hook = tower?.pudgeHook;
+        if (!tower || !hook || hook.timerId !== timerId) { cancelEvent(state.queue, timerId); break; }
+        if (!hook.returning) {
+          const prior = hook.segments.at(-1)!;
+          const point = { x: prior.x + 50 * hook.dx, y: prior.y + 50 * hook.dy };
+          hook.segments.push(point); hook.head = point;
+          if (hook.segments.length > 3 && catchHookBoss(state, tower, prior) || hook.segments.length >= 13 + 5 * hook.rank) hook.returning = true;
+        } else {
+          const point = hook.segments.at(-1)!;
+          const length = hook.segments.length;
+          const soul = state.enemies.find(enemy => enemy.id === tower.hookSoulId && enemy.hookSoul);
+          if (soul && length > 3) displaceEnemy(state, soul, { x: point.x - 50 * hook.dx, y: point.y - 50 * hook.dy });
+          else if (soul && length === 3) soul.hookSoul!.linked = true;
+          else if (!soul && length > 5) catchHookBoss(state, tower, point);
+          hook.head = point; hook.segments.pop();
+          if (!hook.segments.length) { cancelEvent(state.queue, timerId); delete tower.pudgeHook; }
+        }
+        break;
+      }
+      case "hook-soul-expire": {
+        const soul = state.enemies.find(enemy => enemy.id === event.enemyId && enemy.hookSoul);
+        if (soul) endHookSoul(state, soul);
+        break;
+      }
+      case "pudge-rot": {
+        const tower = firingUnit(state, event.towerId);
+        if (!tower || tower.rot?.timerId !== timerId) { cancelEvent(state.queue, timerId); break; }
+        const life = syncTowerLife(state, tower);
+        if (life.hp <= .2 * life.maximum) { stopPudgeRot(state, tower); break; }
+        const raw = life.hp * (.04 + .01 * (tower.hero!.ranks.A345 ?? 0));
+        life.hp -= life.maximum * .05;
+        for (const enemy of [...state.enemies]) {
+          if (state.phase !== "running") return false;
+          if (enemy.hp > 0 && (enemy.x - tower.x) ** 2 + (enemy.y - tower.y) ** 2 <= 800 ** 2)
+            damageEnemy(state, tower, tower.templateId, enemy,
+              physicalDamage(raw, "hero", armorAt(state, enemy), !!enemy.welfare), "physical", "A345");
+        }
+        for (let index = 0; index < (tower.templateId === "G328" ? 1 : 4); index++) {
+          const effect = recordBattleAnimation(state, tower, tower.templateId === "G328" ? "pudge-rot-skin" : index < 2 ? "pudge-rot" : "pudge-rot-large", "model-effect");
+          effect.instanceId = state.nextId++; effect.durationUs = us(tower.templateId === "G328" ? 2 : 1.5);
+        }
+        break;
+      }
+      case "pudge-rot-aura": {
+        const tower = firingUnit(state, event.towerId);
+        if (!tower || tower.rot?.auraTimer !== timerId) { cancelEvent(state.queue, timerId); break; }
+        for (const enemy of state.enemies) if (enemy.hp > 0 && !magicImmune(enemy) &&
+          (enemy.x - tower.x) ** 2 + (enemy.y - tower.y) ** 2 <= 800 ** 2) enemy.rotSlowUntilUs = state.queue.nowUs + us(3);
+        break;
+      }
+      case "pudge-regen": {
+        const tower = firingUnit(state, event.towerId);
+        if (!tower || tower.rotRegen?.timerId !== timerId) { cancelEvent(state.queue, timerId); break; }
+        const life = syncTowerLife(state, tower);
+        if (life.hp > 0) life.hp = Math.min(life.maximum, life.hp + .2 * life.maximum);
+        if (++tower.rotRegen.ticks >= 3) { cancelEvent(state.queue, timerId); delete tower.rotRegen; }
+        break;
+      }
+      case "dismember": {
+        const tower = firingUnit(state, event.towerId);
+        if (!tower || tower.dismemberToken !== event.token) break;
+        pulseDismember(state, tower, event.targets, event.damage);
+        if (event.step < 2) scheduleEvent(state.queue, us(1), { ...event, step: event.step + 1 });
+        else delete tower.dismemberToken;
+        break;
+      }
+      case "queen-poison-end": {
+        const enemy = state.enemies.find(enemy => enemy.id === event.enemyId);
+        if (enemy?.queenPoisonUntilUs === event.untilUs) delete enemy.queenPoisonUntilUs;
+        break;
+      }
+      case "sonic-rebate": {
+        const tower = firingUnit(state, event.towerId);
+        if (tower?.heroSpellReady?.A342 !== undefined) tower.heroSpellReady.A342 = state.queue.nowUs +
+          Math.round(Math.max(0, tower.heroSpellReady.A342 - state.queue.nowUs) * .75);
+        break;
+      }
+      case "queen-blink": {
+        const tower = firingUnit(state, event.towerId);
+        if (tower && relocation(state, tower, event.point)) {
+          const effect = recordBattleAnimation(state, tower, "queen-blink", "model-effect");
+          effect.allyId = tower.id; effect.durationUs = us(1);
+        }
+        break;
+      }
+      case "techies-scan": {
+        for (const [key, mine] of Object.entries(state.techiesMines ?? {})) {
+          const id = Number(key), age = state.queue.nowUs - mine.placedUs;
+          if (mine.kind === "stasis" && age >= us(30) || mine.kind !== "stasis" && !firingUnit(state, mine.towerId)) {
+            delete state.techiesMines![id]; continue;
+          }
+          if (mine.kind === "remote" || mine.detonating || age < us(mine.kind === "land" ? .5 : 2)) continue;
+          const radius = mine.kind === "land" ? 200 : 400;
+          if (!state.enemies.some(enemy => enemy.hp > 0 && (enemy.x - mine.x) ** 2 + (enemy.y - mine.y) ** 2 <= radius ** 2)) continue;
+          if (mine.kind === "land") {
+            mine.detonating = true;
+            scheduleEvent(state.queue, us(.3), { type: "land-mine-explode", mineId: id });
+          } else {
+            delete state.techiesMines![id];
+            for (const enemy of state.enemies) {
+              if (enemy.hp > 0 && !magicImmune(enemy) && (enemy.x - mine.x) ** 2 + (enemy.y - mine.y) ** 2 <= 600 ** 2)
+                stunEnemy(state, enemy, us(1.3 + .2 * mine.rank));
+            }
+            recordBattleAnimation(state, mine, "otot", "death");
+          }
+        }
+        if (!Object.keys(state.techiesMines ?? {}).length) {
+          cancelEvent(state.queue, timerId);
+          delete state.techiesScan; delete state.techiesMines;
+        }
+        break;
+      }
+      case "land-mine-explode": detonateTechiesMine(state, event.mineId); break;
+      case "arc-flux": {
+        const tower = firingUnit(state, event.towerId);
+        if (!tower) break;
+        const target = state.enemies.find(enemy => enemy.id === event.targetId);
+        if (target) event.point = { x: target.x, y: target.y };
+        const raw = (2 * combatAttributes(state, tower).AGI + 100) * (tower.hero?.ranks[event.skillId] ?? 0) / 10;
+        for (const enemy of [...state.enemies]) {
+          if (state.phase !== "running") return false;
+          if (enemy.hp > 0 && (enemy.x - event.point.x) ** 2 + (enemy.y - event.point.y) ** 2 <= 400 ** 2)
+            damageEnemy(state, tower, tower.templateId, enemy, raw * .8, "magic", event.skillId);
+        }
+        if (event.step < 50) scheduleEvent(state.queue, us(.1), { ...event, step: event.step + 1 });
+        break;
+      }
+      case "flux-slow-end": {
+        const target = state.enemies.find(enemy => enemy.id === event.enemyId);
+        if (target?.fluxSlowUntilUs === event.untilUs) delete target.fluxSlowUntilUs;
+        break;
+      }
+      case "magnetic-field": {
+        const field = state.magneticFields?.[event.id];
+        const tower = field && firingUnit(state, field.towerId);
+        if (!field || !tower || state.queue.nowUs >= field.untilUs) {
+          cancelEvent(state.queue, timerId);
+          if (field) {
+            delete state.magneticFields![event.id];
+            if (!Object.keys(state.magneticFields!).length) delete state.magneticFields;
+          }
+        } else {
+          const rank = tower.hero?.ranks[field.skillId] ?? 0;
+          field.haste = rank ? .5 + (rank - 1) * (field.skillId === "A358" ? .1 : .2) : 0;
+        }
+        weaponRatesDirty.add(state);
+        break;
+      }
+      case "midnight-pulse": {
+        const tower = firingUnit(state, event.towerId);
+        for (const enemy of [...state.enemies]) {
+          if (state.phase !== "running") return false;
+          if (enemy.hp > 0 && (enemy.x - event.source.x) ** 2 + (enemy.y - event.source.y) ** 2 <= 600 ** 2) {
+            damageEnemy(state, tower, "q102", enemy, (enemy.maxHp ?? enemy.hp) * (event.rank + 4) / 100,
+              "magic", "A327", event.source);
+          }
+        }
+        if (event.step < 8) scheduleEvent(state.queue, us(1), { ...event, step: event.step + 1 });
+        break;
+      }
+      case "black-hole": {
+        const hole = state.blackHoles?.[event.id];
+        if (!hole) { cancelEvent(state.queue, timerId); break; }
+        const tower = firingUnit(state, hole.towerId);
+        if (!tower) { endBlackHole(state, event.id); break; }
+        for (const enemy of [...state.enemies]) {
+          if (state.phase !== "running") return false;
+          if (enemy.hp <= 0 || (enemy.x - hole.x) ** 2 + (enemy.y - hole.y) ** 2 > 500 ** 2) continue;
+          holdTime(state, enemy, event.id);
+          if (!hole.targets.includes(enemy.id)) hole.targets.push(enemy.id);
+          const distance = Math.hypot(enemy.x - hole.x, enemy.y - hole.y);
+          if (distance >= 5) {
+            const travel = Math.min(10, distance);
+            displaceEnemy(state, enemy, { x: enemy.x + (hole.x - enemy.x) * travel / distance,
+              y: enemy.y + (hole.y - enemy.y) * travel / distance });
+          }
+          damageEnemy(state, tower, tower.templateId, enemy, hole.damage * .8, "magic", "A328");
+        }
+        if (++hole.step >= 30) endBlackHole(state, event.id);
+        break;
+      }
+      case "eidolon-split": {
+        const parent = firingUnit(state, event.unitId);
+        const summon = parent?.summon;
+        if (!parent || !summon?.eidolon || summon.eidolon.expiresUs <= state.queue.nowUs) break;
+        const id = spawnSummon(state, parent, parent.templateId, { ...summon,
+          eidolon: { ...summon.eidolon, hits: 0, canSplit: false } }, (summon.eidolon.expiresUs - state.queue.nowUs) / 1_000_000);
+        scheduleEvent(state.queue, 0, { type: "weapon-ready", towerId: id });
+        break;
+      }
+      case "burrow-impact": {
+        const tower = firingUnit(state, event.towerId);
+        if (!tower || tower.burrowToken !== event.token) break;
+        delete tower.burrowToken;
+        const raw = (tower.hero?.ranks.A323 ?? 0) * (2 * combatAttributes(state, tower).STR + 100);
+        const targets: number[] = [];
+        for (const enemy of [...state.enemies]) {
+          if (state.phase !== "running") return false;
+          if (enemy.hp <= 0 || (enemy.x - event.point.x) ** 2 + (enemy.y - event.point.y) ** 2 > 400 ** 2) continue;
+          damageEnemy(state, tower, tower.templateId, enemy, raw * .8, "magic", "A323");
+          if (enemy.hp > 0 && !enemy.sandLift) {
+            holdTime(state, enemy, event.token);
+            enemy.sandLift = { token: event.token, height: 0 };
+            targets.push(enemy.id);
+          }
+        }
+        if (targets.length) scheduleEvent(state.queue, us(.017), { type: "burrow-lift", targets, token: event.token, step: 1 });
+        const skin = tower.templateId === "G274";
+        for (const id of ["burrow-miss", skin ? "burrow-hit-skin" : "burrow-hit", skin ? "q199" : "q099"]) {
+          const effect = recordBattleAnimation(state, event.point, id, "model-effect");
+          effect.durationUs = us(1);
+          if (id === "q099" || id === "q199") effect.opacity = .5;
+        }
+        break;
+      }
+      case "burrow-lift": {
+        for (const enemy of state.enemies) {
+          if (enemy.sandLift?.token !== event.token || !event.targets.includes(enemy.id)) continue;
+          if (event.step >= 60) {
+            delete enemy.sandLift;
+            releaseTime(enemy, event.token);
+          } else enemy.sandLift.height += event.step <= 30 ? 20 : -20;
+        }
+        if (event.step < 60) scheduleEvent(state.queue, us(.017), { ...event, step: event.step + 1 });
+        break;
+      }
+      case "sand-storm": {
+        const tower = firingUnit(state, event.towerId);
+        if (!tower || tower.sandStorm?.timerId !== timerId) { cancelEvent(state.queue, timerId); break; }
+        if (tower.sandStorm.pulses >= 6) {
+          cancelEvent(state.queue, timerId); delete tower.sandStorm;
+        } else {
+          tower.sandStorm.pulses++;
+          pulseSandStorm(state, tower);
+        }
+        break;
+      }
+      case "epicenter": {
+        const tower = firingUnit(state, event.towerId);
+        if (!tower || tower.epicenterToken !== event.token) break;
+        const tier = event.step <= 2 ? 1 : event.step <= 4 ? 2 : 3;
+        const radius = tier * 200 + 300;
+        const raw = combatAttributes(state, tower).STR * (2 * (tower.hero?.ranks.A325 ?? 0) + 1);
+        for (const enemy of [...state.enemies]) {
+          if (state.phase !== "running") return false;
+          if (enemy.hp <= 0 || (enemy.x - tower.x) ** 2 + (enemy.y - tower.y) ** 2 > radius ** 2) continue;
+          damageEnemy(state, tower, tower.templateId, enemy, raw * .8, "magic", "A325");
+          if (enemy.hp > 0 && enemy.layer === "ground" && !magicImmune(enemy))
+            enemy.clapSlow = { untilUs: state.queue.nowUs + us(3), factor: .7, attackPenalty: 0 };
+        }
+        const skin = tower.templateId === "G274";
+        const effect = recordBattleAnimation(state, tower, `epicenter-${skin ? "skin-" : ""}${tier}`, "model-effect");
+        effect.allyId = tower.id; effect.durationUs = us(skin && tier === 3 ? 2 : skin ? .17 : .1);
+        if (event.step < (hasScepter(state, tower) ? 12 : 6)) scheduleEvent(state.queue, us(.4), { ...event, step: event.step + 1 });
+        else delete tower.epicenterToken;
+        break;
+      }
+      case "arcane-bolt": {
+        const tower = firingUnit(state, event.towerId);
+        if (!tower) { cancelEvent(state.queue, timerId); break; }
+        const target = state.enemies.find(enemy => enemy.id === event.targetId && enemy.hp > 0);
+        const distance = target ? Math.hypot(target.x - event.position.x, target.y - event.position.y) : 0;
+        if (target && distance > 5) {
+          const travel = Math.min(10, distance);
+          event.position.x += (target.x - event.position.x) * travel / distance;
+          event.position.y += (target.y - event.position.y) * travel / distance;
+          break;
+        }
+        cancelEvent(state.queue, timerId);
+        const raw = (tower.hero?.ranks.A320 ?? 0) * (combatAttributes(state, tower).INT + 200);
+        for (const victim of [...state.enemies]) {
+          if (state.phase !== "running") return false;
+          if (victim.hp > 0 && (victim.x - event.position.x) ** 2 + (victim.y - event.position.y) ** 2 <= 400 ** 2)
+            damageEnemy(state, tower, tower.templateId, victim, raw * .8, "magic", "A320");
+        }
+        break;
+      }
+      case "ancient-seal-end": {
+        const enemy = state.enemies.find(enemy => enemy.id === event.enemyId);
+        if (enemy?.ancientSealUntilUs === event.untilUs) delete enemy.ancientSealUntilUs;
+        break;
+      }
+      case "mystic-flare": {
+        const tower = firingUnit(state, event.towerId);
+        if (!tower || tower.mysticFlareIds?.[event.lane] !== event.token) {
+          cancelEvent(state.queue, timerId); break;
+        }
+        const victims = state.enemies.filter(enemy => enemy.hp > 0 &&
+          (enemy.x - event.point.x) ** 2 + (enemy.y - event.point.y) ** 2 <= 300 ** 2);
+        for (const victim of victims) {
+          if (state.phase !== "running") return false;
+          damageEnemy(state, tower, tower.templateId, victim, event.damage * .8 / victims.length, "magic", "A322");
+        }
+        if (++event.step >= 20) {
+          cancelEvent(state.queue, timerId);
+          delete tower.mysticFlareIds[event.lane];
+          if (!Object.keys(tower.mysticFlareIds).length) delete tower.mysticFlareIds;
+        }
+        break;
+      }
+      case "purification-hit": {
+        const tower = firingUnit(state, event.towerId);
+        if (!tower) break;
+        for (const enemy of [...state.enemies]) {
+          if (state.phase !== "running") return false;
+          if (enemy.hp > 0 && (enemy.x - event.point.x) ** 2 + (enemy.y - event.point.y) ** 2 <= 500 ** 2)
+            damageEnemy(state, tower, tower.templateId, enemy, event.damage, "divine", "A317");
+        }
+        break;
+      }
+      case "omni-buff-end": {
+        const target = firingUnit(state, event.targetId);
+        if (target?.[event.kind]?.token !== event.token) break;
+        syncMana(state, target); syncTowerLife(state, target);
+        delete target[event.kind];
+        syncMana(state, target); syncTowerLife(state, target); weaponRatesDirty.add(state);
+        break;
+      }
+      case "guardian-angel-end": {
+        const target = firingUnit(state, event.targetId);
+        if (target?.guardianAngel?.[event.sourceId]?.untilUs === event.untilUs) {
+          delete target.guardianAngel[event.sourceId];
+          if (!Object.keys(target.guardianAngel).length) delete target.guardianAngel;
+        }
+        break;
+      }
+      case "time-lock-end": {
+        const enemy = state.enemies.find(enemy => enemy.id === event.enemyId);
+        if (enemy) releaseTime(enemy, event.token);
+        break;
+      }
+      case "chronosphere": {
+        const sphere = state.chronospheres?.[event.sphereId];
+        if (!sphere || sphere.timerId !== timerId) break;
+        const tower = firingUnit(state, sphere.towerId);
+        const rank = tower?.hero?.ranks.A316 ?? 0;
+        if (!tower || state.queue.nowUs >= sphere.startedUs + us(1.8 + .2 * rank)) {
+          endChronosphere(state, event.sphereId); break;
+        }
+        sphere.step++;
+        if (sphere.step === 10 && hasScepter(state, tower)) (tower.heroSpellReady ??= {}).A316 = state.queue.nowUs + us(11.5);
+        const radius = hasScepter(state, tower) ? 600 : 500;
+        for (const enemy of state.enemies) {
+          if (enemy.hp <= 0 || (enemy.x - sphere.x) ** 2 + (enemy.y - sphere.y) ** 2 > radius ** 2) continue;
+          holdTime(state, enemy, event.sphereId);
+          if (!sphere.targets.includes(enemy.id)) sphere.targets.push(enemy.id);
+        }
+        break;
+      }
+      case "riki-tricks": {
+        const tower = firingUnit(state, event.towerId);
+        if (!tower || tower.rikiTricks?.timerId !== timerId) { cancelEvent(state.queue, timerId); break; }
+        pulseRikiTricks(state, tower);
+        if (++tower.rikiTricks.step >= (tower.hero!.ranks.A313 ?? 0) + 1) {
+          cancelEvent(state.queue, timerId);
+          delete tower.rikiTricks;
+        }
+        break;
+      }
+      case "priestess-aura": {
+        const source = firingUnit(state, event.towerId);
+        const aura = source?.priestessAuras?.[event.skillId];
+        if (!source || !aura || aura.token !== event.token) break;
+        const now = state.queue.nowUs;
+        if ((source.life?.hp ?? 1) > 0) for (const unit of [...state.structures, ...(state.summons ?? [])]) {
+          if (unit.pending || (unit.life?.hp ?? 1) <= 0 || event.skillId === "A290" && !unit.hero && !unit.summon?.illusion ||
+              (source.x - unit.x) ** 2 + (source.y - unit.y) ** 2 > 800 ** 2) continue;
+          const buffs = unit.priestessBuffs ??= {};
+          if (!buffs[event.skillId]) {
+            buffs[event.skillId] = {};
+            scheduleEvent(state.queue, us(3), { type: "priestess-buff-end", targetId: unit.id, skillId: event.skillId });
+          }
+          buffs[event.skillId]![source.id] = { rank: aura.rank, untilUs: now + us(3) };
+        }
+        weaponRatesDirty.add(state);
+        if (now < aura.untilUs) scheduleEvent(state.queue, us(.1), event);
+        else {
+          delete source.priestessAuras![event.skillId];
+          if (!Object.keys(source.priestessAuras!).length) delete source.priestessAuras;
+        }
+        break;
+      }
+      case "priestess-buff-end": {
+        const target = firingUnit(state, event.targetId);
+        const buffs = target?.priestessBuffs?.[event.skillId];
+        if (!target || !buffs) break;
+        for (const [id, buff] of Object.entries(buffs)) if (buff.untilUs <= state.queue.nowUs) delete buffs[Number(id)];
+        const remaining = Object.values(buffs);
+        if (remaining.length) scheduleEvent(state.queue, Math.min(...remaining.map(buff => buff.untilUs)) - state.queue.nowUs, event);
+        else {
+          delete target.priestessBuffs![event.skillId];
+          if (!Object.keys(target.priestessBuffs!).length) delete target.priestessBuffs;
+        }
+        weaponRatesDirty.add(state);
+        break;
+      }
+      case "priestess-leap": {
+        const tower = firingUnit(state, event.towerId);
+        if (tower?.priestessLeap?.token !== event.token) break;
+        if (event.step <= 40) {
+          tower.priestessLeap.height += event.step <= 20 ? 10 : -10;
+          scheduleEvent(state.queue, us(.01), { ...event, step: event.step + 1 });
+        } else delete tower.priestessLeap;
+        break;
+      }
+      case "priestess-star-hit": {
+        const tower = firingUnit(state, event.towerId);
+        if (!tower) break;
+        for (const id of event.targets) {
+          if (state.phase !== "running") return false;
+          const enemy = state.enemies.find(enemy => enemy.id === id);
+          if (enemy && enemy.hp > 0) damageEnemy(state, tower, tower.templateId, enemy, event.damage, "divine", "A289");
+        }
+        break;
+      }
+      case "priestess-star-second": {
+        const tower = firingUnit(state, event.towerId);
+        if (!tower) break;
+        const targets = state.enemies.filter(enemy => enemy.hp > 0 && canSeeEnemy(state, enemy) &&
+          (enemy.x - event.point.x) ** 2 + (enemy.y - event.point.y) ** 2 <= 500 ** 2).map(enemy => enemy.id);
+        for (const enemy of state.enemies.filter(enemy => targets.includes(enemy.id))) {
+          const star = recordBattleAnimation(state, enemy, tower.templateId === "G108" ? "priestess-star-target-skin" : "priestess-star-target", "model-effect");
+          star.enemyId = enemy.id; star.durationUs = us(1);
+        }
+        scheduleEvent(state.queue, us(1), { type: "priestess-star-hit", towerId: tower.id, damage: event.damage, targets });
+        break;
+      }
       case "worker-benefit": grantWorkerBenefit(state); break;
       case "world-night-change": changeWorldNight(state); break;
       case "dark-ascension-end": {
@@ -11840,6 +16568,94 @@ function* dispatchEvent(state: Match, event: MatchEvent, timerId: number): Gener
         if (active && event.step < 80) scheduleEvent(state.queue, us(.02), { ...event, step: event.step + 1 });
         break;
       }
+      case "ice-wall-tick": {
+        const wall = state.iceWalls?.[event.wallId];
+        if (!wall) break;
+        const tower = firingUnit(state, wall.towerId);
+        for (const segment of wall.segments) for (const enemy of [...state.enemies].sort((a, b) => a.id - b.id)) {
+          if (state.phase !== "running") return false;
+          if (enemy.hp > 0 && (segment.x - enemy.x) ** 2 + (segment.y - enemy.y) ** 2 <= 200 ** 2)
+            damageEnemy(state, tower, wall.visual, enemy, (2000 + 500 * wall.fireRank) * .8, "magic", "A297", segment);
+        }
+        if (state.queue.nowUs < wall.untilUs) scheduleEvent(state.queue, us(1), event);
+        else {
+          delete state.iceWalls![event.wallId];
+          if (!Object.keys(state.iceWalls!).length) delete state.iceWalls;
+          refreshIceWallSlows(state);
+        }
+        break;
+      }
+      case "tornado-lift": {
+        const enemy = state.enemies.find(unit => unit.id === event.targetId);
+        if (enemy?.tornadoLift?.token !== event.token) break;
+        if (event.step < 80) {
+          enemy.tornadoLift.height += event.step <= 40 ? 20 : -20;
+          scheduleEvent(state.queue, us(.02), { ...event, step: event.step + 1 });
+        } else {
+          delete enemy.tornadoLift;
+          const tower = firingUnit(state, event.towerId);
+          if (tower && enemy.hp < (enemy.maxHp ?? enemy.hp) * (.04 + .012 * (tower.hero!.ranks.A286 ?? 0)))
+            damageEnemy(state, tower, "q025", enemy, 10_000_000, "divine", "A299", { x: enemy.x, y: enemy.y, id: state.nextId++ });
+        }
+        break;
+      }
+      case "blast-control": {
+        const enemy = state.enemies.find(unit => unit.id === event.targetId);
+        if (!enemy || enemy.hp <= 0 || magicImmune(enemy) || enemy.abilities?.some(id => id === "Avul" || id === "Aloc") || !canSeeEnemy(state, enemy)) break;
+        if (event.iceRank && !consumeEnemySpellShield(state, enemy))
+          stunEnemy(state, enemy, us(nativeControlHero(enemy) ? .7 + .3 * event.iceRank : 1 + .4 * event.iceRank));
+        if (event.wexRank && !consumeEnemySpellShield(state, enemy)) {
+          const untilUs = state.queue.nowUs + us(6);
+          enemy.blastSlow = { untilUs, factor: 1 - .2 - .05 * event.wexRank };
+          scheduleEvent(state.queue, us(6), { type: "blast-slow-end", targetId: enemy.id, untilUs });
+        }
+        break;
+      }
+      case "forge-corrosion-end": {
+        const enemy = state.enemies.find(unit => unit.id === event.targetId);
+        if (enemy?.forgeCorrosionUntilUs === event.untilUs) delete enemy.forgeCorrosionUntilUs;
+        break;
+      }
+      case "blast-slow-end": {
+        const enemy = state.enemies.find(unit => unit.id === event.targetId);
+        if (enemy?.blastSlow?.untilUs === event.untilUs) delete enemy.blastSlow;
+        break;
+      }
+      case "meteor-land": {
+        const tower = firingUnit(state,event.towerId);
+        if (!tower) break;
+        if (tower.meteor) cancelEvent(state.queue,tower.meteor.timerId);
+        const damage = 2500+(3+1.5*event.fireRank)*combatAttributes(state,tower).INT;
+        const timerId = scheduleEvent(state.queue,us(.1),{ type:"meteor-roll",towerId:tower.id },us(.1));
+        tower.meteor = { x:event.point.x,y:event.point.y,dx:event.dx,dy:event.dy,remaining:4+2*event.wexRank,
+          step:0,damage,visual:event.skin?"q088":"q079",timerId };
+        meteorDamage(state,tower,event.point,2*damage);
+        break;
+      }
+      case "meteor-roll": {
+        const tower = firingUnit(state,event.towerId);
+        if (!tower || tower.meteor?.timerId!==timerId) { cancelEvent(state.queue,timerId);break; }
+        const meteor = tower.meteor;
+        meteor.x += 75*meteor.dx;meteor.y += 75*meteor.dy;
+        meteor.step++;meteor.remaining--;
+        const effects = meteor.visual==="q088" ? ["meteor-boom-skin","meteor-born-skin","meteor-boom"] : ["meteor-boom"];
+        for (const visual of effects) recordBattleAnimation(state,meteor,visual,"model-effect").durationUs=us(1);
+        if (meteor.remaining%2===0) meteorDamage(state,tower,meteor,meteor.damage);
+        if (meteor.remaining<=0) { cancelEvent(state.queue,timerId);delete tower.meteor; }
+        break;
+      }
+      case "emp-charge": {
+        const tower = firingUnit(state,event.towerId);
+        if (!tower || tower.emp?.timerId!==timerId) { cancelEvent(state.queue,timerId);break; }
+        if (++tower.emp.step>=20) detonateEmp(state,tower);
+        break;
+      }
+      case "walrus-flight": advanceWalrusFlight(state, event.flightId, timerId); break;
+      case "walrus-slow-end": {
+        const enemy = state.enemies.find(unit => unit.id === event.enemyId);
+        if (enemy?.walrusSlowUntilUs === event.untilUs) delete enemy.walrusSlowUntilUs;
+        break;
+      }
       case "impale-lift": {
         let active = false;
         for (const enemy of state.enemies) {
@@ -11868,7 +16684,14 @@ function* dispatchEvent(state: Match, event: MatchEvent, timerId: number): Gener
         reconcileEquipmentBurn(state);
         const shivasGuard = state.inventory?.some(item => item.itemId === "i155" && item.slot !== null && (item.towerId ?? 0) > 0);
         const freezingFields = Object.values(state.freezingFields ?? {}).filter(field => state.queue.nowUs < field.endsUs);
+        refreshGhostWalk(state);
+        refreshIceWallSlows(state);
         for (const enemy of state.enemies) {
+          const naturalRank=magicImmune(enemy)?0:[...state.structures,...(state.summons??[])].reduce((highest,unit)=>
+            !unit.pending && !unit.abyssHidden && (unit.life?.hp ?? 1)>0 && (unit.x-enemy.x)**2+(unit.y-enemy.y)**2<=900**2 ?
+              Math.max(highest,unit.hero?.ranks.A391 ?? 0):highest,0);
+          if (naturalRank) enemy.naturalOrder={rank:naturalRank,untilUs:state.queue.nowUs+us(.5)};
+          if (enemy.frostmourne && enemy.frostmourne.untilUs<=state.queue.nowUs) enemy.frostmourne.rank=0;
           if (freezingFields.length && freezingTarget(state, enemy, true) && freezingFields.some(({ point }) =>
             (point.x - enemy.x) ** 2 + (point.y - enemy.y) ** 2 <= 800 ** 2)) enemy.freezingFieldSlow = true;
           else if (enemy.freezingFieldSlow) delete enemy.freezingFieldSlow;
@@ -11878,6 +16701,8 @@ function* dispatchEvent(state: Match, event: MatchEvent, timerId: number): Gener
           }
           if (enemy.doomUntilUs !== undefined && enemy.doomUntilUs <= state.queue.nowUs) delete enemy.doomUntilUs;
           if (enemy.wraithMarkUntilUs !== undefined && enemy.wraithMarkUntilUs <= state.queue.nowUs) delete enemy.wraithMarkUntilUs;
+          if (enemy.ogreBlastUntilUs !== undefined && enemy.ogreBlastUntilUs <= state.queue.nowUs) delete enemy.ogreBlastUntilUs;
+          if (enemy.zeusCloudUntilUs !== undefined && enemy.zeusCloudUntilUs <= state.queue.nowUs) delete enemy.zeusCloudUntilUs;
           if (enemy.lichChainSlow && enemy.lichChainSlow.untilUs <= state.queue.nowUs) delete enemy.lichChainSlow;
           if (enemy.doomFrostUntilUs !== undefined && enemy.doomFrostUntilUs <= state.queue.nowUs) delete enemy.doomFrostUntilUs;
           if (enemy.doomWave && enemy.doomWave.untilUs <= state.queue.nowUs) delete enemy.doomWave;
@@ -11888,10 +16713,16 @@ function* dispatchEvent(state: Match, event: MatchEvent, timerId: number): Gener
           if (enemy.hexSourceId === undefined && enemy.hexUntilUs !== undefined && enemy.hexUntilUs <= state.queue.nowUs) delete enemy.hexUntilUs;
           if (enemy.purge) {
             if (state.queue.nowUs >= enemy.purge.endUs || magicImmune(enemy)) delete enemy.purge;
+            else if (enemy.purge.stages) enemy.purge.factor=Math.min(1,(1+Math.floor((state.queue.nowUs-enemy.purge.startUs!)/(enemy.purge.endUs-enemy.purge.startUs!)*enemy.purge.stages))/enemy.purge.stages);
             else if (state.queue.nowUs >= enemy.purge.middleUs) enemy.purge.factor = .5;
           }
+          if ((enemy.overgrowthUntilUs ?? Infinity)<=state.queue.nowUs) delete enemy.overgrowthUntilUs;
+          if (enemy.chakramSlow && (enemy.chakramSlow.untilUs<=state.queue.nowUs || magicImmune(enemy))) delete enemy.chakramSlow;
           if (enemy.clapSlow && (enemy.clapSlow.untilUs <= state.queue.nowUs || magicImmune(enemy))) delete enemy.clapSlow;
           if (enemy.nativeSlow && (enemy.nativeSlow.untilUs <= state.queue.nowUs || magicImmune(enemy))) delete enemy.nativeSlow;
+          if (enemy.walrusSlowUntilUs && (enemy.walrusSlowUntilUs <= state.queue.nowUs || magicImmune(enemy))) delete enemy.walrusSlowUntilUs;
+          if (enemy.rotSlowUntilUs && (enemy.rotSlowUntilUs <= state.queue.nowUs || magicImmune(enemy))) delete enemy.rotSlowUntilUs;
+          if (enemy.overloadSlowUntilUs && (enemy.overloadSlowUntilUs <= state.queue.nowUs || magicImmune(enemy))) delete enemy.overloadSlowUntilUs;
           if (enemy.bristleGooSlow && magicImmune(enemy)) delete enemy.bristleGooSlow;
           if (enemy.calldownSlow && magicImmune(enemy)) delete enemy.calldownSlow;
           if (enemy.voidSlowUntilUs && magicImmune(enemy)) delete enemy.voidSlowUntilUs;
@@ -11920,19 +16751,49 @@ function* dispatchEvent(state: Match, event: MatchEvent, timerId: number): Gener
           const phasing = new Set(state.enemies.filter(enemy => enemyIsInvisible(enemy, now)).map(enemy => enemy.id));
           if (state.enemies.some(enemy => enemy.layer === "ground")) {
             moveUnits(state.enemies, () => roll(state),
-              state.structures.filter(tower => footprintTowers.has(tower.templateId)).map(buildFootprint),
+              pathingFootprints(state),
               groundAllies(state), phasing);
           } else {
             moveUnits(state.enemies, () => roll(state), [], [], phasing);
           }
         }
+        for (const source of state.enemies.filter(unit => unit.abilities?.includes("N553") && unit.hp>0)) {
+          for (const tower of [...state.structures,...(state.summons ?? [])]) {
+            if (!tower.abyssHidden && (tower.x-source.x)**2+(tower.y-source.y)**2<=1000**2)
+              tower.abyssDegenerationUntilUs=state.queue.nowUs+us(3);
+          }
+        }
+        for (const dragon of state.enemies.filter(unit => unit.swarmOwnerId !== undefined)) {
+          const owner = state.enemies.find(unit => unit.id === dragon.swarmOwnerId);
+          if (!owner) continue;
+          const returning = owner.dragonSwarm?.returning;
+          const distance = Math.hypot(dragon.x - owner.x, dragon.y - owner.y);
+          if (returning || distance > 900) {
+            const travel = Math.min(distance, returning ? 70 : 24);
+            if (distance) {
+              dragon.x += (owner.x - dragon.x) * travel / distance;
+              dragon.y += (owner.y - dragon.y) * travel / distance;
+            }
+          } else {
+            const angle = roll(state) * Math.PI * 2;
+            dragon.x += Math.cos(angle) * 24;
+            dragon.y += Math.sin(angle) * 24;
+          }
+          dragon.speed = 0;
+        }
+        for (const tower of [...state.structures,...(state.summons ?? [])]) {
+          if (tower.pending || !Object.values(state.natureTrees ?? {}).some(tree=>(tree.x-tower.x)**2+(tree.y-tower.y)**2<=1200**2)) continue;
+          if (!tower.natureAuraUntilUs) scheduleEvent(state.queue,us(3),{type:"nature-aura-end",towerId:tower.id});
+          tower.natureAuraUntilUs=state.queue.nowUs+us(3);
+        }
         reconcileDiseaseClouds(state);
         for (const tower of state.structures) {
+          if (tower.abyssMobile) moveWolf(state,tower);
           scanBountyTracking(state, tower);
           startWeapon(state, tower);
         }
         for (const summon of state.summons ?? []) {
-          if (summon.summon?.independent) {
+          if (!summon.abyssHidden && (summon.abyssMobile || summon.summon?.independent || summon.summon?.mobile)) {
             const { x, y } = summon;
             moveWolf(state, summon);
             if (summon.x !== x || summon.y !== y) {
@@ -11953,6 +16814,79 @@ function* dispatchEvent(state: Match, event: MatchEvent, timerId: number): Gener
           completeRouteSpan(enemy, span, () => roll(state));
           delete span.timerId;
           routeCorner = enemy;
+        }
+        break;
+      }
+      case "ice-shards": advanceIceShards(state, event.towerId, timerId); break;
+      case "ice-barrier": {
+        const barrier = state.iceBarriers?.find(entry => entry.id === event.barrierId);
+        if (!barrier) { cancelEvent(state.queue, timerId); break; }
+        const tower = state.structures.find(unit => unit.id === barrier.towerId);
+        for (const enemy of [...state.enemies].sort((a,b) => a.id - b.id)) {
+          if (state.phase !== "running") return false;
+          if (enemy.hp <= 0 || (enemy.x - barrier.x) ** 2 + (enemy.y - barrier.y) ** 2 > 500 ** 2) continue;
+          damageEnemy(state, tower, "q075", enemy,
+            physicalDamage(500 * barrier.rank, "hero", armorAt(state, enemy), !!enemy.welfare), "physical", "A268", barrier);
+        }
+        if (state.queue.nowUs >= barrier.untilUs) {
+          cancelEvent(state.queue, timerId);
+          state.iceBarriers!.splice(state.iceBarriers!.indexOf(barrier), 1);
+        }
+        break;
+      }
+      case "frozen-sigil": {
+        const tower = state.structures.find(unit => unit.id === event.towerId);
+        if (!tower || tower.frozenSigil?.timerId !== timerId) { cancelEvent(state.queue, timerId); break; }
+        pulseFrozenSigil(state, tower);
+        if (state.queue.nowUs >= tower.frozenSigil.untilUs) {
+          cancelEvent(state.queue, timerId);
+          delete tower.frozenSigil;
+        }
+        break;
+      }
+      case "natures-aid": {
+        const tower = state.structures.find(unit => unit.id === event.towerId);
+        if (!tower || tower.naturesAid?.timerId !== timerId) { cancelEvent(state.queue, timerId); break; }
+        if (state.queue.nowUs >= tower.naturesAid.untilUs) {
+          cancelEvent(state.queue, timerId);
+          delete tower.naturesAid;
+        } else pulseNaturesAid(state, tower);
+        break;
+      }
+      case "phoenix-spirits": {
+        const tower = state.structures.find(unit => unit.id === event.towerId);
+        if (!tower || tower.fireSpirits?.timerId !== timerId) { cancelEvent(state.queue, timerId); break; }
+        if (++tower.fireSpirits.step > 20) finishFireSpirits(state, tower);
+        break;
+      }
+      case "phoenix-ray": tickSunRay(state, event.towerId, timerId); break;
+      case "phoenix-supernova": {
+        const tower = state.structures.find(unit => unit.id === event.towerId);
+        if (!tower || tower.supernova?.timerId !== timerId) { cancelEvent(state.queue, timerId); break; }
+        pulseSupernova(state, tower);
+        break;
+      }
+      case "storm-remnant": tickStormRemnant(state, event.towerId, event.remnantId, timerId); break;
+      case "ball-lightning": tickBallLightning(state, event.towerId, timerId); break;
+      case "overload-end": {
+        const enemy = state.enemies.find(unit => unit.id === event.enemyId);
+        if (enemy?.overloadSlowUntilUs === event.untilUs) delete enemy.overloadSlowUntilUs;
+        break;
+      }
+      case "earthshaker-aftershock": {
+        const tower = firingUnit(state, event.towerId);
+        if (!tower || tower.aftershockTimer !== timerId) break;
+        delete tower.aftershockTimer;
+        const rank = tower.hero?.ranks.A242 ?? 0;
+        if (!rank) break;
+        const amount = weaponAttackAndBonus(state, tower) * rank / 3;
+        const targets = state.enemies.filter(enemy => enemy.hp > 0 &&
+          (enemy.x - tower.x) ** 2 + (enemy.y - tower.y) ** 2 <= 600 ** 2).sort((a, b) => a.id - b.id);
+        for (const enemy of targets) {
+          if (state.phase !== "running") break;
+          if (!organicWaveTarget(state, enemy)) continue;
+          damageEnemy(state, tower, tower.templateId, enemy, amount * .8, "magic", "A242");
+          if (enemy.hp > 0) stunEnemy(state, enemy, us(resistantToControl(enemy) ? .3 + .2 * rank : .2 + .3 * rank));
         }
         break;
       }
@@ -11994,6 +16928,17 @@ function* dispatchEvent(state: Match, event: MatchEvent, timerId: number): Gener
       }
       case "infernal-land": infernalLand(state, event); break;
       case "infernal-immolation": infernalImmolation(state, event.unitId, timerId); break;
+      case "light-strike-intelligence": {
+        const tower = firingUnit(state, event.source.id);
+        const targets = state.enemies.filter(enemy =>
+          targetable(enemy, ["ground", "air", "structure", "mechanical", "ward"], state.queue.nowUs) &&
+          (enemy.x - event.point.x) ** 2 + (enemy.y - event.point.y) ** 2 <= event.radius ** 2).sort((a, b) => a.id - b.id);
+        for (const enemy of targets) {
+          if (state.phase !== "running") break;
+          damageEnemy(state, tower, event.source.templateId, enemy, event.damage * .8, "magic", "A028", tower ?? event.source);
+        }
+        break;
+      }
       case "nether-blast": {
         const tower = firingUnit(state, event.towerId);
         if (!tower) break;
@@ -12055,6 +17000,8 @@ function* dispatchEvent(state: Match, event: MatchEvent, timerId: number): Gener
           delete target.shadowWindTimer;
           refreshShadowWind(state, [target]);
           refreshUpheavalSlows(state, [target]);
+          refreshGhostWalk(state, [target]);
+          refreshIceWallSlows(state, [target]);
           routeCorner = target;
         }
         break;
@@ -12225,7 +17172,7 @@ function* dispatchEvent(state: Match, event: MatchEvent, timerId: number): Gener
         for (const enemy of [...state.enemies].sort((left, right) => left.id - right.id)) {
           if (state.phase !== "running") break;
           if (targetable(enemy, ["ground", "air", "structure", "mechanical"], state.queue.nowUs) &&
-              (enemy.x - event.point.x) ** 2 + (enemy.y - event.point.y) ** 2 <= 150 ** 2)
+              (enemy.x - event.point.x) ** 2 + (enemy.y - event.point.y) ** 2 <= 200 ** 2)
             damageEnemy(state, tower, tower.templateId, enemy, event.amount * .8, "magic", "A209");
         }
         break;
@@ -12284,11 +17231,61 @@ function* dispatchEvent(state: Match, event: MatchEvent, timerId: number): Gener
         }
         break;
       }
+      case "ghost-walk-end": {
+        const tower = firingUnit(state, event.towerId);
+        if (tower?.ghostWalk?.untilUs === event.untilUs) {
+          delete tower.ghostWalk;
+          refreshGhostWalk(state);
+        }
+        break;
+      }
+      case "alacrity-end": {
+        const target = firingUnit(state, event.targetId);
+        if (target?.alacrity?.sourceId === event.sourceId && target.alacrity.untilUs === event.untilUs) {
+          delete target.alacrity;
+          weaponRatesDirty.add(state);
+        }
+        break;
+      }
+      case "sun-strike": {
+        for (const visual of event.skin ? ["sun-strike-boom-skin1", "sun-strike-boom-skin2", "sun-strike-boom-skin3"] : ["sun-strike-boom"]) {
+          recordBattleAnimation(state, event.point, visual, "model-effect").durationUs = us(1);
+        }
+        const tower = firingUnit(state, event.towerId);
+        if (!tower) break;
+        const multiplier = 1 + Math.min(2, .5 * Math.floor(Math.hypot(tower.x - event.point.x, tower.y - event.point.y) / 1000));
+        for (const enemy of [...state.enemies].sort((a,b) => a.id - b.id)) {
+          if (state.phase !== "running") return false;
+          if (enemy.hp > 0 && (enemy.x - event.point.x) ** 2 + (enemy.y - event.point.y) ** 2 <= 400 ** 2)
+            damageEnemy(state, tower, tower.templateId, enemy, event.damage * multiplier, "divine", "A292");
+        }
+        break;
+      }
+      case "invoker-prepare": {
+        const tower = firingUnit(state, event.towerId);
+        const invoker = tower?.invoker;
+        if (!tower || invoker?.preparing !== event.token) break;
+        if (event.step === 4) { delete invoker.preparing; break; }
+        const skill = invokerSequenceSkills[Number(invoker.sequence![invoker.sequenceIndex!])];
+        const element = invokerCombinations[skill][event.step];
+        if (beginHeroSpell(state, tower, event.step === 3 ? "A288" : element, false).ok)
+          scheduleEvent(state.queue, 0, { ...event, step: event.step + 1 });
+        else delete invoker.preparing;
+        break;
+      }
+      case "invoker-cooldown": {
+        const tower = firingUnit(state, event.towerId);
+        if (tower?.hero && tower.heroSpellReady?.A288 !== undefined) {
+          const levels = (tower.hero.ranks.A285 ?? 0) + (tower.hero.ranks.A286 ?? 0) + (tower.hero.ranks.A287 ?? 0);
+          tower.heroSpellReady.A288 = Math.max(state.queue.nowUs, tower.heroSpellReady.A288 - us(levels * .1));
+        }
+        break;
+      }
       case "hero-spell-end": {
         const tower = firingUnit(state, event.towerId);
         if (event.skillId === "A163" && tower?.focusRecoveryUntilUs === state.queue.nowUs) delete tower.focusRecoveryUntilUs;
         if (event.skillId === "A001" && tower?.requiemFollowTimer === timerId) delete tower.requiemFollowTimer;
-        const slot = event.skillId === "A218" ? "A217" : event.skillId;
+        const slot = event.skillId === "A304" ? "A303" : event.skillId === "A218" ? "A217" : event.skillId;
         const ready = tower?.heroSpellReady?.[slot];
         if (tower?.heroSpellReady && ready !== undefined) {
           const floor = event.skillId === "A066" || event.skillId === "A206" ? 16 : 0;
@@ -12333,8 +17330,21 @@ function* dispatchEvent(state: Match, event: MatchEvent, timerId: number): Gener
       case "freezing-pulse": pulseFreezingField(state, event.fieldId, event.index); break;
       case "freezing-end": endFreezingField(state, event.fieldId); break;
       case "freezing-scepter": resolveFreezingScepter(state, event); break;
+      case "cold-snap-stun": {
+        const enemy = state.enemies.find(enemy=>enemy.id===event.targetId);
+        if (!enemy || state.queue.nowUs > event.expiresUs || magicImmune(enemy) ||
+            enemy.abilities?.some(id=>id==="Avul"||id==="Aloc") || !canSeeEnemy(state,enemy)) break;
+        if (trackingProjectileArrived(state,event,enemy) && !consumeEnemySpellShield(state,enemy)) stunEnemy(state,enemy,us(.5));
+        break;
+      }
+      case "cold-snap-end": {
+        for (const enemy of state.enemies) if (enemy.coldSnap?.towerId===event.towerId && enemy.coldSnap.untilUs===event.untilUs)
+          delete enemy.coldSnap;
+        break;
+      }
       case "storm-hammer": resolveStormHammer(state, event); break;
       case "wraith-projectile": resolveWraithProjectile(state, event); break;
+      case "assassinate-projectile": resolveAssassinate(state, event); break;
       case "boulder-projectile": resolveBoulderProjectile(state, event); break;
       case "native-slow-scan": scanNativeSlow(state, event.towerId); break;
       case "bloodlust-scan": scanBloodlust(state, event.towerId); break;
@@ -12375,7 +17385,7 @@ function* dispatchEvent(state: Match, event: MatchEvent, timerId: number): Gener
         if (!rank) break;
         const scepter = hasScepter(state, tower);
         const radius = scepter ? 1000 : 500;
-        const raw = (2 * combatAttributes(state, tower).INT + [200, 300, 400, 500, 600, 750][rank - 1]) * (scepter ? 2 : 1);
+        const raw = (2 * combatAttributes(state, tower).INT + 400 + 100 * rank) * (scepter ? 2 : 1);
         const targets = state.enemies.filter(enemy => (enemy.x - tower.x) ** 2 + (enemy.y - tower.y) ** 2 <= radius ** 2)
           .sort((a, b) => a.id - b.id);
         for (const enemy of targets) {
@@ -12553,10 +17563,11 @@ function* dispatchEvent(state: Match, event: MatchEvent, timerId: number): Gener
       }
       case "spectre-refraction": finishSpectreRefraction(state, event.towerId, timerId); break;
       case "zeus-cloud": tickZeusCloud(state, event); break;
+      case "will-o-wisp": pulseWillOWisp(state, event); break;
       case "zeus-wrath-rebate": {
         const tower = firingUnit(state, event.towerId);
         if (tower?.hero?.ranks.A107 && tower.heroSpellReady) {
-          tower.heroSpellReady.A107 = state.queue.nowUs + us(Math.max(7, 16 - event.count));
+          tower.heroSpellReady.A107 = state.queue.nowUs + us(Math.max(6, 15 - event.count));
         }
         break;
       }
@@ -12728,10 +17739,14 @@ function* dispatchEvent(state: Match, event: MatchEvent, timerId: number): Gener
           break;
         }
         const life = syncTowerLife(state, tower);
-        const slices = [4, 6, 8, 12, 16, 20][(tower.hero?.ranks.A116 ?? 0) - 1] ?? 0;
-        const tier = Math.max(1, Math.min(20, Math.ceil((life.maximum - life.hp) * slices / life.maximum)));
-        if (tower.berserkerBlood.tier !== tier) {
+        const rank = tower.hero?.ranks.A116 ?? 0;
+        const slices = [4, 6, 8, 12, 16, 20][rank - 1] ?? 0;
+        const missing = Math.min(.9, Math.round((1 - life.hp / life.maximum) * 1000) / 1000) / .9;
+        const tier = Math.max(1, Math.min(20, Math.ceil(missing * slices)));
+        const attack = 70 * Math.max(1, Math.ceil(missing * 3 * rank));
+        if (tower.berserkerBlood.tier !== tier || tower.berserkerBlood.attack !== attack) {
           tower.berserkerBlood.tier = tier;
+          tower.berserkerBlood.attack = attack;
           weaponRatesDirty.add(state);
         }
         break;
@@ -12794,10 +17809,15 @@ function* dispatchEvent(state: Match, event: MatchEvent, timerId: number): Gener
           interruptWeapon(state, unit);
           if (unit.attack?.timing?.cooldown) cancelEvent(state.queue, unit.attack.timing.cooldown.timerId);
           const summon = unit.summon!;
+          if (summon.arcDouble) {
+            state.inventory = state.inventory?.filter(item => item.towerId !== unit.id);
+            const owner = firingUnit(state, summon.ownerId);
+            if (owner?.arcDoubleId === unit.id) delete owner.arcDoubleId;
+          }
           if (summon.phantom?.forkRank) {
             const owner = firingUnit(state, summon.ownerId);
             if (owner?.hero) {
-              owner.hero.natural.AGI -= 20;
+              owner.hero.natural.AGI -= summon.phantom.agilityGift ?? 20;
               weaponRatesDirty.add(state);
             }
           }
@@ -12909,6 +17929,8 @@ function* dispatchEvent(state: Match, event: MatchEvent, timerId: number): Gener
         const enemy = state.enemies.find(enemy => enemy.id === event.enemyId);
         if (enemy?.stunUntilUs && enemy.stunUntilUs <= state.queue.nowUs) delete enemy.stunUntilUs;
         if (enemy?.wraithMarkUntilUs && enemy.wraithMarkUntilUs <= state.queue.nowUs) delete enemy.wraithMarkUntilUs;
+        if (enemy?.ogreBlastUntilUs && enemy.ogreBlastUntilUs <= state.queue.nowUs) delete enemy.ogreBlastUntilUs;
+        if (enemy?.zeusCloudUntilUs && enemy.zeusCloudUntilUs <= state.queue.nowUs) delete enemy.zeusCloudUntilUs;
         if (enemy?.iceBindingUntilUs && enemy.iceBindingUntilUs <= state.queue.nowUs) delete enemy.iceBindingUntilUs;
         if (enemy?.phaseUntilUs === state.queue.nowUs) rescheduleSweepContact(state, enemy);
         break;
@@ -12951,6 +17973,7 @@ function* dispatchEvent(state: Match, event: MatchEvent, timerId: number): Gener
       case "frost-expire": {
         const enemy = state.enemies.find(enemy => enemy.id === event.enemyId);
         if (enemy?.frost && enemy.frost.expiresUs <= state.queue.nowUs) delete enemy.frost;
+        if (enemy?.frostNovaUntilUs && enemy.frostNovaUntilUs <= state.queue.nowUs) delete enemy.frostNovaUntilUs;
         if (enemy?.coldArrow && enemy.coldArrow.expiresUs <= state.queue.nowUs) delete enemy.coldArrow;
         if (enemy?.dragonFrost && enemy.dragonFrost.expiresUs <= state.queue.nowUs) delete enemy.dragonFrost;
         break;
@@ -12990,6 +18013,10 @@ function* dispatchEvent(state: Match, event: MatchEvent, timerId: number): Gener
       case "command": {
         const { command } = event;
         const owner = orderOwner(state, command.action);
+        if (owner === -1 && state.workerHidden || owner !== undefined && firingUnit(state, owner)?.abyssHidden) {
+          recordResult(state,command,{ok:false,reason:"closed"});
+          break;
+        }
         if (owner !== undefined) {
           const storedCommand: Command = { ...command, action: Object.fromEntries(Object.entries(command.action).filter(([, value]) => value !== undefined)) as Action };
           const orders = (state.playerOrders ??= {})[owner] ??= { waiting: [] };
@@ -13007,7 +18034,7 @@ function* dispatchEvent(state: Match, event: MatchEvent, timerId: number): Gener
         }
         if (command.action.type === "cast-talent") {
           const talent = state.talent;
-          if (!talent || !talentRules.get(talent.id)?.cooldown || (talent.id === "W018" && !talentTarget(state, command.action))) {
+          if (!talent || !talentRules.get(talent.id)?.cooldown || (["W018","W020"].includes(talent.id) && !talentTarget(state, command.action))) {
             recordResult(state, command, { ok: false, reason: "missing" });
           } else if (state.queue.nowUs < Math.max(talent.readyUs, talent.busyUntilUs)) {
             recordResult(state, command, { ok: false, reason: "cooldown" });
@@ -13035,16 +18062,31 @@ function* dispatchEvent(state: Match, event: MatchEvent, timerId: number): Gener
         }
         if (!tower.hero) {
           const hero = newHero(tower.templateId);
-          if (hero) tower.hero = hero;
+          if (hero) {
+            const id=masteryId(tower.templateId);
+            hero.masteryLevel=masteryProgress(id ? state.progression?.heroMastery[id] ?? 0 : 0).level;
+            tower.hero=hero;
+          }
         }
         tower.pending = null;
+        if (tower.hero) applyHeroMapBenefits(state,tower.hero);
+        syncMana(state,tower);
         if (tower.templateId === "H022") creditTask(state, "summer", 1);
         if (tower.templateId === "H033") creditTask(state, "spring", 1);
+        for (const [template, season, task] of [
+          ["H062","autumn",1], ["H010","winter",1], ["H018","winter",3], ["H047","winter",5],
+          ["H072","springWar",3], ["H071","springWar",9], ["H074","summerWar",1],
+          ["H075","summerWar",3], ["n186","summerWar",2],
+        ] as const) if (tower.templateId === template) creditTask(state,season,task);
+        if (tower.templateId === "n025" && !state.seasonalSacrificeMax) {
+          state.seasonalSacrificeMax = true;
+          creditTask(state,"winter",6);
+        }
         if (tower.templateId === "n199" && !upgradeTo) scheduleEvent(state.queue, 0, { type: "native-slow-scan", towerId: tower.id });
-        if ((tower.templateId === "n214" || tower.templateId === "H018") && !upgradeTo) {
+        if (["n214","H018","G096"].includes(tower.templateId) && !upgradeTo) {
           scheduleEvent(state.queue, 0, { type: "bloodlust-scan", towerId: tower.id });
         }
-        if (tower.templateId === "H018") delete tower.autoModes?.nativeBloodlust;
+        if (["H018","G096"].includes(tower.templateId)) delete tower.autoModes?.nativeBloodlust;
         if (diseaseCloudSources.has(tower.templateId)) reconcileDiseaseClouds(state);
         if (emitsManaAura(tower)) refreshManaAuras(state, tower);
         weaponRatesDirty.add(state);

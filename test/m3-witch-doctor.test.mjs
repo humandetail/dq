@@ -47,7 +47,8 @@ test("A207 reuses prior enemies, reads live rank and adds exactly two jumps with
   state.enemies = [second, first];
   const effectUs = cast("A207", { targetId: first.id });
   advance(state, effectUs + 100_000);
-  assert.deepEqual(state.recentHits.map(hit => [hit.targetId, hit.sourceTemplate, hit.amount]), [[21, "H055", 176]]);
+  assert.deepEqual(state.recentHits.map(hit => [hit.targetId, hit.sourceTemplate]), [[21, "H055"]]);
+  assert.ok(Math.abs(state.recentHits[0].amount - 176 * 1.155) < 1e-8);
   tower.hero.ranks.A207 = 2;
   state.structures.push({ ...map.worker, x: tower.x + 3000, id: 901, templateId: "n167", pending: null });
   state.inventory.push({ id: 920, itemId: "i310", slot: 3, point: map.worker, charges: 0 });
@@ -57,7 +58,7 @@ test("A207 reuses prior enemies, reads live rank and adds exactly two jumps with
   advance(state, effectUs + 1_050_000);
   assert.deepEqual(JSON.parse(JSON.stringify(saved.recentHits)), JSON.parse(JSON.stringify(state.recentHits)));
   assert.deepEqual(state.recentHits.map(hit => hit.targetId), [21, 22, 21, 22, 21, 22, 21, 22, 21]);
-  assert.ok(state.recentHits.slice(1).every(hit => Math.abs(hit.amount - 547.2) < 1e-8));
+  assert.ok(state.recentHits.slice(1).every(hit => Math.abs(hit.amount - 547.2 * 1.155) < 1e-8));
   assert.equal(first.stunUntilUs, effectUs + 2_400_000);
 });
 
@@ -90,7 +91,7 @@ test("A207 a carrier whose caster lost the learned spell retains only its ordina
   assert.equal(state.recentHits.length, 1);
   const hit = state.recentHits[0];
   assert.equal(hit.sourceTemplate, "q052");
-  assert.ok(Math.abs(hit.amount - 88) < 1e-8);
+  assert.ok(Math.abs(hit.amount - 88 * 1.155) < 1e-8);
   assert.equal(target.stunUntilUs, effectUs + 1_800_000);
 });
 
@@ -111,11 +112,12 @@ test("A208 snapshots only the original closed circle and includes the first puls
   assert.equal(state.recentHits, undefined);
   advance(state, effectUs + 4_000_000);
   assert.equal(state.recentHits.length, 1);
-  assert.deepEqual([state.recentHits[0].targetId, state.recentHits[0].amount], [caught.id, 88]);
+  assert.equal(state.recentHits[0].targetId, caught.id);
+  assert.ok(Math.abs(state.recentHits[0].amount - 88 * 1.155) < 1e-8);
   const saved = JSON.parse(JSON.stringify(state));
   advance(saved, effectUs + 8_000_000);
   assert.deepEqual(saved.recentHits.map(hit => hit.targetId), [caught.id, caught.id]);
-  assert.ok(Math.abs(saved.recentHits[1].amount - 7.744) < 1e-8);
+  assert.ok(Math.abs(saved.recentHits[1].amount - (88 * 1.155) * .1 * .8 * 1.1 * 1.155) < 1e-8);
   assert.equal(saved.enemies.find(unit => unit.id === caught.id).spellShieldReadyUs, undefined);
   assert.deepEqual(saved.witchCurses, {});
 });
@@ -130,23 +132,29 @@ test("A209 captures its scepter aura at birth, uses live INT for each guard arro
   const near = enemy(22, 550);
   const far = enemy(23, 701);
   const fourth = enemy(24, 852);
-  const air = enemy(25, 400, 50, { layer: "fly" });
+  const air = enemy(25, 400, 50, { layer: "fly", unitId: "echm" });
   state.enemies = [primary, near, far, fourth, air];
   const effectUs = cast("A209");
-  const ward = state.summons[0];
-  assert.deepEqual([ward.templateId, ward.life.maximum, ward.summon.attack], ["b161", 3000, 88]);
-  assert.deepEqual([ward.x, ward.y], [tower.x + 100, tower.y]);
+  const [ward, otherWard] = state.summons;
+  assert.equal(state.summons.length, 2);
+  assert.deepEqual([ward.templateId, ward.life.maximum, ward.summon.attack], ["b161", 3000, 110]);
+  assert.deepEqual([ward.x, ward.y], [tower.x + 80, tower.y - 60]);
+  assert.deepEqual([otherWard.x, otherWard.y], [tower.x + 80, tower.y + 60]);
   assert.deepEqual(ward.summon.projectileGroup, { extra: 2, range: 1000, speed: 1800, budget: 9_999_999 });
   assert.ok(command("remove-scepter", { type: "drop-item", itemId: 920 }).ok);
   advance(state, effectUs + 330_000);
-  const queued = state.queue.pending.filter(row => row.payload.type === "weapon-impact").map(row => row.payload.shot);
+  const queued = state.queue.pending.filter(row => row.payload.type === "weapon-impact" &&
+    row.payload.shot.summon?.id === ward.id).map(row => row.payload.shot);
   assert.deepEqual(queued.map(shot => [shot.targetId, shot.weapon.speed, shot.weapon.homing]).sort((a, b) => a[0] - b[0]),
     [[21, 1000, false], [22, 1800, true], [23, 1800, true]]);
-  advance(state, effectUs + 700_000);
-  const primaryImpactUs = effectUs + 630_000;
+  const primaryImpactUs = state.queue.pending.find(row => row.payload.type === "weapon-impact" &&
+    row.payload.shot.summon?.id === ward.id && row.payload.shot.targetId === primary.id).dueUs;
+  advance(state, primaryImpactUs);
   const packets = state.recentHits.filter(hit => hit.atUs === primaryImpactUs);
-  assert.deepEqual(packets.map(hit => [hit.targetId, hit.sourceTemplate]), [[21, "b161"], [21, "H055"], [22, "H055"], [25, "H055"]]);
-  assert.ok(packets.slice(1).every(hit => Math.abs(hit.amount - 44) < 1e-8));
+  assert.deepEqual(packets.filter(hit => hit.sourceTemplate === "b161").map(hit => hit.casterId), [ward.id, otherWard.id]);
+  const areas = packets.filter(hit => hit.sourceTemplate === "H055");
+  assert.deepEqual(areas.map(hit => hit.targetId), [21, 22, 25, 21, 22, 25]);
+  assert.ok(areas.every(hit => Math.abs(hit.amount - 200 * .8 * 1.1 * 1.155) < 1e-8));
   assert.equal(fourth.hp, 100_000);
 });
 

@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { physicalDamage } from "../src/game/m2/combat.ts";
 import { newHero } from "../src/game/m2/hero.ts";
 import { map } from "../src/game/m2/map.ts";
 import { drain, enqueue, newMatch } from "../src/game/m2/match.ts";
@@ -19,6 +18,7 @@ function command(state, id, action) {
 
 function fixture() {
   const state = newMatch("m3-razor-controlled", 74);
+  state.inventory = [];
   state.queue.pending = [];
   const hero = newHero("H054");
   const tower = { ...map.worker, id: 900, templateId: "H054", radius: 72, pending: null, qualification: "P001", hero,
@@ -62,7 +62,7 @@ test("A204 uses four independent shell visits, legal edge 1120 and a captured li
   const counts = [enemy, center, edge, outside].map(unit => saved.recentHits.filter(hit => hit.targetId === unit.id).length);
   assert.deepEqual(counts, [4, 4, 4, 0]);
   const boost = 1 + tower.hero.natural.INT * .001;
-  assert.ok(saved.recentHits.every(hit => Math.abs(hit.amount - captured * .8 * boost) < 1e-7));
+  assert.ok(saved.recentHits.every(hit => Math.abs(hit.amount - captured * .8 * boost * 1.05 * 1.1) < 1e-7));
   assert.equal(saved.enemies.find(unit => unit.id === edge.id).spellShieldReadyUs, undefined);
   assert.equal(saved.queue.pending.some(entry => entry.payload.type === "razor-plasma"), false);
 });
@@ -78,12 +78,12 @@ test("A205 collects five live-rank beats, keeps independent stopped channels, pr
   assert.equal(shielded.spellShieldReadyUs, started + 6_000_000);
   assert.equal(state.queue.pending.filter(entry => entry.payload.type === "razor-static-tick").length, 2);
   advance(state, started + 1_000_000);
-  assert.equal(tower.razorStatic.attack, 36);
+  assert.equal(tower.razorStatic.attack, 60);
   leaves.x = tower.x + 1001;
   tower.hero.ranks.A205 = 3;
   tower.permanentAttack = 55;
   advance(state, started + 5_000_000);
-  assert.equal(tower.razorStatic.attack, 36 + 4 * 21);
+  assert.equal(tower.razorStatic.attack, 60 + 4 * 40);
   assert.equal(state.recentHits?.length ?? 0, 0);
   advance(state, started + 12_000_000);
   const initial = tower.razorStatic.id;
@@ -98,6 +98,7 @@ test("A205 collects five live-rank beats, keeps independent stopped channels, pr
 test("A206 lands after native travel, only strips the selected target, and keeps the final projectile past carrier expiry", () => {
   const { state, tower, enemy } = fixture();
   tower.hero.ranks.A206 = 1;
+  enemy.armor = 2;
   const near = { ...enemy, x: enemy.x + 250, id: 911 };
   const far = { ...enemy, x: enemy.x + 251, id: 912 };
   state.enemies.push(near, far);
@@ -105,21 +106,21 @@ test("A206 lands after native travel, only strips the selected target, and keeps
   const storm = Object.values(state.razorStorms)[0];
   assert.equal(storm.intervalUs, 500_000);
   advance(state, started + 749_999);
-  assert.equal(enemy.armor, 0);
+  assert.equal(enemy.armor, 2);
   assert.equal(state.recentHits?.length ?? 0, 0);
   advance(state, started + 750_000);
-  assert.equal(enemy.armor, -1);
-  assert.equal(near.armor, 0);
+  assert.equal(enemy.armor, 1);
+  assert.equal(near.armor, 2);
   assert.deepEqual(state.recentHits.map(hit => hit.targetId), [enemy.id, near.id]);
   assert.ok(state.recentHits.every(hit => hit.sourceTemplate === "H054" && hit.ownerId === tower.id));
-  const raw = Math.trunc(30 + 1.4 * tower.hero.natural.AGI) + 400;
-  const expected = physicalDamage(raw, "hero", 0, false) * (1 + .0006 * tower.hero.natural.STR);
+  const raw = Math.trunc(30 + 1.4 * tower.hero.natural.AGI) + 800;
+  const expected = raw * (1 + .0005 * tower.hero.natural.AGI) * 1.05 * 1.1;
   assert.ok(Math.abs(state.recentHits[0].amount - expected) < 1e-7);
-  advance(state, started + 15_000_000);
+  advance(state, started + 16_000_000);
   assert.equal(storm.inFlight, 1);
-  assert.equal(enemy.armor, -29);
-  advance(state, started + 15_250_000);
-  assert.equal(enemy.armor, -30);
+  assert.equal(enemy.armor, 0);
+  advance(state, started + 16_250_000);
+  assert.equal(enemy.armor, 0);
   assert.equal(state.razorStorms[storm.id], undefined);
 });
 

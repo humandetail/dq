@@ -48,19 +48,31 @@ function hit(state, tower, target, options = {}) {
   advance(state, state.queue.nowUs + 1);
 }
 
+test("v17 mana break adds forty to the burn while mana counter keeps its independent basis", () => {
+  const { state, tower } = fixture();
+  const target = state.enemies[0];
+  tower.hero.ranks = { A158: 6, A159: 6 };
+  hit(state, tower, target);
+  assert.equal(target.mana, 780);
+  assert.equal(tower.hero.natural.AGI, 108);
+  const expiresUs = state.queue.pending.find(event => event.payload.type === "mana-counter-expire").dueUs;
+  advance(state, expiresUs);
+  assert.equal(tower.hero.natural.AGI, 0);
+});
+
 test("A158 independently caps mana drain and excludes the real Scepter bonus from A159", () => {
   const { state, tower, giveScepter } = fixture();
   const target = state.enemies[0];
   tower.hero.ranks = { A158: 6, A159: 6 };
   giveScepter();
   hit(state, tower, target);
-  assert.equal(target.mana, 810);
-  assert.equal(tower.hero.natural.AGI, 72);
-  assert.ok(Math.abs(state.recentHits.at(-1).amount - 100 * (1 + 40 * .0006)) < 1e-8);
+  assert.equal(target.mana, 770);
+  assert.equal(tower.hero.natural.AGI, 108);
+  assert.ok(Math.abs(state.recentHits.at(-1).amount - 100 * (1 + 40 * .0006) * 1.05 * 1.1) < 1e-8);
   target.mana = 33.5;
   hit(state, tower, target);
   assert.equal(target.mana, 0);
-  assert.equal(tower.hero.natural.AGI, 85);
+  assert.equal(tower.hero.natural.AGI, 128);
   assert.equal(state.battleAnimations.at(-1).unitId, "SpellBreakerAttack");
 });
 
@@ -69,12 +81,12 @@ test("A159 scalar grants expire independently after changing skin, losing ranks 
   const target = state.enemies[0];
   tower.hero.ranks = { A158: 1, A159: 1 };
   hit(state, tower, target);
-  const first = state.queue.nowUs + 4e6;
+  const first = state.queue.nowUs + 5e6;
   advance(state, state.queue.nowUs + 1e6);
   tower.hero.ranks.A159 = 6;
   hit(state, tower, target);
-  const second = state.queue.nowUs + 4e6;
-  assert.equal(tower.hero.natural.AGI, 15);
+  const second = state.queue.nowUs + 5e6;
+  assert.equal(tower.hero.natural.AGI, 21);
   assert.ok(command("skin", { type: "choose-skin", towerId: tower.id, choice: "S282" }).ok);
   assert.equal(tower.templateId, "G068");
   delete tower.hero.ranks.A159;
@@ -82,7 +94,7 @@ test("A159 scalar grants expire independently after changing skin, losing ranks 
   advance(restored, first);
   assert.equal(restored.structures[0].hero.natural.AGI, tower.hero.natural.AGI - 3);
   advance(restored, second);
-  assert.equal(restored.structures[0].hero.natural.AGI, tower.hero.natural.AGI - 15);
+  assert.equal(restored.structures[0].hero.natural.AGI, tower.hero.natural.AGI - 21);
 });
 
 test("A159 halves the real illusion grant and leaves the source's full mana drain", () => {
@@ -95,8 +107,8 @@ test("A159 halves the real illusion grant and leaves the source's full mana drai
   assert.equal(image.summon.manaBreak, true);
   assert.equal(image.summon.manaCounter, true);
   hit(state, tower, target, { raw: 30, summon: { id: image.id, banner: false, illusion: true, output: .3 } });
-  assert.equal(target.mana, 820);
-  assert.equal(tower.hero.natural.AGI, 36);
+  assert.equal(target.mana, 780);
+  assert.equal(tower.hero.natural.AGI, 54);
 });
 
 test("A160 refills first and resolves the closed range independently of its later N535-blocked projectile", () => {
@@ -110,9 +122,9 @@ test("A160 refills first and resolves the closed range independently of its late
   advance(state, 300_002);
   assert.equal(primary.mana, 1000);
   assert.equal(primary.spellShieldReadyUs, undefined);
-  assert.deepEqual(state.recentHits.map(hit => [hit.targetId, Math.round(hit.amount)]), [[21, 528], [22, 528]]);
+  assert.deepEqual(state.recentHits.map(hit => [hit.targetId, Math.round(hit.amount)]), [[21, 610], [22, 610]]);
   assert.equal(outside.hp, 100_000);
-  assert.equal(tower.mana, tower.manaMaximum - 50);
+  assert.ok(Math.abs(tower.mana - (100 + (100 - 13) * 12 - 50 + 3.01 * .3)) < 1e-8);
   const restored = JSON.parse(JSON.stringify(state));
   advance(restored, 340_002);
   const checked = restored.enemies.find(unit => unit.id === primary.id);
@@ -134,7 +146,7 @@ test("A160 manually controls zero-deficit targets, and real Scepter doubles only
   assert.ok(command("deficit", { type: "cast-hero", towerId: tower.id, skillId: "A160", targetId: target.id }).ok);
   advance(state, state.queue.nowUs + 300_000);
   assert.equal(target.mana, 1000);
-  assert.ok(Math.abs(state.recentHits.at(-1).amount - 400 * .8 * (1 + 140 * .001)) < 1e-8);
+  assert.ok(Math.abs(state.recentHits.at(-1).amount - 400 * .8 * (1 + 140 * .001) * 1.05 * 1.1) < 1e-8);
 });
 
 test("A160 automatic selection is only the current attack target strictly below half mana", () => {

@@ -38,24 +38,24 @@ function cast(state, tower, id, skillId, selection) {
   return event.dueUs;
 }
 
-test("Nether Blast captures its dose and uses form-specific .8/.2 second commits on a closed 500 radius", () => {
+test("Nether Blast captures its dose and uses form-specific .8/.2 second commits on a closed 800 radius", () => {
   for (const [form, delay, visual] of [["H030", 800_000, "WispExplode"], ["G060", 200_000, "PsiWave"]]) {
     const { state, tower, enemy } = fixture();
     tower.hero.ranks.A101 = 1;
     if (form === "G060") assert.ok(command(state, "skin", { type: "choose-skin", towerId: tower.id, choice: "S222" }).ok);
     assert.equal(tower.templateId, form);
     const point = { x: tower.x + 200, y: tower.y };
-    Object.assign(enemy, { x: point.x + 500, abilities: ["N535"] });
-    const outside = { ...enemy, id: 911, x: point.x + 501 };
+    Object.assign(enemy, { x: point.x + 800, abilities: ["N535"] });
+    const outside = { ...enemy, id: 911, x: point.x + 801 };
     state.enemies.push(outside);
     const at = cast(state, tower, "blast", "A101", { point });
     tower.hero.ranks.A101 = 6;
     advance(state, at + delay - 1);
-    assert.equal(enemy.hp, enemy.maxHp);
+    assert.equal(enemy.hp, enemy.maxHp, JSON.stringify({form,at,delay,now:state.queue.nowUs,hits:state.recentHits}));
     const saved = structuredClone(state);
     advance(saved, at + delay);
     const [edge, beyond] = saved.enemies;
-    assert.ok(edge.maxHp - edge.hp < 800);
+    assert.ok(Math.abs(edge.maxHp - edge.hp - 600 * .8 * (1 + tower.hero.natural.INT * .001) * 1.05 * 1.1) < 1e-8);
     assert.ok(edge.hp < edge.maxHp);
     assert.equal(edge.spellShieldReadyUs, undefined);
     assert.equal(beyond.hp, beyond.maxHp);
@@ -86,7 +86,7 @@ test("Decrepify has independent shield checks and gives exact half weapon and on
     } });
   }
   advance(state, at + 1);
-  assert.equal(state.recentHits[0].amount * 2, state.recentHits[1].amount);
+  assert.ok(Math.abs(state.recentHits[0].amount * 2 - state.recentHits[1].amount) < 1e-8);
   advance(state, at + 100_000);
   const blastAt = cast(state, tower, "blast", "A101", { point });
   advance(state, blastAt + 800_000);

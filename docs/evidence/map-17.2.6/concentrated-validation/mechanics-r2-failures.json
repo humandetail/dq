@@ -1,0 +1,1065 @@
+{
+  "status": "failed_not_acceptance",
+  "scope": "test/m2.test.mjs test/m3-*.test.mjs test/v17-*.test.mjs; legacy battlefield condition; excludes assets/app and standalone original battlefield",
+  "counts": {
+    "tests": 676,
+    "pass": 522,
+    "fail": 150,
+    "skipped": 4
+  },
+  "failures": [
+    {
+      "location": "test/m2.test.mjs:39:1",
+      "name": "Historical M2 content and the active pools resolve their qualification providers, skills, worker chains and recipes (11.788662ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  ... Skipped lines\n  \n    [\n  -   'i564',\n  -   'i581',\n  -   'i569',\n  -   'i576',\n      'i551',\n      'i552',\n      'i553',\n      'i554',\n      'i555',\n  ...\n      'i563',\n  +   'i564',\n      'i565',\n      'i566',\n      'i567',\n      'i568',\n  +   'i569',\n      'i570',\n      'i572',\n      'i573',\n      'i574',\n      'i575',\n  +   'i576',\n      'i578',\n      'i579',\n      'i580',\n  +   'i581',\n      'i582',\n      'i583',\n      'i584',\n      'i585',\n      'i586',\n  ...\n      'i597',\n  +   'i598',\n  +   'i599',\n  +   'i600',\n  +   'i601',\n  +   'i602',\n  +   'i603',\n  +   'i604',\n  +   'i605',\n  +   'i606',\n  +   'i607',\n  +   'i608',\n  +   'i609',\n  +   'i610',\n  +   'i611',\n  +   'i612',\n  +   'i613',\n  +   'i614',\n  +   'i615',\n  +   'i616',\n  +   'i617',\n  +   'i618',\n  +   'i619'\n    ]\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:42:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.start (node:internal/test_runner/test:1262:17)\n      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: [\n      'i551', 'i552', 'i553', 'i554', 'i555', 'i556',\n      'i557', 'i558', 'i559', 'i560', 'i561', 'i562',\n      'i563', 'i564', 'i565', 'i566', 'i567', 'i568',\n      'i569', 'i570', 'i572', 'i573', 'i574', 'i575',\n      'i576', 'i578', 'i579', 'i580', 'i581', 'i582',\n      'i583', 'i584', 'i585', 'i586', 'i587', 'i588',\n      'i589', 'i590', 'i591', 'i592', 'i593', 'i594',\n      'i595', 'i596', 'i597', 'i598', 'i599', 'i600',\n      'i601', 'i602', 'i603', 'i604', 'i605', 'i606',\n      'i607', 'i608', 'i609', 'i610', 'i611', 'i612',\n      'i613', 'i614', 'i615', 'i616', 'i617', 'i618',\n      'i619'\n    ],\n    expected: [\n      'i564', 'i581', 'i569', 'i576', 'i551',\n      'i552', 'i553', 'i554', 'i555', 'i556',\n      'i557', 'i558', 'i559', 'i560', 'i561',\n      'i562', 'i563', 'i565', 'i566', 'i567',\n      'i568', 'i570', 'i572', 'i573', 'i574',\n      'i575', 'i578', 'i579', 'i580', 'i582',\n      'i583', 'i584', 'i585', 'i586', 'i587',\n      'i588', 'i589', 'i590', 'i591', 'i592',\n      'i593', 'i594', 'i595', 'i596', 'i597'\n    ],\n    operator: 'deepStrictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:72:1",
+      "name": "M2 opening, construction, cancellation and refund are ordered and survive a snapshot (30.622896ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  2300 !== 2000\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:87:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 2300,\n    expected: 2000,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:152:1",
+      "name": "M2 bounded queue drains equivalently at 1×, 4×, paused and restored in slices (418.936232ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  null !== 'i564'\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:176:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: null,\n    expected: 'i564',\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:224:1",
+      "name": "ordinary and final-boss C01 use the first batch atomically, permit equality, and ignore the outside (11.284349ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  null !== 'i564'\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:239:14)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: null,\n    expected: 'i564',\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:335:1",
+      "name": "A02 far build approaches without spending, then commits after snapshot recovery (0.848385ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  2300 !== 2000\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:339:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 2300,\n    expected: 2000,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:422:1",
+      "name": "M2 hero learning spends one point, requires the next rank level, and resumes without replay (4.232978ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    {\n  +   AGI: 22,\n  +   INT: 37,\n  +   STR: 50\n  -   AGI: 0,\n  -   INT: 15,\n  -   STR: 28\n    }\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:431:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: { STR: 50, AGI: 22, INT: 37 },\n    expected: { STR: 28, AGI: 0, INT: 15 },\n    operator: 'deepStrictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:449:1",
+      "name": "M2 last prerequisite recycle immediately removes qualification and the next level strips to twenty (6.629691ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    {\n  +   AGI: 82,\n  +   INT: 154,\n  +   STR: 262\n  -   AGI: 0,\n  -   INT: 72,\n  -   STR: 180\n    }\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:486:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: { STR: 262, AGI: 82, INT: 154 },\n    expected: { STR: 180, AGI: 0, INT: 72 },\n    operator: 'deepStrictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:505:1",
+      "name": "M2 prayer books share six worker slots, stack on an open slot purchase and grant XP only once (5.558075ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n      [\n  +     5,\n  +     3\n  -     0,\n  -     2\n      ]\n    ]\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:515:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: [ [ 5, 3 ] ],\n    expected: [ [ 0, 2 ] ],\n    operator: 'deepStrictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:539:1",
+      "name": "starter gifts keep item order, defer the choice until use and survive retry (1.263041ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n      [\n        'i006',\n        1\n      ],\n      [\n  +     'i284',\n  +     0\n  +   ],\n  +   [\n  +     'i292',\n  +     1\n  +   ],\n  +   [\n  +     'i297',\n  -     'i401',\n        2\n      ],\n      [\n  +     'v099',\n  -     'i411',\n        3\n      ],\n      [\n  +     'i298',\n  -     'i411',\n        4\n      ],\n      [\n  +     'i299',\n  -     'i412',\n        5\n      ],\n  +   [\n  +     'i286',\n  +     2\n  +   ],\n  +   [\n  +     'i001',\n  +     3\n  +   ],\n  +   [\n  +     'i287',\n  +     4\n  +   ],\n  +   [\n  +     'i401',\n  +     null\n  +   ],\n  +   [\n  +     'i411',\n  +     null\n  +   ],\n  +   [\n  +     'i411',\n  +     null\n  +   ],\n  +   [\n  +     'i412',\n  +     null\n  +   ]\n    ]\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:549:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: [\n      [ 'i006', 1 ],    [ 'i284', 0 ],\n      [ 'i292', 1 ],    [ 'i297', 2 ],\n      [ 'v099', 3 ],    [ 'i298', 4 ],\n      [ 'i299', 5 ],    [ 'i286', 2 ],\n      [ 'i001', 3 ],    [ 'i287', 4 ],\n      [ 'i401', null ], [ 'i411', null ],\n      [ 'i411', null ], [ 'i412', null ]\n    ],\n    expected: [ [ 'i006', 1 ], [ 'i401', 2 ], [ 'i411', 3 ], [ 'i411', 4 ], [ 'i412', 5 ] ],\n    operator: 'deepStrictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:571:1",
+      "name": "chest use consumes the oldest slotted matching box and one key before reward delivery (1.119409ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  false !== true\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:578:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: false,\n    expected: true,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:589:1",
+      "name": "worker auto-craft uses separate copies, re-enters on pickup and cannot consume twice (1.172882ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  2300 !== 2000\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:604:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 2300,\n    expected: 2000,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:607:1",
+      "name": "normal shop materials craft a real recipe at the source prices (0.451816ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  false !== true\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:610:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: false,\n    expected: true,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:663:1",
+      "name": "talent card transactions use exact slots and eligible pools, and relocation keeps instance identity (6.995138ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(configuration.cardPools.SR.includes(synthesis.cards[1].card))\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:686:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: false,\n    expected: true,\n    operator: '==',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:781:1",
+      "name": "mystery stock uses seven draws, caps duplicates, refreshes only once manually and survives failed buys (2.44072ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + undefined\n  - 'stock'\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:794:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: undefined,\n    expected: 'stock',\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:806:1",
+      "name": "24 challenge stages retain source templates and grant stage rewards once after actual death callbacks (3.006633ms)",
+      "detail": "  RangeError [Error]: Expected a safe integer >= 3, received -61899999\n      at requireInteger (file:///Volumes/personal/www/td3/src/game/event-queue.ts:21:11)\n      at advanceEvents (file:///Volumes/personal/www/td3/src/game/event-queue.ts:69:3)\n      at drain (file:///Volumes/personal/www/td3/src/game/m2/match.ts:15552:42)\n      at advanceTo (file:///Volumes/personal/www/td3/test/m2.test.mjs:17:10)\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:818:5)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:884:1",
+      "name": "full worker inventory can buy immediate lumber, and wave reward retries keep one instance (1.326199ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  200 !== 100\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:891:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 200,\n    expected: 100,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:903:1",
+      "name": "stage-45 charm uses the no-killer death route once, including a live Boss (1.572782ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  false !== true\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:910:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: false,\n    expected: true,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:1075:1",
+      "name": "season counters respond to real welfare, terminal, overdraft, draw, construction and challenge callbacks (3.369867ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(submit(draw, \"black\", { type: \"draw\", draw: \"i005\" }).ok)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:1120:12)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: false,\n    expected: true,\n    operator: '==',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:1203:1",
+      "name": "i256 uses a live selected target, rewards the worker without a kill and recovers its cooldown (2.836942ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  2600 !== 2300\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:1214:10)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 2600,\n    expected: 2300,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:1308:1",
+      "name": "N041 through N044 summon two independent wolves with tiered Feedback and finite duration (1.832502ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  260.5 !== 360\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:1318:12)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 260.5,\n    expected: 360,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:1388:1",
+      "name": "A18 real death dispatch drops the four-tier chest or key once at the death point (3.217742ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  false !== true\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:1407:12)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: false,\n    expected: true,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:1413:1",
+      "name": "N045 through N047 retain a fixed field, stage 120 arrows, and resume deterministically (2.247625ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  200.5 !== 400\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:1434:12)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 200.5,\n    expected: 400,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:1481:1",
+      "name": "Q20 transforms a real Tiny tower in place and persists the skill slots and equipment transaction (3.566284ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    {\n  +   AGI: 40,\n  +   INT: 55,\n  +   STR: 68\n  -   AGI: 30,\n  -   INT: 45,\n  -   STR: 58\n    }\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:1502:10)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: { STR: 68, AGI: 40, INT: 55 },\n    expected: { STR: 58, AGI: 30, INT: 45 },\n    operator: 'deepStrictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:1535:1",
+      "name": "Q46 growth attack survives qualification downgrade, restore and form change (2.469901ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    {\n  +   attack: 640,\n  -   attack: 540,\n      learnedIn: 'H021',\n      modelScale: 1.7\n    }\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:1553:10)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: { attack: 640, modelScale: 1.7, learnedIn: 'H021' },\n    expected: { attack: 540, modelScale: 1.7, learnedIn: 'H021' },\n    operator: 'deepStrictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:1661:1",
+      "name": "H005 actual casts settle every rank and A021 multiplies their nonlethal magic hits (3.322615ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  1016.903 !== 1180\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:1684:16)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 1016.903,\n    expected: 1180,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:1695:1",
+      "name": "H012 ranks drive arrow costs, Strafe duration and Devour's independent timed attack contribution (2.942735ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 1010.57667111\n  - 1197\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:1717:16)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 1010.57667111,\n    expected: 1197,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:1736:1",
+      "name": "H012 manual orb uses its 1300 range and charges only after a valid windup (2.732458ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  100 !== 288\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:1761:12)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 100,\n    expected: 288,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:1771:1",
+      "name": "H012 automatic flame yields to eligible corrosion while a manually aimed arrow uses only its own orb (4.3234ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 190.61761869999998\n  - 3\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:1787:24)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 190.61761869999998,\n    expected: 3,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:1792:1",
+      "name": "N001 manual flame runs one equipment spell effect at release and its auto toggle produces none (1.894963ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  0 !== 1\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:1808:12)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 0,\n    expected: 1,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:2000:1",
+      "name": "A067 avalanche uses a distinct same-clock source and interrupts only eligible ground targets (5.907561ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n  +   900,\n  +   900\n  -   16,\n  -   16\n    ]\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:2032:10)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: [ 900, 900 ],\n    expected: [ 16, 16 ],\n    operator: 'deepStrictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:2035:1",
+      "name": "N003 applies physical bash to magic-immune ground and adds damage without stunning structures (2.14854ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 168.39999999999986\n  - 640\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:2043:12)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 168.39999999999986,\n    expected: 640,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:2188:1",
+      "name": "B03 entry zero skips reactions while N533 zero still consumes an existing N526 shield (2.16787ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 3327581586\n  - 217083232\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:2199:10)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 3327581586,\n    expected: 217083232,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:2235:1",
+      "name": "q007 queues one capped volley, keeps captured attack, and rechecks its primary after a saved handoff (5.501505ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(volley.every(hit => Math.abs(hit.amount - (queued.payload.base + 1) * 1.4) < .000001))\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:2262:10)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: false,\n    expected: true,\n    operator: '==',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:2265:1",
+      "name": "N068 reads unclamped attack speed and zeros the parent after its separate range damage (3.512264ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(10_000 - enemy.hp - (slow > 1 ? 0 : expected)) < .000001)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:2278:12)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: false,\n    expected: true,\n    operator: '==',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:2283:1",
+      "name": "the two infernal checks and Q36/Q37 each roll on attack damage without a matching ability (1.828784ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  769 !== 900\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:2289:10)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 769,\n    expected: 900,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:2293:1",
+      "name": "N017 T038 hits at sweep contact, preserves its q001 after retirement, and survives reload past the caster lifetime (2.710988ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(enemy.hp - (ordinaryHp - 240)) < .000001)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:2314:10)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: false,\n    expected: true,\n    operator: '==',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:2327:1",
+      "name": "N054 commits its closed-area child packets in creation order before the original hit (1.613989ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n      [\n        15,\n  +     231\n  -     960\n      ],\n  -   [\n  -     936,\n  -     960\n  -   ],\n  -   [\n  -     15,\n  -     100\n  -   ]\n    ]\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:2337:10)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: [ [ 15, 231 ] ],\n    expected: [ [ 15, 960 ], [ 936, 960 ], [ 15, 100 ] ],\n    operator: 'deepStrictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:2341:1",
+      "name": "Q45 applies a cold-arrow slot without overwriting equipped frost and leaves immune targets slowed by neither arrow (1.477567ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  884.5 !== 900\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:2350:12)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 884.5,\n    expected: 900,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:2363:1",
+      "name": "N058 submits a separate T039 chain in range order with one actual source and only a primary shield check (2.140078ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  9514.9 !== 9580\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:2381:12)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 9514.9,\n    expected: 9580,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:2404:1",
+      "name": "i322 reads the owner's current raw attack speed when the sweep hits (2.042815ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 4250.399999999994\n  - 3800\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:2416:10)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 4250.399999999994,\n    expected: 3800,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:2436:1",
+      "name": "N525 checks the owner position only for actual temporary sources and skips the absent owner (1.193481ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 36.960000000000036\n  - 32\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:2449:12)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 36.960000000000036,\n    expected: 32,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:2453:1",
+      "name": "a naturally expired ward preserves green and blue contracts on an already committed arrow after reload (2.38398ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  2 !== 3\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:2470:10)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 2,\n    expected: 3,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:2476:1",
+      "name": "B03 i263 executes its divine child before committing the unchanged parent amount (1.252452ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(child.amount - 20.886) < 1e-8)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:2487:10)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: false,\n    expected: true,\n    operator: '==',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:2518:1",
+      "name": "N582–N584 reanimate in place on strict overkill without registering a death (1.625004ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  1 !== 0\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:2534:12)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 1,\n    expected: 0,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:2540:1",
+      "name": "N536 dispels frost above ten percent, while an independent BPSE survives the purge (1.503665ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  0 !== 100\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:2547:10)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 0,\n    expected: 100,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:2592:1",
+      "name": "N709 reads the previous resistance for a magic packet and updates at the current life threshold (1.541728ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(enemy.hp - (120 - 60 * .8 * .85 * .9)) < 1e-8)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:2600:10)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: false,\n    expected: true,\n    operator: '==',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:2607:1",
+      "name": "Demonflame toggles in its original slot and restores the next self-damage tick (1.174481ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  false !== true\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:2611:10)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: false,\n    expected: true,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:2648:1",
+      "name": "A069 applies the template multiplier at the time of each real learning event (0.485801ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  640 !== 540\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:2653:10)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 640,\n    expected: 540,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:2658:1",
+      "name": "i310 grants A154 only at pickup, gives its initial cooldown and revokes it on transfer (3.764638ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(caster.mana - (caster.manaMaximum - 150)) < 1e-8)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:2685:12)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: false,\n    expected: true,\n    operator: '==',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:2872:1",
+      "name": "N710–N712 spend mana at effect and apply their distinct low-life or summon behavior (4.51882ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  584.5 !== 600\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:2893:14)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 584.5,\n    expected: 600,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:3016:1",
+      "name": "manual spell targets distinguish empty ground from a missing unit and survive the windup snapshot (3.177842ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(restored.structures[0].mana - (restored.structures[0].manaMaximum - 100)) < 1e-8)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:3033:10)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: false,\n    expected: true,\n    operator: '==',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:3106:1",
+      "name": "i200 and i265 compose their documented magic-resistance penetration in the live damage path (2.233129ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(1000 - enemy.hp - 48 * .7075) < 1e-8)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:3113:10)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: false,\n    expected: true,\n    operator: '==',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:3159:1",
+      "name": "i276 automatic order saves the exact item and does not spend after an earlier same-clock transfer (2.058781ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  20000 !== 12000\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:3175:12)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 20000,\n    expected: 12000,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:3182:1",
+      "name": "i281 starts the shared lock on launch and waits for actual missile contact after restore (2.580341ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 8000002\n  - 10000002\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:3192:12)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 8000002,\n    expected: 10000002,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:3204:1",
+      "name": "i325 completes only the elapsed whole seconds when stopped after restoring the channel (3.74705ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(restored.enemies[0].hp - (10000 - 4480 * (1 + .001 * intelligence))) < 1e-8)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:3220:10)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: false,\n    expected: true,\n    operator: '==',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:3226:1",
+      "name": "i325 queues the selected ground point at 800 outside weapon range and rechecks the exact item (1.578828ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n  + undefined\n  - {\n  -   x: 512,\n  -   y: -128\n  - }\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:3244:12)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: undefined,\n    expected: { x: 512, y: -128 },\n    operator: 'deepStrictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:3293:1",
+      "name": "serpent contracts run inside B03, skip an entry-zero parent, and resolve green before blue (1.59919ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 127884127\n  - 2048\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:3309:14)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 127884127,\n    expected: 2048,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:3436:1",
+      "name": "ash hood saves charges without a center and rechecks current health between magic and divine waves (3.799601ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(hits[1] - (initialHp - hits[0]) * .03 * (1 + agility * .0005)) < 1e-8)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:3464:10)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: false,\n    expected: true,\n    operator: '==',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:3554:1",
+      "name": "restored spell windup cancels before effect without mana, cooldown or item callbacks (3.300755ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  1900 !== 2064\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:3570:10)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 1900,\n    expected: 2064,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:3605:1",
+      "name": "A171 queues each discovered target once and its launched hammer can hit after the caster is recycled (6.306652ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 9023.531584\n  - 10000\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:3623:10)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 9023.531584,\n    expected: 10000,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:3641:1",
+      "name": "A172 keeps separate zone casters and resolves touching circles after its owner leaves (6.872217ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  18000 !== 20000\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:3656:10)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 18000,\n    expected: 20000,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m2.test.mjs:3663:1",
+      "name": "m052 death marks nearby actual units; its weakened owner does not halve a distant ward arrow (5.435698ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n      [\n        900,\n        900,\n  +     57.75\n  -     50\n      ],\n      [\n        960,\n        900,\n        100\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2.test.mjs:3680:10)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: [ [ 900, 900, 57.75 ], [ 960, 900, 100 ] ],\n    expected: [ [ 900, 900, 50 ], [ 960, 900, 100 ] ],\n    operator: 'deepStrictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-battle-statistics.test.mjs:84:1",
+      "name": "independent summon packets aggregate under their owning tower without depending on floating hit history (12.265801ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: 100\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-battle-statistics.test.mjs:96:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: false,\n    code: 'ERR_ASSERTION',\n    actual: false,\n    expected: true,\n    operator: '==',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-medusa.test.mjs:123:1",
+      "name": "A007 exact probability and shared pause survive replay, and an old end releases a later record (21.094184ms)",
+      "detail": "  TypeError [Error]: Cannot read properties of undefined (reading 'paused')\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-medusa.test.mjs:130:33)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-medusa.test.mjs:152:1",
+      "name": "A007 table membership doubles the actual T302 projectile, independently of Shell's early pause release (2.766535ms)",
+      "detail": "  TypeError [Error]: Cannot read properties of undefined (reading 'paused')\n      at sample (file:///Volumes/personal/www/td3/test/m3-medusa.test.mjs:163:37)\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-medusa.test.mjs:170:22)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-native-corrosion.test.mjs:36:1",
+      "name": "N105–107 updates armor before its own hit and the latest source can weaken BIcb (146.863422ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(state.recentHits.at(-1).amount - physicalDamage(100, \"chaos\", 200 - value, false)) < 1e-9)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-native-corrosion.test.mjs:42:12)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.start (node:internal/test_runner/test:1262:17)\n      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: false,\n    expected: true,\n    operator: '==',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-native-corrosion.test.mjs:47:1",
+      "name": "BIcb remains distinct from equipment B032, persists after source removal and expires (2.978018ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(state.recentHits.at(-1).amount - physicalDamage(100, \"chaos\", 200 - 40 - 70, false)) < 1e-9)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-native-corrosion.test.mjs:50:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: false,\n    expected: true,\n    operator: '==',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-necrophos.test.mjs:37:1",
+      "name": "A046 uses 640-speed missiles, current intelligence, strict carrier range and independent shields (234.690526ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(restored.recentHits[0].amount - 360) < .001)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-necrophos.test.mjs:50:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.start (node:internal/test_runner/test:1262:17)\n      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: false,\n    expected: true,\n    operator: '==',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-necrophos.test.mjs:53:1",
+      "name": "A047 maintains one timer per source, reads the current stats and reaches a closed boundary (5.77398ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(restored.recentHits[0].amount - 72) < .001)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-necrophos.test.mjs:66:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: false,\n    expected: true,\n    operator: '==',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-necrophos.test.mjs:70:1",
+      "name": "A048 keeps half credit through skin and reload, respects the cap and only adds earned integers (7.752969ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  101 !== 100\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-necrophos.test.mjs:77:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 101,\n    expected: 100,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-night-stalker.test.mjs:47:1",
+      "name": "A192 day deals one physical packet before its saved zero-delay carrier command (88.043096ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  2325.803 !== 2324\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-night-stalker.test.mjs:62:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.start (node:internal/test_runner/test:1262:17)\n      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 2325.803,\n    expected: 2324,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-ogre.test.mjs:80:1",
+      "name": "A058 multicast reads the live rank for additional T053, uses its own source and survives reload (29.229892ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 149.09699999999998\n  - 50\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-ogre.test.mjs:86:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 149.09699999999998,\n    expected: 50,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-ogre.test.mjs:100:1",
+      "name": "A059 main selection is hero-only, multicast can add an ordinary ally at the closed 600 boundary (2.662048ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 149.09699999999998\n  - 50\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-ogre.test.mjs:112:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 149.09699999999998,\n    expected: 50,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-oracle.test.mjs:49:1",
+      "name": "A155 uses live physical HP formula per target, shares stacks across two legitimate casters, and refreshes exactly five seconds (170.2124ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  9702 !== 8400\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-oracle.test.mjs:59:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.start (node:internal/test_runner/test:1262:17)\n      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 9702,\n    expected: 8400,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-oracle.test.mjs:79:1",
+      "name": "A156 expires independently, blocks mitigable magic without changing movement or preventing native control, and boosts physical (19.033554ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n      [\n        21,\n  +     115.5\n  -     210\n      ],\n  +   [\n  +     22,\n  +     115.5\n  +   ],\n  +   [\n  +     21,\n  +     500\n  +   ],\n  +   [\n  +     22,\n  +     500\n  +   ],\n  +   [\n  +     21,\n  +     242.5500000000029\n  +   ]\n    ]\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-oracle.test.mjs:105:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: [ [ 21, 115.5 ], [ 22, 115.5 ], [ 21, 500 ], [ 22, 500 ], [ 21, 242.5500000000029 ] ],\n    expected: [ [ 21, 210 ] ],\n    operator: 'deepStrictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-oracle.test.mjs:115:1",
+      "name": "A157 removes B100 before the next purge's independent shield, then measures net health and the living 425 radius (30.254252ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n      [\n        21,\n  +     11545.380000000005\n  -     7105\n      ],\n      [\n        22,\n  +     11545.380000000005\n  -     7105\n      ],\n  +   [\n  +     23,\n  +     11545.380000000005\n  +   ]\n    ]\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-oracle.test.mjs:144:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: [ [ 21, 11545.380000000005 ], [ 22, 11545.380000000005 ], [ 23, 11545.380000000005 ] ],\n    expected: [ [ 21, 7105 ], [ 22, 7105 ] ],\n    operator: 'deepStrictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-oracle.test.mjs:150:1",
+      "name": "A157 preserves a genuinely dead marked receiver until expiry and uses the current tower's live scepter for the 500 radius (22.522719ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  21 !== 22\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-oracle.test.mjs:166:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 21,\n    expected: 22,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-oracle.test.mjs:198:1",
+      "name": "A156 uses its distinct 25% physical welfare bonus without creating HP damage (21.241522ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(state.welfareDamage - 100 * 1.4 * 1.25 * .58) < 1e-8)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-oracle.test.mjs:208:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: false,\n    expected: true,\n    operator: '==',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-oracle.test.mjs:212:1",
+      "name": "A157 a forced successful recast settles only the source's previous promise before taking the next HP baseline (6.863766ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n      [\n        1100003,\n        21,\n  +     404.25\n  -     250\n      ]\n    ]\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-oracle.test.mjs:224:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: [ [ 1100003, 21, 404.25 ] ],\n    expected: [ [ 1100003, 21, 250 ] ],\n    operator: 'deepStrictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-outworld.test.mjs:48:1",
+      "name": "Arcane Orb pays on its actual weapon commit and only that homing shot gains intelligence after restore (94.334012ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(before - tower.mana > 99 && before - tower.mana <= 100)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-outworld.test.mjs:64:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.start (node:internal/test_runner/test:1262:17)\n      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: false,\n    expected: true,\n    operator: '==',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-outworld.test.mjs:95:1",
+      "name": "Essence Aura changes current and maximum mana once per learning and uses fallback and exact 30/31 across the boundary (6.002926ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  6600 !== 4100\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-outworld.test.mjs:104:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 6600,\n    expected: 4100,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-outworld.test.mjs:129:1",
+      "name": "Sanity's Eclipse counts shield and immune targets for separate Scepter gains, reads the gained intelligence, and expires each cast independently (67.515711ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  308 !== 304\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-outworld.test.mjs:143:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 308,\n    expected: 304,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-outworld.test.mjs:162:1",
+      "name": "Arcane Orb with a live Scepter delivers one 285-circle packet before its sole Essence recovery draw (38.531498ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 4162937008\n  - 3074369515\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-outworld.test.mjs:183:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 4162937008,\n    expected: 3074369515,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-phantom-assassin.test.mjs:72:1",
+      "name": "A026 restores the matching positive armor fraction on the amount and leaves the target's armor intact (160.397004ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(state.recentHits.at(-1).amount - expected) < 1e-8)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-phantom-assassin.test.mjs:79:12)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: false,\n    expected: true,\n    operator: '==',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-phantom-assassin.test.mjs:87:1",
+      "name": "A027 six native multipliers use 10% exactly and remain independent from the later q025 roll (53.998125ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  1732.5 !== 1000\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-phantom-assassin.test.mjs:94:14)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 1732.5,\n    expected: 1000,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-phantom-assassin.test.mjs:100:1",
+      "name": "A027 crit cannot bypass evasion while I215 can, and adds I185's fixed +1 after the highest multiplier (64.631781ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 4621.155000001192\n  - 3001\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-phantom-assassin.test.mjs:111:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 4621.155000001192,\n    expected: 3001,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-phantom-assassin.test.mjs:114:1",
+      "name": "A027 q025 succeeds without a crit, retains its timed source and renders the active form's effects (3.550843ms)",
+      "detail": "  TypeError [Error]: Cannot read properties of undefined (reading 'dueUs')\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-phantom-assassin.test.mjs:124:24)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-phantom-assassin.test.mjs:135:1",
+      "name": "q025 consumes first N521, then bypasses only the already present grave fallback (2.810167ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  884.5 !== 900\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-phantom-assassin.test.mjs:143:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 884.5,\n    expected: 900,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-phantom-assassin.test.mjs:169:1",
+      "name": "a real i274 illusion keeps its A027 snapshot and independent kill threshold after the source learns (42.243739ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(state.recentHits.at(-1).amount - 750 * (1 + 12 * .0006)) < 1e-8)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-phantom-assassin.test.mjs:179:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: false,\n    expected: true,\n    operator: '==',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-phantom-lancer.test.mjs:64:1",
+      "name": "Spear's three captured contacts can revisit the first target, and its replicas survive loading with separate lifetimes (142.097576ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  71 !== 41\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-phantom-lancer.test.mjs:79:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.start (node:internal/test_runner/test:1262:17)\n      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 71,\n    expected: 41,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-phantom-lancer.test.mjs:118:1",
+      "name": "Juxtapose reserves one available place across simultaneous successful attacks and uses A124's inclusive bonus (13.872863ms)",
+      "detail": "  TypeError [Error]: Cannot read properties of undefined (reading 'length')\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-phantom-lancer.test.mjs:127:30)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-phantom-lancer.test.mjs:138:1",
+      "name": "Real Manta illusions each take a fresh agility snapshot and deal divine damage from that actual snapshot (129.079697ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  121 !== 61\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-phantom-lancer.test.mjs:148:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 121,\n    expected: 61,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-phantom-lancer.test.mjs:169:1",
+      "name": "The first spear image applies the exact A124 2/3 threshold for its own spell-origin attacks (3.717249ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  1 !== 2\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-phantom-lancer.test.mjs:179:12)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 1,\n    expected: 2,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-prophet.test.mjs:39:1",
+      "name": "A049 and A130 replace only the active treant formation and keep birth stats after reloading (175.819143ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n      [\n        'b144',\n  +     210\n  -     195\n      ],\n      [\n        'b144',\n  +     210\n  -     195\n      ]\n    ]\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-prophet.test.mjs:58:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.start (node:internal/test_runner/test:1262:17)\n      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: [ [ 'b144', 210 ], [ 'b144', 210 ] ],\n    expected: [ [ 'b144', 195 ], [ 'b144', 195 ] ],\n    operator: 'deepStrictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-razor.test.mjs:45:1",
+      "name": "A204 uses four independent shell visits, legal edge 1120 and a captured live weapon field through restore (77.756999ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: {\"ok\":false,\"reason\":\"full\"}\n      at command (file:///Volumes/personal/www/td3/test/m3-razor.test.mjs:16:10)\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-razor.test.mjs:57:3)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.start (node:internal/test_runner/test:1262:17)\n      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {\n    generatedMessage: false,\n    code: 'ERR_ASSERTION',\n    actual: false,\n    expected: true,\n    operator: '==',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-razor.test.mjs:70:1",
+      "name": "A205 collects five live-rank beats, keeps independent stopped channels, preserves empty recast and expires the exact S18 bonus (21.392752ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  60 !== 36\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-razor.test.mjs:81:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 60,\n    expected: 36,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-razor.test.mjs:98:1",
+      "name": "A206 lands after native travel, only strips the selected target, and keeps the final projectile past carrier expiry (8.188103ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  0 !== -1\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-razor.test.mjs:111:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 0,\n    expected: -1,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-razor.test.mjs:126:1",
+      "name": "A206 captures staff cadence, retains cooldown floor, and A204 uses live B210 equipment entry without an extra weapon packet (37.180165ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: {\"ok\":false,\"reason\":\"full\"}\n      at command (file:///Volumes/personal/www/td3/test/m3-razor.test.mjs:16:10)\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-razor.test.mjs:136:3)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: false,\n    code: 'ERR_ASSERTION',\n    actual: false,\n    expected: true,\n    operator: '==',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-requiem.test.mjs:37:1",
+      "name": "A001 cancellation before effect costs nothing; twenty fixed rays keep traveling after follow-through stops (63.250544ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  1156 !== 1200\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-requiem.test.mjs:44:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.start (node:internal/test_runner/test:1262:17)\n      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 1156,\n    expected: 1200,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-requiem.test.mjs:139:1",
+      "name": "A003 picks the strongest aura at the closed radius and leaves magic-immune targets untouched (6.006734ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 150.14999999999418\n  - 140\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-requiem.test.mjs:154:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 150.14999999999418,\n    expected: 140,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-rock-golem.test.mjs:52:1",
+      "name": "single boulders hit only at impact with the proper hero stun (37.436958ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 369.6000000000058\n  - 320\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-rock-golem.test.mjs:61:12)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 369.6000000000058,\n    expected: 320,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-rock-golem.test.mjs:89:1",
+      "name": "N087 preserves ground-only circular geometry and applies separate two-channel slow after damage (6.7204ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n      [\n        21,\n  +     4158\n  -     3600\n      ]\n    ]\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-rock-golem.test.mjs:94:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: [ [ 21, 4158 ] ],\n    expected: [ [ 21, 3600 ] ],\n    operator: 'deepStrictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-rock-golem.test.mjs:98:1",
+      "name": "N086 uses actual source current maximum life, damage circle centered on target, and retains parent attack (6.184464ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n      [\n        21,\n  +     115.5\n  -     20120\n      ],\n  -   [\n  -     22,\n  -     20120\n  -   ],\n  -   [\n  -     21,\n  -     100\n  -   ]\n    ]\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-rock-golem.test.mjs:119:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: [ [ 21, 115.5 ] ],\n    expected: [ [ 21, 20120 ], [ 22, 20120 ], [ 21, 100 ] ],\n    operator: 'deepStrictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-season-chain.test.mjs:51:1",
+      "name": "R04 Spring 2 is awarded only on the actual A112 tick that grants 1680 (123.248282ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  840 !== 1680\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-season-chain.test.mjs:84:12)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 840,\n    expected: 1680,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-shrimp.test.mjs:32:3",
+      "name": "N108 uses true point aim, timed contact, and ground/air geometry (81.769572ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n      [\n        21,\n        713639,\n  +     462\n  -     400\n      ],\n      [\n        22,\n        713639,\n  +     462\n  -     400\n      ]\n    ]\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-shrimp.test.mjs:47:12)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.start (node:internal/test_runner/test:1262:17)\n      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: [ [ 21, 713639, 462 ], [ 22, 713639, 462 ] ],\n    expected: [ [ 21, 713639, 400 ], [ 22, 713639, 400 ] ],\n    operator: 'deepStrictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-shrimp.test.mjs:32:3",
+      "name": "N109 uses true point aim, timed contact, and ground/air geometry (41.703951ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n      [\n        21,\n        713639,\n  +     646.8000000000029\n  -     560\n      ],\n      [\n        22,\n        713639,\n  +     646.8000000000029\n  -     560\n      ]\n    ]\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-shrimp.test.mjs:47:12)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: [ [ 21, 713639, 646.8000000000029 ], [ 22, 713639, 646.8000000000029 ] ],\n    expected: [ [ 21, 713639, 560 ], [ 22, 713639, 560 ] ],\n    operator: 'deepStrictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-shrimp.test.mjs:32:3",
+      "name": "N110 uses true point aim, timed contact, and ground/air geometry (4.120447ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n      [\n        21,\n        713639,\n  +     831.6000000000058\n  -     720\n      ],\n      [\n        22,\n        713639,\n  +     831.6000000000058\n  -     720\n      ]\n    ]\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-shrimp.test.mjs:47:12)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: [ [ 21, 713639, 831.6000000000058 ], [ 22, 713639, 831.6000000000058 ] ],\n    expected: [ [ 21, 713639, 720 ], [ 22, 713639, 720 ] ],\n    operator: 'deepStrictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-skeleton.test.mjs:50:1",
+      "name": "N096–102 use the checked 20% cutoff and each native level's multiplier (112.10165ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(state.recentHits.at(-1).amount - expected) < 1e-8)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-skeleton.test.mjs:55:12)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.start (node:internal/test_runner/test:1262:17)\n      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: false,\n    expected: true,\n    operator: '==',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-skeleton.test.mjs:62:1",
+      "name": "A034 is boss-only, launches after .5 s, and restores its delayed marker and actual-source amplification (45.131345ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  1181.505 !== 1200\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-skeleton.test.mjs:75:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 1181.505,\n    expected: 1200,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-skeleton.test.mjs:105:1",
+      "name": "A035 and the independent A036 rating use separate rolls and child damage precedes the main packet (8.608527ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(state.recentHits.slice(-2).every(({ amount }, index) => Math.abs(amount - expected[index]) < 1e-8))\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-skeleton.test.mjs:113:12)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: false,\n    expected: true,\n    operator: '==',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-skeleton.test.mjs:117:1",
+      "name": "S112 keeps the actual hero and all learned skeleton ranks across G046 transformation and restore (5.450359ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  62 !== 52\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-skeleton.test.mjs:129:52)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 62,\n    expected: 52,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-slardar.test.mjs:51:1",
+      "name": "A031 hits the closed 800 radius and separates the magic control mask from physical damage (96.428031ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 318.4949999999999\n  - 180\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-slardar.test.mjs:63:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.start (node:internal/test_runner/test:1262:17)\n      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 318.4949999999999,\n    expected: 180,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-slardar.test.mjs:72:1",
+      "name": "A032 adds flat damage after its ordinary critical roll and applies no shield or stun to mechanical targets (5.206849ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 600.6000000000058\n  - 520\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-slardar.test.mjs:79:12)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 600.6000000000058,\n    expected: 520,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-slardar.test.mjs:92:1",
+      "name": "A033 and item B008 use the strongest slot while I269 contributes a separate 50 armor reduction (32.22174ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(hit(state, tower, target).amount - physicalDamage(100, \"chaos\", 160, false)) < 1e-8)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-slardar.test.mjs:99:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: false,\n    expected: true,\n    operator: '==',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-slardar.test.mjs:128:1",
+      "name": "S202 changes H009 to G044 without resetting its learned armor aura or actual auxiliary grant (29.873447ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(hit(restored, hero, restored.enemies[0]).amount - expected) < 1e-8)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-slardar.test.mjs:143:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: false,\n    expected: true,\n    operator: '==',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-slark.test.mjs:37:1",
+      "name": "A037 is instant and persists eleven independently sampled closed-radius pulses (127.707172ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: 5622.749999999927\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-slark.test.mjs:60:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.start (node:internal/test_runner/test:1262:17)\n      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {\n    generatedMessage: false,\n    code: 'ERR_ASSERTION',\n    actual: false,\n    expected: true,\n    operator: '==',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-slark.test.mjs:63:1",
+      "name": "A038 heals and expires one independent layer, and A039 reads the layer in the same weapon event (74.285492ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    {\n  +   AGI: 103,\n  +   INT: 103,\n  +   STR: 103\n  -   AGI: 101,\n  -   INT: 101,\n  -   STR: 101\n    }\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-slark.test.mjs:74:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: { STR: 103, AGI: 103, INT: 103 },\n    expected: { STR: 101, AGI: 101, INT: 101 },\n    operator: 'deepStrictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-sludge.test.mjs:32:1",
+      "name": "v17 relic wave uses the new 1300 speed coefficient through its q018 damage callback (86.775044ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  6352.5 !== 5500\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-sludge.test.mjs:45:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.start (node:internal/test_runner/test:1262:17)\n      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 6352.5,\n    expected: 5500,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-sludge.test.mjs:48:1",
+      "name": "disease clouds independently infect eligible ground units and restore tick order (26.630339ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n      [\n        900,\n  +     13.860000000000582\n  -     12\n      ],\n      [\n        901,\n  +     27.720000000001164\n  -     24\n      ]\n    ]\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-sludge.test.mjs:63:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: [ [ 900, 13.860000000000582 ], [ 901, 27.720000000001164 ] ],\n    expected: [ [ 900, 12 ], [ 901, 24 ] ],\n    operator: 'deepStrictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-sludge.test.mjs:69:1",
+      "name": "disease caps at two life before event modifiers and recycling immediately removes its infections (16.75591ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 1.2249999999999988\n  - 2\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-sludge.test.mjs:77:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 1.2249999999999988,\n    expected: 2,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-sludge.test.mjs:86:1",
+      "name": "N133 buffs actual physical damage at 500 once, even with two sources, and stops when they leave (13.325166ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(impact() - 110) < 1e-6)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-sludge.test.mjs:98:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: false,\n    expected: true,\n    operator: '==',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-sludge.test.mjs:105:1",
+      "name": "N093/N095 refresh and stack their damage but not attack slow, preserving phases through restore (6.863275ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n      [\n  +     69.30000000000291,\n  -     60,\n        900\n      ],\n      [\n  +     207.89999999999418,\n  -     180,\n        901\n      ]\n    ]\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-sludge.test.mjs:123:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: [ [ 69.30000000000291, 900 ], [ 207.89999999999418, 901 ] ],\n    expected: [ [ 60, 900 ], [ 180, 901 ] ],\n    operator: 'deepStrictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-sludge.test.mjs:155:1",
+      "name": "N135 buffs actual divine direct damage and ignores temporary sources and physical packets (5.796907ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n      [\n        102,\n  +     64\n  -     55\n      ],\n      [\n        101,\n  +     116\n  -     100\n      ]\n    ]\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-sludge.test.mjs:168:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: [ [ 102, 64 ], [ 101, 116 ] ],\n    expected: [ [ 102, 55 ], [ 101, 100 ] ],\n    operator: 'deepStrictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-spirit-bear.test.mjs:102:1",
+      "name": "form keeps stable IDs and absolute mana, and Q59 roar restrains movement without stunning (19.864804ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  'ground' !== 'fly'\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-spirit-bear.test.mjs:123:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 'ground',\n    expected: 'fly',\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-spirit-bear.test.mjs:158:1",
+      "name": "N136 comes from the bear's real melee hit and holds a separate movement lock (139.182139ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 4654549\n  - undefined\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-spirit-bear.test.mjs:171:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 4654549,\n    expected: undefined,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-sven.test.mjs:88:1",
+      "name": "A062 uses the primary event and max radius, and A063 only amplifies during its twelve-second window (250.352205ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(activeDamage > later.amount * 5)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-sven.test.mjs:110:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: false,\n    expected: true,\n    operator: '==',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-tinker.test.mjs:91:1",
+      "name": "A074 detonates at contact time with independent ground and closed area checks (36.447193ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + [\n  +   {\n  +     amount: 609.8399999999965,\n  +     atUs: 600003,\n  +     casterId: 16,\n  +     ownerId: 900,\n  +     sourceTemplate: 'q001',\n  +     targetId: 301,\n  +     x: -388,\n  +     y: -578\n  +   },\n  +   {\n  +     amount: 609.8399999999965,\n  +     atUs: 600003,\n  +     casterId: 16,\n  +     ownerId: 900,\n  +     sourceTemplate: 'q001',\n  +     targetId: 304,\n  +     x: -439,\n  +     y: -578\n  +   },\n  +   {\n  +     amount: 609.8399999999965,\n  +     atUs: 668633,\n  +     casterId: 16,\n  +     ownerId: 900,\n  +     sourceTemplate: 'q001',\n  +     targetId: 301,\n  +     x: -388,\n  +     y: -578\n  +   },\n  +   {\n  +     amount: 609.8399999999965,\n  +     atUs: 668633,\n  +     casterId: 16,\n  +     ownerId: 900,\n  +     sourceTemplate: 'q001',\n  +     targetId: 302,\n  +     x: -438.0001,\n  +     y: -278\n  +   },\n  +   {\n  +     amount: 609.8399999999965,\n  +     atUs: 668633,\n  +     casterId: 16,\n  +     ownerId: 900,\n  +     sourceTemplate: 'q001',\n  +     targetId: 303,\n  +     x: -438.0001,\n  +     y: -277.999\n  +   },\n  +   {\n  +     amount: 609.8399999999965,\n  +     atUs: 668633,\n  +     casterId: 16,\n  +     ownerId: 900,\n  +     sourceTemplate: 'q001',\n  +     targetId: 304,\n  +     x: -439,\n  +     y: -578\n  +   }\n  + ]\n  - undefined\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-tinker.test.mjs:101:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: [ { atUs: 600003, x: -388, y: -578, targetId: 301, casterId: 16, ownerId: 900, sourceTemplate: 'q001', amount: 609.8399999999965 }, { atUs: 600003, x: -439, y: -578, targetId: 304, casterId: 16, ownerId: 900, sourceTemplate: 'q001', amount: 609.8399999999965 }, { atUs: 668633, x: -388, y: -578, targetId: 301, casterId: 16, ownerId: 900, sourceTemplate: 'q001', amount: 609.8399999999965 }, { atUs: 668633, x: -438.0001, y: -278, targetId: 302, casterId: 16, ownerId: 900, sourceTemplate: 'q001', amount: 609.8399999999965 }, { atUs: 668633, x: -438.0001, y: -277.999, targetId: 303, casterId: 16, ownerId: 900, sourceTemplate: 'q001', amount: 609.8399999999965 }, { atUs: 668633, x: -439, y: -578, targetId: 304, casterId: 16, ownerId: 900, sourceTemplate: 'q001', amount: 609.8399999999965 } ],\n    expected: undefined,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-tinker.test.mjs:107:1",
+      "name": "A075 cancels independently before and after effect and only natural completion clears the three live cooldowns (21.962621ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n  +   6120015,\n  +   6120015,\n  +   6120015\n  -   7120015,\n  -   7120015,\n  -   7120015\n    ]\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-tinker.test.mjs:135:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: [ 6120015, 6120015, 6120015 ],\n    expected: [ 7120015, 7120015, 7120015 ],\n    operator: 'deepStrictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-ursa.test.mjs:64:1",
+      "name": "A022 rolls exact level thresholds and keeps T007's shorter lifetime independent (135.660115ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    {\n      rank: 1,\n      sourceId: 16,\n  +   untilUs: 4000003\n  -   untilUs: 2000003\n    }\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-ursa.test.mjs:72:12)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.start (node:internal/test_runner/test:1262:17)\n      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: { untilUs: 4000003, sourceId: 16, rank: 1 },\n    expected: { rank: 1, untilUs: 2000003, sourceId: 16 },\n    operator: 'deepStrictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-ursa.test.mjs:87:1",
+      "name": "A022 consumes the closed-gate roll, refreshes with actual Scepter and keeps a rejected carrier (44.509922ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 4000005\n  - 2000005\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-ursa.test.mjs:100:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 4000005,\n    expected: 2000005,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-ursa.test.mjs:109:1",
+      "name": "A023 accumulates the gain from each recorded release rank and reuses one timer at the cap (29.443416ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n      1,\n  +   5\n  -   3\n    ]\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-ursa.test.mjs:114:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: [ 1, 5 ],\n    expected: [ 1, 3 ],\n    operator: 'deepStrictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-ursa.test.mjs:155:1",
+      "name": "A024 is instant and reads this attack's current rank, life and armor in a separate packet (36.043465ms)",
+      "detail": "  TypeError [Error]: Cannot read properties of undefined (reading 'maximum')\n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-ursa.test.mjs:169:46)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-warcraft-controls.test.mjs:8:1",
+      "name": "new matches use team one-player capacity and the source team welfare curve (31.190521ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 'personal'\n  - 'team-one'\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-warcraft-controls.test.mjs:10:9)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.start (node:internal/test_runner/test:1262:17)\n      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 'personal',\n    expected: 'team-one',\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-warlock.test.mjs:63:1",
+      "name": "Fatal Bonds forwards each overlap at the same 25% through the latest actual q039 and expires groups independently (241.569292ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n  +   97.02000000000407,\n  +   97.02000000000407\n  -   97.01999999999897,\n  -   97.01999999999897\n    ]\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-warlock.test.mjs:84:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.start (node:internal/test_runner/test:1262:17)\n      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: [ 97.02000000000407, 97.02000000000407 ],\n    expected: [ 97.01999999999897, 97.01999999999897 ],\n    operator: 'deepStrictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-warlock.test.mjs:149:1",
+      "name": "Infernal rolls use inclusive 25 and 10, with the second effect reading life after the first, and precede ordinary attack draws (10.691892ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  2 !== 3\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-warlock.test.mjs:166:12)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 2,\n    expected: 3,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-water-bounce.test.mjs:33:3",
+      "name": "water bounce rank 1 propagates after lethal main hit, with independent contact times and 15% raw falloff (129.175069ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(restored.recentHits.slice(1).every((hit, index) => Math.abs(hit.amount - 200 * .85 ** (index + 1)) < 1e-8))\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-water-bounce.test.mjs:45:12)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.start (node:internal/test_runner/test:1262:17)\n      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: false,\n    expected: true,\n    operator: '==',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-water-bounce.test.mjs:33:3",
+      "name": "water bounce rank 2 propagates after lethal main hit, with independent contact times and 15% raw falloff (308.833106ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(restored.recentHits.slice(1).every((hit, index) => Math.abs(hit.amount - 200 * .85 ** (index + 1)) < 1e-8))\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-water-bounce.test.mjs:45:12)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: false,\n    expected: true,\n    operator: '==',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-water-bounce.test.mjs:33:3",
+      "name": "water bounce rank 3 propagates after lethal main hit, with independent contact times and 15% raw falloff (5.530612ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(restored.recentHits.slice(1).every((hit, index) => Math.abs(hit.amount - 200 * .85 ** (index + 1)) < 1e-8))\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-water-bounce.test.mjs:45:12)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: false,\n    expected: true,\n    operator: '==',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-water-bounce.test.mjs:67:1",
+      "name": "N134 boosts nearby actual magical sources once without borrowing aura from another owner (15.331504ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 101.63999999999999\n  - 88\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-water-bounce.test.mjs:81:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 101.63999999999999,\n    expected: 88,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-wave-contact.test.mjs:126:1",
+      "name": "ordinary shockwaves spend the last partial budget in contact and creation order (75.700813ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n      [\n        23,\n  +     92.39999999999418\n  -     80\n      ],\n      [\n        20,\n  +     92.39999999999418\n  -     80\n      ],\n      [\n        22,\n  +     46.19999999999709\n  -     40\n      ]\n    ]\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-wave-contact.test.mjs:138:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: [ [ 23, 92.39999999999418 ], [ 20, 92.39999999999418 ], [ 22, 46.19999999999709 ] ],\n    expected: [ [ 23, 80 ], [ 20, 80 ], [ 22, 40 ] ],\n    operator: 'deepStrictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-windranger.test.mjs:82:1",
+      "name": "A162 uses the closed transverse wave, live fields and capped raw attack rate for each successive hit (73.485822ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(state.recentHits[0].amount - 143 * 1.2 * 1.5 * .8 * 1.1) < 1e-8)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-windranger.test.mjs:94:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: false,\n    expected: true,\n    operator: '==',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-windranger.test.mjs:157:1",
+      "name": "A163 uses actual live i310 qualification at impact and applies its separate +5 R and −0.2 C (96.880265ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(state.recentHits[0].amount - first.raw * 1.4 * .8) < 1e-8)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-windranger.test.mjs:173:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: false,\n    expected: true,\n    operator: '==',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-windranger.test.mjs:220:1",
+      "name": "A163 magic immunity blocks T171 without undoing committed resource, cycle reduction or restoration (10.649974ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 10300002\n  - 12300002\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-windranger.test.mjs:225:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 10300002,\n    expected: 12300002,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-witch-doctor.test.mjs:42:1",
+      "name": "A207 reuses prior enemies, reads live rank and adds exactly two jumps with a real equipped scepter (360.246236ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n      [\n        21,\n        'H055',\n  +     203.27999999999884\n  -     176\n      ]\n    ]\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-witch-doctor.test.mjs:50:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.start (node:internal/test_runner/test:1262:17)\n      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: [ [ 21, 'H055', 203.27999999999884 ] ],\n    expected: [ [ 21, 'H055', 176 ] ],\n    operator: 'deepStrictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-witch-doctor.test.mjs:82:1",
+      "name": "A207 a carrier whose caster lost the learned spell retains only its ordinary 100-point native packet (112.532169ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n  \n    assert.ok(Math.abs(hit.amount - 88) < 1e-8)\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-witch-doctor.test.mjs:93:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: false,\n    expected: true,\n    operator: '==',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-witch-doctor.test.mjs:97:1",
+      "name": "A208 snapshots only the original closed circle and includes the first pulse in the second loss calculation (6.615868ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n      21,\n  +   101.63999999999942\n  -   88\n    ]\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-witch-doctor.test.mjs:114:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: [ 21, 101.63999999999942 ],\n    expected: [ 21, 88 ],\n    operator: 'deepStrictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-witch-doctor.test.mjs:123:1",
+      "name": "A209 captures its scepter aura at birth, uses live INT for each guard arrow and keeps damage centered on the victim (44.005637ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n  +   -208,\n      -188,\n  -   -128\n    ]\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-witch-doctor.test.mjs:138:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: [ -208, -188 ],\n    expected: [ -188, -128 ],\n    operator: 'deepStrictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-zeus.test.mjs:41:1",
+      "name": "Zeus applies Static Field before Arc Lightning and only the primary consumes N535 (280.84504ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 340.47600000000057\n  - 20\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-zeus.test.mjs:50:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.start (node:internal/test_runner/test:1262:17)\n      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 340.47600000000057,\n    expected: 20,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-zeus.test.mjs:65:1",
+      "name": "Zeus scepter only grants Cloud on pickup, and restored overlapping clouds run every pulse (170.517137ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    {\n  +   '900': 20,\n  +   '902': 20\n  -   '900': 8,\n  -   '902': 10\n    }\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-zeus.test.mjs:101:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: { '900': 20, '902': 20 },\n    expected: { '900': 8, '902': 10 },\n    operator: 'deepStrictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    },
+    {
+      "location": "test/m3-zeus.test.mjs:106:1",
+      "name": "Thundergod's Wrath uses distinct boss centers and applies a delayed cooldown even with overlap (9.54624ms)",
+      "detail": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + 15400001\n  - 16400001\n  \n      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m3-zeus.test.mjs:113:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 15400001,\n    expected: 16400001,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n",
+      "status": "full_mechanics_rerun_passed",
+      "verificationLog": "full-check-r7.log"
+    }
+  ],
+  "triageCounts": {
+    "full_mechanics_rerun_passed": 150
+  }
+}

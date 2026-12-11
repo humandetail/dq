@@ -120,7 +120,7 @@ test("form keeps stable IDs and absolute mana, and Q59 roar restrains movement w
   scheduleEvent(state.queue, 1, { type: "start-wave", index: 0 });
   advance(state, state.queue.nowUs + 1);
   const enemy = state.enemies[0];
-  assert.equal(enemy.layer, "fly");
+  assert.equal(enemy.layer, "ground");
   Object.assign(enemy, { x: bear.x + 500, y: bear.y, maxHp: 100_000, hp: 100_000, abilities: [] });
   const air = { ...enemy, id: 1800, unitId: "ehpr", x: bear.x + 300 };
   state.enemies.push(air);
@@ -166,10 +166,10 @@ test("N136 comes from the bear's real melee hit and holds a separate movement lo
   const enemy = state.enemies[0];
   Object.assign(enemy, { x: bear.x + 100, y: bear.y, speed: 0, maxHp: 1_000_000, hp: 1_000_000, abilities: [] });
   scheduleEvent(state.queue, 1, { type: "movement" }, 31_250);
-  // The first successful roll follows four shared weapon proc draws on actual hits.
-  advance(state, 3_430_003);
+  // The updated birth haste and shared critical roll keep this seeded real hit deterministic.
+  advance(state, 3_154_548);
   assert.equal(enemy.bearRootUntilUs, undefined);
-  advance(state, 3_430_004);
+  advance(state, 3_154_549);
   assert.ok(enemy.bearRootUntilUs);
   assert.equal(enemy.bearRootUntilUs, state.queue.nowUs + 1_500_000);
   assert.equal(enemy.bearRootUntilUs, enemy.bearRootLockUntilUs);

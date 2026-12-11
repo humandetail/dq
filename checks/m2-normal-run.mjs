@@ -5,25 +5,37 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { contentVersion, configuration, cardTemplates, qualificationChains, towerLevels, ordinaryGoods, recipes, itemFields, summonCards, waveRewards } from "../src/game/m2/content.ts";
-import { contains, gridSize, map, mapVersion } from "../src/game/m2/map.ts";
+import { contains, gridSize, map, mapVersion, terrainAllowsConstruction } from "../src/game/m2/map.ts";
 import { weapons } from "../src/game/m2/combat.ts";
-import { circleId, containmentPoints, controlEquipmentTargets, creditTime, drain, enqueue, heroAllySpellTargets, heroSpellTargets, inspectBuildPlacement, newMatch, qualified, spendableScore, transmuteTargets } from "../src/game/m2/match.ts";
+import { canMoveItem, circleId, containmentPoints, controlEquipmentTargets, creditTime, drain, enqueue, equipmentAllowed, freeItemSlot, itemOwner, heroAllySpellTargets, heroSpellTargets, inspectBuildPlacement, newMatch, qualified, spendableScore, transmuteTargets } from "../src/game/m2/match.ts";
 import { startSeasons } from "../src/game/m2/seasons.ts";
 import { learnableSkills, learningLevel } from "../src/game/m2/hero.ts";
 import { heroExchangeOffers, mallHeroLimit } from "../src/game/m2/hero-exchange.ts";
 import { recordPeakSnapshots } from "./m3-peak-snapshots.mjs";
 
 import { waves as mainline } from "../src/game/m2/waves.ts";
+import { gameModes } from "../src/game/m2/modes.ts";
 
 const second = 1_000_000;
 const sha256 = value => createHash("sha256").update(value).digest("hex");
 const m3 = process.env.M3_VERIFY === "1";
+const requestedMode = process.env.V17_MODE;
+const challengeGift = process.env.V17_CHALLENGE_GIFT === "1";
+assert.ok(!challengeGift || process.env.V17_USE_BENEFITS === "1", "Challenge gift policy requires the free-benefit policy");
+assert.ok(!requestedMode || Object.hasOwn(gameModes, requestedMode), "Unknown requested mode");
+const modeSelection = requestedMode ? { mode: requestedMode, level: 1,
+  continuation: ["hard", "fast", "nightmare"].includes(requestedMode) ? "endless" : requestedMode === "hell" ? "abyss" : "finish" } : undefined;
 const collectPeaks = process.env.M2_PEAK_SELECTION === "1";
 const masteryPilot = process.env.M3_R03_MASTERY === "1";
 const masteryOffers = ["i549", "i548", "i547"];
 assert.ok(!masteryPilot || m3, "R03 mastery is an M3-only normal scenario");
 const version = m3 ? await import("../src/game/m2/m3-version.ts") : undefined;
 const terminalDirectory = process.env.M3_TERMINAL_SNAPSHOT_DIR;
+const continuationDirectory = process.env.V17_CONTINUATION_SNAPSHOT_DIR;
+if (continuationDirectory) {
+  assert.ok(m3 && process.env.M2_REPLAY && !process.env.M2_RESUME_PEAK, "Continuation export requires a complete normal input replay");
+  await mkdir(continuationDirectory, { recursive: true });
+}
 const masteryDirectory = process.env.M3_R03_SNAPSHOT_DIR;
 if (masteryDirectory) {
   assert.ok(m3 && process.env.M2_REPLAY && !process.env.M2_RESUME_PEAK, "R03 export requires complete normal input replay");
@@ -56,7 +68,8 @@ const seeds = process.argv.slice(2).length ? process.argv.slice(2).map(Number) :
   m3 ? [14, 47, 811, 1709, 20261124] : [47, 811, 1709, 20261124];
 const entryOpening = process.env.M2_LAYOUT === "entry";
 const initialSites = [
-  ...entryOpening ? [{ x: -288, y: -1024 }, { x: 288, y: -1024 }, { x: -288, y: -640 }] :
+  ...mapVersion === "m3-map-6.25" ? [{ x: -2080, y: 832 }, { x: -2080, y: 1024 }, { x: -2080, y: 640 }] :
+  entryOpening ? [{ x: -288, y: -1024 }, { x: 288, y: -1024 }, { x: -288, y: -640 }] :
     [{ x: -288, y: -160 }, { x: 192, y: -224 }, { x: 192, y: -32 }],
 ];
 const fieldSites = map.buildAreas.flatMap(area => {
@@ -84,7 +97,7 @@ function run(seed, trace) {
   const seasonalChallenges = supportedSeasonChallenges || process.env.M3_R04_CHALLENGES === "1";
   const seasonPilot = !seasonalChallenges && process.env.M3_R04 === "1";
   const archive = startSeasons();
-  const match = newMatch(`normal-${seed}`, seed, archive.seasons);
+  const match = newMatch(`normal-${seed}`, seed, archive.seasons, modeSelection);
   if (seasonPilot) match.startingScore = archive.score;
   const initialStateSha256 = sha256(JSON.stringify(match));
   const candidates = match.openingCandidates;
@@ -455,7 +468,7 @@ function run(seed, trace) {
     const available = preferredSites.filter(point => inspectBuildPlacement(match, { ...action, point }).ok);
     const d2 = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
     const card = action.type === "build-card" && match.cards.find(entry => entry.id === action.cardId);
-    const radius = card && ["i606", "i609", "i608"].includes(card.card) ? 1000 : 600;
+    const radius = card && ["i656", "i659", "i658"].includes(card.card) ? 1000 : 600;
     const existing = match.structures.filter(tower => !tower.pending);
     const weighted = roadSamples.map(sample => [sample, 1 / (1 + existing.filter(tower => d2(tower, sample) <= radius ** 2).length)]);
     const score = point => weighted.reduce((total, [sample, weight]) => total + (d2(sample, point) <= radius ** 2 ? weight : 0), 0);
@@ -488,16 +501,27 @@ function run(seed, trace) {
     }
     if (ordinaryGoods.has(id) || match.mysteryStock?.[id] > 0) return [id];
     const recipe = recipes.get(id);
-    return recipe ? recipe.flatMap(part => shoppingList(part, available)) : [id];
+    if (!recipe) return [id];
+    // Finish nested components before occupying slots with outer recipe books.
+    const parts = process.env.V17_USE_BENEFITS === "1" ?
+      [...recipe].sort((a, b) => Number(recipes.has(b)) - Number(recipes.has(a))) : recipe;
+    return parts.flatMap(part => shoppingList(part, available));
   }
 
   function acquireAndEquip(id, tower, reserve, keepWithWorker = false) {
+    if (challengeGift && tower?.templateId === "H001" && id === "i177") return;
+    if (!keepWithWorker && process.env.V17_USE_BENEFITS === "1" && tower?.templateId === "H001" &&
+        tower.hero?.level === 30 && !["i217", "i188", "i177", "i226", "i230"].includes(id)) return;
     if (!keepWithWorker && (!tower || tower.pending || equipped(id) ||
-        match.inventory.filter(item => item.towerId === tower.id && item.slot !== null).length >= 6)) return;
+        process.env.V17_USE_BENEFITS !== "1" && match.inventory.filter(item => item.towerId === tower.id && item.slot !== null).length >= 6)) return;
     if (carriedItem(id)) return keepWithWorker ? undefined : command({ type: "transfer-item", itemId: carriedItem(id).id, towerId: tower.id });
+    const circle = itemOwner(match, circleId);
+    const circleCraft = !keepWithWorker && process.env.V17_USE_BENEFITS === "1" && tower.hero?.level === 30 &&
+      recipes.has(id) && Math.hypot(circle.x - tower.x, circle.y - tower.y) <= 1000;
+    const buyerId = keepWithWorker ? undefined : circleCraft ? circleId : tower.id;
     const available = new Map();
     for (const item of match.inventory) {
-      if (item.slot !== null && item.towerId === undefined) {
+      if (item.slot !== null && (item.towerId === buyerId || circleCraft && item.towerId === tower.id)) {
         available.set(item.itemId, (available.get(item.itemId) ?? 0) + 1);
       }
     }
@@ -513,14 +537,45 @@ function run(seed, trace) {
         command({ type: "drop-card", cardId: card.id });
       }
     }
-    if (ingredients.length > 6 - slotsUsed()) return;
+    if (keepWithWorker && ingredients.length > 6 - slotsUsed()) return;
+    if (circleCraft) {
+      // Clear unused storage through real drop commands before buying parts.
+      for (const gear of match.inventory.filter(item => item.towerId === circleId && item.slot !== null)) {
+        const unused = available.get(gear.itemId) ?? 0;
+        if (unused > 0 && canMoveItem(gear.itemId)) {
+          if (!command({ type: "drop-item", itemId: gear.id })?.ok) return;
+          available.set(gear.itemId, unused - 1);
+        }
+      }
+      for (const gear of match.inventory.filter(item => item.towerId === tower.id && item.slot !== null)) {
+        const unused = available.get(gear.itemId) ?? 0;
+        if (unused > 0) available.set(gear.itemId, unused - 1);
+        else if (!command({ type: "transfer-item", itemId: gear.id, towerId: circleId })?.ok) return;
+      }
+    }
     for (const part of ingredients) {
-      const buy = ordinaryGoods.has(part) ? { type: "buy-item", itemId: part } :
-        { type: "buy-special", shop: "mystery", itemId: part };
-      if (!command(buy)?.ok) return;
+      const buy = ordinaryGoods.has(part) ? { type: "buy-item", itemId: part, towerId: buyerId } :
+        { type: "buy-special", shop: "mystery", itemId: part, towerId: buyerId };
+      if (!command(buy)?.ok) break;
+    }
+    if (circleCraft) {
+      const product = match.inventory.find(item => item.towerId === circleId && item.slot !== null && item.itemId === id);
+      if (!product) return;
+      if (freeItemSlot(match, tower) === null) {
+        const replaced = match.inventory.filter(item => item.towerId === tower.id && item.slot !== null &&
+          item.itemId !== "i132" && (!challengeGift || item.itemId !== "i334") && equipmentAllowed(match, item.itemId, circle))
+          .sort((a, b) => (itemFields.get(a.itemId)?.Level ?? 0) - (itemFields.get(b.itemId)?.Level ?? 0))[0];
+        if (!replaced || !command({ type: "transfer-item", itemId: replaced.id, towerId: circleId })?.ok) return;
+      }
+      return command({ type: "transfer-item", itemId: product.id, towerId: tower.id });
     }
     const item = carriedItem(id);
     if (item && !keepWithWorker) return command({ type: "transfer-item", itemId: item.id, towerId: tower.id });
+  }
+
+  function craftedGold(id) {
+    return shoppingList(id, new Map()).reduce((total, part) =>
+      total + (ordinaryGoods.get(part)?.gold ?? itemFields.get(part).goldcost ?? 0), 0);
   }
 
   function openBossItemSlot(tower, dropCrystal) {
@@ -554,7 +609,8 @@ function run(seed, trace) {
   if (starterBlade) command({ type: "use-item", itemId: starterBlade.id });
   const tierOneKey = carriedItem("i411");
   if (tierOneKey && carriedItem("i401")) command({ type: "use-item", itemId: tierOneKey.id });
-  for (const item of [...match.inventory]) if (item.slot !== null && !["i412", "i001"].includes(item.itemId)) {
+  for (const item of [...match.inventory]) if (item.slot !== null && !["i412", "i001",
+      ...(process.env.V17_USE_BENEFITS === "1" ? ["i286", "v099"] : [])].includes(item.itemId)) {
     command({ type: "transfer-item", itemId: item.id, towerId: 0 });
   }
 
@@ -579,6 +635,7 @@ function run(seed, trace) {
     (ssrTarget !== "i510" || !!(ssrRun.desolate && ssrRun.refraction && ssrRun.haunt));
   while (match.phase === "running" && (!qualificationTarget || breakthrough?.qualification !== qualificationTarget) &&
       (!eventEvidence || eventEvidence.opened.length < eventShop.eventBoxOffers.size)) {
+    if (requestedMode && match.battleStage !== "main") break;
     if (summerChallengeTrail && (match.seasons?.summer.counts[8] || match.wave >= 54)) break;
     if (stopAfterForge && forgeEvidence?.crossings.length) break;
     if (bristleTrial && (bristleTrial.hammer || match.wave >= 33)) break;
@@ -634,8 +691,53 @@ function run(seed, trace) {
       }
 
       const activeHero = match.structures.find(tower => tower.hero);
+      if (process.env.V17_USE_BENEFITS === "1" && activeHero && !activeHero.pending) {
+        if (2 * (match.kills ?? 0) - (match.spentKills ?? 0) >= 600)
+          command({ type: "buy-kill-reward", offer: "i364" });
+        if (activeHero.hero.level === 30 && qualified(match, activeHero.id)) {
+          for (const [itemId, direction] of [["i292", "attack"], ["i297", "scepter"]]) {
+            const item = match.inventory.find(item => item.itemId === itemId && item.slot !== null);
+            if (item) command({ type: "awaken-hero", itemId: item.id, towerId: activeHero.id, direction });
+          }
+        }
+        const voucher = match.inventory.find(item => item.itemId === "v099" && item.slot !== null);
+        if (voucher && !match.breakthroughVoucherUsed) {
+          if (voucher.towerId !== undefined) {
+            command({ type: "transfer-item", itemId: voucher.id });
+            const deadline = match.queue.nowUs + 20 * second;
+            while (match.approach?.command.action.type === "transfer-item" && match.phase === "running" &&
+                match.queue.nowUs < deadline) advance(250_000);
+          }
+          if (voucher.towerId === undefined) {
+            const exchanged = command({ type: "exchange", qualification: activeHero.qualification });
+            if (exchanged?.ok) build({ type: "build-card", cardId: exchanged.createdId });
+          }
+        }
+        const swordBox = match.inventory.find(item => item.itemId === "i299" && item.slot !== null);
+        if (swordBox && match.wave >= 19 && !match.itemRewardClaims?.includes("i299"))
+          command({ type: "choose-item-reward", itemId: swordBox.id, resultId: "i132" });
+        const occupied = match.cards.filter(card => card.slot !== null).length + match.books.length +
+          match.inventory.filter(item => item.slot !== null && item.towerId === undefined).length;
+        if (challengeGift) {
+          const box = match.inventory.find(item => item.itemId === "i298" && item.slot !== null);
+          if (box && match.wave >= 21 && occupied < 6 && qualified(match, activeHero.id))
+            command({ type: "choose-item-reward", itemId: box.id, resultId: "i334" });
+          const trident = match.inventory.find(item => item.itemId === "i334" && item.slot !== null && item.towerId !== activeHero.id);
+          if (trident && freeItemSlot(match, activeHero) !== null && equipmentAllowed(match, trident.itemId, activeHero))
+            command({ type: "transfer-item", itemId: trident.id, towerId: activeHero.id });
+        }
+        if (qualified(match, activeHero.id) && !match.ownedChoiceClaims?.includes("divine") &&
+            match.gold >= 2000 && occupied < 6)
+          command({ type: "claim-owned-choice", kind: "divine", resultId: "i742" });
+        const book = carriedItem("i742");
+        if (book && activeHero.hero.divineForm)
+          command({ type: "use-book", itemId: book.id, towerId: activeHero.id });
+        const stone = match.inventory.find(item => item.itemId === "i286" && item.slot !== null);
+        if (stone && !match.starStoneUsed && activeHero.hero.divineForm && activeHero.hero.divineForm.id !== "P200")
+          command({ type: "use-book", itemId: stone.id, towerId: activeHero.id });
+      }
       if (bossSupport && activeHero && qualified(match, activeHero.id) && match.wave >= 38 && !equipped("i217") &&
-          match.gold >= ordinaryGoods.get("i217").gold + (savingForScepter() ? 11_300 : 0)) {
+          match.gold >= craftedGold("i217") + (savingForScepter() ? 11_300 : 0)) {
         openBossItemSlot(activeHero, true);
         acquireAndEquip("i217", activeHero, 0);
       }
@@ -716,6 +818,22 @@ function run(seed, trace) {
           }
         }
       }
+      if (bossMobility && process.env.V17_USE_BENEFITS === "1" && activeHero?.hero &&
+          match.wave >= 51 && match.wave < 55 && containmentPoints(match) >= 60 &&
+          (activeHero.teleportReadyUs?.i230 ?? 0) <= match.queue.nowUs) {
+        const boots = match.inventory.find(item => item.itemId === "i230" && item.towerId === activeHero.id && item.slot !== null);
+        if (boots) {
+          const nearby = point => match.enemies.filter(enemy => enemy.hp > 0 &&
+            (enemy.x - point.x) ** 2 + (enemy.y - point.y) ** 2 <= 800 ** 2).length;
+          const target = preferredSites.filter(point => terrainAllowsConstruction(point) &&
+            map.buildAreas.some(area => contains(area, point)) &&
+            !map.obstacles.some(area => contains(area, point)) &&
+            !match.structures.some(tower => Math.hypot(tower.x - point.x, tower.y - point.y) < tower.radius + activeHero.radius))
+            .map(point => ({ point, count: nearby(point) })).sort((a, b) => b.count - a.count)[0];
+          if (target && target.count >= nearby(activeHero) + 4)
+            command({ type: "cast-equipment", itemId: boots.id, towerId: activeHero.id, point: target.point });
+        }
+      }
       if (bossMobility && match.wave === 55 && activeHero?.hero) {
         const boss = match.enemies.find(enemy => enemy.unitId === "mBOS");
         if (boss) {
@@ -744,6 +862,7 @@ function run(seed, trace) {
           } else if (boots && distance(activeHero) > (lifeBreak ? 600 : 800) &&
               (activeHero.teleportReadyUs?.i230 ?? 0) <= match.queue.nowUs) {
             const point = preferredSites.filter(candidate =>
+              terrainAllowsConstruction(candidate) &&
               map.buildAreas.some(area => contains(area, candidate)) &&
               !map.obstacles.some(area => contains(area, candidate)) &&
               !match.structures.some(tower => Math.hypot(tower.x - candidate.x, tower.y - candidate.y) < tower.radius + activeHero.radius))
@@ -798,7 +917,7 @@ function run(seed, trace) {
       const cardPriority = [...new Set([
         ...(qualificationTarget && chain ? [chain.card] : []),
         ...(bossSupport && !match.structures.some(tower => /^n24[3-5]$/.test(tower.templateId)) ? ["i712"] : []),
-        "i601", "i606", "i609", "i603", "i608", "i604",
+        "i651", "i656", "i659", "i653", "i658", "i654",
       ])];
       for (const card of match.cards.filter(card => card.slot !== null)) {
         if (mastery && (summonCards.get(card.card)?.itemFields.Level === 13 || mastery.claims.some(claim => claim.received.id === card.id))) continue;
@@ -941,8 +1060,9 @@ function run(seed, trace) {
           if (match.wave >= 36) acquireAndEquip("i188", activeHero, 1800);
           if (match.wave >= 39) acquireAndEquip("i177", activeHero, 1900);
         }
-        if (bossMobility && match.wave >= 51 && ["H034", "H051"].includes(activeHero.templateId) &&
-            !equipped("i230") && match.gold >= ordinaryGoods.get("i230").gold + 1200) {
+        if (bossMobility && match.wave >= 51 &&
+            (process.env.V17_USE_BENEFITS === "1" || ["H034", "H051"].includes(activeHero.templateId)) &&
+            !equipped("i230") && match.gold >= craftedGold("i230") + 1200) {
           const loadout = match.inventory.filter(item => item.towerId === activeHero.id && item.slot !== null);
           const aura = loadout.find(item => item.itemId === "i198");
           if (loadout.length === 6 && aura) {
@@ -954,7 +1074,7 @@ function run(seed, trace) {
           acquireAndEquip("i230", activeHero, 1200);
         }
         if (bossSupport && match.wave >= 46 && ["H038", "H051"].includes(activeHero.templateId) && !equipped("i327") &&
-            match.gold >= ordinaryGoods.get("i327").gold + 1500 && (opening !== "i576" || equipped("i310"))) {
+            match.gold >= craftedGold("i327") + 1500 && (opening !== "i576" || equipped("i310"))) {
           openBossItemSlot(activeHero, true);
           acquireAndEquip("i327", activeHero, 1500);
         }
@@ -978,11 +1098,12 @@ function run(seed, trace) {
       if (activeHero && (hasActiveProvider || activeHero.hero.level < 18)) {
         for (const book of [...match.books]) command({ type: "use-book", itemId: book.id, towerId: activeHero.id });
       }
-      if (hasActiveProvider && activeHero.hero.level < 21 && match.gold >= 3800 && match.wave >= 25) {
+      if (hasActiveProvider && activeHero.hero.level < (process.env.V17_USE_BENEFITS === "1" ? 30 : 21) && match.gold >= 3800 && match.wave >= 25) {
         const purchase = command({ type: "buy-book", bookId: "i128" });
         if (purchase?.ok) command({ type: "use-book", itemId: purchase.createdId, towerId: activeHero.id });
       }
       const keep = new Set(["i001", "i002", "i006", "i278", ...(match.wave < 5 ? ["i412"] : []),
+        ...(process.env.V17_USE_BENEFITS === "1" ? ["i286", "i742"] : []),
         ...(seasonEvidence ? ["i256", "i257", "i175"] : []),
         ...(eventShop ? eventShop.eventBoxes.keys() : []),
         ...(seekChallenge ? ["i265", "i266", "i308", "i309"] : []),
@@ -1255,12 +1376,14 @@ function run(seed, trace) {
     } } : {}), result: match.result, wave: match.wave, kills: match.kills ?? 0, capital: { gold: match.gold, lumber: match.lumber },
     roster: match.structures.map(tower => ({ templateId: tower.templateId, x: tower.x, y: tower.y, level: tower.hero?.level,
       items: match.inventory.filter(item => item.towerId === tower.id).map(item => item.itemId) })),
+    ...(requestedMode ? { mode: match.mode, battleStage: match.battleStage, endUs: match.queue.nowUs,
+      progression: match.progression, continuationReached: match.battleStage !== "main" } : {}),
     initialStateSha256, breakthrough, finalHit: match.finalHit ?? null, usedSsr, clearedA10, bossArrivalUs: match.wave === 55 ? match.bossArrivalUs : null, bossDeadlineUs: match.bossDeadlineUs, bossHealth, peak, waves, survivors: Object.fromEntries([...new Set(match.enemies.map(enemy => enemy.unitId))]
       .map(id => [id, match.enemies.filter(enemy => enemy.unitId === id).length])), inputs, inputLogSha256 };
 }
 
 async function replay(record, checkpoint) {
-  const match = checkpoint ? structuredClone(checkpoint.snapshot) : newMatch(`normal-${record.seed}`, record.seed, startSeasons().seasons);
+  const match = checkpoint ? structuredClone(checkpoint.snapshot) : newMatch(`normal-${record.seed}`, record.seed, startSeasons().seasons, record.mode);
   if (!checkpoint && record.seasonEvidence) match.startingScore = startSeasons().score;
   assert.equal(sha256(JSON.stringify(match)), checkpoint?.snapshotSha256 ?? record.initialStateSha256);
   assert.equal(sha256(JSON.stringify(record.inputs)), record.inputLogSha256);
@@ -1389,17 +1512,24 @@ async function replay(record, checkpoint) {
     }
     assert.ok(enqueue(match, { id, matchId: match.matchId, action: entry.action }), `command ${id}`);
     processedInputs = index + 1;
+    // Match command()'s bounded wait, before a later command can cancel an
+    // unfinished walk toward a build site.
+    advanceTo(entry.atUs + 1);
+    for (let wait = 0; wait < 44 && match.phase === "running" && !match.commandResults[id]; wait++)
+      advanceTo(match.queue.nowUs + second / 4);
+    assert.deepEqual(match.commandResults[id], entry.outcome, `command outcome ${index + 1} at dispatch`);
   }
   const endUs = record.endUs ?? record.result.atUs;
   sampleA18(endUs);
   sampleA17(endUs);
   advanceTo(endUs);
-  for (const [index, entry] of record.inputs.entries()) {
-    assert.deepEqual(match.commandResults[String(index + 1)], entry.outcome, `command outcome ${index + 1}`);
-  }
   assert.deepEqual(match.result, record.result);
   assert.equal(match.wave, record.wave);
   assert.equal(match.kills ?? 0, record.kills);
+  assert.deepEqual({ gold: match.gold, lumber: match.lumber }, record.capital);
+  assert.deepEqual(JSON.parse(JSON.stringify(match.structures.map(tower => ({ templateId: tower.templateId,
+    x: tower.x, y: tower.y, level: tower.hero?.level,
+    items: match.inventory.filter(item => item.towerId === tower.id).map(item => item.itemId) })))), record.roster);
   assert.deepEqual(JSON.parse(JSON.stringify(match.finalHit ?? null)), record.finalHit);
   if (masteryWitnesses) {
     assert.equal(masterySnapshots.size, masteryWitnesses.size);
@@ -1430,6 +1560,18 @@ async function replay(record, checkpoint) {
       inputLogSha256: record.inputLogSha256, snapshotSha256: terminal.sha256, snapshot };
     await writeFile(terminal.path, JSON.stringify(evidence, null, 2) + "\n", { flag: "wx" });
   }
+  let continuation;
+  if (continuationDirectory) {
+    assert.equal(match.phase, "running");
+    assert.ok(["endless", "abyss"].includes(match.battleStage));
+    const snapshot = JSON.parse(JSON.stringify(match));
+    continuation = { path: join(continuationDirectory, `${match.battleStage}-${record.seed}.json`),
+      sha256: sha256(JSON.stringify(snapshot)) };
+    await writeFile(continuation.path, JSON.stringify({ kind: "replayed-normal-engine-continuation", seed: record.seed,
+      contentVersion: version.m3ContentVersion, configVersion: version.m3ConfigVersion, mapVersion,
+      initialStateSha256: record.initialStateSha256, inputLogSha256: record.inputLogSha256,
+      snapshotSha256: continuation.sha256, snapshot }, null, 2) + "\n", { flag: "wx" });
+  }
   let a18;
   if (a18Proof) {
     assert.ok(a18Snapshot, "A18 proof timestamp is outside the replay");
@@ -1454,7 +1596,9 @@ async function replay(record, checkpoint) {
     await writeFile(a17.path, JSON.stringify(evidence, null, 2) + "\n", { flag: "wx" });
   }
   return { seed: record.seed, result: match.result, kills: match.kills ?? 0, status: "replay-matched",
+    finalInventory: match.inventory,
     ...(terminal && { terminal }),
+    ...(continuation && { continuation }),
     ...(a17 && { a17 }),
     ...(a18 && { a18 }),
     ...(record.eventEvidence && { eventBalances: eventBalances(match) }),
@@ -1466,7 +1610,7 @@ const configText = await readFile(new URL("../docs/m2-configuration.json", impor
 const targetConfig = m3 ? await readFile(new URL("../docs/m3-configuration.json", import.meta.url)) : undefined;
 const updatedPolicy = process.env.M2_SCEPTER_BANK_UNTIL !== undefined ||
   process.env.M3_A10_BOSS_FOCUS === "1" || process.env.M3_A18_FORGE_STOP === "1";
-const strategyVersion = masteryPilot ? "m3-r03-mastery-1" : process.env.M3_R04 === "1" ? "m3-season-pilot-1" :
+const strategyVersion = challengeGift ? "v17-challenge-gift-1" : masteryPilot ? "m3-r03-mastery-1" : process.env.M3_R04 === "1" ? "m3-season-pilot-1" :
   process.env.M3_R04_CHALLENGES === "support" ? "m3-season-challenges-2" :
   process.env.M3_R04_CHALLENGES === "1" ? "m3-season-challenges-1" :
   process.env.M3_A18_PICKUP_RETRY === "1" ? "m3-a18-pickup-1" :

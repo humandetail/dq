@@ -21,6 +21,7 @@ function command(state, id, action) {
 
 test("L05 pawns a bought instance once at the real vendor without changing other resources or stock", () => {
   const state = newMatch("m3-pawn", 47);
+  state.inventory = [];
   const { shop } = ordinaryGoods.get("i101");
   const { createdId } = command(state, "buy", { type: "buy-item", itemId: "i101" });
   const item = state.inventory.find(item => item.id === createdId);
@@ -97,7 +98,7 @@ test("Soul Ring is bought as ordinary materials, crafted, and repaid after trans
 
 test("Dragon Lance retains both copies of its repeated recipe material and expands artillery range", () => {
   assert.deepEqual(recipes.get("i282"), ["i283", "i204", "i110", "i110"]);
-  assert.equal(ordinaryGoods.get("i282").gold, 10600);
+  assert.equal(ordinaryGoods.has("i282"), false, "The finished Lance is crafted; the source vendor sells its book");
   assert.equal(ordinaryGoods.get("i283").gold, 5000);
   const state = newMatch("m3-lance-controlled-range", 47);
   const tower = { id: 900, x: 0, y: 0, templateId: "n156", radius: 72, qualification: null, pending: null };
@@ -133,9 +134,10 @@ test("Black King Bar pays mana once, blocks hostile control, and expires after a
   const tower = state.structures.find(unit => unit.id === built.createdId);
   // Controlled effect coverage. Normal equipment acquisition has its own acceptance case.
   state.inventory = [{ id: 900, itemId: "i232", slot: 0, towerId: tower.id, point: tower, charges: 0 }];
+  const manaBefore = tower.mana, manaTime = tower.manaLastUs, regen = tower.manaRegen;
   command(state, "protect", { type: "cast-equipment", itemId: 900, towerId: tower.id });
   const castUs = state.queue.nowUs;
-  assert.equal(tower.mana, tower.manaMaximum - 50);
+  assert.ok(Math.abs(tower.mana - (manaBefore + regen * (castUs - manaTime) / 1e6 - 50)) < 1e-8);
   assert.equal(tower.blackKingBarReadyUs, castUs + 30_000_000);
   assert.deepEqual(tower.spellImmunity, {
     sourceId: tower.spellImmunity.sourceId, carrierUntilUs: castUs + 1_000_000, untilUs: castUs + 6_000_000,
@@ -208,7 +210,8 @@ test("Force Staff uses bought materials, replaces an invalid cast's item, then t
 
 test("Boots of Travel replaces the same tower's queued Force Staff cast and has its own cooldown", () => {
   assert.deepEqual(recipes.get("i230"), ["i231", "i207", "i207"]);
-  assert.equal(ordinaryGoods.get("i230").gold, 4100);
+  assert.equal(ordinaryGoods.has("i230"), false, "The source vendor sells the recipe book");
+  assert.equal(ordinaryGoods.get("i231").gold, 2300);
   const state = newMatch("m3-travel-boots-controlled", 47);
   const gift = state.inventory.find(item => item.itemId === "i004");
   command(state, "open", { type: "use-item", itemId: gift.id });
@@ -258,9 +261,10 @@ test("Bloodthorn shares Orchid cooldown and settles exactly one final-damage win
   }));
   enemy.spellCastingUntilUs = state.queue.nowUs + 300_000;
   const windup = scheduleEvent(state.queue, 300_000, { type: "enemy-cast", enemyId: enemy.id, skill: "N517", point: enemy });
+  const manaDeficit = caster.manaMaximum - caster.mana, manaTime = caster.manaLastUs, regen = caster.manaRegen;
   command(state, "bloodthorn", { type: "cast-equipment", towerId: caster.id, itemId: 900, targetId: enemy.id });
   const effectUs = state.queue.nowUs;
-  assert.equal(caster.manaMaximum - caster.mana, 70);
+  assert.ok(Math.abs(caster.manaMaximum - caster.mana - (manaDeficit - regen * (effectUs - manaTime) / 1e6 + 70)) < 1e-8);
   assert.equal(caster.soulBurnReadyUs, effectUs + 25_000_000);
   assert.ok(!state.queue.pending.some(event => event.timerId === windup));
   assert.equal(enemy.soulBurn.untilUs, effectUs + 5_000_000);
@@ -276,14 +280,14 @@ test("Bloodthorn shares Orchid cooldown and settles exactly one final-damage win
     raw: 100, point: enemy, destination: enemy };
   scheduleEvent(state.queue, 1, { type: "weapon-impact", shot, travelUs: 0 });
   advance(state, state.queue.nowUs + 1);
-  assert.equal(enemy.hp, 9850);
-  assert.equal(enemy.soulBurn.total, 150);
+  assert.equal(enemy.hp, 10000 - 150 * 1.05 * 1.1);
+  assert.ok(Math.abs(enemy.soulBurn.total - 150 * 1.05 * 1.1) < 1e-8);
   assert.equal(enemy.spellCastingUntilUs, undefined);
   // Remove the original caster before the prior window's same-unit timeout.
   state.structures = [];
   const restored = structuredClone(state);
   advance(restored, effectUs + 5_000_000);
-  assert.equal(restored.enemies[0].hp, 9805);
+  assert.ok(Math.abs(restored.enemies[0].hp - (10000 - 150 * 1.05 * 1.1 * 1.3)) < 1e-8);
   assert.equal(restored.enemies[0].soulBurn, undefined);
   assert.equal(restored.recentHits.at(-1).casterId, caster.id);
   assert.equal(restored.recentHits.at(-1).ownerId, undefined);
@@ -304,9 +308,10 @@ test("Mirror items snapshot their count, output, independent lifetime and common
     state.inventory = [id, id === "i272" ? "i274" : "i272", "i213"].map((itemId, slot) => ({
       id: 900 + slot, itemId, slot, towerId: tower.id, point: tower, charges: 0,
     }));
+    const manaDeficit = tower.manaMaximum - tower.mana, manaTime = tower.manaLastUs, regen = tower.manaRegen;
     command(state, "mirror", { type: "cast-equipment", towerId: tower.id, itemId: 900 });
     const at = state.queue.nowUs;
-    assert.equal(tower.manaMaximum - tower.mana, mana);
+    assert.ok(Math.abs(tower.manaMaximum - tower.mana - (manaDeficit - regen * (at - manaTime) / 1e6 + mana)) < 1e-8);
     assert.equal(tower.mirrorReadyUs, at + 15_000_000);
     const images = state.summons;
     assert.equal(images.length, count);

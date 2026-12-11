@@ -1,0 +1,141 @@
+{
+  "unit": "H069",
+  "card": "i603",
+  "skin": {
+    "choice": "S494",
+    "unlock": "k226",
+    "morph": "R494",
+    "unit": "G108",
+    "stats": "+10 all attributes; no paid/platform bonuses",
+    "art": [
+      "H091.mdx",
+      "H036.mdx",
+      "H037.mdx"
+    ]
+  },
+  "implementation": "THREE_SKILLS_AND_S494_IMPLEMENTED",
+  "sources": [
+    {
+      "path": "reference/map-17.2.6/files/scripts/model/unit/h069.lua",
+      "sha256": "d4546d0d6b2c1c97f9658062a9be98126436a3d2abc09f522a3c11cb214b7044"
+    },
+    {
+      "path": "reference/map-17.2.6/files/scripts/model/skill/a289.lua",
+      "sha256": "927fadf28e846a29186054d6e2633b0a03b2762a9d63a5e7ebe3f40069da0820"
+    },
+    {
+      "path": "reference/map-17.2.6/files/scripts/model/skill/a290.lua",
+      "sha256": "847deee1fd9670f340d1719905b84064575590afad3049e5002291cb629c4fa8"
+    },
+    {
+      "path": "reference/map-17.2.6/files/scripts/model/skill/a291.lua",
+      "sha256": "43ea9f88bb7462eaab4f08d26278f216a6ab0d709f7ddd3e4652d35e2afbfb75"
+    },
+    {
+      "path": "reference/map-17.2.6/files/scripts/model/skill.lua",
+      "sha256": "a43e3c51a575e561c275ad56207831516fabcd012622e01a9e522ffbb53630be"
+    },
+    {
+      "path": "reference/map-17.2.6/files/scripts/model/item/i302.lua",
+      "sha256": "1df268b8fec4a4407d4bd8c13eb7cc247c82902b480567be2ec9b45ec299e6d0"
+    },
+    {
+      "path": "reference/map-17.2.6/files/scripts/model/model_change.lua",
+      "sha256": "3cee196a0443c461d7fe98c6c494e55d18bf812fb1a04b4db543cc228e7a9ce0"
+    }
+  ],
+  "A289": {
+    "mana": [
+      30,
+      40,
+      45,
+      50,
+      55,
+      60
+    ],
+    "cooldown": [
+      12,
+      11,
+      10,
+      9,
+      8,
+      7
+    ],
+    "castSeconds": 0.5,
+    "recoverySeconds": 0.1,
+    "autoRange": 600,
+    "damage": "cast AGI * min(4, cast total attack-speed multiplier) * [.8,1,1.2,1.4,1.6,1.8], then normal current divine modifiers at each impact",
+    "first": "capture alive visible enemies at cast in closed800; mark native FX; damage marked living targets after1s regardless of later range/visibility",
+    "second": "capture new alive visible enemies in closed500 around original cast point at+1s; hit these IDs at+2s",
+    "sourceConflicts": [
+      "Use dedicated Ubertip500 over Researchubertip400.",
+      "Use dedicated .8..1.8 multiplier over Lua (2+level)*AGI*speed+500*level.",
+      "Use dedicated1s interval over Lua second selection at1.1s/impact2.1s; first native one-second falling visual/delay retained.",
+      "Rank1 mana30 from specific Researchubertip, not object35."
+    ],
+    "webRepairs": [
+      "Each cast has independent marked IDs, avoiding source per-caster shared-table overwrites.",
+      "Removed caster cancels owned delayed damage and second selection."
+    ],
+    "art": "Normal StarfallCaster and StarfallTarget; skin H036/H037. Effects retain source scale1 and follow actual receiver."
+  },
+  "A290": {
+    "mana": [
+      10,
+      20,
+      30,
+      40,
+      50,
+      60
+    ],
+    "cooldown": 20,
+    "autoRange": 800,
+    "aura": "Source T515 active10s at closed800, friendly heroes including hero illusions, .1*rank attack speed, strongest rank among unexpired sources. Each recipient retains3s after last exposure, final source pulse at10s yields13s total.",
+    "jump": "Only visual fly-height:40*.01s;20 ticks +10 then20ticks -10; at41st tick reset. No invented position dash, movement buff, immunity or invisibility.",
+    "nativeModelAnimation": "Both exact original models index6 is Walk (19733..20367); current renderer still uses generic Spell during the jump. Apply exact Walk in the next visual change before full native animation acceptance."
+  },
+  "A291": {
+    "mana": 30,
+    "cooldown": 20,
+    "autoRange": 800,
+    "aura": "T516 active11s, closed800 all friendly structures/summons, not hero-only.3s residual/final pulse gives14s; strongest live rank adds5%..30% divine damage on actual damage source, rather than owner/carrier attribution.",
+    "visual": "50% caster opacity while source aura active11s; no invented invisibility/Aeth.",
+    "i302": "Dedicated +40% Stars Fury proc bonus, then normal moonlight divine factor. Original Lua has+30%, overridden by dedicated A291 tooltip. i302 dedicated13*AGI*range/1000 and closed450 retained; endless /200 remains for mode phase."
+  },
+  "webAuraTiming": {
+    "pulseMicroseconds": 100000,
+    "durationMicroseconds": 3000000,
+    "exactNativeSampling": "UNVERIFIED: deterministic Web100ms source sampling/final endpoint is explicit, not empirical native timing parity. Moving receiver entry/exit is quantized to this source pulse; residual snapshot and multiple sources are independent."
+  },
+  "checks": {
+    "originalBattlefieldTests": {
+      "tests": 11,
+      "pass": 11
+    },
+    "legacyBattlefieldTests": {
+      "tests": 11,
+      "pass": 11
+    },
+    "standaloneModelBindings": 6,
+    "standaloneModels": "PASS",
+    "mainUiNormalAcquisitionScenarios": 8,
+    "mainUiRestoreAndCleanup": "PASS",
+    "typecheck": "PASS",
+    "productionBuild": "PASS",
+    "fullCheck": {
+      "tests": 694,
+      "pass": 672,
+      "fail": 18,
+      "skip": 4,
+      "result": "FAIL",
+      "sameFailuresAsPreviousBatch": true
+    }
+  },
+  "pending": [
+    "Eight normal-acquisition main UI scenarios and six standalone bindings passed; full-match victory remains untested.",
+    "Normal full-match combat and illusion inheritance; exact native aura phase/interpolation and native Leap animation index6.",
+    "Future endless denominator and global growth/mode migration remain open."
+  ],
+  "fullHeroAcceptance": "INCOMPLETE",
+  "fullMigrationAcceptance": "INCOMPLETE"
+}

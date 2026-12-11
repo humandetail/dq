@@ -1,0 +1,14 @@
+phase: fixture navigation
+phase: create in-flight fixture
+phase: load in-flight fixture {"matchId":"storm-browser","towerId":19,"x":-2158,"y":832,"steps":1,"remaining":1}
+phase: reload paused flight
+phase: continue flight
+file:///Volumes/personal/www/td3/checks/v17-storm-restore.mjs:57
+  throw Error('timeout: '+expression+' '+JSON.stringify(await evaluate('({loading:document.querySelector("#loading-detail")?.textContent,save:document.querySelector("#save")?.textContent,field:document.querySelector("#field")?.dataset})')));
+        ^
+
+Error: timeout: document.querySelector("#field")?.dataset.renderedTowers?.includes("G088") {"loading":"79 / 79 项资源 · 已读取 3.3 MB","save":"已保存 · 修订 6","field":{}}
+    at until (file:///Volumes/personal/www/td3/checks/v17-storm-restore.mjs:57:9)
+    at async file:///Volumes/personal/www/td3/checks/v17-storm-restore.mjs:108:3
+
+Node.js v24.22.1

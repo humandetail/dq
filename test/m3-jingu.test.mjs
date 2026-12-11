@@ -57,7 +57,7 @@ test("Boundless Strike hits at contact, then activates Jingu without changing th
   const [ordinary, critical] = restored.recentHits;
   assert.equal(ordinary.sourceTemplate, "H024");
   assert.equal(critical.sourceTemplate, "q019");
-  assert.ok(Math.abs(critical.amount / ordinary.amount - 3.5) < 1e-9);
+  assert.ok(Math.abs(critical.amount / ordinary.amount - 3) < 1e-9);
   advance(restored, firstContact + 4_000_000);
   assert.equal(restoredTower.jingu, undefined);
 });
@@ -75,8 +75,8 @@ test("Monkey formation creates independent two-ring members, current skin and cu
   advance(state, appearanceAt);
   assert.equal(state.summons.length, 14);
   assert.equal(new Set(state.summons.map(unit => unit.id)).size, 14);
-  assert.equal(weapons.b140[0].max, 800);
-  assert.equal(weapons.b140[0].cooldown, 1.3);
+  assert.equal(weapons.b140[0].max, 900);
+  assert.equal(weapons.b140[0].cooldown, .8);
   const firstRingPoint = nearestSpawn({ x: 400 * Math.cos(2 * Math.PI / 5), y: 400 * Math.sin(2 * Math.PI / 5) }, 1, "ground");
   assert.deepEqual([state.summons[0].x, state.summons[0].y], [firstRingPoint.x, firstRingPoint.y]);
   for (const member of state.summons) {

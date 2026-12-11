@@ -33,9 +33,11 @@ export function sampleM2Lighting(timeMs: number): Lighting {
 
 type NativeRenderer = {
   isHD: boolean; softwareSkinning: boolean; shaderProgram: WebGLProgram;
-  model: mdx.Model; rendererData: { nodes: { matrix: Float32Array }[] };
+  model: mdx.Model; rendererData: { nodes: { matrix: Float32Array }[]; geosetAlpha: number[]; geosetAnims: mdx.GeosetAnim[] };
+  interp: { animVectorVal(value: unknown, fallback: number): number;
+    vec3(out: Float32Array, value: mdx.AnimVector): Float32Array | null };
   normalBuffer: WebGLBuffer[];
-  initShaders(): void; setLayerProps(layer: mdx.Layer, textureID: number): void;
+  initShaders(): void; setLayerProps(layer: mdx.Layer & {m2GeosetId?:number}, textureID: number): void;
   generateGeosetVertices(index: number): void;
 };
 
@@ -47,6 +49,10 @@ export function installM2ModelLighting(renderer: ModelRenderer, gl: WebGLRenderi
   let diffuse = light.color.map(value => value * light.intensity);
   let ambient = light.ambientColor.map(value => value * light.ambientIntensity);
   let normalMatrix: readonly number[] = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+  let opacity = 1;
+  let vertexColor: readonly number[] = [1,1,1];
+  const geosetColor = new Float32Array(3);
+  const combinedColor = new Float32Array(3);
   const uniforms: Record<string, WebGLUniformLocation | null> = {};
   const initialize = native.initShaders.bind(native);
   native.initShaders = () => {
@@ -69,29 +75,59 @@ uniform mat3 uM2NormalMatrix;
 uniform vec3 uM2Direction;
 uniform vec3 uM2Diffuse;
 uniform vec3 uM2Ambient;
-uniform float uM2Unshaded;`);
+uniform float uM2Unshaded;
+uniform float uM2Opacity;
+uniform float uM2FilterMode;
+uniform vec3 uM2VertexColor;`);
         text = text.replace('    // hand-made alpha-test', `    if (uM2Unshaded < 0.5) {
         vec3 normal = uM2NormalMatrix * vNormal;
         float magnitude = length(normal);
         float diffuse = magnitude > 0.0 ? max(dot(normal / magnitude, uM2Direction), 0.0) : 0.0;
         gl_FragColor.rgb *= clamp(uM2Ambient + uM2Diffuse * diffuse, 0.0, 1.0);
     }
+    gl_FragColor.rgb *= uM2VertexColor;
     // hand-made alpha-test`);
+        text = text.replace(`    if (gl_FragColor[3] < uDiscardAlphaLevel) {
+        discard;
+    }`, `    if (gl_FragColor[3] < uDiscardAlphaLevel) {
+        discard;
+    }
+    if (uM2FilterMode == 3.0) gl_FragColor.rgb *= uM2Opacity;
+    if (uM2FilterMode == 5.0) gl_FragColor.rgb = mix(vec3(1.0), gl_FragColor.rgb, uM2Opacity);
+    if (uM2FilterMode == 6.0) gl_FragColor.rgb = mix(vec3(0.5), gl_FragColor.rgb, uM2Opacity);
+    gl_FragColor.a *= uM2Opacity;`);
       }
       shaderSource.call(gl, shader, text);
     };
     try { initialize(); } finally { gl.shaderSource = shaderSource; }
-    if (!native.isHD) for (const name of ['NormalMatrix', 'Direction', 'Diffuse', 'Ambient', 'Unshaded'])
+    if (!native.isHD) for (const name of ['NormalMatrix', 'Direction', 'Diffuse', 'Ambient', 'Unshaded', 'Opacity', 'FilterMode', 'VertexColor'])
       uniforms[name] = gl.getUniformLocation(native.shaderProgram, `uM2${name}`);
   };
   const setLayer = native.setLayerProps.bind(native);
   native.setLayerProps = (layer, textureID) => {
     setLayer(layer, textureID);
+    const geosetAlpha = layer.m2GeosetId === undefined ? 1 : native.rendererData.geosetAlpha[layer.m2GeosetId];
+    const alpha = opacity * native.interp.animVectorVal(layer.Alpha, 1) * geosetAlpha;
+    geosetColor.fill(1);
+    const animation = layer.m2GeosetId === undefined ? undefined : native.rendererData.geosetAnims[layer.m2GeosetId];
+    if (animation && animation.Flags & 2) { // GeosetAnimFlags.Color
+      if (animation.Color instanceof Float32Array) geosetColor.set(animation.Color);
+      else native.interp.vec3(geosetColor, animation.Color);
+    }
+    for (let channel = 0; channel < 3; channel++) combinedColor[channel] = vertexColor[channel] * geosetColor[channel];
+    if (alpha < 1 && (layer.FilterMode ?? 0) <= 1) {
+      gl.enable(gl.BLEND);
+      gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.depthMask(false);
+    }
     gl.uniformMatrix3fv(uniforms.NormalMatrix, false, normalMatrix);
     gl.uniform3fv(uniforms.Direction, light.direction);
     gl.uniform3fv(uniforms.Diffuse, diffuse);
     gl.uniform3fv(uniforms.Ambient, ambient);
     gl.uniform1f(uniforms.Unshaded, layer.Shading! & 1 ? 1 : 0);
+    gl.uniform1f(uniforms.Opacity, alpha);
+    gl.uniform1f(uniforms.FilterMode, layer.FilterMode ?? 0);
+    gl.uniform3fv(uniforms.VertexColor, combinedColor);
   };
   // The library's software fallback skins positions only. Share its matrices and
   // existing normal buffers; no additional GL objects or lifecycle are created.
@@ -120,12 +156,14 @@ uniform float uM2Unshaded;`);
     gl.bindBuffer(gl.ARRAY_BUFFER, native.normalBuffer[index]);
     gl.bufferData(gl.ARRAY_BUFFER, output, gl.DYNAMIC_DRAW);
   };
-  return (sample: M2Light, modelNormalMatrix: readonly number[]) => {
+  return (sample: M2Light, modelNormalMatrix: readonly number[], modelOpacity = 1, modelVertexColor: readonly number[] = [1,1,1]) => {
     if (light !== sample) {
       diffuse = sample.color.map(value => value * sample.intensity);
       ambient = sample.ambientColor.map(value => value * sample.ambientIntensity);
     }
     light = sample;
     normalMatrix = modelNormalMatrix;
+    opacity = modelOpacity;
+    vertexColor = modelVertexColor;
   };
 }

@@ -20,7 +20,7 @@ type ModelHistory = {
   nested?: ReturnType<ReturnType<typeof createModelDependencies>["snapshot"]>;
 };
 type Clip = "Stand" | "Walk" | "Attack" | "Death" | "Spell" | "Birth";
-type InstanceOptions = { instanceId: string | number; timeMs: number; frozen?: boolean; nativeOrigin?: boolean; matrix?: THREE.Matrix4; sequence?: number; lightingTimeMs?: number };
+type InstanceOptions = { instanceId: string | number; timeMs: number; frozen?: boolean; nativeOrigin?: boolean; matrix?: THREE.Matrix4; sequence?: number; lightingTimeMs?: number; opacity?: number; vertexColor?: readonly number[] };
 export type ModelDraw = ((camera: THREE.Camera, x: number, z: number, facing: number, elapsedMs: number,
   clip?: Clip, size?: number, lift?: number, color?: "red" | "blue" | "stone", translucent?: boolean, instance?: InstanceOptions) => {
     frame: number; substitute: Clip | undefined; progress: number | undefined; bounds: mdx.Model["Info"]; matrix: THREE.Matrix4;
@@ -62,6 +62,10 @@ export async function loadM2ModelSource(id: ModelId): Promise<ModelSource> {
       return [name, new ImageData(new Uint8ClampedArray(pixels.data), pixels.width, pixels.height)] as const;
     })),
   ]);
+  // parseMDX assigns PIVT through Nodes, which retains only the last node of
+  // a shared ObjectId. Each PRE2 still uses that ID's existing native pivot.
+  for (const emitter of model.ParticleEmitters2)
+    emitter.PivotPoint = model.PivotPoints[emitter.ObjectId];
   for (const texture of model.Textures) {
     if (!texture.Image && (texture.ReplaceableId === 1 || texture.ReplaceableId === 2)) continue;
     if (!Object.hasOwn(entry.textures, texture.Image)) throw new Error(`M2 缺少贴图：${id}/${texture.Image}`);
@@ -79,6 +83,19 @@ export async function loadM2ModelSource(id: ModelId): Promise<ModelSource> {
       upper[axis] = Math.max(upper[axis], sequence.MaximumExtent[axis]);
     }
     bounds = { ...model.Info, MinimumExtent: new Float32Array(lower), MaximumExtent: new Float32Array(upper) };
+  }
+  // SD layers are shared by material ID, while GEOA opacity belongs to a
+  // geoset. Give each geoset its own layers so the draw hook can combine both.
+  // Keep the original material IDs for ribbons and other material references.
+  if (!model.Geosets.some(geoset => geoset.SkinWeights?.length)) {
+    const materials = [...model.Materials];
+    model.Geosets = model.Geosets.map((geoset, index) => {
+      const material = model.Materials[geoset.MaterialID];
+      const materialID = materials.length;
+      materials.push({...material, Layers:material.Layers.map(layer=>({...layer,m2GeosetId:index}))});
+      return {...geoset, MaterialID:materialID};
+    });
+    model.Materials = materials;
   }
   return { model, textures, entry, bounds };
 }
@@ -130,6 +147,8 @@ export async function loadM2Model(id: ModelId, gl: WebGL2RenderingContext | WebG
   const cameraPosition: [number, number, number] = [0, 0, 0];
   const cameraRotation: [number, number, number, number] = [0, 0, 0, 1];
   const cameraOrientation = new THREE.Quaternion();
+  // Warcraft billboards lie in YZ (+X toward camera); Three's camera uses XY (+Z toward viewer).
+  const billboardBasis = new THREE.Quaternion(-.5, -.5, -.5, .5);
   const orientation = new THREE.Matrix4();
   const normalMatrix = new THREE.Matrix3();
   // History-dependent emitters and attachments can extend beyond mesh bounds.
@@ -148,7 +167,18 @@ export async function loadM2Model(id: ModelId, gl: WebGL2RenderingContext | WebG
   const draw = (camera: THREE.Camera, x: number, z: number, facing: number, elapsedMs: number, clip?: Clip, size = 1, lift = 0, color?: "red" | "blue" | "stone", translucent = false,
     instance: InstanceOptions = { instanceId: "default", timeMs: elapsedMs }) => {
     const requested = clips.get(clip ?? entry.loop)!;
-    const index = instance.sequence ?? (requested >= 0 ? requested : clip === "Spell" && spellSlam >= 0 ? spellSlam : clips.get(entry.loop)!);
+    let index = instance.sequence ?? (requested >= 0 ? requested : clip === "Spell" && spellSlam >= 0 ? spellSlam : clips.get(entry.loop)!);
+    let animationMs = elapsedMs;
+    const birth = clips.get("Birth")!;
+    const effectBirth = entry.static && birth >= 0 && instance.sequence === undefined && (!clip || clip === "Stand");
+    if (effectBirth) {
+      const [start, end] = model.Sequences[birth].Interval;
+      const duration = end - start;
+      if (elapsedMs < duration || clips.get("Stand")! < 0) {
+        index = birth;
+        animationMs = Math.min(elapsedMs, duration);
+      } else animationMs -= duration;
+    }
     const substitute = requested < 0 && (clip === "Spell" ||
       ("staticStructure" in entry || "noAttack" in entry || "noDeath" in entry) && (clip === "Attack" || clip === "Death")) ? clip : undefined;
     const progress = substitute ? THREE.MathUtils.clamp(elapsedMs / (substitute === "Death" ? 720 : substitute === "Attack" ? 500 : 450), 0, 1) : undefined;
@@ -169,7 +199,7 @@ export async function loadM2Model(id: ModelId, gl: WebGL2RenderingContext | WebG
     cameraPosition[0] = (matrix[0] * dx + matrix[1] * dy + matrix[2] * dz) / (modelSize.x ** 2);
     cameraPosition[1] = (matrix[4] * dx + matrix[5] * dy + matrix[6] * dz) / (modelSize.y ** 2);
     cameraPosition[2] = (matrix[8] * dx + matrix[9] * dy + matrix[10] * dz) / (modelSize.z ** 2);
-    cameraOrientation.setFromRotationMatrix(orientation.extractRotation(rotation)).invert().multiply(camera.quaternion);
+    cameraOrientation.setFromRotationMatrix(orientation.extractRotation(rotation)).invert().multiply(camera.quaternion).multiply(billboardBasis);
     cameraOrientation.toArray(cameraRotation);
     renderer.setCamera(cameraPosition, cameraRotation);
     const nextTint = color === "red" ? crimson : color === "blue" ? blue : color === "stone" ? stone : copper;
@@ -177,26 +207,21 @@ export async function loadM2Model(id: ModelId, gl: WebGL2RenderingContext | WebG
       tint = nextTint;
       renderer.setTeamColor(tint);
     }
-    if (translucent && !translucentMaterials) {
+    const opacity = instance.opacity ?? (translucent ? .5 : 1);
+    if (opacity !== 1 && !translucentMaterials) {
       translucentMaterials = opaqueMaterials.map(material => ({ ...material, Layers: material.Layers.map(layer => {
-        const alpha = layer.Alpha ?? 1;
         return { ...layer,
           Shading: (layer.Shading ?? 0) | mdx.LayerShading.NoDepthSet,
-          FilterMode: (layer.FilterMode ?? 0) <= mdx.FilterMode.Transparent ? mdx.FilterMode.Blend : layer.FilterMode,
-          Alpha: typeof alpha === "number" ? alpha * .5 : { ...alpha, Keys: alpha.Keys.map(key => ({ ...key,
-            Vector: Float32Array.from(key.Vector, value => value * .5),
-            InTan: key.InTan && Float32Array.from(key.InTan, value => value * .5),
-            OutTan: key.OutTan && Float32Array.from(key.OutTan, value => value * .5),
-          })) },
+          FilterMode: (layer.FilterMode ?? 0) === mdx.FilterMode.None ? mdx.FilterMode.Blend : layer.FilterMode,
         };
       }) }));
     }
-    model.Materials = translucent ? translucentMaterials! : opaqueMaterials;
-    const state = playback.update(instance.instanceId, instance.timeMs, index, elapsedMs, rotation,
-      clip === "Death" || clip === "Attack" || clip === "Birth" || model.Sequences[index].NonLooping, instance.frozen,
+    model.Materials = opacity === 1 ? opaqueMaterials : translucentMaterials!;
+    const state = playback.update(instance.instanceId, instance.timeMs, index, animationMs, rotation,
+      effectBirth && index === birth || clip === "Death" || clip === "Attack" || clip === "Birth" || model.Sequences[index].NonLooping, instance.frozen,
       nested && ((delta, time, age) => nested.sample(instance.instanceId, index, rotation, delta, time, age)));
     const lightingTimeMs = instance.lightingTimeMs ?? instance.timeMs;
-    applyLighting(sampleM2Lighting(lightingTimeMs).unit, normalMatrix.getNormalMatrix(rotation).elements);
+    applyLighting(sampleM2Lighting(lightingTimeMs).unit, normalMatrix.getNormalMatrix(rotation).elements, opacity, instance.vertexColor);
     let visible = true;
     if (cullMesh) {
       frustum.setFromProjectionMatrix(viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
@@ -209,11 +234,15 @@ export async function loadM2Model(id: ModelId, gl: WebGL2RenderingContext | WebG
     for (const child of children) {
       const asset = dependencies.get(child.path)!;
       asset(camera, 0, 0, 0, child.age, undefined, 1, 0, color, translucent,
-        { instanceId: child.key, timeMs: state.visualTimeMs, matrix: child.transform, frozen: instance.frozen, lightingTimeMs });
+        { instanceId: child.key, timeMs: state.visualTimeMs, matrix: child.transform, frozen: instance.frozen, lightingTimeMs, opacity });
     }
     return { frame: renderer.getFrame(), substitute, progress, bounds: sequenceBounds[index], matrix: rotation, ...state, children: children.length,
       attachmentPoint(name: string) {
-        const attachment = model.Attachments.find(node => node.Name.toLowerCase().split(/[\s,]+/)[0] === name.toLowerCase());
+        const requested = name.toLowerCase().split(/[\s,]+/);
+        const attachment = model.Attachments.find(node => {
+          const words = node.Name.toLowerCase().split(/[\s,]+/);
+          return requested.every((word, index) => words[index] === word);
+        });
         if (!attachment) return undefined;
         const native = renderer as unknown as { rendererData: { nodes: { matrix: Float32Array }[] } };
         return new THREE.Vector3().fromArray(attachment.PivotPoint)

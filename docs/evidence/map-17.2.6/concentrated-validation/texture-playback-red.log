@@ -1,0 +1,41 @@
+✔ the previous zero-delta path leaves a real pure-particle asset invisible (9.026287ms)
+✔ pure particles and global sequences advance with game time and remain paused (23.042523ms)
+✔ instances keep independent particles, clocks and transforms without allocating a renderer (3.860512ms)
+✔ restoring an old continuous effect warms only its surviving history and retains global phase (3.757855ms)
+✔ ribbon lifetime follows game time, including 4x and time reset (33.729326ms)
+✔ a long hidden interval samples only its final surviving animation window (2.606426ms)
+✖ animated texture IDs retain uint32 sampling across real effect global sequences (3.34212ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 6
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 487.35709
+
+✖ failing tests:
+
+test at test/m2-model-playback.test.mjs:119:1
+✖ animated texture IDs retain uint32 sampling across real effect global sequences (3.34212ms)
+  AssertionError [ERR_ASSERTION]: map1726-55750ef911395b70-effect: texture at 25ms
+  
+  0.25 !== 0
+  
+      at file:///Volumes/personal/www/td3/test/m2-model-playback.test.mjs:131:16
+      at Array.forEach (<anonymous>)
+      at file:///Volumes/personal/www/td3/test/m2-model-playback.test.mjs:128:76
+      at Array.forEach (<anonymous>)
+      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2-model-playback.test.mjs:128:23)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0.25,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

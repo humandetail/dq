@@ -5,14 +5,14 @@ import {welfareGold} from '../src/game/m2/combat.ts';
 import {map} from '../src/game/m2/map.ts';
 const advance = (state, time) => {state.clock.targetUs = time; while (drain(state, 10000) === 'pending') {}};
 const issue = (state, id, action) => { assert.equal(enqueue(state, {id, matchId:state.matchId, action}), true); advance(state, state.queue.nowUs + 1); };
-test('new matches use team one-player capacity and the source team welfare curve', () => {
+test('new matches use personal capacity and the source personal welfare curve', () => {
  const state = newMatch('team', 42);
- assert.equal(state.rulesMode, 'team-one'); assert.equal(containmentLimit(state), 70);
+ assert.equal(state.rulesMode, 'personal'); assert.equal(containmentLimit(state), 100);
  delete state.rulesMode; assert.equal(containmentLimit(state), 100);
- assert.equal(welfareGold(5, 140000), Math.floor((5000 + 140000 / 142000 * 1000) * 1.15));
+ assert.equal(welfareGold(5, 140000), 5088);
  assert.equal(welfareGold(5, 0), 0);
- assert.ok(welfareGold(55, 1e12) < 55 * 2200 * 1.15);
- assert.notEqual(welfareGold(5, 140000, 'personal'), welfareGold(5, 140000));
+ assert.equal(welfareGold(5, 140000, 'personal'), welfareGold(5, 140000));
+ assert.equal(welfareGold(5, 140000, 'team-one'), Math.floor((5000 + 140000 / 142000 * 1000) * 1.2));
 });
 test('shift moves execute in order after a JSON snapshot, and a normal stop clears the queue', () => {
  let state = newMatch('queue', 42); const start = {...state.worker};

@@ -1,0 +1,138 @@
+{
+  "unit": "H070",
+  "card": "i604",
+  "skin": {
+    "choice": "S496",
+    "unlock": "k227",
+    "morph": "R496",
+    "unit": "G109",
+    "name": "寒狱刺客",
+    "currentStats": "+10 all attributes, consistent with the new-skin batches; global Q18/free entitlement reconciliation remains open"
+  },
+  "implementation": "THREE_SKILLS_S496_AND_VERTEX_OPACITY_IMPLEMENTED",
+  "sources": [
+    {
+      "path": "reference/map-17.2.6/files/scripts/model/unit/h070.lua",
+      "sha256": "e049acbb199091b7e9061d7c269fa53875df0e63ff11b19df09ed4c1b302e7a2"
+    },
+    {
+      "path": "reference/map-17.2.6/files/scripts/model/skill/a311.lua",
+      "sha256": "c54de8aa7113ab103080fe4ac7f3ac6a68c21662fa1d81c3b4df674296a89fe5"
+    },
+    {
+      "path": "reference/map-17.2.6/files/scripts/model/skill/a312.lua",
+      "sha256": "968ee6d05a8bfabff808b69c088bc6904613417ab9c92514934db2ad878ea3d7"
+    },
+    {
+      "path": "reference/map-17.2.6/files/scripts/model/skill/a313.lua",
+      "sha256": "662be3eea21c89bf183e0173e091d3f091cea8de1b3a00093de93491bdf0b688"
+    },
+    {
+      "path": "reference/map-17.2.6/files/scripts/model/skill.lua",
+      "sha256": "a43e3c51a575e561c275ad56207831516fabcd012622e01a9e522ffbb53630be"
+    },
+    {
+      "path": "reference/map-17.2.6/files/scripts/model/item.lua",
+      "sha256": "56ae0795b6dc576982b9c830ceb9b472edc908dc82f93728b673e9d38624b61e"
+    },
+    {
+      "path": "reference/map-17.2.6/files/scripts/model/model_change.lua",
+      "sha256": "3cee196a0443c461d7fe98c6c494e55d18bf812fb1a04b4db543cc228e7a9ce0"
+    },
+    {
+      "path": "reference/map-17.2.6/files/scripts/utils/util.lua",
+      "sha256": "d3378d7bba5c2f2e16a1d2c9d6b96f8d6c0ba0e279749d2b3ebec0d95f00604e"
+    }
+  ],
+  "A311": {
+    "sourceDispatch": "skill.lua anyUnitDamaged calls H070_Damage using owner realAtker for any nonzero damage inside attacker !=q039 branch; owner position and current owner AGI/rank apply even to actual i274 image damage.",
+    "strictAngles": "0<delta<90 or270<delta<360; exact0/90/270/360 excluded. Web uses positive dot and nonzero cross against the same route-facing vector used by the displayed enemy.",
+    "bonus": "Add .5*rank*current AGI to the current post-armor packet; ordinary current damage amplification follows. No invented extra packet/evasion/roll.",
+    "facingAdaptation": "Instant route/path heading reused for both renderer and combat; retail turn interpolation/current heading while stationary has not been empirically matched.",
+    "art": "StampedeMissileDeath normal / Hero_StealthAssassin_N1S_K_Target skin, native chest attachment where authored;0.1s, scale1."
+  },
+  "A312": {
+    "learning": "Each learned rank permanently adds100 natural AGI; all6 ranks tested.",
+    "opacity": "floor((100-15*rank)*255/100)/255, native PercentTo255 quantization, rather than a fixed50% flag.",
+    "noInventedNativeEffects": "Object code AEev is a dummy passive with no explicit evasion data in custom SLK; Lua only modifies AGI and vertex opacity. No Apiv invisibility/ethereal/immunity or target/path changes were added."
+  },
+  "A313": {
+    "mana": [
+      40,
+      50,
+      60,
+      70,
+      80,
+      100
+    ],
+    "cooldown": 12,
+    "castSeconds": 0.01,
+    "recoverySeconds": 0.1,
+    "autoRange": 500,
+    "damageRange": 600,
+    "pulses": "Immediate plus one pulse each second; current rank+1 timer ticks then end, so3..8 pulses over2..7s. Current rank determines end on each callback.",
+    "damage": "Current source integer weapon base+bonus (without rolling native weapon dice) plus .5*current A311rank*current AGI; ordinary hero physical mapping and modifiers. Dedicated100% Backstab is applied once, excluding a second directional A311 addition for A313 itself (Lua would add it again in rear quadrants).",
+    "targets": "Alive enemies in closed600; no invented visibility, ground-only or magic-immunity filters; use current caster position every pulse.",
+    "attackEquipment": "Reuse existing native frost/lightning/volley and special attack-item callbacks after each target, preserving existing Web rules; all remaining newer item callbacks still need the global item audit.",
+    "visual": "Three independent cloud instances, source scale2.2, duration castRank+1. Body mesh alpha0 and animation frozen while active, return to current A312 opacity on end. Does not invent combat invulnerability or stop ordinary weapon callbacks.",
+    "lifecycle": "Recast cancels previous timer; removed caster cancels next callback; independent old cloud FX retain their original lifetime."
+  },
+  "rendererFix": {
+    "finding": "war3-model4.0.1 main SD program ignores material Layer.Alpha and does not render partial GeosetAlpha. Prior material-only50% translucency was not a real mesh-opacity implementation.",
+    "implementation": "Per-draw mesh opacity uniform in the existing synchronous SD shader adapter; preserve original authored material/animation data, enable blending only for faded draws. No library fork. Existing .5 translucent callers now receive real .5 mesh alpha.",
+    "pixelChecks": "H070/G109 six ranks plus255 and0 sampled; H070 alpha0 has0 mesh energy, each of its6 ranks decreases. G109 embedded original particles remain visible.",
+    "particleReference": {
+      "url": "https://www.hiveworkshop.com/threads/changing-the-color-of-buffs-and-spell-effects.321838/",
+      "qualification": "Community modding reference reports vertex-alpha does not hide particles; not treated as an empirical matched-client proof."
+    },
+    "remainingNativeRendering": "Authored per-layer animated Alpha / partial GeosetAlpha themselves remain a broader library-fidelity audit; this fix implements per-unit vertex opacity only."
+  },
+  "saveBoundary": {
+    "timedEffectBudget": "PASS: actual main UI accepted/reloaded73 concurrent timed effects (70 controlled targets, hero legally acquired), then resumed and cleaned all Tricks/cloud state.",
+    "effectIdentity": "Optional numeric instanceId preserves three same-coordinate/same-time cloud emitters as distinct renderer instances, including after reload."
+  },
+  "checks": {
+    "controlledRikiGroups": 7,
+    "originalBattlefieldRikiGroups": "PASS",
+    "legacyBattlefieldRikiGroups": "PASS",
+    "sharedInvokerPriestessRikiTests": {
+      "tests": 69,
+      "pass": 69
+    },
+    "nativeModelBindings": 8,
+    "nativeModelsAndOpacityPixels": "PASS",
+    "rikiUi": {
+      "scenarios": 5,
+      "naturalTargets": 4,
+      "controlled73EffectTargets": 1,
+      "result": "PASS",
+      "oneSkinTricksRunEnded": "capacity failure at187s after skill-state cleanup; not a victory"
+    },
+    "priestessLeapAndMoonlightUi": {
+      "scenarios": 4,
+      "result": "PASS"
+    },
+    "invokerGhostWalkUi": {
+      "scenarios": 2,
+      "result": "PASS",
+      "controlledHero": true
+    },
+    "typecheck": "PASS",
+    "productionBuild": "PASS",
+    "fullCheck": {
+      "tests": 701,
+      "pass": 679,
+      "fail": 18,
+      "skip": 4,
+      "result": "FAIL",
+      "sameFailuresAsPreviousBatch": true
+    }
+  },
+  "pending": [
+    "Normal full-match combat/victory, passive illusion appearance and remaining native-facing interpolation/particle behavior.",
+    "Global entitlement/skin stat reconciliation: existing Q18 direct paid benefits, legacy30 versus newly staged10, and 17.2.6 BOXITEM013 +10 are not yet closed.",
+    "Global item, buff HUD, growth, modes and earlier18 regression failures remain open."
+  ],
+  "fullHeroAcceptance": "INCOMPLETE",
+  "fullMigrationAcceptance": "INCOMPLETE"
+}

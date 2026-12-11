@@ -1,5 +1,7 @@
 # 6.25 原图素材接入
 
+2026-12-02：客户端补全后的当前状态见[客户端素材接入记录](warcraft-client-assets.md)和[逐对象绑定](m3-original-assets-bindings.json)。下文保留此前导入及替代记录。
+
 来源为已校验的 6.25 原图档案和 Downloads 中的提取备份。逐档案项状态见 [素材覆盖清单](m3-original-assets-coverage.csv)。[对象绑定记录](m3-original-assets-bindings.json)记录模型路径、缺失依赖和已接入文件。
 
 | 项目 | 实现 |

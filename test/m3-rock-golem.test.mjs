@@ -58,7 +58,7 @@ test("single boulders hit only at impact with the proper hero stun", () => {
     advance(state, 870_001);
     assert.equal(state.recentHits?.length ?? 0, 0);
     advance(state, 870_002);
-    assert.equal(state.recentHits[0].amount, [320, 400, 480][index]);
+    assert.ok(Math.abs(state.recentHits[0].amount - [320, 400, 480][index] * 1.05 * 1.1) < 1e-8);
     assert.equal(target.stunUntilUs, 870_002 + (index ? 1_000_000 : 500_000));
   }
 });
@@ -91,7 +91,8 @@ test("N087 preserves ground-only circular geometry and applies separate two-chan
   state.enemies = [enemy(21, 1000, 0, { abilities: ["Amec"] }), enemy(22, 1001), enemy(23, 1, 0, { unitId: "m888", layer: "fly" })];
   assert.ok(cast("N087").ok);
   advance(state, 470_002);
-  assert.deepEqual(state.recentHits.map(({ targetId, amount }) => [targetId, amount]), [[21, 3600]]);
+  assert.deepEqual(state.recentHits.map(hit => hit.targetId), [21]);
+  assert.ok(Math.abs(state.recentHits[0].amount - 3600 * 1.05 * 1.1) < 1e-8);
   assert.deepEqual(state.enemies[0].clapSlow, { factor: .5, attackPenalty: .25, untilUs: 3_470_002 });
 });
 
@@ -101,11 +102,11 @@ test("N086 uses actual source current maximum life, damage circle centered on ta
   state.enemies = [main, enemy(22, 1000, 0, { abilities: ["Amim"] }), enemy(23, 1001)];
   const next = value => (Math.imul(value, 1664525) + 1013904223) >>> 0;
   const stompRoll = seed => {
-    for (let previous = 0; previous < 4; previous++) seed = next(seed);
+    for (let previous = 0; previous < 5; previous++) seed = next(seed);
     return 1 + Math.floor(next(seed) / 2 ** 32 * 100);
   };
   for (let seed = 0; ; seed++) {
-    if (stompRoll(seed) === 12) {
+    if (stompRoll(seed) === 12 && 1 + Math.floor(next(seed) / 2 ** 32 * 100) >= 5) {
       state.randomState = seed;
       break;
     }
@@ -116,6 +117,7 @@ test("N086 uses actual source current maximum life, damage circle centered on ta
   scheduleEvent(state.queue, 0, { type: "weapon-impact", shot, travelUs: 0 });
   advance(state, 1);
   const expected = unitBalance.get("n208").HP + 120;
-  assert.deepEqual(state.recentHits.map(({ targetId, amount }) => [targetId, amount]), [[21, expected], [22, expected], [21, 100]]);
+  assert.deepEqual(state.recentHits.map(hit => hit.targetId), [21, 22, 21]);
+  assert.ok(state.recentHits.every((hit, index) => Math.abs(hit.amount - (index < 2 ? expected : 100) * 1.05 * 1.1) < 1e-8));
   assert.equal(state.battleAnimations.at(-1).kind, "stomp-impact");
 });

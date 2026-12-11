@@ -1,0 +1,31 @@
+✖ intermediate emitter poses match full skeleton playback without updating unrelated mesh bones (37.441199ms)
+✔ the previous zero-delta path leaves a real pure-particle asset invisible (9.788364ms)
+✔ pure particles and global sequences advance with game time and remain paused (23.00382ms)
+✔ instances keep independent particles, clocks and transforms without allocating a renderer (7.116254ms)
+✔ restoring an old continuous effect warms only its surviving history and retains global phase (2.304027ms)
+✔ ribbon lifetime follows game time, including 4x and time reset (17.984824ms)
+✔ a long hidden interval samples only its final surviving animation window (3.80056ms)
+✔ animated texture IDs retain uint32 sampling across real effect global sequences (44.269834ms)
+✔ ribbon buffs default to visible when only Death has a visibility key (6.997522ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 8
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 525.635668
+
+✖ failing tests:
+
+test at test/m2-model-playback.test.mjs:16:1
+✖ intermediate emitter poses match full skeleton playback without updating unrelated mesh bones (37.441199ms)
+  TypeError [Error]: Cannot read properties of null (reading 'subarray')
+      at file:///Volumes/personal/www/td3/test/m2-model-playback.test.mjs:40:77
+      at Array.map (<anonymous>)
+      at run (file:///Volumes/personal/www/td3/test/m2-model-playback.test.mjs:39:54)
+      at TestContext.<anonymous> (file:///Volumes/personal/www/td3/test/m2-model-playback.test.mjs:48:20)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)

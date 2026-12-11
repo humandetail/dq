@@ -3,7 +3,8 @@ import { join, basename } from 'node:path';
 import { createHash } from 'node:crypto';
 import { parseMDL, parseMDX } from 'war3-model';
 
-const root = join(process.argv[2], '原始路径');
+const option = name => process.argv.find(argument => argument.startsWith(`--${name}=`))?.slice(name.length + 3);
+const root = option('source-root') ?? join(process.argv[2], '原始路径');
 const client = process.argv[3] ?? 'reference/warcraft-client';
 const files = new Map(Object.keys(JSON.parse(readFileSync(`${client}/index.json`)).files)
   .filter(path => !path.startsWith('locales/')).map(path => [path, { path: join(client, 'files', path), source: 'client' }]));
@@ -24,6 +25,11 @@ function inspect(original) {
   if (!resolved) return key;
   const bytes = readFileSync(resolved.path);
   entry.sha256 = createHash('sha256').update(bytes).digest('hex');
+  if (root.endsWith('map-17.2.6/files') && key === 'icebolt.mdx') {
+    // Source payload is classic MDX despite its 1300 header; match the importer.
+    bytes.writeUInt32LE(800, 12);
+    entry.headerAdaptation = '1300 -> 800; classic 28-byte material layers';
+  }
   let model;
   try {
     model = bytes.subarray(0, 4).toString() === 'MDLX' ? parseMDX(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)) : parseMDL(bytes.toString('utf8'));
@@ -44,10 +50,10 @@ function inspect(original) {
   }
   return key;
 }
-const report = JSON.parse(readFileSync('docs/client-parity-assets.json'));
+const report = JSON.parse(readFileSync(option('bindings-report') ?? 'docs/client-parity-assets.json'));
 const bindings = report.bindings.filter(row => row.status === '含独立模型依赖')
   .map(row => ({ id: row.id, model: inspect(row.original) }));
-writeFileSync('docs/client-parity-model-dependencies.json', JSON.stringify({
+writeFileSync(option('output') ?? 'docs/client-parity-model-dependencies.json', JSON.stringify({
   scope: 'Required nested models only; decoded does not mean imported or rendered', bindings, models: dependencies,
 }, null, 2) + '\n');
 console.log(`${bindings.length} bindings; ${Object.keys(dependencies).length} parent/child model files; ${Object.values(dependencies).filter(row => row.status !== 'decoded').length} unresolved files.`);

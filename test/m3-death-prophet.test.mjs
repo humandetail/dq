@@ -78,6 +78,7 @@ test("Exorcism uses each live flying spirit to attack, submits a separate magic 
   const { state, tower, enemy } = fixture();
   tower.hero.ranks.A066 = 1;
   const at = cast(state, tower, "spirits", "A066");
+  const manaAfterCast = tower.mana;
   advance(state, at + 99_999);
   assert.equal(state.summons?.length ?? 0, 0);
   advance(state, at + 100_000);
@@ -89,7 +90,7 @@ test("Exorcism uses each live flying spirit to attack, submits a separate magic 
   advance(state, at + 460_000);
   assert.ok(spirit.x > start.x);
   assert.ok(state.recentHits.some(hit => hit.sourceTemplate === "H020" && hit.ownerId === tower.id && hit.atUs < at + 460_001));
-  assert.ok(tower.mana > tower.manaMaximum - 120 + 13);
+  assert.ok(tower.mana > manaAfterCast + 13);
   assert.ok(enemy.hp < enemy.maxHp);
   assert.ok(!state.recentHits.some(hit => hit.sourceTemplate === "q011"));
 });

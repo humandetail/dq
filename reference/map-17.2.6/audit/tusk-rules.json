@@ -1,0 +1,138 @@
+{
+  "unit": "H067",
+  "skin": "G094",
+  "card": "i602",
+  "sources": [
+    "scripts/model/unit/h067.lua",
+    "scripts/model/skill/a268.lua",
+    "scripts/model/skill/a269.lua",
+    "scripts/model/skill/a270.lua",
+    "scripts/model/model_change.lua:S502",
+    "A268/A269/A270/A276.Researchubertip"
+  ],
+  "A269_A276": {
+    "implementation": "CONTROLLED_LOGIC_IMPLEMENTED",
+    "mana": 0,
+    "cooldownSeconds": 20,
+    "castSeconds": 0.1,
+    "durationSeconds": 10,
+    "pulseSeconds": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "radius": 500,
+    "rawPhysicalDamage": "400*currentSkillRank+200, existing hero-type physical pipeline including armor and generic strength amplification",
+    "ownPhysicalAmplification": "multiply physical/weapon packets by 1+.05*currentSkillRank; includes its own pulses",
+    "scriptDifference": "Lua initializes its counter to one and ends after the ninth periodic hit. The dedicated tooltip's ten-second existence and per-second damage are implemented with ten ticks, no immediate hit.",
+    "aura": "T435-T440 are cosmetic AOae definitions with no Data fields. They do not justify granting allies the owner's H067_Damage multiplier.",
+    "lifecycle": "single active timer; replacement cancels old timer; rank/skin read at pulse; recycle cancels remaining ticks; visual stores native UnitID cast-time rank/appearance and spawn point",
+    "acceptance": "three controlled tests: boundary/immunity/ten amplified hits, current rank and S502 alias, replacement and cleanup",
+    "pending": [
+      "normal full combat"
+    ]
+  },
+  "S502": {
+    "implementation": "LOGIC_IMPLEMENTED",
+    "attributes": [
+      10,
+      10,
+      10
+    ],
+    "remap": {
+      "A269": "A276"
+    },
+    "source": "S502.Tip and ANeg A277",
+    "platformGate": "k207 ownership requirement removed under approved Web policy",
+    "pending": "normal full combat"
+  },
+  "A268": {
+    "implementation": "CONTROLLED_LOGIC_IMPLEMENTED",
+    "sourceTravel": "check radius200 before each100-unit step, .05s period, max15 steps, explode on tick16 or first contact",
+    "sourceImpact": "current rank*natural STR physical packet, Lua stops at first found unit",
+    "tooltipDifference": "dedicated tooltip says every enemy in radius200 is damaged",
+    "barrier": "seven O001/O002 destructibles radius250 at offsets0,+/-30,+/-60,+/-90deg; impassable for5s",
+    "pathingEvidence": "audit/destructabledata.json: both O001 and O002 use PathTextures/4x4Default.tga. Extracted client texture is type2, 4x4, 24bpp, all pixels BGR ff00ff. Existing route publishing already accepts additional blocked rectangles; implement actual source pathing rather than cosmetic walls.",
+    "carrier": "q075 for6s with N165-N170 Apig, radius500 and rank*500 damage; tooltip barrier duration5s",
+    "pending": "normal full combat",
+    "mana": [
+      30,
+      35,
+      40,
+      45,
+      50,
+      60
+    ],
+    "cooldownSeconds": [
+      15,
+      14,
+      13,
+      12,
+      11,
+      10
+    ],
+    "castSeconds": 0.1,
+    "chosenImpact": "current skill rank * current natural STR, normal hero physical pipeline, all living enemies in closed200 circle at the source pre-movement check",
+    "chosenBarrier": "seven independent128x128 ground/build-blocking footprints using existing buildFootprint; source polar placements; five seconds; native model scale does not change the pathing footprint",
+    "chosenBurn": "five physical packets at seconds1..5 in closed500 circle, explosion-time rank*500; dedicated tooltip physical type and five-second lifetime take priority over native Apig magic behavior and the Lua six-second carrier",
+    "routing": "wired to discrete movement and published route spans; obstacle-key change refreshes active routes; construction, ground relocation and controlled ground summons movement share footprints",
+    "lifecycle": "in-flight shard canceled on recycling/replacement; already-created barriers and their carrier damage remain independent until expiry, without inventing a living caster after recycle; each barrier has its own timer",
+    "acceptance": "controlled impact/max travel/restore/burn/lifecycle, real i602 opening construction learning, actual placement and both movement engines with a no-wall crossing control"
+  },
+  "A270": {
+    "implementation": "CONTROLLED_LOGIC_IMPLEMENTED",
+    "source": "arm T433 guaranteed native critical20/24/28/32/36/40x for next attack; consume before random rearm",
+    "passiveRearm": "GetRandomInt(1,100)<8, or<16 with Scepter; .6s arming guard",
+    "airborne": "80*.02s, +20 height per step1-40, -20 step41-79, restore default at80; native pause/control",
+    "landing": "snapshot attack*(4*currentRank+16)*.5 physical area300 at target, 40% move slow2s T434",
+    "pending": [
+      "living victim airborne main-UI restore",
+      "normal full combat",
+      "illusion inheritance audit"
+    ],
+    "mana": 0,
+    "cooldownSeconds": 10,
+    "castSeconds": 0.1,
+    "critical": "T433 charged rank20/24/28/32/36/40x with Ocr5 never-miss; max with existing weapon critical contributions; consumed only by an eligible weapon hit",
+    "landingSnapshot": "float32(base attack)+float32(bonus attack), excluding rolled dice; current A270 rank and existing physical/armor/strength modifiers at landing",
+    "control": "independent saved flight tokens aggregate height; interrupt pending enemy casts, stop movement/casting, release only the completing token",
+    "webConcurrency": "Unlike native timers resetting shared height and pause flags, overlapping flights compose without early release.",
+    "webRecycling": "Release target control after caster recycling; do not invent damage from a removed caster. Retain actual victim death point for surviving-neighbor landing damage.",
+    "slow": "T43440% movement slow for2s; existing spell immunity/shield handling, source1000 cast range; physical burst still affects magic-immune targets",
+    "random": "Passive follows source strict integer1..100 comparisons:7%/15%. Guaranteed charge does not add a Web random trial; ordinary caption chooses one of the10 source strings. Native engine internal RNG is not established by Lua.",
+    "caption": "Normal appearance source text, red,3s, fade after2s, rise64 native units/s; game-time anchored",
+    "acceptance": "Six controlled tests cover arming/consume/evasion/lift/slow, current rank and snapshot, dead victim/recycled caster, exact passive/Scepter boundaries/guard, overlapping restore, magic immunity/ethereal targets"
+  },
+  "fullHeroAcceptance": "INCOMPLETE",
+  "fullMigrationAcceptance": "INCOMPLETE",
+  "resources": {
+    "bindings": "audit/tusk-model-bindings.json",
+    "dependencyAudit": "audit/tusk-model-dependencies.json",
+    "importReport": "audit/tusk-import-report.json",
+    "count": 21,
+    "uniqueParentChildModels": 11,
+    "unresolvedDependencies": 0,
+    "webgl": "PASS21bindings; native scale/origin, existing clips and visible pixels; walrus-source-skin camera aimed at native455*2 height",
+    "q074Adaptation": "Source version header1300 with classic80028-byte material layers; derived header normalized to800. Duplicate emitter/ribbon ObjectIds1/2/3 assigned unique IDs, preserving each source animation/parent and original pivot. Original file untouched. All six particle emitters and four ribbons retained.",
+    "invisibleCarrier": "q075 file=_; no invented mesh",
+    "sigilPlacement": "ANsg source Area100 native spawn placement has no Lua algorithm; deterministic Web summon at caster cast point, height200, source rank/appearance snapshot. Damage still follows current caster center/rank as source script does.",
+    "shardHeight": 150,
+    "barrierScale": {
+      "O001": 0.7,
+      "O002": 0.9
+    },
+    "pending": [
+      "living victim airborne main-UI restore",
+      "normal full combat",
+      "illusion inheritance audit"
+    ],
+    "browser": "PASS8scenarios: normal/skin sigil, shard flight, barrier; normal/skin naturally lethal Walrus attack restore. Both Walrus victims already dead; no claim of live target airborne UI verification."
+  }
+}
