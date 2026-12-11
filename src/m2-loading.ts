@@ -59,9 +59,20 @@ export function readAsset(url: string, label: string): Promise<ArrayBuffer> {
     let timer = setTimeout(timeout, 30_000);
     let reader: ReadableStreamDefaultReader<Uint8Array<ArrayBuffer>> | undefined;
     try {
+      let localCache: Cache | undefined;
+      let response: Response | undefined;
+      if (versioned && /\.(mdx|blp|png)$/.test(pathname) && globalThis.caches) {
+        try {
+          localCache = await caches.open("td3-model-assets-v1");
+          if (cache !== "reload") response = await localCache.match(url);
+        } catch {
+          // Cache storage can be unavailable; HTTP loading still works.
+        }
+      }
+      const localHit = response !== undefined;
       // Only hashed build URLs are immutable. Dev files revalidate normally;
       // failed requests bypass HTTP cache so a cached 404 cannot prevent recovery.
-      let response = await fetch(url, { signal: controller.signal, cache });
+      response ??= await fetch(url, { signal: controller.signal, cache });
       if (!response.ok && cache === "force-cache") {
         clearTimeout(timer);
         timer = setTimeout(timeout, 30_000);
@@ -95,6 +106,14 @@ export function readAsset(url: string, label: string): Promise<ArrayBuffer> {
         buffer.set(chunk, offset);
         offset += chunk.byteLength;
       }
+      clearTimeout(timer);
+      if (localCache && !localHit) {
+        try {
+          await localCache.put(url, new Response(buffer));
+        } catch {
+          // A full or disabled cache must not prevent the game from loading.
+        }
+      }
       asset.status = "complete";
       asset.completed = true;
       publish();
@@ -110,8 +129,7 @@ export function readAsset(url: string, label: string): Promise<ArrayBuffer> {
     } finally {
       clearTimeout(timer);
       reader?.releaseLock();
-      // Keep only metadata after completion. HTTP caching reuses downloaded files
-      // without keeping every model's raw bytes beside decoded textures in memory.
+      // Keep only metadata in memory; downloaded bytes live in browser storage.
       asset.promise = undefined;
     }
   });

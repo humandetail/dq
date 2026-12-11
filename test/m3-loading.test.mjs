@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
+Object.defineProperty(globalThis, 'caches', {value:undefined,writable:true,configurable:true});
 
 // Each test gets the same production implementation with an empty request cache.
 let instance = 0;
@@ -170,4 +171,59 @@ test('body progress resets the timeout, but a stalled stream fails without marki
   assert.equal(state.completed, 0);
   assert.equal(state.pending, 0);
   assert.equal(state.failures.length, 1);
+});
+
+test('hashed model bytes survive loader recreation and version changes fetch a new file', async t => {
+  const entries = new Map();
+  t.mock.property(globalThis, 'caches', {open: async name => {
+    assert.equal(name, 'td3-model-assets-v1');
+    return {
+      match: async url => entries.get(url)?.clone(),
+      put: async (url, response) => entries.set(url, response.clone()),
+    };
+  }});
+  let calls = 0;
+  t.mock.method(globalThis, 'fetch', async () => new Response(new Uint8Array([++calls])));
+  const first = await fresh();
+  assert.deepEqual([...new Uint8Array(await first.readAsset('/assets/unit-abcd1234.mdx', '模型'))], [1]);
+  const reopened = await fresh();
+  assert.deepEqual([...new Uint8Array(await reopened.readAsset('/assets/unit-abcd1234.mdx', '模型'))], [1]);
+  assert.equal(calls, 1);
+  assert.deepEqual([...new Uint8Array(await reopened.readAsset('/assets/unit-abcd5678.mdx', '模型'))], [2]);
+  await reopened.readAsset('/src/assets/texture-abcd1234.png', '开发贴图');
+  assert.equal(entries.size, 2, 'Development resources must not enter persistent cache');
+});
+
+test('failed responses are not persisted and successful retry populates local storage', async t => {
+  const entries = new Map();
+  t.mock.property(globalThis, 'caches', {open: async () => ({
+    match: async url => entries.get(url)?.clone(),
+    put: async (url, response) => entries.set(url, response.clone()),
+  })});
+  let failing = true;
+  const modes = [];
+  t.mock.method(globalThis, 'fetch', async (_, options) => {
+    modes.push(options.cache);
+    return failing ? new Response('unavailable', {status:503}) : new Response(new Uint8Array([9]));
+  });
+  const {readAsset} = await fresh();
+  await assert.rejects(readAsset('/assets/unit-abcd1234.blp', '贴图'), /HTTP 503/);
+  assert.equal(entries.size, 0);
+  failing = false;
+  await readAsset('/assets/unit-abcd1234.blp', '贴图');
+  assert.deepEqual(modes, ['force-cache', 'reload', 'reload']);
+  assert.equal(entries.size, 1);
+});
+
+test('storage access and quota failures preserve successful asset loading', async t => {
+  let unavailable = true;
+  t.mock.property(globalThis, 'caches', {open: async () => {
+    if (unavailable) throw new DOMException('Denied', 'SecurityError');
+    return {match: async () => undefined, put: async () => {throw new DOMException('Full', 'QuotaExceededError');}};
+  }});
+  t.mock.method(globalThis, 'fetch', async () => new Response(new Uint8Array([7])));
+  const {readAsset} = await fresh();
+  assert.deepEqual([...new Uint8Array(await readAsset('/assets/unit-abcd1234.mdx', '模型'))], [7]);
+  unavailable = false;
+  assert.deepEqual([...new Uint8Array(await readAsset('/assets/unit-abcd5678.mdx', '模型'))], [7]);
 });
