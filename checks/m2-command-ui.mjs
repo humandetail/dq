@@ -345,6 +345,14 @@ async function checkSword() {
   await until('document.querySelector("#pause").textContent === "继续"');
 }
 
+async function advanceWhilePressed() {
+  const wave = await evaluate('document.querySelector("#wave").textContent');
+  await evaluate('document.querySelector("#pause").click()');
+  await until('document.querySelector("#wave").textContent !== ' + JSON.stringify(wave));
+  await evaluate('document.querySelector("#pause").click()');
+  await until('document.querySelector("#pause").textContent === "继续"');
+}
+
 async function checkMobile() {
   const q = selector => 'document.querySelector(' + JSON.stringify(selector) + ')';
   async function touch(type, point) {
@@ -392,6 +400,12 @@ async function checkMobile() {
   assert.equal(await evaluate(q('#pause') + '.dataset.commandIcon'), 'play');
   assert.equal(await evaluate(q('#pause') + '.getAttribute("aria-label")'), '继续');
   await capture('battle.png');
+  await touch('touchStart', await center('[data-command="塔卡"]'));
+  await advanceWhilePressed();
+  await touch('touchEnd');
+  await until(q('[data-command="返回"]') + ' !== null');
+  await tap('[data-command="返回"]');
+  await until(q('[data-command="建造"]') + ' !== null');
   await tap('#touch-help');
   await tap('.twelve-slots button:first-child');
   await until(q('.mobile-item-dialog')+'.open');
@@ -774,7 +788,13 @@ await until('document.querySelector("#pause").textContent === "继续"');
 // Desktop command loop: submenus stay on the battlefield and cancel keeps selection.
 await evaluate('document.querySelector(".hero-shortcuts button:first-child").click()');
 await until('document.querySelector(".unit-info h2").textContent === "工人"');
-await key('b','KeyB');
+const buildPoint = await evaluate(`(() => {
+  const rect = document.querySelector('[data-command="建造"]').getBoundingClientRect();
+  return {x:rect.x + rect.width / 2, y:rect.y + rect.height / 2};
+})()`);
+await cmd('Input.dispatchMouseEvent',{type:'mousePressed',...buildPoint,button:'left',buttons:1,clickCount:1});
+await advanceWhilePressed();
+await cmd('Input.dispatchMouseEvent',{type:'mouseReleased',...buildPoint,button:'left',clickCount:1});
 await until('document.querySelector(".twelve-slots").textContent.includes("返回")');
 assert.equal(await evaluate('document.querySelector(".command-backdrop").hidden'), true);
 await evaluate('document.querySelector("#field").dispatchEvent(new MouseEvent("contextmenu",{bubbles:true,cancelable:true,clientX:500,clientY:250}))');

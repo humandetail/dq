@@ -687,6 +687,11 @@ export function createCommandUI(options: {
     }
 
     const slotSelector = '.six-slots button, .twelve-slots button';
+    // A native click needs the original control to survive from pointerdown through pointerup.
+    let interaction: { pointerId: number; path: EventTarget[] } | undefined;
+    function pressing(panel: Element) {
+        return interaction?.path.includes(panel);
+    }
     let press: PointerEvent | undefined;
     let holdTimer: number | undefined;
     let pendingTap: HTMLButtonElement | undefined;
@@ -700,8 +705,12 @@ export function createCommandUI(options: {
         pendingTap = undefined;
         secondTap = false;
     }
-    globalThis.addEventListener('blur', resetGesture);
+    globalThis.addEventListener('blur', () => {
+        interaction = undefined;
+        resetGesture();
+    });
     globalThis.addEventListener('pointerdown', event => {
+        if (event.isPrimary) interaction = { pointerId: event.pointerId, path: event.composedPath() };
         const node = event.target instanceof Element ? event.target.closest<HTMLButtonElement>(slotSelector) : null;
         const repeated = node === pendingTap;
         resetGesture();
@@ -735,8 +744,17 @@ export function createCommandUI(options: {
             resetGesture();
         }
     }, true);
-    globalThis.addEventListener('pointercancel', resetGesture);
+    globalThis.addEventListener('pointercancel', event => {
+        if (interaction?.pointerId === event.pointerId) interaction = undefined;
+        resetGesture();
+    }, true);
     globalThis.addEventListener('pointerup', event => {
+        const released = interaction;
+        if (released?.pointerId === event.pointerId) {
+            globalThis.setTimeout(() => {
+                if (interaction === released) interaction = undefined;
+            }, 0);
+        }
         if (event.pointerId !== press?.pointerId) return;
         const node = press.target instanceof Element ? press.target.closest<HTMLButtonElement>(slotSelector) : null;
         const execute = secondTap;
@@ -880,7 +898,7 @@ export function createCommandUI(options: {
             return quote === undefined ? [] : [{ item, quote }];
         }) ?? [];
         const signature = JSON.stringify([state?.matchId, shopName, writable, offers.map(({ item, quote }) => [item.id, item.towerId, quote])]);
-        if (signature === pawnSignature) return;
+        if (signature === pawnSignature || pressing(pawn)) return;
         pawnSignature = signature;
         pawn.hidden = !offers.length;
         pawn.replaceChildren();
@@ -1598,6 +1616,7 @@ export function createCommandUI(options: {
         }
     }
     function renderDock(state: Match, range: number) {
+        if (pendingTap || pressing(dock) || pressing(shortcuts) || pressing(aside)) return;
         const tower = unit();
         const enemy = state.enemies.find(enemy => enemy.id === enemyId);
         const equipped = state.inventory?.filter(item => item.slot !== null && item.towerId === (current === -1 ? undefined : current));
@@ -1617,7 +1636,7 @@ export function createCommandUI(options: {
             tower?.templateId, tower?.autoModes, tower?.flameArrows, tower?.morphShift?.attribute, equipped,
             current === -1 ? [state.cards, state.books, state.gold, state.lumber] : null,
             options.writable(), range, enemy && Math.ceil(enemy.hp), tower?.life && Math.ceil(tower.life.hp), Math.floor(state.queue.nowUs / 1000000)]);
-        if (signature === lastRender || pendingTap || press && dock.contains(press.target as Node))
+        if (signature === lastRender)
             return;
         lastRender = signature;
         statusAt = -Infinity;
@@ -2648,11 +2667,11 @@ export function createCommandUI(options: {
     return {
         queuedInput: () => shiftHeld || queueMode,
         selectedBuyer: () => current === circleId ? circleId : unit()?.id,
-        managementVisible: () => modal === '对局' || modal === '商店' || workerPanels.has(modal),
+        managementVisible: () => !pressing(aside) && (modal === '对局' || modal === '商店' || workerPanels.has(modal)),
         update(state: Match | undefined) {
             if (!state)
                 return;
-            if (modal === '图鉴' && codexProgression !== JSON.stringify(state.progression)) open('图鉴');
+            if (modal === '图鉴' && !pressing(codex) && codexProgression !== JSON.stringify(state.progression)) open('图鉴');
             if (matchId !== state.matchId) {
                 matchId = state.matchId;
                 recycleConfirmation = undefined;
@@ -2818,7 +2837,7 @@ export function createCommandUI(options: {
                     dps: towerDps(state, entry.id), total: state.towerDamage?.[entry.id]?.total ?? 0 }))
                 .sort((a, b) => b.dps - a.dps || b.total - a.total || a.id - b.id);
             const statisticsKey = JSON.stringify([state.matchId, Math.floor(now / 1_000_000), rows]);
-            if (statisticsKey !== statisticsSignature) {
+            if (statisticsKey !== statisticsSignature && !pressing(rankingBody)) {
                 statisticsSignature = statisticsKey;
                 rankingBody.replaceChildren();
                 const note = document.createElement('p');
