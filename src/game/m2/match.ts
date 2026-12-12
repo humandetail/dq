@@ -51,6 +51,7 @@ export type Action = (
   | { type: "forge-equipment"; offer: string }
   | { type: "select-abyss-hero"; towerId: number }
   | { type: "unit-order"; unitId: number; order: "hold" | "attack-move" | "patrol" | "follow"; point?: Point; targetId?: number }
+  | { type: "blink-worker" | "blink-circle" | "sell-area"; point: Point }
   | { type: "move-worker"; point: Point }
   | { type: "stop-worker" }
   | { type: "focus-target"; towerId: number; targetId?: number }
@@ -59,6 +60,7 @@ export type Action = (
   | { type: "set-invoker-sequence"; towerId: number; sequence: string }
   | { type: "choose-talent"; choice: string }
   | { type: "claim-worker-benefit" }
+  | { type: "claim-welfare-gold" }
   | { type: "toggle-worker-sharing" }
   | TalentCast
   | { type: "choose-opening"; card: string }
@@ -106,7 +108,7 @@ export type Action = (
   | { type: "cancel-construction"; towerId: number }) & { queued?: boolean };
 
 type Command = { id: string; matchId: string; action: Action };
-type Result = { ok: true; createdId?: number; weightMultiplier?: 1 | 2 | 3; eventReward?: { currency: "fragments" | "score"; amount: number }; divineBook?: DivineForm | "ineligible" | "max-stars" | "failed" } |
+type Result = { ok: true; saleGold?: number; createdId?: number; weightMultiplier?: 1 | 2 | 3; eventReward?: { currency: "fragments" | "score"; amount: number }; divineBook?: DivineForm | "ineligible" | "max-stars" | "failed" } |
   { ok: false; reason: "opening" | "placement" | "resources" | "missing" | "full" | "materials" | "closed" | "learning" | "range" | "unreachable" | "stock" | "cooldown" | "equipment" };
 type WeaponRateEffect = "bladelessHasteUs" | "fleetAura" | "bladeStormHasteUs" | "doomBloodlust" | "bloodlust" | "overpower" | "axeBloodlustUntilUs" | "strafeUntilUs" | "frenzyUntilUs" | "armorFrostUntilUs" | "thunderClap" | "untouchable" | "i721" | "pressTheAttack" | "focusFire";
 type ArtilleryTarget = { point: Point } | { objectId: number };
@@ -863,7 +865,7 @@ type Construction = Disk & {
   axeRebateTimer?: number;
   jingu?: { count: number; rank?: number; untilUs?: number; displayUntilUs?: number };
   jinguWaveDamage?: number;
-  teleportReadyUs?: Partial<Record<"i207" | "i230" | "i236", number>>;
+  teleportReadyUs?: Partial<Record<"i207" | "i230" | "i234" | "i236", number>>;
   teleportTimer?: number;
   spellImmunity?: { sourceId: number; carrierUntilUs: number; untilUs: number };
   manaMaximum?: number;
@@ -940,7 +942,12 @@ export type Match = {
   phase: "running" | "failed" | "won";
   result?: { reason: "capacity" | "timeout" | "boss-killed"; atUs: number; points?: number };
   worker: Point;
+  weeklyHero?: string;
+  circlePoint?: Point;
+  circleReadyUs?: number;
+  saleReadyUs?: number;
   vipGoldStarted?: true;
+  welfareGoldClaimed?: true;
   workerBenefitReadyUs?: number;
   workerSharing?: boolean;
   lastWorkerBenefit?: { amount: number; atUs: number; source: "J001" | "J006" };
@@ -1095,10 +1102,10 @@ export function newMatch(matchId: string, seed: number, seasons?: Seasons, mode:
   deliverItem(state, "i004");
   deliverItem(state, "i006");
   // Q18 retains the unlocked SHOPITEM76 / BOXITEM025 / BOXITEM039 gifts.
-  deliverItem(state,"i284",0,circle);
-  deliverItem(state,"i292",1,circle);
-  deliverItem(state,"i297",1,circle);
-  deliverItem(state,"v099",1,circle);
+  deliverItem(state,"i284",0,circle(state));
+  deliverItem(state,"i292",1,circle(state));
+  deliverItem(state,"i297",1,circle(state));
+  deliverItem(state,"v099",1,circle(state));
   for (const id of ["i286","i001","i287"]) deliverItem(state,id,1);
   deliverItem(state,"i127",1);
   state.knifeUpgradePurchased=true;
@@ -1334,7 +1341,7 @@ function startWave(state: Match, index: number) {
   if ([10,15,20].includes(state.wave)) deliverItem(state,"i002");
   for (const [atWave, itemId] of [[19, "i299"], [21, "i298"]] as const) {
     if (state.wave === atWave && !state.inventory!.some(item => item.itemId === itemId) &&
-        !state.itemRewardClaims?.includes(itemId)) deliverItem(state, itemId, 1, circle);
+        !state.itemRewardClaims?.includes(itemId)) deliverItem(state, itemId, 1, circle(state));
   }
   if (state.wave === 25) deliverItem(state,"i149");
   if (state.wave === 30) {
@@ -1471,7 +1478,9 @@ function removeItem(state: Match, item: Item, owner = itemOwner(state, item.towe
 }
 
 export const circleId = 0;
-const circle: Construction = { ...map.energyCircle, id: circleId, radius: 0, templateId: "w000", population: 0, qualification: null, pending: null };
+function circle(state: Match): Construction {
+  return { ...(state.circlePoint ?? map.energyCircle), id: circleId, radius: 0, templateId: "w000", population: 0, qualification: null, pending: null };
+}
 
 const brokenSwords = new Map([["i131", "i132"], ["i133", "i134"], ["i262", "i263"]]);
 export const isBrokenSword = (itemId: string) => brokenSwords.has(itemId);
@@ -1498,7 +1507,7 @@ export function freeItemSlot(state: Match, tower?: Construction) {
 }
 
 export function itemOwner(state: Match, towerId: number | undefined) {
-  return towerId === circleId ? circle : state.structures.find(tower => tower.id === towerId) ??
+  return towerId === circleId ? circle(state) : state.structures.find(tower => tower.id === towerId) ??
     state.summons?.find(unit => unit.id === towerId && (unit.bear || unit.summon?.arcDouble));
 }
 
@@ -2401,7 +2410,7 @@ function forgeSword(state: Match, enemy: Enemy) {
   item.charges += mapBoss(enemy) ? 5 : 1;
   if (item.charges < 1400) return;
   removeItem(state, item);
-  deliverItem(state, brokenSwords.get(item.itemId)!, undefined, circle);
+  deliverItem(state, brokenSwords.get(item.itemId)!, undefined, circle(state));
   state.forgedSwords = (state.forgedSwords ?? 0) + 1;
   creditTask(state, "spring", 4);
 }
@@ -2471,7 +2480,7 @@ export function removeDeadEnemy(state: Match, enemyId: number, killerTowerId?: n
       .sort((left,right)=>left.slot!-right.slot!)[0];
     if (crystal && ++crystal.charges>=45) {
       removeItem(state,crystal);
-      deliverItem(state,"i285",1,circle);
+      deliverItem(state,"i285",1,circle(state));
     }
   }
   if (killerTowerId !== undefined) {
@@ -9198,7 +9207,7 @@ function tickDemonflame(state: Match, towerId: number, itemId: number) {
 
 function scepterSwapTarget(state: Match, id: number): Point | undefined {
   if (id === -1) return state.worker;
-  if (id === circleId) return circle;
+  if (id === circleId) return circle(state);
   const unit = firingUnit(state, id);
   return unit?.pending ? undefined : unit;
 }
@@ -9236,32 +9245,34 @@ function resolveScepterSwap(state: Match, event: Extract<MatchEvent, { type: "sc
 }
 
 export function isPointTargetedTowerEquipment(id: string) {
-  return id === "i207" || id === "i230" || id === "i236" || id === "i325";
+  return id === "i207" || id === "i230" || id === "i234" || id === "i236" || id === "i325";
 }
 
-function useTeleportEquipment(state: Match, tower: Construction, item: Item, id: "i207" | "i230" | "i236", point: Point | undefined): Result {
+function useTeleportEquipment(state: Match, tower: Construction, item: Item, id: "i207" | "i230" | "i234" | "i236", point: Point | undefined): Result {
   if (!point || !contains(map.bounds, point)) return { ok: false, reason: "range" };
-  if (id === "i236" && state.abyss?.phase!=="fighting") return {ok:false,reason:"closed"};
+  const dagger = id === "i234" || id === "i236";
+  if (dagger && state.abyss?.phase!=="fighting") return {ok:false,reason:"closed"};
   if (id === "i207" && item.charges < 1) return { ok: false, reason: "missing" };
   const now = state.queue.nowUs;
   if (now < Math.max(tower.teleportReadyUs?.[id] ?? 0, tower.stunnedUntilUs ?? 0, tower.heroCastUntilUs ?? 0)) {
     return { ok: false, reason: "cooldown" };
   }
   syncMana(state, tower);
-  const cost=id==="i236"?20:50;
+  const cost = dagger ? 20 : 50;
   if (tower.mana! < cost) return { ok: false, reason: "resources" };
   tower.mana! -= cost;
   zeusStaticField(state, tower);
-  (tower.teleportReadyUs ??= {})[id] = now + us(id === "i207" ? 10 : id==="i236" ? 4 : 25);
+  (tower.teleportReadyUs ??= {})[id] = now + us({ i207: 10, i230: 25, i234: 5, i236: 4 }[id]);
   tower.lastCastUs = now;
   tower.lastCastTarget = { ...point };
   if (id === "i207") item.charges--;
-  if (id !== "i236") {
+  if (!dagger) {
     creditTask(state,"autumn",2);
     creditTask(state,"springWar",5);
   }
-  if (id==="i236") {
-    const direction=spellDirection(tower,point),distance=Math.min(1400,Math.hypot(point.x-tower.x,point.y-tower.y));
+  if (dagger) {
+    const direction = spellDirection(tower, point);
+    const distance = Math.min(id === "i234" ? 1000 : 1400, Math.hypot(point.x - tower.x, point.y - tower.y));
     point={x:tower.x+distance*direction.dx,y:tower.y+distance*direction.dy};
   }
   if (state.battleStage!=="abyss" && !terrainAllowsConstruction(point)) {
@@ -9660,7 +9671,7 @@ function commitShackle(state: Match, tower: Construction, primary: Enemy) {
   const angleFromCaster = (point: Point) => Math.atan2(point.y - tower.y, point.x - tower.x);
   const squaredDistance = (point: Point) => (point.x - tower.x) ** 2 + (point.y - tower.y) ** 2;
   const ray = angleFromCaster(primary);
-  const choices = [{ ...state.worker, id: -1 }, circle,
+  const choices = [{ ...state.worker, id: -1 }, circle(state),
     ...state.structures.filter(unit => (unit.life?.hp ?? 1) > 0),
     ...(state.summons ?? []).filter(unit => (unit.life?.hp ?? 1) > 0),
     ...state.enemies.filter(unit => unit.hp > 0),
@@ -13111,7 +13122,7 @@ function weaknessTargets(state: Match) {
   return [
     { id: -1, point: state.worker, untilUs: state.workerWeakUntilUs ?? 0, pending: false, immune: false,
       apply(untilUs: number) { state.workerWeakUntilUs = untilUs; } },
-    { id: circleId, point: circle, untilUs: state.circleWeakUntilUs ?? 0, pending: false, immune: false,
+    { id: circleId, point: circle(state), untilUs: state.circleWeakUntilUs ?? 0, pending: false, immune: false,
       apply(untilUs: number) { state.circleWeakUntilUs = untilUs; } },
     ...[...state.structures, ...(state.summons ?? [])].sort((a, b) => a.id - b.id).map(tower => ({
       id: tower.id, point: tower, untilUs: tower.weakAttackUntilUs ?? 0, pending: !!tower.pending,
@@ -14061,7 +14072,7 @@ function buySpecial(state: Match, shop: "challenge" | "mystery" | "score" | "aby
     if (state.workerHidden || (abyss ? state.battleStage !== "abyss" : state.wave < 35 || state.battleStage === "abyss"))
       return { ok: false, reason: "closed" };
     const offer = abyss
-      ? itemId === "i234" && { gold: Number(mapObjects.items.i234.goldcost), reward: "i236" }
+      ? itemId === "i234" && { gold: Number(mapObjects.items.i234.goldcost), reward: "i234" }
       : scoreShop.get(itemId);
     if (!offer) return { ok: false, reason: "missing" };
     if (!abyss && state.scoreShopClaimed) return { ok: false, reason: "stock" };
@@ -14363,7 +14374,7 @@ function execute(state: Match, action: Action): Result {
       if (carrier?.abyssHidden || !carrier && state.workerHidden) return {ok:false,reason:"closed"};
       (state.itemRewardClaims ??= []).push(item.itemId);
       if (--item.charges === 0) removeItem(state,item);
-      const recipient = item.itemId === "i299" ? circle : undefined;
+      const recipient = item.itemId === "i299" ? circle(state) : undefined;
       return {ok:true,createdId:deliverItem(state,action.resultId,item.itemId === "i287" ? 400 : undefined,recipient)};
     }
     case "claim-owned-choice": {
@@ -14482,6 +14493,41 @@ function execute(state: Match, action: Action): Result {
       }
       return { ok: true };
     }
+    case "blink-worker":
+      if (!staticSweep(action.point, action.point, 1, "fly")) return { ok: false, reason: "placement" };
+      if (state.approach) recordResult(state, state.approach.command, { ok: false, reason: "range" });
+      state.approach = null;
+      recordBattleAnimation(state, state.worker, "worker-blink-caster", "model-effect").durationUs = 633000;
+      state.worker = { ...action.point };
+      recordBattleAnimation(state, state.worker, "worker-blink-target", "model-effect").durationUs = us(1.2);
+      return { ok: true };
+    case "blink-circle":
+    case "sell-area": {
+      if (state.workerHidden || !contains(map.bounds, action.point)) return { ok: false, reason: "placement" };
+      const now = state.queue.nowUs;
+      if (action.type === "blink-circle") {
+        if (now < (state.circleReadyUs ?? 0)) return { ok: false, reason: "cooldown" };
+        state.circlePoint = { ...action.point };
+        recordBattleAnimation(state, action.point, "queen-blink", "model-effect").durationUs = us(1);
+        state.circleReadyUs = now + us(1);
+        return { ok: true };
+      }
+      if (now < (state.saleReadyUs ?? 0)) return { ok: false, reason: "cooldown" };
+      state.saleReadyUs = now + us(3);
+      const inside = (point: Point) => Math.abs(point.x - action.point.x) <= 300 && Math.abs(point.y - action.point.y) <= 300;
+      const before = state.gold;
+      for (const item of [...(state.inventory ?? [])]) {
+        if (item.slot !== null || !inside(item.point) || (item.hp ?? itemInitialLife) <= 0) continue;
+        state.gold += Math.ceil(Number(mapObjects.items[item.itemId]?.goldcost ?? 0) / 2);
+        removeItem(state, item);
+      }
+      state.cards = state.cards.filter(card => {
+        if (card.slot !== null || card.bound || card.hp <= 0 || !inside(card.point)) return true;
+        state.gold += Math.ceil(Number(mapObjects.items[card.card]?.goldcost ?? 0) / 2);
+        return false;
+      });
+      return { ok: true, saleGold: state.gold - before };
+    }
     case "move-worker": return staticSweep(action.point, action.point, 1, "fly") ? { ok: true } : { ok: false, reason: "placement" };
     case "stop-worker":
       if (state.approach) recordResult(state, state.approach.command, { ok: false, reason: "range" });
@@ -14544,6 +14590,12 @@ function execute(state: Match, action: Action): Result {
     }
     case "buy-special": return buySpecial(state, action.shop, action.itemId, action.towerId);
     case "cast-talent": return { ok: false, reason: "missing" };
+    case "claim-welfare-gold":
+      if (state.workerHidden) return { ok: false, reason: "closed" };
+      if (state.welfareGoldClaimed) return { ok: false, reason: "stock" };
+      state.welfareGoldClaimed = true;
+      state.gold += 100;
+      return { ok: true };
     case "claim-worker-benefit": return { ok: false, reason: "missing" };
     case "toggle-worker-sharing":
       state.workerSharing = !state.workerSharing;
@@ -14630,7 +14682,7 @@ function execute(state: Match, action: Action): Result {
       if (gold === undefined) return { ok: false, reason: "missing" };
       state.gold += gold;
       removeItem(state, item);
-      return { ok: true };
+      return { ok: true, saleGold: gold };
     }
     case "draw":
     case "buy-item":
@@ -14787,7 +14839,7 @@ function execute(state: Match, action: Action): Result {
       if (book.itemId === "i255") return useGuldanSkull(state, tower, book);
       if (book.itemId === "i232") return useBlackKingBar(state, tower);
       if (book.itemId === "i272" || book.itemId === "i274") return useMirror(state, tower, book.itemId);
-      if (book.itemId === "i207" || book.itemId === "i230" || book.itemId === "i236") return useTeleportEquipment(state, tower, book, book.itemId, action.point);
+      if (book.itemId === "i207" || book.itemId === "i230" || book.itemId === "i234" || book.itemId === "i236") return useTeleportEquipment(state, tower, book, book.itemId, action.point);
       if (book.itemId === "i325") return beginSnow(state, tower, action.point);
       if (isTargetedEquipment(book.itemId)) return useControlEquipment(state, tower, book.itemId, action.targetId);
       return necromancyBooks.includes(book.itemId) ? useNecromancy(state, tower, book.itemId) : useRestoration(state, tower, book);
@@ -15073,7 +15125,7 @@ function execute(state: Match, action: Action): Result {
         state.spentScore = (state.spentScore ?? 0) + offer.cost;
       } else (state.mallHeroClaims ??= []).push(action.offer);
       creditTask(state, "spring", 9);
-      return { ok: true, createdId: deliverCard(state, offer.card, state.worker, undefined,
+      return { ok: true, createdId: deliverCard(state, action.offer === "i546" ? state.weeklyHero ?? offer.card : offer.card, state.worker, undefined,
         action.offer === "i546" ? true : undefined) };
     }
     case "exchange": {
@@ -15140,7 +15192,8 @@ function recordResult(state: Match, command: Command, result: Result) {
 function orderOwner(state: Match, action: Action): number | undefined {
   if (action.type === "transfer-item") return state.inventory?.find(item => item.id === action.itemId)?.towerId ?? -1;
   if (action.type === "use-book") return state.inventory?.find(item => item.id === action.itemId)?.towerId ?? -1;
-  if (action.type === "cast-talent") return -1;
+  if (action.type === "blink-circle" || action.type === "sell-area") return circleId;
+  if (action.type === "cast-talent" || action.type === "blink-worker") return -1;
   if ("unitId" in action && typeof action.unitId === "number") return action.unitId;
   if ("towerId" in action) return action.towerId ?? -1;
   if (["move-worker", "stop-worker", "pick-up-item", "pick-up-card", "build-card", "build-worker-tower", "drop-card"].includes(action.type)) return -1;
@@ -17664,7 +17717,8 @@ function* dispatchEvent(state: Match, event: MatchEvent, timerId: number): Gener
         const tower = firingUnit(state, event.towerId);
         if (tower?.teleportTimer === timerId) {
           delete tower.teleportTimer;
-          relocation(state, tower, event.point);
+          if (tower.abyssMobile) relocation(state, tower, event.point, false, true);
+          else relocation(state, tower, event.point);
         }
         break;
       }

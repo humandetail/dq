@@ -302,7 +302,7 @@ def main():
     assert len(recipes) == 96
     previous_items = read_json(ROOT / "docs/m2-item-index.json")["items"] + read_json(ROOT / "src/game/m2/m3-items.json")
     selected_items = {item["id"]: item for item in previous_items}
-    for identity in ["i236", "i237", "i329", "i421", "i422", "i800"]:
+    for identity in ["i234", "i236", "i237", "i329", "i421", "i422", "i800"]:
         selected_items[identity] = {"id": identity, "kind": "模式道具", "sourceAcquisitionText": "无尽／深渊"}
     selected_items["i724"] = {"id": "i724", "kind": "局内转化道具", "sourceAcquisitionText": "随机奖励"}
     for identity in ["y011", "y012"]:

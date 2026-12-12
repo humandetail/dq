@@ -114,8 +114,22 @@ async function addOriginalTerrain(scene: THREE.Scene, source: NonNullable<typeof
   ground.width = width;
   ground.height = height;
   const paint = ground.getContext("2d")!;
+  // Share canopy shading at tile corners so masked road and grass layers meet seamlessly.
+  const shade = new Float32Array(columns * rows).fill(1);
+  for (const tree of trees) {
+    const cx = (tree.x - map.bounds.minX) / 128;
+    const cy = (tree.y - map.bounds.minY) / 128;
+    const radius = tree.scale[0] * 1.35;
+    for (let y = Math.max(0, Math.ceil(cy - radius)); y <= Math.min(rows - 1, cy + radius); y++) {
+      for (let x = Math.max(0, Math.ceil(cx - radius)); x <= Math.min(columns - 1, cx + radius); x++) {
+        const falloff = Math.max(0, 1 - ((x - cx) ** 2 + (y - cy) ** 2) / radius ** 2);
+        const index = y * columns + x;
+        shade[index] = Math.min(shade[index], 1 - .42 * falloff ** 2);
+      }
+    }
+  }
   const groundLayers = atlases.map(() => [false, true].map(overlay => ({
-    overlay, positions: [] as number[], uvs: [] as number[], indices: [] as number[],
+    overlay, colors: [] as number[], positions: [] as number[], uvs: [] as number[], indices: [] as number[],
   })));
   for (let y = 0; y < rows - 1; y++) for (let x = 0; x < columns - 1; x++) {
     const corner = y * columns + x;
@@ -136,6 +150,10 @@ async function addOriginalTerrain(scene: THREE.Scene, source: NonNullable<typeof
         x * pixelsPerTile, y * pixelsPerTile, pixelsPerTile, pixelsPerTile);
       const layer = groundLayers[material][material === base ? 0 : 1];
       const vertex = layer.positions.length / 3;
+      for (const index of [corner, corner + columns, corner + columns + 1, corner + 1]) {
+        const light = shade[index];
+        layer.colors.push(light, light, light);
+      }
       const left = world(map.bounds.minX + x * 128), right = left + world(128);
       const bottom = world(map.bounds.minY + y * 128), top = bottom + world(128);
       layer.positions.push(left, -.012, bottom, left, -.012, top, right, -.012, top, right, -.012, bottom);
@@ -175,9 +193,10 @@ async function addOriginalTerrain(scene: THREE.Scene, source: NonNullable<typeof
       const geometry = new THREE.BufferGeometry();
       geometry.setAttribute("position", new THREE.Float32BufferAttribute(layer.positions, 3));
       geometry.setAttribute("uv", new THREE.Float32BufferAttribute(layer.uvs, 2));
+      geometry.setAttribute("color", new THREE.Float32BufferAttribute(layer.colors, 3));
       geometry.setIndex(layer.indices);
       geometry.computeVertexNormals();
-      const material = new THREE.MeshStandardMaterial({ map: texture, roughness: 1,
+      const material = new THREE.MeshStandardMaterial({ map: texture, roughness: 1, vertexColors: true,
         transparent: layer.overlay, depthWrite: !layer.overlay,
         polygonOffset: layer.overlay, polygonOffsetFactor: -index, polygonOffsetUnits: -index });
       const mesh = new THREE.Mesh(geometry, material);

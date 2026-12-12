@@ -132,6 +132,7 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
   canvas.addEventListener("webglcontextrestored", onContextRestored);
   async function preloadMatch(state: Match) {
     const unitIds = new Set([
+      "worker-blink-caster", "worker-blink-target", "queen-blink",
       ...shops.filter(shop => shopVisible(shop, state)).map(shop => shop.id),
       appearanceChoice("worker", state.appearance?.worker)?.unitId ?? "w001",
       appearanceChoice("circle", state.appearance?.circle)?.unitId ?? "w000",
@@ -249,11 +250,12 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
     : new THREE.Vector3(0, 0, -1.6);
   const focus = defaultFocus.clone();
   const offset = new THREE.Vector3();
-  const defaultPitch = THREE.MathUtils.degToRad(45);
-  const defaultZoom = 1.45;
+  const defaultPitch = THREE.MathUtils.degToRad(50);
+  const defaultZoom = 1.4;
   const minPitch = THREE.MathUtils.degToRad(18);
   const defaultYaw = Math.PI;
   let zoom = defaultZoom;
+  let cameraHeight = 500;
   const cameraDistance = Math.hypot(28, 15);
   let yaw = defaultYaw;
   let pitch = defaultPitch;
@@ -284,7 +286,10 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
     offset.set(-Math.sin(yaw) * cosPitch, sinPitch, Math.cos(yaw) * cosPitch).multiplyScalar(cameraDistance);
     // An explicit up vector keeps the exact overhead view stable at any heading.
     camera.up.set(Math.sin(yaw) * sinPitch, cosPitch, -Math.cos(yaw) * sinPitch);
+    // Change height along the view axis to keep the selected ground point centered.
+    if (!overhead) offset.multiplyScalar(1 + toWorld(cameraHeight - 500) / (cameraDistance * sinPitch));
     camera.position.copy(focus).add(offset);
+    canvas.dataset.cameraHeight = String(cameraHeight);
     camera.lookAt(focus);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
@@ -509,6 +514,11 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
       case "ArrowDown": panView(0, -48); break;
       case "+": case "=": zoomView(1.15); break;
       case "-": case "_": zoomView(1 / 1.15); break;
+      case "PageUp":
+      case "PageDown":
+        cameraHeight = THREE.MathUtils.clamp(cameraHeight + (event.key === "PageUp" ? 100 : -100), 300, 900);
+        project();
+        break;
       case "Home": resetView(); break;
       default: return;
     }
@@ -545,6 +555,7 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
   }
   function resetView() {
     focus.copy(defaultFocus);
+    cameraHeight = 500;
     zoom = defaultZoom;
     yaw = defaultYaw;
     pitch = defaultPitch;
@@ -929,7 +940,8 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
     sun.position.set(...lighting.terrain.direction).multiplyScalar(100);
     canvas.dataset.timeOfDay = lighting.timeOfDay.toFixed(3);
     shadows(state ? [
-      { unitId: appearanceChoice("worker", state.appearance?.worker)?.unitId ?? "w001", ...state.worker },
+      ...state.workerHidden ? [] : [{ unitId: appearanceChoice("worker", state.appearance?.worker)?.unitId ?? "w001", ...state.worker }],
+      ...shops.filter(shop => shopVisible(shop, state)).map(shop => ({ unitId: shop.id, x: shop.x, y: shop.y, shop: true })),
       ...[...state.structures, ...(state.summons ?? [])].filter(unit => (unit.life?.hp ?? 1) > 0)
         .map(unit => ({ unitId: unit.templateId, x: unit.x, y: unit.y })),
       ...state.enemies.filter(enemy => canSeeEnemy(state, enemy) && state.queue.nowUs >= (enemy.phaseUntilUs ?? 0))
@@ -1046,7 +1058,8 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
     const circleVisual = !state.workerHidden ? modelFor(circleId, "circle") : undefined;
     canvas.dataset.circleModel = circleVisual ? circleId : "";
     if (circleVisual) {
-      circleVisual.model(camera, toWorld(map.energyCircle.x), toWorld(map.energyCircle.y), 0, elapsed, "Stand", circleVisual.size);
+      const point = state.circlePoint ?? map.energyCircle;
+      circleVisual.model(camera, toWorld(point.x), toWorld(point.y), 0, elapsed, "Stand", circleVisual.size);
     }
     for (const detector of state.detectors ?? []) {
       if (detector.templateId !== "b116") continue;

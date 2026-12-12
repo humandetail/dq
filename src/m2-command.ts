@@ -9,7 +9,7 @@ import originalHotkeys from "./game/v17/hotkeys.json" with { type: "json" };
 import originalUnitNames from "./game/v17/unit-names.json" with { type: "json" };
 import originalBuffLabels from "./game/v17/buff-labels.json" with { type: "json" };
 import { eventBoxes } from "./game/m2/event-boxes.ts";
-import { cardTemplates, items, ordinaryGoods, prayerBooks, qualificationChains, recipes, summonCards, towerLevels } from './game/m2/content.ts';
+import { cardTemplates, items, ordinaryGoods, shopGoods, prayerBooks, qualificationChains, recipes, summonCards, towerLevels } from './game/m2/content.ts';
 import { waves } from './game/m2/waves.ts';
 import { nearestSpawn } from './game/m2/pathfinding.ts';
 import { welfareGold } from './game/m2/combat.ts';
@@ -34,10 +34,14 @@ type Target = {
     preview?: (state: Match, point?: Point) => M2TargetPreview | undefined;
     command?: string;
 };
-const commandKeys: Record<string, string> = { '攻击': 'a', '停止': 's', '升级': 'u', '回收': 't', '学习技能': 'o', '建造': 'b', '塔卡': 'c', '抽卡': 'd', '天赋': 'f', '移动': 'm', '驻守': 'h', '巡逻': 'p', '能量圈': 'v' };
+const commandKeys: Record<string, string> = { '攻击': 'a', '停止': 's', '升级': 'u', '回收': 't', '学习技能': 'o', '建造': 'b', '塔卡': 'c', '抽卡': 'd', '天赋': 'f', '移动': 'm', '驻守': 'h', '巡逻': 'p', '能量圈': 'v', '闪烁': 'q', '传送': 'q', '一键出售': 'x', '更多': 'g' };
 const skillKeys: Record<string, { cast?: string; learn?: string }> = originalHotkeys;
 const itemKeys = ['q', 'w', 'e', 'a', 's', 'd'];
 const explanations: Record<string, string> = {
+    '商店': '点击地图上的商店购买物品。按住 Alt 显示店名。',
+    '闪烁': '立即移动到指定地点。取消工人当前的移动指令。',
+    '传送': '将能量圈移到指定地点。冷却 1 秒。',
+    '一键出售': '出售目标周围 600 × 600 内的地面物品和塔卡，返还一半金币。冷却 3 秒。',
     '攻击': '点选敌人集火；可移动单位也可以点地面，沿途攻击遇到的敌人。',
     '停止': '停止当前指令和施法。',
     '驻守': '守住当前位置，不追击离开的敌人。',
@@ -84,7 +88,7 @@ export function createCommandUI(options: {
     let enemyId: number | undefined;
     let learning = false;
     let skinMenuOwner: number | undefined;
-    let workerMenu: 'build' | 'cards' | undefined;
+    let workerMenu: 'build' | 'cards' | 'more' | undefined;
     let cardPage = 0;
     let market: Shop | '商店' | '抽卡' | '天赋' | '奖励' | undefined;
     let marketPage = 0;
@@ -251,7 +255,7 @@ export function createCommandUI(options: {
     let inspectedBuff: string | undefined;
     let buffOwner = '';
     dock.addEventListener('click', event => {
-        if ((event.target as HTMLElement).closest('button')?.dataset.command !== '回收') recycleConfirmation = undefined;
+        if (event.target !== minimap && (event.target as HTMLElement).closest('button')?.dataset.command !== '回收') recycleConfirmation = undefined;
     }, true);
     dock.innerHTML = '<div class="selection-strip"></div><div class="dock-body"><section class="unit-info"></section><section class="unit-inventory"><h3>物品栏 <small>小键盘 7/8/4/5/1/2</small></h3><div class="six-slots"></div></section><section class="unit-commands"><h3>指令</h3><div class="twelve-slots"></div></section></div>';
     const minimap = document.createElement('canvas');
@@ -383,7 +387,7 @@ export function createCommandUI(options: {
     };
     groupDialog.append(groupSelect, button('设为编队', () => groupResult(false)), button('追加到编队', () => groupResult(true)),
         button('选择编队', () => {
-            selection = (groups.get(groupSelect.value) ?? []).filter(id => id === -1 || !!unit(id));
+            selection = (groups.get(groupSelect.value) ?? []).filter(id => id === -1 || id === circleId || !!unit(id));
             current = selection[0] ?? -2; enemyId = undefined; lastRender = ''; groupDialog.close();
         }), button('关闭', () => groupDialog.close()));
     document.body.append(groupDialog);
@@ -950,6 +954,11 @@ export function createCommandUI(options: {
         close(); };
     canvas.tabIndex = 0;
     const unit = (id = current) => [...(options.match()?.structures ?? []), ...(options.match()?.summons ?? [])].find(tower => tower.id === id);
+    function selectedPoint() {
+        if (current === -1) return options.match()?.worker;
+        if (current === circleId) return options.match()?.circlePoint ?? map.energyCircle;
+        return unit();
+    }
     function visit(destination: typeof market, focus = false) {
         market = destination;
         marketPage = 0;
@@ -1042,6 +1051,18 @@ export function createCommandUI(options: {
         enemyId = undefined;
         lastRender = '';
     }
+    function confirmRecycle(tower: Unit) {
+        if (!tower.hero) return true;
+        if ((tower.life?.hp ?? 1) <= 0) return false;
+        const now = performance.now();
+        if (recycleConfirmation?.towerId === tower.id && now - recycleConfirmation.at <= 500) {
+            recycleConfirmation = undefined;
+            return true;
+        }
+        recycleConfirmation = { towerId: tower.id, at: now };
+        announce('再次点击确认回收英雄');
+        return false;
+    }
     function aim(value: Target) {
         target = value;
         targetIdsAt = -Infinity;
@@ -1131,6 +1152,15 @@ export function createCommandUI(options: {
 
         };
     }
+    function holdSelection() {
+        for (const unitId of orderSelection()) sendCommand({ type: 'unit-order', unitId, order: 'hold' });
+    }
+    function patrolSelection() {
+        aim({ kind: 'point', label: '巡逻', action: point => orderSelection().filter(id => {
+            const selected = unit(id);
+            return id === -1 || selected?.abyssMobile || selected?.summon?.independent || selected?.summon?.mobile;
+        }).map(unitId => ({ type: 'unit-order', unitId, order: 'patrol', point })) });
+    }
     function stopSelection() {
         for (const id of orderSelection()) {
             const selected = unit(id);
@@ -1180,6 +1210,12 @@ export function createCommandUI(options: {
             aim({ kind: 'enemy', label: items.get(equipmentId)!.name,
                 eligibleIds: state => controlEquipmentTargets(state, current, equipmentId).map(enemy => enemy.id),
                 action: (_point, id) => ({ type: 'cast-equipment', itemId: item.id, towerId: current, targetId: id }) });
+        }
+        else if (item.itemId === 'i234' || item.itemId === 'i236') {
+            const radius = item.itemId === 'i234' ? 1000 : 1400;
+            aim({ kind: 'point', label: items.get(item.itemId)!.name,
+                preview: () => ({ valid: true, castRange: { center: unit()!, radius } }),
+                action: point => ({ type: 'cast-equipment', itemId: item.id, towerId: current, point }) });
         }
         else if (isPointTargetedTowerEquipment(item.itemId) || item.itemId === 'i235')
             aim({ kind: 'point', label: items.get(item.itemId)!.name, action: point => item.itemId === 'i235' ? ({ type: 'place-scout-ward', itemId: item.id, towerId: current, point }) : ({ type: 'cast-equipment', itemId: item.id, towerId: current, point }) });
@@ -1372,13 +1408,19 @@ export function createCommandUI(options: {
                 }
             }
         }
-        for (const node of dock.querySelectorAll<HTMLButtonElement>('[data-skill], .six-slots [data-item-id]')) {
+        for (const node of dock.querySelectorAll<HTMLButtonElement>('[data-skill], [data-command=传送], [data-command=一键出售], .six-slots [data-item-id]')) {
             if (node.dataset.autoToggle === 'true') node.setAttribute('aria-pressed', String(node.classList.contains('auto')));
             const id = node.dataset.skill;
             let ready = 0;
             let mana = 0;
             let cooldown = 0;
-            if (id && tower && !learning) {
+            if (current === circleId && node.dataset.command === '传送') {
+                ready = state.circleReadyUs ?? 0;
+                cooldown = 1;
+            } else if (current === circleId && node.dataset.command === '一键出售') {
+                ready = state.saleReadyUs ?? 0;
+                cooldown = 3;
+            } else if (id && tower && !learning) {
                 const slot = learnableSkills(tower.templateId).find(skill => activeHeroSkill(tower, skill.skillId) === id)?.skillId ?? id;
                 const rank = tower.hero?.ranks[slot] ?? doomAbilities(tower).find(ability => ability.id === id)?.rank ?? 1;
                 const heroSpell = heroSpells[id as keyof typeof heroSpells];
@@ -1400,7 +1442,7 @@ export function createCommandUI(options: {
                     i325: tower.snowReadyUs, i255: tower.skullReadyUs,
                     i232: tower.blackKingBarReadyUs, i326: tower.manaPotionReadyUs,
                     i238: tower.soulRingReadyUs, i330: tower.demonflameReadyUs, i332: tower.demonflameReadyUs,
-                    i207: tower.teleportReadyUs?.i207, i230: tower.teleportReadyUs?.i230, i236: tower.teleportReadyUs?.i236,
+                    i207: tower.teleportReadyUs?.i207, i230: tower.teleportReadyUs?.i230, i234: tower.teleportReadyUs?.i234, i236: tower.teleportReadyUs?.i236,
                 } : {};
                 ready = clocks[itemId] ?? state.knowledgeReady?.[`${tower?.id ?? 'worker'}/${itemId}`] ?? 0;
             }
@@ -1440,7 +1482,8 @@ export function createCommandUI(options: {
         if (skinMenuOwner !== current) skinMenuOwner = undefined;
         const signature = JSON.stringify([state.matchId, state.abyss?.phase, state.appearance?.worker, selection, current, enemyId, learning, skinMenuOwner, workerMenu, cardPage,
             typeof market === 'object' ? market.id : market, marketPage, selling,
-            market && [state.gold, state.lumber, state.wave, state.cards, state.shopRestock, state.mallHeroClaims, state.scoreShopClaimed, state.spentScore,
+            current === circleId && [state.queue.nowUs < (state.circleReadyUs ?? 0), state.queue.nowUs < (state.saleReadyUs ?? 0)],
+            market && [state.welfareGoldClaimed, state.appearance, tower?.templateId, state.fragments, state.mysteryRefreshClaims, state.scoreHeroClaimed, state.gold, state.lumber, state.wave, state.cards, state.shopRestock, state.mallHeroClaims, state.scoreShopClaimed, state.spentScore,
                 state.mysteryStock, state.challengeStock, state.ownedChoiceClaims, state.talent, state.forgingTokens],
             tower?.hero,
             tower?.qualification, breakthroughReady, providers.map(provider => [provider.templateId, provider.pending]),
@@ -1473,7 +1516,7 @@ export function createCommandUI(options: {
                 bar.className = 'selection-vital ' + kind;
                 node.append(bar);
             }
-            node.ondblclick = () => options.scene()?.focusAt(id === -1 ? state.worker : id === circleId ? map.energyCircle : entry!);
+            node.ondblclick = () => options.scene()?.focusAt(id === -1 ? state.worker : id === circleId ? state.circlePoint ?? map.energyCircle : entry!);
             strip.append(node);
         }
         const info = dock.querySelector('.unit-info')!;
@@ -1990,31 +2033,37 @@ export function createCommandUI(options: {
                 }) })), 'attack', '攻击／集火');
             const stop = add('停止', stopSelection);
             setCommandIcon(stop, 'stop', '停止');
-            add('驻守', () => { for (const id of orderSelection()) sendCommand({ type: 'unit-order', unitId: id, order: 'hold' }); });
-            if ((tower.abyssMobile || tower.summon?.independent || tower.summon?.mobile)) add('巡逻', () => aim({ kind: 'point', label: '巡逻', action: point =>
-                orderSelection().filter(id => id === -1 || (unit(id)?.abyssMobile || unit(id)?.summon?.independent || unit(id)?.summon?.mobile)).map(unitId => ({ type: 'unit-order', unitId, order: 'patrol', point })) }));
+            add('驻守', holdSelection);
+            if (tower.abyssMobile || tower.summon?.independent || tower.summon?.mobile) add('巡逻', patrolSelection);
             const upgrade = towerLevels.get(tower.templateId)?.upgrade;
             const upgradeButton = add('升级', () => sendCommand({ type: 'upgrade-tower', towerId: tower.id }), !upgrade);
             if (upgrade) painted(upgradeButton, upgrade.to);
             const recycle = add('回收', () => {
-                if (tower.hero && !tower.pending) {
-                    if ((tower.life?.hp ?? 1) <= 0) return;
-                    const now = performance.now();
-                    if (recycleConfirmation?.towerId !== tower.id || now - recycleConfirmation.at > 500) {
-                        recycleConfirmation = { towerId: tower.id, at: now };
-                        announce('再次点击回收以确认');
-                        return;
-                    }
-                }
-                recycleConfirmation = undefined;
+                if (!tower.pending && !confirmRecycle(tower)) return;
                 sendCommand({ type: tower.pending ? 'cancel-construction' : 'recycle-tower', towerId: tower.id });
             });
             if (tower.pending) setCommandIcon(recycle, 'close', '取消建造');
             else painted(recycle, 'A000');
         }
+        else if (current === circleId) {
+            painted(add('传送', () => aim({ kind: 'point', label: '传送',
+                action: point => ({ type: 'blink-circle', point }) }), state.queue.nowUs < (state.circleReadyUs ?? 0)), 'J002');
+            painted(add('一键出售', () => aim({ kind: 'point', label: '一键出售',
+                preview: (_, point) => point && ({ valid: true, shape: {
+                    type: 'sweep', from: { x: point.x - 300, y: point.y }, to: point,
+                    range: 600, radiusStart: 300, radiusEnd: 300, transverse: true,
+                } }),
+                action: point => ({ type: 'sell-area', point }) }), state.queue.nowUs < (state.saleReadyUs ?? 0)), 'J099');
+            painted(add('工人', () => select(-1)), 'w001');
+            setCommandIcon(add('商店', () => visit('商店')), 'shop');
+        }
         else if (current === -1) {
             if (workerMenu) {
-                if (workerMenu === 'build') {
+                if (workerMenu === 'more') {
+                    add('驻守', holdSelection);
+                    add('巡逻', patrolSelection);
+                    setCommandIcon(add('合成', () => open('合成')), 'combine');
+                } else if (workerMenu === 'build') {
                     for (const source of get('builds').querySelectorAll<HTMLButtonElement>('button')) {
                         const node = add(source.textContent!, () => {
                             source.click();
@@ -2058,13 +2107,24 @@ export function createCommandUI(options: {
                 const move = add('移动', () => aim({ kind: 'point', label: '移动工人', action: point => ({ type: 'move-worker', point }) }));
                 setCommandIcon(move, 'move');
                 setCommandIcon(add('停止', stopSelection), 'stop');
-                add('驻守', () => { for (const unitId of orderSelection()) sendCommand({ type: 'unit-order', unitId, order: 'hold' }); });
-                add('巡逻', () => aim({ kind: 'point', label: '巡逻', action: point =>
-                    orderSelection().filter(id => id === -1 || (unit(id)?.abyssMobile || unit(id)?.summon?.independent || unit(id)?.summon?.mobile)).map(unitId => ({ type: 'unit-order', unitId, order: 'patrol', point })) }));
+                const recycle = add('回收', () => aim({ kind: 'ally', label: '回收',
+                    eligibleIds: state => state.structures.filter(tower => !tower.pending).map(tower => tower.id),
+                    action: (_, id) => {
+                        const tower = options.match()!.structures.find(entry => entry.id === id);
+                        if (!tower || tower.pending) {
+                            announce('请选择已建成的塔');
+                            return [];
+                        }
+                        return confirmRecycle(tower) ? { type: 'recycle-tower', towerId: tower.id } : [];
+                    } }));
+                recycle.dataset.help = '选择 1000 范围内已建成的塔。回收英雄需双击确认。';
+                painted(recycle, 'A000');
+                setCommandIcon(add('更多', () => { workerMenu = 'more'; lastRender = ''; }), 'more', '更多指令');
                 painted(add('能量圈', () => select(circleId)), 'w000');
+                painted(add('闪烁', () => aim({ kind: 'point', label: '闪烁',
+                    action: point => ({ type: 'blink-worker', point }) })), 'J000');
                 setCommandIcon(add('商店', () => visit('商店')), 'shop', '商店');
                 painted(add('奖励', () => visit('奖励')), 'J001');
-                setCommandIcon(add('合成', () => open('合成')), 'combine');
             }
         }
         while (grid.children.length < 12) {
@@ -2138,7 +2198,7 @@ export function createCommandUI(options: {
     function objects(state: Match) {
         const ground = !state.workerHidden;
         return [
-            ...(ground ? [{id:-1,kind:'ally',point:state.worker},{id:circleId,kind:'ally',point:map.energyCircle}] : []),
+            ...(ground ? [{id:-1,kind:'ally',point:state.worker},{id:circleId,kind:'ally',point:state.circlePoint ?? map.energyCircle}] : []),
             ...state.structures.filter(tower=>!tower.abyssHidden).map(tower=>({id:tower.id,kind:'ally',point:tower})),
             ...(state.summons??[]).filter(unit=>!unit.abyssHidden && (unit.summon?.independent || unit.summon?.mobile || unit.bear)).map(unit=>({id:unit.id,kind:'ally',point:unit})),
             ...state.enemies.filter(enemy=>canSeeEnemy(state,enemy)).map(enemy=>({id:enemy.id,kind:'enemy',point:enemy})),
@@ -2184,6 +2244,11 @@ export function createCommandUI(options: {
     }
     let fieldPointer: PointerPosition | undefined;
     let mouseHover = false;
+    const coarsePointer = matchMedia('(pointer: coarse)');
+    let showNames = false;
+    globalThis.addEventListener('keydown', event => { if (event.key === 'Alt') showNames = true; });
+    globalThis.addEventListener('keyup', event => { if (event.key === 'Alt') showNames = false; });
+    globalThis.addEventListener('blur', () => { showNames = false; });
     canvas.addEventListener('pointermove', event => {
         fieldPointer = { clientX: event.clientX, clientY: event.clientY };
         mouseHover = event.pointerType !== 'touch';
@@ -2192,7 +2257,7 @@ export function createCommandUI(options: {
     canvas.addEventListener('pointercancel', () => { fieldPointer = undefined; dragStart = undefined; box.hidden = true; });
     globalThis.addEventListener('blur', () => { fieldPointer = undefined; dragStart = undefined; box.hidden = true; });
     canvas.addEventListener('click', event => {
-        recycleConfirmation = undefined;
+        if (target?.label !== '回收') recycleConfirmation = undefined;
         if (suppressClick) {
             suppressClick = false;
             event.stopImmediatePropagation();
@@ -2215,6 +2280,20 @@ export function createCommandUI(options: {
         if (carrying !== undefined && hit?.kind !== 'ally') {
             event.stopImmediatePropagation();
             if (!hit) {
+                const state = options.match()!;
+                const shop = shops.find(entry => shopVisible(entry, state) && Math.hypot(entry.x - point.x, entry.y - point.y) <= 134);
+                if (shop) {
+                    const vendor = shopGoods.get(shop.pages[0][0])?.shop;
+                    const item = state.inventory?.find(entry => entry.id === carrying);
+                    const price = item && vendor ? itemSaleQuote(state, item, vendor) : undefined;
+                    if (price === undefined) {
+                        announce('该商店不收购此物品');
+                        return;
+                    }
+                    sendCommand({ type: 'sell-item', itemId: carrying, shop: vendor! });
+                    carrying = undefined;
+                    return;
+                }
                 sendCommand({ type: 'drop-item', itemId: carrying, point });
                 carrying = undefined;
                 announce('已下达放置物品指令');
@@ -2229,7 +2308,7 @@ export function createCommandUI(options: {
                 return;
             }
             const actions = target.action(point, hit?.id);
-            if (Array.isArray(actions) && actions.length === 0) announce("请选择敌方目标");
+            if (target.kind !== 'ally' && Array.isArray(actions) && actions.length === 0) announce("请选择敌方目标");
             for (const action of Array.isArray(actions) ? actions : [actions]) target.command = sendCommand(action);
             return;
         }
@@ -2366,7 +2445,7 @@ export function createCommandUI(options: {
         if (event.code === 'Space') {
             event.preventDefault();
             if (!modal) {
-                const entry = current === -1 ? options.match()?.worker : current === circleId ? map.energyCircle : unit();
+                const entry = selectedPoint();
                 if (entry) options.scene()?.focusAt(entry);
             }
             return;
@@ -2406,12 +2485,12 @@ export function createCommandUI(options: {
                 groups.set(event.key, [...selection]);
             else if (event.shiftKey) groups.set(event.key, [...new Set([...(groups.get(event.key) ?? []), ...selection])].slice(0, 12));
             else {
-                selection = [...(groups.get(event.key) ?? [])].filter(id => id === -1 || !!unit(id));
+                selection = [...(groups.get(event.key) ?? [])].filter(id => id === -1 || id === circleId || !!unit(id));
                 current = selection[0] ?? -2;
                 enemyId = undefined;
                 lastRender = '';
                 if (lastGroup.key === event.key && performance.now() - lastGroup.at < 350) {
-                    const entry = current === -1 ? options.match()?.worker : unit();
+                    const entry = selectedPoint();
                     if (entry)
                         options.scene()?.focusAt(entry);
                 }
@@ -2426,6 +2505,12 @@ export function createCommandUI(options: {
                 event.preventDefault();
                 dock.querySelectorAll<HTMLButtonElement>('.six-slots button')[index].click();
             }
+            return;
+        }
+        if (current === -1 && !market && !workerMenu && options.writable() && (key === 'h' || key === 'p')) {
+            event.preventDefault();
+            if (key === 'h') holdSelection();
+            else patrolSelection();
             return;
         }
         const command = [...dock.querySelectorAll<HTMLButtonElement>('.twelve-slots button')].find(node => node.dataset.hotkey === key && !node.disabled);
@@ -2486,9 +2571,11 @@ export function createCommandUI(options: {
             if (view) {
                 const bounds = canvas.getBoundingClientRect();
                 const labels: { x: number; y: number }[] = [];
+                const cursor = fieldPointer && mouseHover && view.pointAt(fieldPointer);
                 for (const { shop, sign } of shopSigns) {
                     const point = view.screenAt(shop, 2.15);
-                    sign.hidden = !shopVisible(shop, state) || point.x < 0 || point.x > bounds.width ||
+                    const nearby = cursor && Math.hypot(shop.x - cursor.x, shop.y - cursor.y) <= 165;
+                    sign.hidden = !(market === shop || nearby || showNames || coarsePointer.matches) || !shopVisible(shop, state) || point.x < 0 || point.x > bounds.width ||
                         point.y < 0 || point.y > bounds.height || (market !== shop &&
                         labels.some(other => Math.abs(other.x - point.x) < 62 && Math.abs(other.y - point.y) < 21));
                     if (sign.hidden) continue;
@@ -2499,7 +2586,7 @@ export function createCommandUI(options: {
                     const wave = shopUnlockWave(shop.id, state);
                     const label = wave ? `${shop.name} · ${wave}波` : shop.name;
                     if (sign.textContent !== label) sign.textContent = label;
-                    sign.style.pointerEvents = target || carrying !== undefined || options.placing() || touchMode ||
+                    sign.style.pointerEvents = !showNames && mouseHover || target || carrying !== undefined || options.placing() || touchMode ||
                         canvas.dataset.orbit === 'true' ? 'none' : 'auto';
                 }
             }
@@ -2556,7 +2643,7 @@ export function createCommandUI(options: {
             const selectedEnemy = state.enemies.find(enemy => enemy.id === enemyId);
             const hexed = selectedEnemy && (selectedEnemy.hexSourceId !== undefined || state.queue.nowUs < (selectedEnemy.hexUntilUs ?? 0));
             const portraitId = typeof market === 'object' ? market.id : selectedEnemy ? hexed ? selectedEnemy.hexForm ?? 'nsha' : selectedEnemy.unitId :
-                current === -1 ? appearanceChoice('worker', state.appearance?.worker)?.unitId ?? 'w001' : tower?.templateId;
+                current === -1 ? appearanceChoice('worker', state.appearance?.worker)?.unitId ?? 'w001' : current === circleId ? appearanceChoice('circle', state.appearance?.circle)?.unitId ?? 'w000' : tower?.templateId;
             if (portrait.dataset.contentId !== (portraitId ?? '')) {
                 portrait.dataset.contentId = portraitId ?? '';
                 portrait.classList.remove('original-icon-tile', 'painted');
@@ -2655,7 +2742,7 @@ export function createCommandUI(options: {
                 node.style.left = p.x + 'px';
                 node.style.top = (p.y + 10 + index * 23) + 'px';
             }
-            groundMarker(circleId, map.energyCircle, '能量圈');
+            groundMarker(circleId, state.circlePoint ?? map.energyCircle, '能量圈');
             for (const item of state.inventory ?? []) {
                 if (item.slot === null)
                     groundMarker(item.id, item.point, (eventBoxes.get(item.itemId) ?? items.get(item.itemId))!.name);

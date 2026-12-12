@@ -1,7 +1,8 @@
 import { mapObjects } from './game/v17/catalog.ts';
-import { cardTemplates, items, prayerBooks, qualificationChains, recipes, shopGoods } from './game/m2/content.ts';
+import { towerLevels, cardTemplates, items, prayerBooks, qualificationChains, recipes, shopGoods } from './game/m2/content.ts';
 import { heroExchangeOffers } from './game/m2/hero-exchange.ts';
-import { itemSaleQuote, spendableScore, type Match, type Action } from './game/m2/match.ts';
+import { appearanceChoices, appearanceUnlocked } from './game/m2/appearance.ts';
+import { heroSkinBase, heroSkins, itemSaleQuote, spendableScore, type Match, type Action } from './game/m2/match.ts';
 import { scoreShop, scoreShopCost, type Shop } from './game/m2/shops.ts';
 import choiceRewards from './game/v17/choice-rewards.json' with { type: 'json' };
 import descriptions from './game/v17/item-descriptions.json' with { type: 'json' };
@@ -26,6 +27,18 @@ export function panelCommands(id: string): MarketCommand[] {
     }));
 }
 
+// Model_Score_Arr and the voucher handlers in model/item.lua.
+const skinVouchers: Record<string, string> = {
+    s001: 'S003', s002: 'S002', s003: 'S004', s004: 'S012', s005: 'S032',
+    s006: 'S062', s007: 'S072', s008: 'S092', s009: 'S202', s010: 'S302',
+    s011: 'S122', s012: 'S532', s013: 'S242', s014: 'S143', s015: 'S172',
+    s016: 'S152', s017: 'S312', s018: 'S352', s022: 'S442', s024: 'S852',
+};
+
+const titleVouchers: Record<string, string> = {
+    z009: 'S718', z010: 'S720', z011: 'S721', z012: 'S711', z013: 'S712', z014: 'S713',
+};
+
 const stocks: Record<string, string> = {
     w014: 'mystery-stock', w018: 'challenge-stock', w028: 'kill-reward-stock',
     w030: 'forging-stock', w031: 'lumber-mill',
@@ -46,7 +59,7 @@ export function marketCommands(shop: Shop, state: Match, buyer: number | undefin
     }
     if (id === 'w015') {
         const price = Number(mapObjects.items.i234.goldcost);
-        return [{ label: '闪烁匕首', icon: 'i234', help: price + ' 金', disabled: state.gold < price,
+        return [{ label: '闪烁匕首', icon: 'i234', help: price + ' 金 · 战斗阶段使用，距离 1000，冷却 5 秒', disabled: state.gold < price,
             run: () => send({ type: 'buy-special', shop: 'abyss', itemId: 'i234', towerId: buyer }) }];
     }
     if (id === 'w120') return [...scoreShop].map(([itemId, {reward, gold}]) => ({
@@ -56,9 +69,22 @@ export function marketCommands(shop: Shop, state: Match, buyer: number | undefin
         run: () => send({type: 'buy-special', shop: 'score', itemId, towerId: buyer}),
     }));
     if (stocks[id]) return panelCommands(stocks[id]);
-    if (id === 'w021') return [
-        ...panelCommands('worker-benefits'), ...panelCommands('wave-rewards'), ...panelCommands('event-boxes'),
-    ];
+    if (id === 'w021') {
+        const gifts = shop.pages[0].map((icon): MarketCommand => {
+            const profile = mapObjects.items[icon].profile;
+            const label = profile.Name.replace(/\|c[0-9a-f]{8}|\|r|：|:/gi, '');
+            if (icon === 's023') return { label, icon, help: state.welfareGoldClaimed ? '已领取' : '领取 100 金币，每局一次',
+                disabled: state.welfareGoldClaimed, run: () => send({ type: 'claim-welfare-gold' }) };
+            // Q18 already credits these two bundles in newMatch.
+            if (icon === 's020' || icon === 's021') return { label, icon, disabled: true,
+                help: icon === 's020' ? '开局已获得 300 金币' : '开局已获得 100 木材', run: () => {} };
+            const title = titleVouchers[icon];
+            const active = state.appearance?.title === title;
+            return { label, icon, help: active ? '取消称号' : profile.Ubertip,
+                run: () => send({ type: 'choose-appearance', slot: 'title', choice: active ? undefined : title }) };
+        });
+        return [...gifts, ...panelCommands('worker-benefits'), ...panelCommands('wave-rewards'), ...panelCommands('event-boxes')];
+    }
     if (id === 'w101') {
         return [...qualificationChains.values()].map(chain => ({
             label: cardTemplates.get(chain.card)!.name, icon: chain.card,
@@ -77,14 +103,36 @@ export function marketCommands(shop: Shop, state: Match, buyer: number | undefin
         }));
     }
     if (id === 'w105' || id === 'w125' || id === 'w013') {
-        const ids = id === 'w013' ? [...heroExchangeOffers].filter(([, entry]) => entry.cost).map(([key]) => key)
-            : shop.pages[0];
-        const offers = ids.map(offer => {
+        const exchange = (offer: string): MarketCommand => {
             const source = document.querySelector<HTMLButtonElement>(`[data-hero-exchange="${offer}"]`)!;
-            return { label: source.textContent!.split(' · ')[0], icon: source.dataset.icon,
+            const name = source.textContent!.split(' · ')[0];
+            return { label: offer === 'i546' ? '本周 · ' + name : name, icon: source.dataset.icon,
                 help: source.textContent!, disabled: source.disabled, run: () => source.click() };
-        });
-        return id === 'w013' ? [...offers, ...panelCommands('hero-upgrade-stock')] : offers;
+        };
+        if (id !== 'w013') return shop.pages[0].map(exchange);
+        const fragments = panelCommands('event-boxes');
+        const selected = state.structures.find(tower => tower.id === buyer);
+        const pages = shop.pages.map(page => page.map((voucher): MarketCommand => {
+            if (heroExchangeOffers.has(voucher)) return exchange(voucher);
+            const choice = skinVouchers[voucher];
+            if (!choice) return fragments.find(command => command.icon === voucher)!;
+            const appearance = appearanceChoices.find(entry => entry.id === choice);
+            const label = mapObjects.items[voucher].profile.Name;
+            if (appearance) {
+                const active = state.appearance?.[appearance.slot] === choice;
+                return { label, icon: voucher, help: active ? '恢复默认外观' : '切换外观',
+                    disabled: !appearanceUnlocked(appearance, state.seasons),
+                    run: () => send({ type: 'choose-appearance', slot: appearance.slot, choice: active ? undefined : choice }) };
+            }
+            const skin = heroSkins.find(entry => entry.choice === choice)!;
+            const active = selected?.templateId === skin.to;
+            return { label, icon: voucher, help: active ? '恢复默认外观' : '选中' + towerLevels.get(skin.from)!.name + '后切换外观',
+                disabled: !selected || !!selected.pending || heroSkinBase(selected.templateId) !== skin.from,
+                run: () => send({ type: 'choose-skin', towerId: buyer!, choice: active ? 'default' : choice }) };
+        }));
+        pages[1].push(exchange('i546'));
+        pages[2].push(...panelCommands('hero-upgrade-stock'));
+        return pages.flat();
     }
     const commands: MarketCommand[] = [];
     for (const itemId of shop.pages.flat()) {

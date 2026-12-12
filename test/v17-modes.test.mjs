@@ -201,3 +201,27 @@ test("abyss saves selection, independent rounds, health-preserving retries and o
   assert.equal(state.inventory.filter(item => item.itemId === "i237").length, 2);
   assert.equal(state.progressionBossRewarded, true);
 });
+
+test("abyss shop dagger blinks 1000 units during combat on non-building terrain", () => {
+  const state = bossFixture("abyss", "hell");
+  const hero = { ...map.worker, id: 900, templateId: "H003", pending: null, radius: 72,
+    hero: newHero("H003"), qualification: null, population: 20 };
+  state.structures = [hero];
+  state.gold = 3000;
+  kill(state, state.enemies.find(enemy => enemy.unitId === "mBOS"));
+  advance(state, state.abyss.deadlineUs);
+  const purchase = command(state, {type:"buy-special", shop:"abyss", itemId:"i234", towerId:900});
+  assert.ok(purchase.ok);
+  const cast = {type:"cast-equipment", itemId:purchase.createdId, towerId:900,
+    point:{x:hero.x + 1300, y:hero.y}};
+  assert.equal(command(state, cast).reason, "closed");
+  assert.ok(command(state, {type:"select-abyss-hero", towerId:900}).ok);
+  hero.mana = hero.manaMaximum = 500;
+  hero.manaLastUs = state.queue.nowUs;
+  const start = hero.x;
+  assert.ok(command(state, cast).ok);
+  assert.equal(hero.teleportReadyUs.i234, state.queue.nowUs + 5 * second);
+  assert.equal(command(state, cast).reason, "cooldown");
+  advance(state, state.queue.nowUs + 100000);
+  assert.equal(hero.x - start, 1000);
+});

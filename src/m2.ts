@@ -17,7 +17,7 @@ import { createM3SaveStore, StaleM3Checkpoint, withM2Archive, type Checkpoint } 
 import { learnableSkills, learningLevel } from "./game/m2/hero.ts";
 import { talentChoices, talentRules } from "./game/m2/talents.ts";
 import { challengeFamilyCount, challengeTemplates } from "./game/m2/shops.ts";
-import { heroExchangeOffers, mallHeroLimit } from "./game/m2/hero-exchange.ts";
+import { heroExchangeOffers, mallHeroLimit, weeklyHero, weeklyHeroes } from "./game/m2/hero-exchange.ts";
 import { eventBoxes, eventBoxCost, eventBoxOffers } from "./game/m2/event-boxes.ts";
 import { emptySeasons, seasonDefinitions, seasonNames, seasonTitles, startSeasons, type Seasons } from "./game/m2/seasons.ts";
 import { pointTowerSpell, towerSpells } from "./game/m2/tower-spells.ts";
@@ -225,13 +225,14 @@ function validWeaponTiming(attack: unknown) {
       Number(phase.dueUs) >= Number(phase.recordedUs)));
 }
 
-const PLAYER_COMMAND_TYPES = new Set(["buy-mystery-refresh", "exchange-fragments", "upgrade-lumber-mill", "forge-equipment", "spin-roulette", "buy-kill-reward", "choose-item-reward", "claim-owned-choice", "buy-hero-upgrade", "awaken-hero", "evolve-sword", "train-mastery", "set-mastery-portrait", "select-endless-wave", "select-abyss-hero", "detonate-mine", "set-invoker-sequence", "attack-ground", "attack-ground-item", "attack-with-wolf", "build-card", "build-worker-tower", "buy-book", "buy-event-box", "buy-item", "buy-special", "buy-weight", "cancel-construction", "cast-equipment", "cast-flame-arrow", "cast-hero", "cast-scepter-swap", "cast-talent", "cast-tower", "choose-appearance", "choose-opening", "choose-skin", "choose-talent", "claim-wave", "claim-worker-benefit", "draw", "drop-card", "drop-item", "exchange", "exchange-hero", "focus-target", "learn-skill", "move-wolf", "move-worker", "overdraft", "pick-up-card", "pick-up-item", "place-scout-ward", "recycle-tower", "reserve-challenge", "sell-item", "set-auto-mode", "set-snow-duration", "stop-tower-cast", "stop-wolf", "stop-worker", "swap-worker-slots", "toggle-flame-arrows", "toggle-morph", "toggle-worker-sharing", "transfer-item", "unit-order", "upgrade-tower", "use-book", "use-item"]);
+const PLAYER_COMMAND_TYPES = new Set(["claim-welfare-gold", "blink-worker", "blink-circle", "sell-area", "buy-mystery-refresh", "exchange-fragments", "upgrade-lumber-mill", "forge-equipment", "spin-roulette", "buy-kill-reward", "choose-item-reward", "claim-owned-choice", "buy-hero-upgrade", "awaken-hero", "evolve-sword", "train-mastery", "set-mastery-portrait", "select-endless-wave", "select-abyss-hero", "detonate-mine", "set-invoker-sequence", "attack-ground", "attack-ground-item", "attack-with-wolf", "build-card", "build-worker-tower", "buy-book", "buy-event-box", "buy-item", "buy-special", "buy-weight", "cancel-construction", "cast-equipment", "cast-flame-arrow", "cast-hero", "cast-scepter-swap", "cast-talent", "cast-tower", "choose-appearance", "choose-opening", "choose-skin", "choose-talent", "claim-wave", "claim-worker-benefit", "draw", "drop-card", "drop-item", "exchange", "exchange-hero", "focus-target", "learn-skill", "move-wolf", "move-worker", "overdraft", "pick-up-card", "pick-up-item", "place-scout-ward", "recycle-tower", "reserve-challenge", "sell-item", "set-auto-mode", "set-snow-duration", "stop-tower-cast", "stop-wolf", "stop-worker", "swap-worker-slots", "toggle-flame-arrows", "toggle-morph", "toggle-worker-sharing", "transfer-item", "unit-order", "upgrade-tower", "use-book", "use-item"]);
 function validPlayerCommand(value: unknown): boolean {
   if (!record(value) || typeof value.id !== "string" || typeof value.matchId !== "string" || !record(value.action)) return false;
   const action = value.action;
   if (!PLAYER_COMMAND_TYPES.has(String(action.type)) ||
       (action.queued !== undefined && typeof action.queued !== "boolean") ||
       (action.point !== undefined && !point(action.point))) return false;
+  if (action.type === "blink-worker" || action.type === "blink-circle" || action.type === "sell-area") return point(action.point);
   if (action.type === "train-mastery") return typeof action.heroId==="string";
   if (action.type === "choose-item-reward") return nonnegativeInteger(action.itemId) && typeof action.resultId === "string";
   if (action.type === "claim-owned-choice") return ["SR","divine","artifact"].includes(String(action.kind)) && typeof action.resultId === "string";
@@ -281,6 +282,12 @@ function validRun(value: unknown): value is Match {
   if (![value.endlessWave,value.bossKills].every(value=>value===undefined||nonnegativeInteger(value))) return false;
   if (value.endlessStartWave !== undefined && ![1,50,100,150,200,250,300].includes(Number(value.endlessStartWave))) return false;
   if (value.extremeChallengeUsed !== undefined && value.extremeChallengeUsed !== true) return false;
+  if (value.welfareGoldClaimed !== undefined && value.welfareGoldClaimed !== true) return false;
+  if (value.weeklyHero !== undefined && (typeof value.weeklyHero !== "string" || !weeklyHeroes.includes(value.weeklyHero))) return false;
+  if (value.circlePoint !== undefined && !point(value.circlePoint)) return false;
+  for (const due of [value.circleReadyUs, value.saleReadyUs]) {
+    if (due !== undefined && !nonnegativeInteger(due)) return false;
+  }
   if (value.workerHidden !== undefined && value.workerHidden !== true) return false;
   if (![value.knifeUpgradePurchased,value.knifeUpgradeUsed].every(flag=>flag===undefined || flag===true)) return false;
   if (![value.starStoneUsed,value.breakthroughVoucherUsed].every(flag=>flag===undefined || flag===true)) return false;
@@ -1226,7 +1233,7 @@ function validRun(value: unknown): value is Match {
         [tower.spellImmunity.sourceId, tower.spellImmunity.carrierUntilUs, tower.spellImmunity.untilUs].every(nonnegativeInteger)) &&
       (tower.teleportReadyUs === undefined || record(tower.teleportReadyUs) &&
         Object.entries(tower.teleportReadyUs).every(([key, due]) =>
-          (key === "i207" || key === "i230" || key === "i236") && nonnegativeInteger(due))) &&
+          (key === "i207" || key === "i230" || key === "i234" || key === "i236") && nonnegativeInteger(due))) &&
       [tower.flameTarget, tower.swordRainToken, tower.blackKingBarReadyUs, tower.teleportTimer, tower.soulBurnReadyUs, tower.mirrorReadyUs, tower.accuracyReadyUs, tower.accuracySelfUntilUs, tower.axeBloodlustUntilUs, tower.axeHelixUntilUs, tower.axeFailures, tower.axeRebateTimer].every(entry => entry === undefined || nonnegativeInteger(entry)) &&
       (tower.pending === null || record(tower.pending) && nonnegativeInteger(tower.pending.timer))) &&
     (value.summons === undefined || Array.isArray(value.summons) && value.summons.every(summon =>
@@ -1555,7 +1562,7 @@ const appearanceOptions = appearanceSlots.flatMap(slot => {
   appearance.append(group);
   return [undefined, ...appearanceChoices.filter(choice => choice.slot === slot)].map(choice => {
     const control = addButton(choices, choice?.name.replace(/（(?:工人|能量圈)）$/, "") ?? "默认",
-      () => send({ type: "choose-appearance", slot, choice: choice?.id }), true, choice?.id);
+      () => send({ type: "choose-appearance", slot, choice: choice?.id }), true, choice?.id === "S516" ? choice.unitId : choice?.id);
     control.value = choice?.id ?? "";
     if (!control.querySelector("img")) setCommandIcon(control, choice ? "info" : "retry");
     return { slot, choice, control };
@@ -1713,11 +1720,11 @@ function showControls() {
       () => send({ type: "buy-special", shop: "mystery", itemId: "i399" }), locked || remaining + tokens === 0);
   }
   if (run?.mode?.mode === "extreme" && run.battleStage === "main") {
-    addButton(challenge, '挑战毁灭守卫 · 每局一次', () => send({type:"reserve-challenge",unitId:"m409"}), locked || !!run.extremeChallengeUsed);
+    addButton(challenge, '挑战毁灭守卫 · 每局一次', () => send({type:"reserve-challenge",unitId:"m409"}), locked || !!run.extremeChallengeUsed, "m409");
   }
   for (const template of challengeTemplates.filter(entry => run?.challengeShopOpen && entry.stage === (run?.challengeStages?.[entry.family] ?? 0))) {
     addButton(challenge, `预约${template.name} ${template.stage + 1} 阶`, () =>
-      send({ type: "reserve-challenge", unitId: template.unitId }), locked || !challengeReady);
+      send({ type: "reserve-challenge", unitId: template.unitId }), locked || !challengeReady, template.unitId);
   }
   const talents = el("talents");
   const upgrades = el("hero-upgrade-stock");
@@ -1905,10 +1912,10 @@ function showControls() {
       const price = (run.fragments ?? 0) >= fragments ? `${fragments} 碎片` : `${score} 积分`;
       addButton(eventShop, `刷新次数 +1 · ${price}${claimed ? " · 已兑换" : ""}`,
         () => send({type:"buy-mystery-refresh",tier}), locked || !!run.workerHidden || !!claimed ||
-          ((run.fragments ?? 0) < fragments && spendableScore(run) < score));
+          ((run.fragments ?? 0) < fragments && spendableScore(run) < score), tier === 1 ? "i360" : "i361");
     }
     addButton(eventShop, "20 碎片换100积分", () => send({type:"exchange-fragments"}),
-      locked || !!run.workerHidden || (run.fragments ?? 0) < 20);
+      locked || !!run.workerHidden || (run.fragments ?? 0) < 20, "i850");
   }
 
   const heroExchange = el("hero-exchange");
@@ -1916,10 +1923,11 @@ function showControls() {
   const offers = el("hero-exchange-offers");
   offers.replaceChildren();
   if (run) for (const [offer, definition] of heroExchangeOffers) {
+    const card = offer === "i546" ? run.weeklyHero ?? definition.card : definition.card;
     const blocked = definition.cost ? run.scoreHeroClaimed || spendableScore(run) < definition.cost :
       run.mallHeroClaims?.includes(offer) || (run.mallHeroClaims?.length ?? 0) >= mallHeroLimit(run.wave);
-    const exchangeButton = addButton(offers, `${cardName(definition.card)} · 1 张 SR${definition.cost ? ` ＋ ${definition.cost} 积分` : ""}`,
-      () => send({ type: "exchange-hero", offer }), locked || !!blocked || !!pendingTransaction || !run.cards.some(card=>card.slot!==null && summonCards.get(card.card)?.itemFields.Level===13), definition.card);
+    const exchangeButton = addButton(offers, `${cardName(card)} · 1 张 SR${definition.cost ? ` ＋ ${definition.cost} 积分` : ""}`,
+      () => send({ type: "exchange-hero", offer }), locked || !!blocked || !!pendingTransaction || !run.cards.some(card=>card.slot!==null && summonCards.get(card.card)?.itemFields.Level===13), card);
     exchangeButton.dataset.heroExchange = offer;
   }
 
@@ -2020,7 +2028,7 @@ function showControls() {
           scoutWard = { itemId: item.id, towerId, mode: "snow" };
         }, locked);
       }
-      if ((item.itemId === "i207" || item.itemId === "i230" || item.itemId === "i236") && towerId !== circleId) {
+      if ((item.itemId === "i207" || item.itemId === "i230" || item.itemId === "i234" || item.itemId === "i236") && towerId !== circleId) {
         addButton(gear, "使用" + name, () => {
           clearPlacement();
           scoutWard = { itemId: item.id, towerId, mode: "teleport" };
@@ -2583,6 +2591,7 @@ function createMatch(initialProfile = profile) {
   const requested = value === null || !/^\d+$/.test(value) ? NaN : Number(value);
   const seed = requested >= 0 && requested <= 0xffffffff ? requested : crypto.getRandomValues(new Uint32Array(1))[0];
   const match = newMatch(crypto.randomUUID(), seed, initialProfile.seasons ?? emptySeasons(),selectedMode(),initialProfile.progression ?? newProgression());
+  match.weeklyHero = weeklyHero(Date.now());
   match.startingScore = initialProfile.score;
   match.activityScore = initialProfile.activityScore ?? 0;
   match.fragments = initialProfile.fragments ?? 0;
@@ -2920,6 +2929,7 @@ function showCompleted(state: Match) {
     const outcomes = completed.map(id => results[id]);
     el("feedback").textContent = outcomes.map(outcome => {
       if (!outcome.ok) return rejection[outcome.reason];
+      if (outcome.saleGold !== undefined) return `出售获得 ${outcome.saleGold} 金币`;
       if (outcome.weightMultiplier) {
         weightEffectView.update(undefined, performance.now());
         weightEffect = outcome.weightMultiplier > 1 ? { id: `buy-weight-x${outcome.weightMultiplier}` } : undefined;

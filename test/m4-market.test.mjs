@@ -79,6 +79,49 @@ test('abyss dagger uses the playable variant and is available only outside comba
   state.workerHidden = false;
   assert.ok(buy(state, action).ok);
   assert.equal(state.gold, 0);
-  assert.equal(state.inventory[0].itemId, 'i236');
+  assert.equal(state.inventory[0].itemId, 'i234');
   assert.equal(state.spentScore ?? 0, 0);
+});
+
+test('worker blink cancels approach and circle teleport stays local to the save', () => {
+  const state = newMatch('blink', 14);
+  const point = { x: state.worker.x + 300, y: state.worker.y };
+  buy(state, {type:'move-worker', point});
+  assert.ok(state.approach);
+  assert.ok(buy(state, {type:'blink-worker', point}).ok);
+  assert.equal(state.approach, null);
+  assert.deepEqual(state.worker, point);
+  assert.deepEqual(state.battleAnimations.map(event => event.unitId), ['worker-blink-caster', 'worker-blink-target']);
+  assert.ok(buy(state, {type:'blink-circle', point}).ok);
+  const loaded = JSON.parse(JSON.stringify(state));
+  assert.deepEqual(loaded.circlePoint, point);
+  assert.equal(buy(loaded, {type:'blink-circle', point}).reason, 'cooldown');
+  assert.equal(newMatch('other', 14).circlePoint, undefined);
+});
+
+test('circle sells only living ground drops in the inclusive 600-unit square', () => {
+  const state = newMatch('area', 14);
+  const point = { ...state.worker };
+  const action = {type:'sell-area', point};
+  const ground = { itemId:'i234', charges:1, slot:null, point };
+  state.inventory = [
+    {...ground, id:101, point:{x:point.x+300, y:point.y-300}},
+    {...ground, id:102, point:{x:point.x-301, y:point.y}},
+    {...ground, id:103, slot:0}, {...ground, id:104, hp:0},
+  ];
+  const gold = state.gold;
+  assert.ok(buy(state, action).ok);
+  assert.equal(state.gold, gold + 1500);
+  assert.deepEqual(state.inventory.map(item => item.id), [102,103,104]);
+  assert.equal(buy(state, action).reason, 'cooldown');
+});
+
+test('welfare merchant s023 pays once across save and reload', () => {
+  const state = newMatch('welfare', 14);
+  const action = { type: 'claim-welfare-gold' };
+  const before = state.gold;
+  assert.ok(buy(state, action).ok);
+  const saved = JSON.parse(JSON.stringify(state));
+  assert.equal(buy(saved, action).reason, 'stock');
+  assert.equal(saved.gold, before + 100);
 });

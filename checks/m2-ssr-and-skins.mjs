@@ -43,15 +43,55 @@ try {
   await evaluate(`(async()=>{
     const {newMatch,restoreHeroState}=await import('/src/game/m2/match.ts');const {newHero}=await import('/src/game/m2/hero.ts');
     const {createM3SaveStore}=await import('/src/game/m2/save.ts');const state=newMatch('ssr-skins-ui',47);
-    state.openingCard=state.openingCandidates[0];state.inventory=[];state.wave=41;state.population=20;state.gold=100000;
+    state.weeklyHero='i507';state.openingCard=state.openingCandidates[0];state.inventory=[];state.wave=41;state.population=20;state.gold=100000;
     const hero=newHero('H019');hero.ranks={A061:1};hero.paid=['A061'];
     state.structures=[{id:900,x:state.worker.x-200,y:state.worker.y+150,templateId:'H019',hero,population:20,radius:72,pending:null,qualification:null}];
+    state.structures.push({id:950,x:state.worker.x+300,y:state.worker.y,templateId:'n001',population:5,radius:72,pending:null,qualification:null});
+    state.population+=5;
     state.cards=[0,1,2].map(slot=>({id:901+slot,card:'i551',slot,hp:75,charges:1,point:{...state.worker}}));state.nextId=1000;
     restoreHeroState(state,false);
     await createM3SaveStore(()=>true,()=>true).withWriter(w=>w.commit(undefined,{score:1000,claims:[]},state,{source:'none'}));
   })()`);
   await cmd('Page.navigate',{url:base+'/m2.html'});
   await until('document.querySelector("#field")?.dataset.ready === "true" && !document.querySelector("#pause").disabled');
+  await clickCommand('.hero-shortcuts button:first-child');
+  const cast = async key => {
+    await cmd('Input.dispatchKeyEvent', {type:'keyDown', key, code:'Key'+key.toUpperCase()});
+    await until('document.querySelector("#field").dataset.commandMode === "target"');
+    await evaluate(`(() => {
+      const canvas = document.querySelector('#field');
+      const rect = canvas.getBoundingClientRect();
+      canvas.dispatchEvent(new MouseEvent('click', {bubbles:true,
+        clientX:rect.left + rect.width * .6, clientY:rect.top + rect.height * .4}));
+    })()`);
+    await until('document.querySelector("#field").dataset.commandMode !== "target"');
+  };
+  await until('!!document.querySelector("[data-command=闪烁]")');
+  const startWorker = (await evaluate(checkpoint)).worker;
+  await cmd('Input.dispatchKeyEvent', {type:'keyDown', key:'t', code:'KeyT'});
+  await evaluate(`(async () => {
+    const {map} = await import('/src/game/m2/map.ts');
+    const canvas = document.querySelector('.command-minimap');
+    const rect = canvas.getBoundingClientRect();
+    const {minX,minY,maxX,maxY} = map.bounds;
+    canvas.dispatchEvent(new MouseEvent('click',{bubbles:true,
+      clientX:rect.left + rect.width * (map.worker.x+300-minX)/(maxX-minX),
+      clientY:rect.top + rect.height * (maxY-map.worker.y)/(maxY-minY)}));
+  })()`);
+  await until(`(${checkpoint}).then(run=>!run.structures.some(t=>t.id===950))`);
+  await cmd('Input.dispatchKeyEvent', {type:'keyDown',key:'PageUp',code:'PageUp'});
+  await until('document.querySelector("#field").dataset.cameraHeight === "600"');
+  await cmd('Input.dispatchKeyEvent', {type:'keyDown',key:'Home',code:'Home'});
+  await until('document.querySelector("#field").dataset.cameraHeight === "500"');
+  await cast('q');
+  await until(`(${checkpoint}).then(run=>run.worker.x !== ${startWorker.x})`);
+  await clickCommand('[data-command="能量圈"]');
+  await until('document.querySelector("[data-command=传送]")');
+  await cast('q');
+  await until(`(${checkpoint}).then(run=>!!run.circlePoint)`);
+  const movedCircle = (await evaluate(checkpoint)).circlePoint;
+  await cast('x');
+  await until(`(${checkpoint}).then(run=>!!run.saleReadyUs)`);
   await evaluate(`document.querySelector('.hero-shortcuts button:last-child').click()`);
   await clickCommand(skinMenu);
   await until('document.querySelector("[data-skin=default]")?.disabled');
@@ -79,6 +119,20 @@ try {
       getComputedStyle(document.querySelector('[data-command=返回]')).backgroundImage.includes('command-cancel.png')];
   })()`);
   assert.deepEqual(originalArt, [true, true, true]);
+  await mkdir('docs/evidence/ssr-and-skins',{recursive:true});
+  const desktop = await cmd('Page.captureScreenshot',{format:'png'});
+  await writeFile('docs/evidence/ssr-and-skins/market.png',Buffer.from(desktop.data,'base64'));
+  await cmd('Input.dispatchKeyEvent', {type:'keyDown', key:'Alt', code:'AltLeft'});
+  await clickCommand('[data-shop="w021"]');
+  await clickCommand('[data-goods="s023"]');
+  await until(`(${checkpoint}).then(run=>run.welfareGoldClaimed)`);
+  await until('document.querySelector("[data-goods=s023]")?.disabled');
+  await clickCommand('[data-shop="w013"]');
+  await until('document.querySelector("[data-goods=i360]")');
+  await clickCommand('[data-command="下一页"]');
+  await until('document.querySelector("[data-goods=i507]")');
+  await clickCommand('[data-command="下一页"]');
+  await until('document.querySelector("[data-goods=s024]")');
   await clickCommand('[data-shop="w003"]');
   await until('document.querySelector(".unit-portrait").dataset.contentId === "w003"');
   await clickCommand('[data-goods="i211"]');
@@ -102,6 +156,7 @@ try {
   await until('document.querySelector(".command-dock").dataset.vendor === "w125"');
   assert.equal(await evaluate('document.querySelectorAll(".twelve-slots [data-goods]").length'),3);
   await clickCommand('[data-shop="w105"]');
+  await cmd('Input.dispatchKeyEvent', {type:'keyUp', key:'Alt', code:'AltLeft'});
   for (const [offer,card] of [['i543','i543'],['i542','i542'],['i541','i541']]) {
     await until(`document.querySelector('[data-hero-exchange="${offer}"]')?.disabled === false`);
     await clickCommand(`[data-goods="${offer}"]`);
@@ -111,6 +166,7 @@ try {
   assert.equal((await evaluate(checkpoint)).cards.filter(c=>c.card==='i551').length,0);
   await cmd('Page.reload');
   await until('document.querySelector("#field")?.dataset.ready === "true" && !document.querySelector("#pause").disabled');
+  assert.deepEqual((await evaluate(checkpoint)).circlePoint, movedCircle);
   assert.ok((await evaluate(checkpoint)).inventory.some(item=>item.itemId==='i211' && item.towerId===900));
   assert.deepEqual((await evaluate(checkpoint)).mallHeroClaims,['i543','i542','i541']);
   await cmd('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
@@ -121,9 +177,8 @@ try {
   await clickCommand(skinMenu);
   await until('document.querySelector("[data-skin=S013]")?.disabled');
   assert.match(await evaluate('document.querySelector("#feedback").innerText'), /普通装备掉在脚边/);
-  await mkdir('docs/evidence/ssr-and-skins',{recursive:true});
   const shot=await cmd('Page.captureScreenshot',{format:'png'});
   await writeFile('docs/evidence/ssr-and-skins/mobile-skin.png',Buffer.from(shot.data,'base64'));
   assert.deepEqual(errors,[]);
-  console.log('PASS: desktop/mobile skin switching and reset, exact attributes/skills after reset, map shops, stock pages, buyer inventory, 17 exchange offers, three distinct SSR exchanges and reload');
+  console.log('PASS: worker blink/recycle, camera height, circle teleport/sale and reload, welfare, weekly stock, desktop/mobile skin switching and reset, exact attributes/skills after reset, map shops, stock pages, buyer inventory, 17 exchange offers, three distinct SSR exchanges and reload');
 } finally {await browser.stop(ws);await server?.close();}

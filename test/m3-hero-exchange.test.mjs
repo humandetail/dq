@@ -57,3 +57,22 @@ test("i549 uses real opening SR once and shares the wave 36 cap without ordinary
   assert.deepEqual(state.cards.map(card => card.card), ["i549"]);
   assert.equal(issue(state, "twice", exchange).ok, false);
 });
+
+test("weekly SSR uses all 14 cards, switches Monday at UTC+8 and survives reload", async () => {
+  const { weeklyHero } = await import("../src/game/m2/hero-exchange.ts");
+  const monday = Date.UTC(2026, 11, 13, 16);
+  const cards = Array.from({length:14}, (_, week) => weeklyHero(monday + week * 604800000));
+  assert.equal(new Set(cards).size, 14);
+  assert.equal(weeklyHero(monday - 1), cards[13]);
+  for (const card of cards) {
+    const state = fixture();
+    state.weeklyHero = card;
+    state.startingScore = 100;
+    const saved = JSON.parse(JSON.stringify(state));
+    const result = issue(saved, "weekly", {type:"exchange-hero", offer:"i546"});
+    const reward = saved.cards.find(entry => entry.id === result.createdId);
+    assert.equal(reward.card, card);
+    assert.equal(reward.bound, true);
+    assert.equal(spendableScore(saved), 0);
+  }
+});

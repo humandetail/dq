@@ -5,7 +5,9 @@ import flyerArt from "./assets/original-map/terrain/shadowflyer.png";
 import { readAsset } from "./m2-loading.ts";
 
 type Shadow = { type: "Shadow" | "ShadowFlyer"; width: number; height: number; x: number; y: number };
-type Unit = { unitId: string; x: number; y: number };
+type Unit = { unitId: string; x: number; y: number; shop?: boolean };
+const shopShadow: Shadow = { type: "Shadow", width: 210, height: 165, x: 105, y: 82.5 };
+const merchantShadow: Shadow = { type: "Shadow", width: 92, height: 76, x: 46, y: 38 };
 
 export async function createM2Shadows(scene: THREE.Scene) {
   const geometry = new THREE.PlaneGeometry(1, 1);
@@ -35,7 +37,8 @@ export async function createM2Shadows(scene: THREE.Scene) {
   return (units: readonly Unit[]) => {
     for (const group of groups) group.points.length = 0;
     for (const unit of units) {
-      const shadow = (unitVisuals as Record<string, { shadow?: Shadow }>)[unit.unitId]?.shadow;
+      const shadow = (unitVisuals as Record<string, { shadow?: Shadow }>)[unit.unitId]?.shadow ??
+        (unit.shop ? (unit.unitId === "w013" || unit.unitId === "w021" ? merchantShadow : shopShadow) : undefined);
       if (shadow) groups[shadow.type === "Shadow" ? 0 : 1].points.push({ ...unit, shadow });
     }
     for (const group of groups) {
