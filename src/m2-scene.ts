@@ -271,14 +271,18 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
   const environment = "leaves" in surface ? surface : undefined;
   if (environment) canvas.dataset.terrainEnvironment = `${environment.leaves}+${environment.lights}`;
 
+  // Warcraft north is +Z here. Mirror the shared Three/MDX canvas so east is right
+  // without changing either renderer's triangle winding.
+  canvas.style.transform = "scaleX(-1)";
+  const screenProjection = new THREE.Matrix4();
   function project() {
     const overhead = Math.abs(pitch - Math.PI / 2) < 1e-6;
     camera = overhead ? overview : tactical;
     camera.zoom = overhead ? zoom : zoom * Math.min(1, tactical.aspect / 1.15);
     const cosPitch = Math.cos(pitch), sinPitch = Math.sin(pitch);
-    offset.set(Math.sin(yaw) * cosPitch, sinPitch, Math.cos(yaw) * cosPitch).multiplyScalar(cameraDistance);
+    offset.set(-Math.sin(yaw) * cosPitch, sinPitch, Math.cos(yaw) * cosPitch).multiplyScalar(cameraDistance);
     // An explicit up vector keeps the exact overhead view stable at any heading.
-    camera.up.set(-Math.sin(yaw) * sinPitch, cosPitch, -Math.cos(yaw) * sinPitch);
+    camera.up.set(Math.sin(yaw) * sinPitch, cosPitch, -Math.cos(yaw) * sinPitch);
     camera.position.copy(focus).add(offset);
     camera.lookAt(focus);
     camera.updateProjectionMatrix();
@@ -291,7 +295,8 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
     canvas.dataset.cameraPitch = String(THREE.MathUtils.radToDeg(pitch));
     canvas.dataset.cameraZoom = String(zoom);
     canvas.dataset.cameraFocus = `${focus.x},${focus.z}`;
-    canvas.dataset.cameraProjection = new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).elements.join(",");
+    screenProjection.makeScale(-1, 1, 1).multiply(camera.projectionMatrix).multiply(camera.matrixWorldInverse);
+    canvas.dataset.cameraProjection = screenProjection.elements.join(",");
     viewChanged({ preset, yaw: heading, zoom });
   }
 
@@ -400,7 +405,7 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
 
   function pointAt(event: Pick<MouseEvent, "clientX" | "clientY">) {
     const box = canvas.getBoundingClientRect();
-    ray.setFromCamera(new THREE.Vector2((event.clientX - box.left) / box.width * 2 - 1,
+    ray.setFromCamera(new THREE.Vector2(1 - (event.clientX - box.left) / box.width * 2,
       1 - (event.clientY - box.top) / box.height * 2), camera);
     return ray.ray.intersectPlane(ground, hit) ? { x: hit.x / scale, y: hit.z / scale } : undefined;
   }
@@ -810,7 +815,7 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
       const label = String(tower.fingerStacks);
       if (display.textContent !== label) display.textContent = label;
       const point = tower.fingerDisplayPoint ?? tower;
-      projectedTitle.set(toWorld(point.x), 2.1, toWorld(point.y)).project(camera);
+      projectedTitle.set(toWorld(point.x), 2.1, toWorld(point.y)).applyMatrix4(screenProjection);
       display.hidden = Math.abs(projectedTitle.x) > 1 || Math.abs(projectedTitle.y) > 1;
       display.style.left = `${canvasLeft + (projectedTitle.x + 1) * width / 2}px`;
       display.style.top = `${canvasTop + (1 - projectedTitle.y) * height / 2}px`;
@@ -830,7 +835,7 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
         display.textContent = effect.unitId;
         canvas.after(display); walrusCaptions.set(id, display);
       }
-      projectedTitle.set(toWorld(effect.x), toWorld(50 + 64 * age), toWorld(effect.y)).project(camera);
+      projectedTitle.set(toWorld(effect.x), toWorld(50 + 64 * age), toWorld(effect.y)).applyMatrix4(screenProjection);
       display.hidden = Math.abs(projectedTitle.x) > 1 || Math.abs(projectedTitle.y) > 1;
       display.style.left = `${canvasLeft + (projectedTitle.x + 1) * width / 2}px`;
       display.style.top = `${canvasTop + (1 - projectedTitle.y) * height / 2}px`;
@@ -950,7 +955,7 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
       for (const x of [bounds.MinimumExtent[0], bounds.MaximumExtent[0]])
         for (const y of [bounds.MinimumExtent[1], bounds.MaximumExtent[1]])
           for (const z of [bounds.MinimumExtent[2], bounds.MaximumExtent[2]]) {
-            groundCorner.set(x, y, z).applyMatrix4(matrix).project(camera);
+            groundCorner.set(x, y, z).applyMatrix4(matrix).applyMatrix4(screenProjection);
             visible ||= groundCorner.z >= -1 && groundCorner.z <= 1;
             const screenX = (groundCorner.x + 1) * size.x / 2;
             const screenY = (1 - groundCorner.y) * size.y / 2;
@@ -1862,7 +1867,7 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
     },
     focusAt(point: Point) { focus.set(toWorld(point.x), 0, toWorld(point.y)); project(); },
     screenAt(point: Point) {
-      projectedPoint.set(toWorld(point.x), 1, toWorld(point.y)).project(camera);
+      projectedPoint.set(toWorld(point.x), 1, toWorld(point.y)).applyMatrix4(screenProjection);
       return { x: (projectedPoint.x + 1) * size.x / 2, y: (1 - projectedPoint.y) * size.y / 2 };
     }
   });

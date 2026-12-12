@@ -67,7 +67,10 @@ try {
     fixture.readPixels=()=>{const value=new Uint8Array(canvas.width*canvas.height*4);fixture.gl.readPixels(0,0,canvas.width,canvas.height,fixture.gl.RGBA,fixture.gl.UNSIGNED_BYTE,value);return value};
     fixture.beforePixels=fixture.readPixels();
     fixture.beforeRequests=requests.length;
-    return {gl:fixture.gl.getError(),instances:canvas.dataset.modelInstances,projection:canvas.dataset.cameraProjection};
+    const worker = draw.screenAt(run.worker);
+    return {gl:fixture.gl.getError(),instances:canvas.dataset.modelInstances,projection:canvas.dataset.cameraProjection,
+      eastRight:draw.screenAt(run.structures[0]).x > worker.x,
+      northUp:draw.screenAt({x:run.worker.x,y:run.worker.y+192}).y < worker.y};
   })()`);
   const recovery = await evaluate(`(async()=>{
     const {draw,run,canvas,gl}=fixture;
@@ -121,11 +124,18 @@ try {
     const THREE=await import('/node_modules/.vite/deps/three.js');
     const center={x:run.worker.x+500,y:run.worker.y+600};
     draw.setView('top');draw.focusAt(center);draw.zoomView(10);draw.showTargetPreview();draw(run);
+    const target = {x:center.x+200,y:center.y-100};
+    const screen = draw.screenAt(target);
+    const rect = canvas.getBoundingClientRect();
+    const picked = draw.pointAt({clientX:rect.left+screen.x,clientY:rect.top+screen.y});
+    const pickError = Math.hypot(picked.x-target.x,picked.y-target.y);
     const baseline=readPixels();
     const projection=new THREE.Matrix4().fromArray(canvas.dataset.cameraProjection.split(',').map(Number));
     function changedAt(point, pixels) {
       const p=new THREE.Vector3(point.x/100,.16,point.y/100).applyMatrix4(projection);
-      const x=Math.round((p.x+1)*canvas.width/2),y=Math.round((p.y+1)*canvas.height/2);
+      // readPixels sees the framebuffer before the canvas CSS transform.
+      const scaleX = new DOMMatrix(getComputedStyle(canvas).transform).a;
+      const x=Math.round((scaleX*p.x+1)*canvas.width/2),y=Math.round((p.y+1)*canvas.height/2);
       let changed=0;
       for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++) {
         const offset=((y+dy)*canvas.width+x+dx)*4;
@@ -138,7 +148,7 @@ try {
     draw.showTargetPreview({valid:true,shape});draw(run);const rounded=readPixels();
     draw.showTargetPreview({valid:true,shape:{...shape,transverse:true}});draw(run);const flat=readPixels();
     draw.showTargetPreview({valid:true,castRange:{center,radius:350},shape:{type:'circle',center,radius:200}});draw(run);const circle=readPixels();
-    const result={roundedRear:changedAt(rear,rounded),roundedFront:changedAt(front,rounded),
+    const result={pickError,roundedRear:changedAt(rear,rounded),roundedFront:changedAt(front,rounded),
       flatRear:changedAt(rear,flat),flatFront:changedAt(front,flat),circleEdge:changedAt({x:center.x+200,y:center.y},circle),
       circleSamples:[0,Math.PI/2,Math.PI,Math.PI*1.5].map(angle=>changedAt({x:center.x+200*Math.cos(angle),y:center.y+200*Math.sin(angle)},circle)),castRange:canvas.dataset.targetCastRange,gl:gl.getError()};
     draw.showTargetPreview();draw(run);
@@ -164,6 +174,8 @@ try {
   await mkdir('/tmp/td3-scene-runtime',{recursive:true});
   await writeFile('/tmp/td3-scene-runtime/results.json',JSON.stringify(result,null,2));
   if (!process.env.M2_SCENE_REPRO) {
+    assert.equal(initial.eastRight,true);
+    assert.equal(initial.northUp,true);
     assert.equal(recovery.gl,0);
     assert.equal(recovery.statusRestored,'ready');
     assert.equal(recovery.projection,initial.projection);
@@ -176,6 +188,7 @@ try {
     assert.equal(inFlight.loaded,true);
     assert.equal(inFlight.duplicateRequests,0);
     assert.ok(Number(inFlight.instances)>=3);
+    assert.ok(geometry.pickError < 1e-6);
     assert.ok(geometry.roundedRear>0&&geometry.roundedFront>0);
     assert.equal(geometry.flatRear,0);assert.equal(geometry.flatFront,0);
     assert.ok(geometry.circleEdge>0);assert.equal(geometry.castRange,'350');
