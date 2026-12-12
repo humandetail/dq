@@ -29,6 +29,11 @@ async function until(expression) {
   }
   throw new Error('timeout ' + expression, {cause: failure});
 }
+async function clickCommand(selector) {
+  await until(`document.querySelector('${selector}:enabled')?.getClientRects().length > 0`);
+  await evaluate(`document.querySelector('${selector}').click()`);
+}
+const skinMenu = '[data-command="换肤"]';
 const checkpoint=`(async()=>{const {createM3SaveStore}=await import('/src/game/m2/save.ts');return (await createM3SaveStore(()=>true,()=>true).read()).run})()`;
 try {
   await cmd('Runtime.enable');await cmd('Page.bringToFront');
@@ -48,13 +53,18 @@ try {
   await cmd('Page.navigate',{url:base+'/m2.html'});
   await until('document.querySelector("#field")?.dataset.ready === "true" && !document.querySelector("#pause").disabled');
   await evaluate(`document.querySelector('.hero-shortcuts button:last-child').click()`);
-  await until('document.querySelector("select[aria-label=英雄皮肤]")');
+  await clickCommand(skinMenu);
+  await until('document.querySelector("[data-skin=default]")?.disabled');
+  await new Promise(resolve => setTimeout(resolve, 1500));
+  assert.equal(await evaluate('document.querySelectorAll("[data-skin].original-icon-tile").length'), 4);
+  await cmd('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape'});
+  await clickCommand(skinMenu);
+  await clickCommand('[data-command="返回"]');
   const before=await evaluate(checkpoint);
   for (const [choice,unit] of [['S013','G049'],['S014','G054'],['default','H019']]) {
-    await until('document.querySelector("select[aria-label=英雄皮肤]")?.disabled === false');
-    await evaluate(`(()=>{const s=document.querySelector('select[aria-label="英雄皮肤"]');s.value='${choice}';s.dispatchEvent(new Event('change'))})()`);
+    await clickCommand(skinMenu);
+    await clickCommand(`[data-skin="${choice}"]`);
     await until(`(${checkpoint}).then(run=>run.structures.find(t=>t.id===900).templateId === '${unit}')`);
-    await until(`document.querySelector('select[aria-label="英雄皮肤"]').value === '${choice}'`);
   }
   const restored=await evaluate(checkpoint);
   assert.deepEqual(restored.structures[0].hero.natural,before.structures[0].hero.natural);
@@ -76,10 +86,12 @@ try {
   assert.deepEqual((await evaluate(checkpoint)).mallHeroClaims,['i543','i542','i541']);
   await cmd('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
   await evaluate(`document.querySelector('.hero-shortcuts button:last-child').click()`);
-  await until('document.querySelector("select[aria-label=英雄皮肤]")?.getClientRects().length > 0');
-  await until('document.querySelector("select[aria-label=英雄皮肤]")?.disabled === false');
-  await evaluate(`(()=>{const s=document.querySelector('select[aria-label="英雄皮肤"]');s.value='S013';s.dispatchEvent(new Event('change'))})()`);
+  await clickCommand(skinMenu);
+  await clickCommand('[data-skin="S013"]');
   await until(`(${checkpoint}).then(run=>run.structures[0].templateId === 'G049')`);
+  await clickCommand(skinMenu);
+  await until('document.querySelector("[data-skin=S013]")?.disabled');
+  assert.match(await evaluate('document.querySelector("#feedback").innerText'), /普通装备掉在脚边/);
   await mkdir('docs/evidence/ssr-and-skins',{recursive:true});
   const shot=await cmd('Page.captureScreenshot',{format:'png'});
   await writeFile('docs/evidence/ssr-and-skins/mobile-skin.png',Buffer.from(shot.data,'base64'));

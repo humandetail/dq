@@ -81,6 +81,7 @@ export function createCommandUI(options: {
     let current = -1;
     let enemyId: number | undefined;
     let learning = false;
+    let skinMenuOwner: number | undefined;
     let workerMenu: 'build' | 'cards' | undefined;
     let cardPage = 0;
     let target: Target | undefined;
@@ -944,6 +945,10 @@ export function createCommandUI(options: {
             lastRender = '';
             return;
         }
+        if (skinMenuOwner !== undefined) {
+            skinMenuOwner = undefined;
+            return;
+        }
         if (learning) {
             learning = false;
             lastRender = '';
@@ -1338,7 +1343,8 @@ export function createCommandUI(options: {
         const breakthroughReady = !!tower?.hero && qualified(state, tower.id);
         const providers = chain ? state.structures.filter(provider =>
             chain.levels.some(level => level.id === provider.templateId) && (provider.life?.hp ?? 1) > 0) : [];
-        const signature = JSON.stringify([state.matchId, state.abyss?.phase, state.appearance?.worker, selection, current, enemyId, learning, workerMenu, cardPage, tower?.hero,
+        if (skinMenuOwner !== current) skinMenuOwner = undefined;
+        const signature = JSON.stringify([state.matchId, state.abyss?.phase, state.appearance?.worker, selection, current, enemyId, learning, skinMenuOwner, workerMenu, cardPage, tower?.hero,
             tower?.qualification, breakthroughReady, providers.map(provider => [provider.templateId, provider.pending]),
             modal === '突破条件' ? [state.cards, state.qualificationShopOpen] : null,
             tower?.templateId, tower?.autoModes, tower?.flameArrows, tower?.morphShift?.attribute, equipped,
@@ -1400,19 +1406,9 @@ export function createCommandUI(options: {
         }
         if (tower?.mana !== undefined)
             stats.textContent += `\n魔法 ${Math.floor(tower.mana)}/${Math.floor(tower.manaMaximum ?? tower.mana)}`;
-        const availableSkins = tower?.hero ? heroSkins.filter(skin => skin.from === heroSkinBase(tower.templateId)) : [];
-        if (tower && availableSkins.length) {
-            const skinSelect = document.createElement('select');
-            skinSelect.setAttribute('aria-label', '英雄皮肤');
-            skinSelect.add(new Option('默认皮肤', 'default'));
-            for (const skin of availableSkins) skinSelect.add(new Option(skin.name, skin.choice));
-            skinSelect.value = availableSkins.find(skin => skin.to === tower.templateId)?.choice ?? 'default';
-            skinSelect.disabled = !options.writable() || !!tower.pending;
-            skinSelect.onchange = () => sendCommand({type:'choose-skin',towerId:tower.id,choice:skinSelect.value});
-            const skinNote = document.createElement('p');
-            skinNote.textContent = '换肤后普通装备掉在脚边，资格物品保留。';
-            detail.append(skinSelect, skinNote);
-        }
+        const baseHero = tower?.hero ? heroSkinBase(tower.templateId) : undefined;
+        const availableSkins = heroSkins.filter(skin => skin.from === baseHero);
+        const choosingSkin = skinMenuOwner === current && availableSkins.length > 0;
         if (tower?.invoker?.sequence)
             stats.textContent += `\n序列下一项：${invokerSkillNames[invokerSequenceSkills[Number(tower.invoker.sequence[tower.invoker.sequenceIndex!])]]}`;
         const details = button('详情', () => open('对局'));
@@ -1665,7 +1661,22 @@ export function createCommandUI(options: {
             grid.append(node);
             return node;
         };
-        if (tower) {
+        if (tower && baseHero && choosingSkin) {
+            const choices = [{ choice: 'default', name: '默认皮肤', to: baseHero }, ...availableSkins];
+            for (const skin of choices) {
+                const active = skin.to === tower.templateId;
+                const node = add(skin.name, () => {
+                    skinMenuOwner = undefined;
+                    sendCommand({ type: 'choose-skin', towerId: tower.id, choice: skin.choice });
+                }, active || !!tower.pending);
+                node.dataset.skin = skin.choice;
+                node.setAttribute('aria-pressed', String(active));
+                painted(node, skin.choice === 'default' ? baseHero : skin.choice);
+            }
+            const back = add('返回', () => { skinMenuOwner = undefined; });
+            setCommandIcon(back, 'back', '返回英雄指令');
+        }
+        else if (tower) {
             const shownSkills = learnableSkills(tower.templateId).slice(0, tower.templateId === 'H068' || tower.templateId === 'G102' ? 4 : 3);
             const invokedSkills = learning ? [] : (tower.invoker?.slots ?? []).filter(isCastableHeroSkill)
                 .map(skillId => ({ skillId, name: invokerSkillNames[skillId] }));
@@ -1791,6 +1802,13 @@ export function createCommandUI(options: {
             while (commands.length < 3)
                 add('', () => { }, true);
             const learn = add(learning ? '返回' : '学习技能', () => { learning = !learning; lastRender = ''; }, !tower.hero);
+            if (!learning && availableSkins.length) {
+                const skins = add('换肤', () => {
+                    skinMenuOwner = tower.id;
+                    announce('换肤后普通装备掉在脚边，资格物品保留。');
+                }, !!tower.pending);
+                painted(skins, 'S001');
+            }
             if (learning) setCommandIcon(learn, 'back', '退出技能学习');
             if (learning) {
                 for (const skill of learnableSkills(tower.templateId).slice(3, 6)) {
