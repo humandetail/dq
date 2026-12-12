@@ -69,20 +69,39 @@ try {
   const restored=await evaluate(checkpoint);
   assert.deepEqual(restored.structures[0].hero.natural,before.structures[0].hero.natural);
   assert.deepEqual(restored.structures[0].hero.ranks,{A061:1});
-  await evaluate(`document.querySelector('.command-tools button:first-child').click()`);
-  await until('!document.querySelector("#hero-exchange").classList.contains("outside-tab")');
-  assert.equal(await evaluate('document.querySelector("#hero-exchange summary").textContent'),'SSR 兑换');
+  await clickCommand('.command-tools button:first-child');
+  await clickCommand('[data-shop="w003"]');
+  await clickCommand('[data-goods="i211"]');
+  await until(`(${checkpoint}).then(run=>run.inventory.some(item=>item.itemId==="i211" && item.towerId===900))`);
+  await clickCommand('[data-shop="w103"]');
+  await until('document.querySelector("[data-goods=i145]") !== null');
+  await clickCommand('[data-command="下一页"]');
+  await until('document.querySelector("[data-goods=i202]") !== null');
+  await clickCommand('[data-command="下一页"]');
+  await until('document.querySelector("[data-goods=i282]") !== null');
+  await clickCommand('.command-tools button:first-child');
+  await until('document.querySelector("[data-command=商品图鉴]") !== null');
+  await clickCommand('[data-command="下一页"]');
+  await until('document.querySelector("[data-command=橙色成品商店]") !== null');
+  await clickCommand('[data-command="下一页"]');
+  await clickCommand('[data-command="商城英雄兑换商店一"]');
+  await until('document.querySelector(".command-dock").dataset.vendor === "w105"');
   assert.equal(await evaluate('document.querySelectorAll("[data-hero-exchange]").length'),17);
-  await evaluate('document.querySelector("#hero-exchange").open = true');
+  assert.equal(await evaluate('document.querySelectorAll(".twelve-slots [data-goods]").length'),11);
+  await clickCommand('[data-shop="w125"]');
+  await until('document.querySelector(".command-dock").dataset.vendor === "w125"');
+  assert.equal(await evaluate('document.querySelectorAll(".twelve-slots [data-goods]").length'),3);
+  await clickCommand('[data-shop="w105"]');
   for (const [offer,card] of [['i543','i543'],['i542','i542'],['i541','i541']]) {
     await until(`document.querySelector('[data-hero-exchange="${offer}"]')?.disabled === false`);
-    await evaluate(`document.querySelector('[data-hero-exchange="${offer}"]').click()`);
+    await clickCommand(`[data-goods="${offer}"]`);
     await until(`(${checkpoint}).then(run=>run.mallHeroClaims?.includes('${offer}') && run.cards.some(c=>c.card==='${card}'))`);
   }
-  await until(`document.querySelector('[data-hero-exchange="i621"]').disabled`);
+  await until(`document.querySelector('[data-goods="i621"]').disabled`);
   assert.equal((await evaluate(checkpoint)).cards.filter(c=>c.card==='i551').length,0);
   await cmd('Page.reload');
   await until('document.querySelector("#field")?.dataset.ready === "true" && !document.querySelector("#pause").disabled');
+  assert.ok((await evaluate(checkpoint)).inventory.some(item=>item.itemId==='i211' && item.towerId===900));
   assert.deepEqual((await evaluate(checkpoint)).mallHeroClaims,['i543','i542','i541']);
   await cmd('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
   await evaluate(`document.querySelector('.hero-shortcuts button:last-child').click()`);
@@ -96,5 +115,5 @@ try {
   const shot=await cmd('Page.captureScreenshot',{format:'png'});
   await writeFile('docs/evidence/ssr-and-skins/mobile-skin.png',Buffer.from(shot.data,'base64'));
   assert.deepEqual(errors,[]);
-  console.log('PASS: desktop/mobile skin switching and reset, exact attributes/skills after reset, all 17 exchange offers in shop, three distinct SSR exchanges and reload');
+  console.log('PASS: desktop/mobile skin switching and reset, exact attributes/skills after reset, map shops, stock pages, buyer inventory, 17 exchange offers, three distinct SSR exchanges and reload');
 } finally {await browser.stop(ws);await server?.close();}

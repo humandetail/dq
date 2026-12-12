@@ -734,3 +734,184 @@
        (orientation: landscape) and (max-height: 600px) and (pointer: coarse) {
   .command-ui .six-slots, .command-ui .twelve-slots { grid-template-columns: repeat(3, minmax(0, 1fr)); max-height: calc(100dvh - 180px); }
 }
+
+/* The battlefield owns the shop signs. They use the same projection as selection. */
+.command-ui .shop-sign {
+  position: absolute; z-index: 2; transform: translate(-50%, -100%);
+  padding: 2px 5px; min-height: 0; line-height: 16px; font-size: 12px; white-space: nowrap;
+  background: #090a0ac7; border: 1px solid #b59a56a6; color: #ffdf88;
+  text-shadow: 0 1px 2px black; box-shadow: 0 1px 4px #0009;
+}
+.command-ui .shop-sign:is(:hover, .selected) { background: #222d14; border-color: #adff55; color: white; }
+.command-ui .skill-tooltip, .command-ui .battle-statistics, .command-ui .mobile-item-dialog {
+  color: #fff1c9; background: linear-gradient(115deg,#151929ef,#080a11f5);
+  border: 1px solid #c6ac68; box-shadow: 0 0 0 2px #111, inset 0 0 0 2px #494435, 0 4px 10px #0009;
+}
+.command-ui .command-window {
+  background: linear-gradient(#111722df,#070b10eb), url('./assets/original-map/ui/panel.png') center/cover;
+  border: 2px ridge #aa9467; box-shadow: 0 0 0 4px #121212, 0 0 0 6px #685b41, 0 16px 45px #000;
+}
+.command-ui .command-window[aria-label="选择开局英雄"] {
+  height: auto; max-height: 85dvh; width: min(810px,94vw);
+}
+.command-ui #opening h2 { color: #ffda7a; text-align: center; padding: 8px; }
+.command-ui #choices { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+.command-ui #choices button[data-rarity] {
+  display: grid; justify-items: center; align-content: center; gap: 8px; color: #fff2cf;
+  width: clamp(80px, 12vw, 108px); min-height: 100px; padding: 6px; text-shadow: 1px 1px 2px black;
+}
+.command-ui #choices button .original-icon-inline { width: 54px; height: 54px; margin: 0; }
+.command-ui #choices button:hover { box-shadow: inset 0 0 14px #ffce5a99; }
+.command-ui .twelve-slots button[data-goods] { background-size: cover; }
+.command-ui .twelve-slots button[data-goods]:disabled { opacity: .75; filter: grayscale(.8) brightness(.7); }
+.command-ui .twelve-slots button:enabled:hover, .command-ui .six-slots button:enabled:hover {
+  border-color: #ffe58b; box-shadow: inset 0 0 0 1px #d79d31, inset 0 0 12px #feca4666; filter: brightness(1.25);
+}
+.command-ui .twelve-slots button:active { transform: scale(.94); }
+.command-ui #resources span { white-space: nowrap; }
+.command-ui #resources span::before {
+  content: ''; display: inline-block; width: 18px; height: 18px; vertical-align: middle;
+  background: center/contain no-repeat; margin-right: 3px;
+}
+.command-ui #resources .gold::before { background-image: url('./assets/original-map/ui/hud-gold.png'); }
+.command-ui #resources .wood::before { background-image: url('./assets/original-map/ui/hud-wood.png'); }
+.command-ui #resources .food::before { background-image: url('./assets/original-map/ui/hud-food.png'); }
+.command-ui #resources .points::before { display: none; }
+
+@media (min-width: 901px) and (pointer: fine) {
+  .command-ui {
+    --hud: clamp(180px, min(18vw, 29dvh), 292px);
+    --dark-stone: linear-gradient(#35363b,#1f2024 42%,#111115 52%,#292a2b);
+    color: #f5ebcf; text-shadow: 1px 1px 2px black;
+  }
+  .command-ui header {
+    height: 38px; padding: 0 9px; gap: 10px; background: var(--dark-stone);
+    border-bottom: 3px ridge #766747; box-shadow: 0 3px 7px #000b; position: relative; z-index: 7;
+  }
+  .command-ui header > div:first-child, .command-ui .camera-hint { display: none; }
+  .command-ui header .controls { margin: 0; order: 0; gap: 3px; }
+  .command-ui header button, .command-ui .command-tools button, .command-ui #toggle-dock,
+  .command-ui .unit-info button, .command-ui .camera-panel button {
+    padding: 3px 9px; min-height: 26px; font-size: 12px; background: var(--dark-stone);
+    color: #ffd77a; border: 2px ridge #817967; text-shadow: 1px 1px #000;
+  }
+  .command-ui header button:hover, .command-ui .command-tools button:hover { border-color: #ffe58b; }
+  .command-ui #resources { display: flex; order: 3; margin-left: auto; color: white; }
+  .command-ui #resources span { padding: 3px .7vw; background: #090a0bcc; border: 1px inset #685f50; }
+  .command-ui #wave { order: 1; color: #ffe29a; font-size: 13px; }
+  .command-ui main { height: calc(100dvh - 38px); grid-template: "field" minmax(0,1fr) "dock" auto / 100%; }
+  .command-ui .command-toolbar { display: contents; }
+  .command-ui .hero-shortcuts {
+    position: absolute; left: 9px; top: 12px; z-index: 5; flex-direction: column;
+    max-height: calc(100% - var(--hud) - 48px); overflow-y: auto;
+  }
+  .command-ui .hero-shortcuts button { width: 50px; height: 50px; border: 2px ridge #a5976e; box-shadow: inset 0 0 0 2px #111; }
+  .command-ui .command-tools {
+    position: absolute; top: 8px; right: 9px; z-index: 6; display: flex; gap: 3px;
+  }
+  .command-ui .command-tools .mobile-camera-menu { display: block; }
+  .command-ui .command-toolbar .battlefield-tools { display: none; }
+  .command-ui .camera-expanded .battlefield-tools {
+    display: block; position: absolute; z-index: 7; top: 44px; right: 10px; inset-inline-start: auto;
+    padding: 6px; background: #111319ee; border: 1px solid #a78d56; pointer-events: auto;
+  }
+  .command-ui .battle-statistics { top: 46px; right: 10px; width: fit-content; max-width: 340px; padding: 5px 10px; }
+  .command-ui .command-context {
+    position: absolute; bottom: calc(var(--hud) + 6px); left: 6%; right: 18%; z-index: 4;
+    pointer-events: none; background: transparent; color: #ffe581; text-shadow: 1px 1px 2px #000;
+  }
+  .command-ui .command-context :is(button, .touch-actions) { pointer-events: auto; }
+  .command-ui .command-context :is(.command-status,.placement-bar) { background: transparent; border: none; text-shadow: 1px 1px 2px #000; }
+  .command-ui #save { opacity: .7; font-size: 11px; }
+  .command-ui .command-dock:not(.collapsed) {
+    height: var(--hud); border: 0; position: relative; isolation: isolate;
+    background: linear-gradient(transparent 8%, #090a0cef 31%, #0c0d10 72%, #15120f);
+  }
+  /* 1600 x 512 client atlas. Align the interactive slots to the frame openings. */
+  .command-ui .command-dock:not(.collapsed)::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background:
+      url('./assets/original-map/ui/hud-tile01.png') left bottom / 32% 155.15% no-repeat,
+      url('./assets/original-map/ui/hud-tile02.png') 47.059% bottom / 32% 155.15% no-repeat,
+      url('./assets/original-map/ui/hud-tile03.png') 94.118% bottom / 32% 155.15% no-repeat,
+      url('./assets/original-map/ui/hud-tile04.png') right bottom / 4% 155.15% no-repeat;
+  }
+  .command-ui .command-dock:not(.collapsed) .dock-heading {
+    position: absolute; inset: 0 28% auto 26%; height: 17%; border: 0; background: transparent;
+  }
+  .command-ui .dock-heading .selection-strip { background: none; padding: 0; gap: 2px; min-height: 0; }
+  .command-ui .dock-heading .selection-strip:not(:has(button:nth-child(2))) { visibility: hidden; }
+  .command-ui .dock-heading .selection-strip button { width: 32px; min-height: 0; height: 32px; }
+  .command-ui .command-dock:not(.collapsed) #toggle-dock { min-height: 20px; padding: 0 5px; }
+  .command-ui .command-dock .dock-body { position: relative; display: block; height: 100%; padding: 0; pointer-events: none; }
+  .command-ui .dock-body > * { position: absolute; pointer-events: auto; }
+  .command-ui .command-minimap { top: 11%; left: 1.15%; width: 17.5%; height: 85%; box-shadow: none; border: none; }
+  .command-ui .dock-body .unit-info { top: 31%; left: 26.9%; width: 36%; height: 67%; gap: 0; }
+  .command-ui .dock-body .unit-portrait { width: 25%; height: 74%; border-radius: 48% 48% 0 0; border: 0; }
+  .command-ui .dock-body .unit-info > div:last-child { padding: 0 0 0 7%; flex: 1; max-height: 100%; scrollbar-width: thin; }
+  .command-ui .dock-body .unit-info h2 { font-size: clamp(14px,1.2vw,20px); color: #ffdf89; }
+  .command-ui .dock-body .unit-info p { line-height: 1.4; max-height: none; color: #f1ebd4; }
+  .command-ui .dock-body .unit-inventory { top: 30%; left: 64%; width: 9.75%; height: 69%; }
+  .command-ui .dock-body .unit-commands { top: 17.7%; left: 76.65%; width: 20.85%; height: 79.4%; }
+  .command-ui .dock-body :is(.unit-commands,.unit-inventory,.unit-info) { padding: 0; margin: 0; background: transparent; border: 0; }
+  .command-ui .unit-inventory h3, .command-ui .unit-commands h3 {
+    position: absolute; top: -14%; width: 100%; font: 12px/1.25 system-ui; text-align: center; color: #ffd884;
+  }
+  .command-ui .unit-commands h3, .command-ui .unit-inventory small { display: none; }
+  .command-ui .shopping .unit-commands h3 { display: block; text-shadow: 0 0 3px #000,1px 1px #000; }
+  .command-ui .dock-body :is(.six-slots,.twelve-slots) {
+    height: 100%; max-height: none; grid-auto-rows: 32%; gap: 2% 1%; overflow-y: auto; scrollbar-width: none;
+  }
+  .command-ui .dock-body .six-slots { grid-template-columns: repeat(2, 1fr); }
+  .command-ui .dock-body .twelve-slots { grid-template-columns: repeat(4, 1fr); }
+  .command-ui .dock-body :is(.six-slots,.twelve-slots) button {
+    height: 100%; min-width: 0; min-height: 0; padding: 3px 1px; border: 1px solid #615749;
+    text-shadow: 1px 1px 2px #000, -1px -1px 2px #000; color: #fff5d5; background-size: cover;
+  }
+  .command-ui .twelve-slots button:not(.original-icon-tile,.original-command,.painted), .command-ui .empty-command {
+    background: url('./assets/original-map/ui/hud-slot.png') center/cover;
+  }
+  .command-ui .six-slots button:disabled:not(.original-icon-tile) { background: transparent; border: 0; }
+  .command-ui main:has(.command-dock.collapsed) .command-context { bottom: 46px; }
+}
+@media (max-width: 900px), (pointer: coarse) {
+  .command-ui .shop-sign { font-size: 10px; padding: 1px 3px; }
+  .command-ui .command-dock { background: linear-gradient(#27282b, #111318); border-color: #978362; }
+  .command-ui .shopping .unit-commands h3 { display: block; margin: 0 0 3px; color: #ffda78; font-size: 12px; }
+}
+
+.minimap-tools, .portrait-vitals { display: none; }
+@media (min-width: 901px) and (pointer: fine) {
+  .command-ui .command-tools button.command-icon-only { font-size: 0; padding: 0; min-height: 31px; }
+  .command-ui .command-tools button { white-space: nowrap; }
+  .command-ui .command-dock:not(.collapsed) .dock-heading { z-index: 2; }
+  .command-ui .dock-body .minimap-tools {
+    display: grid; top: 13%; left: 19.45%; width: 2.6%; height: 69%;
+    grid-template-rows: repeat(4, 17%) 20%; row-gap: 3%;
+  }
+  .command-ui .minimap-tools button.command-icon-only {
+    min-width: 0; width: 100%; min-height: 0; color: #efd58c;
+    border: 0; background: var(--dark-stone);
+  }
+  .command-ui .minimap-tools button:hover { filter: brightness(1.6); }
+  .command-ui .minimap-tools button:last-child { margin-top: 8%; border-radius: 100%; }
+  .command-ui .portrait-vitals {
+    display: grid; left: 26.9%; width: 9.1%; top: 83.5%; height: 14%; gap: 8%;
+    grid-template-rows: 46% 46%; color: white; font-size: 11px; text-align: center;
+  }
+  .portrait-vitals span {
+    --tint: #36751a; background: linear-gradient(to right,var(--tint) var(--fill),#161311 var(--fill));
+    text-shadow: 1px 1px #000; line-height: 1.2;
+  }
+  .portrait-vitals span + span { --tint: #284c9b; grid-row: 2; }
+  .command-ui .command-dock:not([data-vendor=""]) .unit-commands h3 { display: none; }
+  .command-ui .shopping .unit-info h2 { color: #ffdc80; }
+  .command-ui .dock-body .twelve-slots .command-icon-only { font-size: 0; }
+  .command-ui .hero-shortcuts button { font-size: 0; }
+  .command-ui .hero-shortcuts button:hover { border-color: #f3d777; }
+}
+@media (max-width: 900px), (pointer: coarse) {
+  .command-ui .command-dock:not([data-vendor=""]) .unit-commands h3 { display: none; }
+  .command-ui .shopping .twelve-slots { max-height: 156px; grid-auto-rows: 48px; }
+  .command-ui .shopping .twelve-slots button { overflow-wrap: anywhere; }
+}

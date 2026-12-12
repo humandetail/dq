@@ -9,7 +9,7 @@ import abyssBattleMusicUrl from "./assets/original-map/audio/BG_2.mp3";
 import { prependOriginalIcon, setCommandIcon } from "./m2-icons.ts";
 import { isDivineBook } from "./game/m2/divine.ts";
 import { appearanceChoice, appearanceChoices, appearanceSlots, appearanceUnlocked, type Appearance, type AppearanceSlot } from "./game/m2/appearance.ts";
-import { blackWeightPrice, configuration, summonCards, cardTemplates, directBuilds, firelordSkin, itemFields, items, openingChoices, ordinaryGoods, prayerBooks, qualificationChains, towerLevels, waveRewards, workerTowers } from "./game/m2/content.ts";
+import { blackWeightPrice, configuration, summonCards, cardTemplates, directBuilds, firelordSkin, itemFields, items, openingChoices, ordinaryGoods, shopGoods, prayerBooks, qualificationChains, towerLevels, waveRewards, workerTowers } from "./game/m2/content.ts";
 import { alchemistForms, dragonForms, lycanFormRanks } from "./game/m2/content.ts";
 import { weapons } from "./game/m2/combat.ts";
 import { activeHeroSkill, artilleryItems, attackOrb, bearAbilities, bloodlustTargets, canChooseOpening, canMoveItem, circleId, containmentLimit, containmentPoints, controlEquipmentTargets, flameArrowTargets, heroAllySpellTargets, heroSkins, heroSkinBase, heroSpellTargets, inspectBuildPlacement, mysteryRefreshLimit, isActiveTowerEquipment, isKnowledgeBook, isTargetedEquipment, creditTime, doomAbilities, drain, enqueue, eventInProgress, newMatch, purgeTargets, qualified, restoreHeroState, spendableScore, towerSpellTargets, transmuteTargets, usableWorkerItem, wolfTargets, type Action, type Match } from "./game/m2/match.ts";
@@ -378,6 +378,7 @@ function validRun(value: unknown): value is Match {
     (value.waveRewardSlots === undefined || Array.isArray(value.waveRewardSlots) &&
       value.waveRewardSlots.length === waveRewards.length && value.waveRewardSlots.every(status => nonnegativeInteger(status) && status <= 3)) &&
     (value.mysteryRefreshed === undefined || typeof value.mysteryRefreshed === "boolean") &&
+    (value.scoreShopClaimed === undefined || value.scoreShopClaimed === true) &&
     (value.scoreHeroClaimed === undefined || value.scoreHeroClaimed === true) &&
     (value.mallHeroClaims === undefined || Array.isArray(value.mallHeroClaims) && value.mallHeroClaims.length <= mallHeroLimit(41) &&
       new Set(value.mallHeroClaims).size === value.mallHeroClaims.length &&
@@ -1324,7 +1325,7 @@ function validRun(value: unknown): value is Match {
     (value.bookRestock === undefined || record(value.bookRestock) && Object.entries(value.bookRestock).every(([id, due]) =>
       prayerBooks.some(book => book.id === id) && Array.isArray(due) && due.every(nonnegativeInteger))) &&
     (value.shopRestock === undefined || record(value.shopRestock) && Object.entries(value.shopRestock).every(([id, due]) =>
-      ordinaryGoods.has(id) && Array.isArray(due) && due.every(nonnegativeInteger))) &&
+      shopGoods.has(id) && Array.isArray(due) && due.every(nonnegativeInteger))) &&
     point(value.worker) && (value.approach === null || record(value.approach)) &&
     record(value.commandResults) && record(value.blackWeights) &&
     ["running", "failed", "won"].includes(String(value.phase));
@@ -1506,7 +1507,8 @@ function send(action: Action) {
   action = { ...action, queued: action.queued ?? commandUI.queuedInput() };
   tickClock();
   const id = crypto.randomUUID();
-  if (action.type === "choose-opening" || action.type === "buy-event-box" || action.type === "exchange-hero" ||
+  if (action.type === "buy-special" && action.shop === "score" ||
+      action.type === "choose-opening" || action.type === "buy-event-box" || action.type === "exchange-hero" ||
       action.type === "use-item" && run.inventory?.some(item => item.id === action.itemId && eventBoxes.has(item.itemId))) {
     pendingTransaction = { id, action, dueUs: run.clock.targetUs + 1 };
     if (simulation && !simulation.held) holdSimulation(id);
@@ -1526,7 +1528,10 @@ function addButton(parent: HTMLElement, label: string, action: () => void, disab
   button.textContent = label;
   button.disabled = disabled;
   button.addEventListener("click", action);
-  if (iconId) prependOriginalIcon(button, iconId);
+  if (iconId) {
+    button.dataset.icon = iconId;
+    prependOriginalIcon(button, iconId);
+  }
   parent.append(button);
   return button;
 }
@@ -1734,7 +1739,7 @@ function showControls() {
     for (const id of choiceRewards.owned[kind]) select.add(new Option(kind === "SR" ? cardName(id) : items.get(id)!.name,id));
     row.append(select);
     addButton(row,run?.ownedChoiceClaims?.includes(kind) ? "已兑换" : label,()=>send({type:"claim-owned-choice",kind,resultId:select.value}),
-      locked || !!run?.workerHidden || run?.battleStage!=="main" || !!run?.ownedChoiceClaims?.includes(kind) || (run?.wave??0)<(kind==="divine"?11:kind==="artifact"?6:0));
+      locked || !!run?.workerHidden || run?.battleStage!=="main" || !!run?.ownedChoiceClaims?.includes(kind) || (run?.wave??0)<(kind==="divine"?11:kind==="artifact"?6:0)).dataset.choice = kind;
     owned.append(row);
   }
   const roulette=run?.roulette;
@@ -1759,7 +1764,7 @@ function showControls() {
   const killTokens=2*(run?.kills??0)-(run?.spentKills??0);
   const killStatus=document.createElement("p");killStatus.textContent=`可用杀敌数 ${killTokens}`;killStock.append(killStatus);
   const killLabels:Record<string,string>={i362:"2000金币",i363:"一级宝箱与钥匙",i364:"5000金币",i365:"二级宝箱与钥匙",i366:"三级宝箱与钥匙",i367:"四级宝箱与钥匙",i368:"随机完美妖刀",i753:"永恒闪电",i754:"力量宝石",i755:"敏捷宝石",i756:"智慧宝石",i757:"湮灭之眼",i758:"净魂之魄"};
-  for (const [offer,price] of Object.entries(activities.killPrices)) addButton(killStock,`${killLabels[offer]} · ${price}杀敌`,()=>send({type:"buy-kill-reward",offer}),locked || !!run?.workerHidden || (run?.wave??0)<1 || killTokens<price);
+  for (const [offer,price] of Object.entries(activities.killPrices)) addButton(killStock,`${killLabels[offer]} · ${price}杀敌`,()=>send({type:"buy-kill-reward",offer}),locked || !!run?.workerHidden || (run?.wave??0)<1 || killTokens<price,offer);
   const talent = run?.talent;
   const forging=el("forging-stock");forging.replaceChildren();
   const forgePrice=30000+5000*(run?.forgingPurchases??0);
@@ -1801,7 +1806,7 @@ function showControls() {
   draws.replaceChildren();
   for (const draw of Object.keys(drawNames) as Array<keyof typeof drawNames>) {
     const definition = configuration.cardRolls[draw];
-    const button = addButton(draws, `${drawNames[draw]} · ${definition.gold} 金`, () => send({ type: "draw", draw }));
+    const button = addButton(draws, `${drawNames[draw]} · ${definition.gold} 金`, () => send({ type: "draw", draw }), locked, draw);
     button.title = definition.ranges.map(([min, max, rarity]) => `${rarity} ${Number(max) - Number(min) + 1}%`).join(" · ");
   }
 
@@ -2966,7 +2971,10 @@ function frame() {
     const timer = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
     const result = run.phase === "failed" ? " · 容怪超限" : run.result?.reason === "boss-killed" ? " · 已击杀肉山" :
       run.phase === "won" ? " · 超时结算" : recoveryStartedMs === undefined ? "" : " · 正在补算";
-    showText(el("resources"), `${run.gold} 金 · ${run.lumber} 木 · 人口 ${run.population}/${run.populationLimit} · 积分 ${spendableScore(run)}${run.killScore ? `（结算 +${run.killScore}）` : ""}`);
+    showText(el("gold-count"), `${run.gold} 金`);
+    showText(el("wood-count"), `${run.lumber} 木`);
+    showText(el("population-count"), `人口 ${run.population}/${run.populationLimit}`);
+    showText(el("score-count"), `积分 ${spendableScore(run)}${run.killScore ? `（结算 +${run.killScore}）` : ""}`);
     el("wave").title = run.rulesMode === "team-one" ? `${gameModes[run.mode?.mode ?? "normal"]} · 团队模式 · 1 名玩家 · 容怪上限 70` : `${gameModes[run.mode?.mode ?? "normal"]} · 个人模式 · 容怪上限 100`;
     showText(el("event-balance"), `${run.activityScore ?? 0} 活动积分 · ${run.fragments ?? 0} 碎片`);
     showText(el("wave"), run.wave === 0

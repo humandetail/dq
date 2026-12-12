@@ -46,16 +46,26 @@ async function until(expression) {
   }
   throw new Error('timeout ' + expression, {cause: failure});
 }
+async function openShopCatalog() {
+  await evaluate('document.querySelector(".command-tools button").click()');
+  await until('document.querySelector("[data-command=商品图鉴]") !== null');
+  await evaluate('document.querySelector("[data-command=商品图鉴]").click()');
+}
 async function key(key,code,modifiers=0){await cmd('Input.dispatchKeyEvent',{type:'keyDown',key,code,modifiers});await cmd('Input.dispatchKeyEvent',{type:'keyUp',key,code,modifiers});}
 async function assertClearBattlefield() {
   const { covering, height, canPointAtCenter, centerElement } = await evaluate(`(() => {
     const field = document.querySelector('#field'), bounds = field.getBoundingClientRect();
     const controls = document.querySelectorAll('.command-tools button, .hero-shortcuts button, .battlefield-tools button, .placement-bar, .command-status, .touch-actions, .command-dock');
+    // Desktop HUD controls occupy the top, left and bottom edges. Keep the
+    // central play area clear and the dock entirely outside the canvas.
+    const desktop = matchMedia('(min-width: 901px) and (pointer: fine)').matches;
+    const playArea = {left: bounds.left + 72, right: bounds.right, top: bounds.top + 54, bottom: bounds.bottom - 70};
     const covering = [...controls].filter(control => {
+      const area = desktop && !control.matches('.command-dock') ? playArea : bounds;
       const rect = control.getBoundingClientRect();
       return rect.width > 0 && rect.height > 0 &&
-        Math.min(rect.right, bounds.right) - Math.max(rect.left, bounds.left) > 1 &&
-        Math.min(rect.bottom, bounds.bottom) - Math.max(rect.top, bounds.top) > 1;
+        Math.min(rect.right, area.right) - Math.max(rect.left, area.left) > 1 &&
+        Math.min(rect.bottom, area.bottom) - Math.max(rect.top, area.top) > 1;
     }).map(control => control.className || control.textContent.trim());
     return { covering, height: bounds.height, centerElement: document.elementFromPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2)?.outerHTML.slice(0,300),
       canPointAtCenter: document.elementFromPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2) === field };
@@ -204,7 +214,8 @@ async function auditButtonLabels() {
       await click('.touch-tools button:nth-child(2)');
     }
     for (const [index, name] of ['商店', '合成', '图鉴', '对局'].entries()) {
-      await click(`.command-tools button:nth-child(${index + 1})`);
+      if (index === 0) await openShopCatalog();
+      else await click(`.command-tools button:nth-child(${index + 1})`);
       await evaluate('document.querySelectorAll(".command-content details").forEach(detail => { detail.open = true; })');
       await scan(viewport, name);
     }
@@ -221,9 +232,30 @@ async function auditButtonLabels() {
   console.log(`Checked ${checked} labels and ${iconsChecked} icons across 11 viewports`);
   assert.deepEqual([...issues.values()], [], 'Button labels are clipped or exceed their available width');
 }
+async function project(x,z,y=0) {
+  return evaluate(`(() => {
+    const field = document.querySelector('#field');
+    const m = field.dataset.cameraProjection.split(',').map(Number);
+    const rect = field.getBoundingClientRect();
+    const x = ${x}/100, y = ${y}, z = ${z}/100;
+    const w = m[3]*x+m[7]*y+m[11]*z+m[15];
+    return {x:rect.left+(1+(m[0]*x+m[4]*y+m[8]*z+m[12])/w)*rect.width/2,
+      y:rect.top+(1-(m[1]*x+m[5]*y+m[9]*z+m[13])/w)*rect.height/2};
+  })()`);
+}
+async function groundPosition(id) {
+  // The nameplate is hidden until hover. Aim at the rendered item itself.
+  await until('document.querySelector("#field").dataset.groundItemModels.split(",").includes("' + id + '")');
+  const point = await evaluate(`(async () => {
+    const { ${saveFactory}: buildStore } = await import('/src/game/m2/save.ts');
+    const {run} = await buildStore(()=>true,()=>true).read();
+    return run.inventory.find(item => item.id === ${id}).point;
+  })()`);
+  return project(point.x, point.y, 0.18);
+}
 async function checkSword() {
   const press = async (selector, button = 'left') => {
-    const point = await evaluate(`(() => {
+    const point = typeof selector === 'object' ? selector : await evaluate(`(() => {
       const rect = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();
       return {x: rect.left + rect.width / 2, y: rect.top + rect.height / 2};
     })()`);
@@ -275,7 +307,7 @@ async function checkSword() {
   await checkpoint('sword?.slot === null');
   await until(`document.querySelector('[data-ground-id="910"]')?.textContent.includes('破损的妖刀村正')`);
   await capture('sword-drop.png');
-  await press('[data-ground-id="910"]', mobile ? 'left' : 'right');
+  await press(await groundPosition(910), mobile ? 'left' : 'right');
   await checkpoint('sword?.slot !== null && sword.towerId === undefined');
   await press('#pause');
   await until('document.querySelector("#pause").textContent === "继续"');
@@ -320,17 +352,7 @@ async function checkMobile() {
     await touch('touchStart', typeof target === 'string' ? await center(target) : target);
     await touch('touchEnd');
   }
-  async function project(x,z,y=0) {
-    return evaluate(`(() => {
-      const field = document.querySelector('#field');
-      const m = field.dataset.cameraProjection.split(',').map(Number);
-      const rect = field.getBoundingClientRect();
-      const x = ${x}/100, y = ${y}, z = ${z}/100;
-      const w = m[3]*x+m[7]*y+m[11]*z+m[15];
-      return {x:rect.left+(1+(m[0]*x+m[4]*y+m[8]*z+m[12])/w)*rect.width/2,
-        y:rect.top+(1-(m[1]*x+m[5]*y+m[9]*z+m[13])/w)*rect.height/2};
-    })()`);
-  }
+
   const paused = q('#pause')+'.textContent === "继续"';
   const feedback = q('#feedback')+'.textContent';
   async function checkpoint(expression) {
@@ -411,11 +433,7 @@ async function checkMobile() {
   await checkpoint('run.structures.length === 2');
   await tap('#pause');
   await until(paused);
-  const dropped = await evaluate(`(() => {
-    const rect = document.querySelector('[data-ground-id="903"]').getBoundingClientRect();
-    return {x:rect.left + rect.width / 2, y:rect.top + rect.height / 2};
-  })()`);
-  await tap(dropped);
+  await tap(await groundPosition(903));
   await until(feedback+'.includes("排队")');
   await tap('#pause');
   await checkpoint('run.inventory.some(item => item.id === 903 && item.slot !== null)');
@@ -433,7 +451,7 @@ async function checkMobile() {
   await tap('[data-skill=A068]');
   await tap('.mobile-item-dialog .item-dialog-actions button:first-child');
   await until(feedback+'.includes("排队")');
-  await tap('.twelve-slots button:nth-child(5)');
+  await tap('.twelve-slots [data-command=攻击]');
   await until(q('.touch-actions p')+'.textContent.includes("攻击")');
   await assertClearBattlefield();
   await capture('aiming.png');
@@ -475,6 +493,8 @@ async function checkMobile() {
   await tap('[data-receiver-id="-1"]');
   await until(feedback+'.includes("排队")');
   await tap('.command-tools button:first-child');
+  await until(q('[data-command=商品图鉴]')+' !== null');
+  await tap('[data-command=商品图鉴]');
   await tap('.live-shop input');
   await cmd('Input.insertText',{text:'不存在的商品'});
   await until(q('.live-goods')+'.textContent === "没有匹配的商品" && '+q('.goods-detail')+'.hidden');
@@ -520,7 +540,8 @@ async function checkMobile() {
     return (await createSaveStore(()=>true,()=>true).read()).run.worker;
   })()`);
   await tap('.hero-shortcuts button:first-child');
-  await tap(await project(-512, 256));
+  // The old destination now hits the weapon shop sign. Tap open ground.
+  await tap(await project(-720, -650));
   await until(feedback+'.includes("排队")');
   await tap('#pause');
   await checkpoint(`Math.hypot(run.worker.x - ${workerBeforeMove.x}, run.worker.y - ${workerBeforeMove.y}) > 32`);
@@ -636,10 +657,10 @@ await evaluate('document.querySelector("#pause").click()');
 await until('document.querySelector("#pause").textContent === "暂停" && document.querySelector("#feedback").textContent === "操作已执行。" && !document.querySelector("[data-skill=A068]").classList.contains("auto")');
 await evaluate('document.querySelector("#pause").click()');
 await until('document.querySelector("#pause").textContent === "继续" && !document.querySelector("[data-skill=A068]").classList.contains("auto")');
-await evaluate('document.querySelectorAll(".twelve-slots button")[3].click()');
+await evaluate('document.querySelector(".twelve-slots [data-command=学习技能]").click()');
 await until('document.querySelector(".twelve-slots").textContent.includes("返回")');
 await evaluate('document.querySelector("[data-skill=A067]").click()');await evaluate('document.querySelector("#pause").click()');await until('document.querySelector("[data-skill=A067]").textContent.includes("4")');await evaluate('document.querySelector("#pause").click()');
-await evaluate('document.querySelector(".command-tools button").click()');
+await openShopCatalog();
 assert.equal(await evaluate('document.querySelector(".command-backdrop").hidden'),false);
 await evaluate('document.querySelector(".live-shop input").value="欢欣之刃";document.querySelector(".live-shop input").dispatchEvent(new Event("input"));document.querySelector(".live-goods article").click()');
 const expectedItemIcons = await evaluate(`(async()=>{
@@ -717,13 +738,14 @@ await cmd('Input.dispatchMouseEvent',{type:'mouseReleased',x:680,y:180,button:'l
 await until('Number(document.querySelector("#field").dataset.cameraPitch) < 30 && document.querySelector("#field").dataset.cameraYaw !== "180"');
 assert.equal(await evaluate('document.querySelector("#field").dataset.attackRange'), '750');
 await evaluate('document.querySelector("#reset-view").click()');
-await evaluate('document.querySelectorAll(".twelve-slots button")[4].click()');await cmd('Input.dispatchMouseEvent',{type:'mousePressed',x:500,y:130,button:'left',clickCount:1});await cmd('Input.dispatchMouseEvent',{type:'mouseReleased',x:500,y:130,button:'left',clickCount:1});assert.match(await evaluate('document.querySelector("#feedback").textContent'),/请选择/);await key('Escape','Escape');
+await evaluate('document.querySelector(".twelve-slots [data-command=攻击]").click()');await cmd('Input.dispatchMouseEvent',{type:'mousePressed',x:500,y:130,button:'left',clickCount:1});await cmd('Input.dispatchMouseEvent',{type:'mouseReleased',x:500,y:130,button:'left',clickCount:1});assert.match(await evaluate('document.querySelector("#feedback").textContent'),/请选择/);await key('Escape','Escape');
 await capture('battle.png');
 await evaluate('document.querySelector("#view-top").click()');
 await until('document.querySelector("#field").dataset.cameraPitch === "90"');
 await capture('terrain-overhead.png');
 await evaluate('document.querySelector("#reset-view").click()');
-await evaluate('document.querySelector(".command-tools button").click();document.querySelector(".live-shop input").value="";document.querySelector(".live-shop input").dispatchEvent(new Event("input"))');await capture('shop.png');await key('Escape','Escape');
+await openShopCatalog();
+await evaluate('document.querySelector(".live-shop input").value="";document.querySelector(".live-shop input").dispatchEvent(new Event("input"))');await capture('shop.png');await key('Escape','Escape');
 await until(`(async () => {
   const { ${saveFactory}: createSaveStore }=await import('/src/game/m2/save.ts');
   const checkpoint=await createSaveStore(()=>true,()=>true).read();

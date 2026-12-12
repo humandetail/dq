@@ -1,3 +1,4 @@
+import { directSaleShops } from "./shops.ts";
 import progression from "../../../docs/rules/hero-progression.json" with { type: "json" };
 import summon from "../../../docs/rules/summon-and-delivery.json" with { type: "json" };
 import economy from "../../../docs/rules/economy-data.json" with { type: "json" };
@@ -268,9 +269,9 @@ export const waveRewards = [
   { shown: 35, claimable: 45, itemId: "i278" },
 ];
 
-export const ordinaryGoods = new Map(runtimeItems.flatMap(item => {
-  const shop = item.sourceAcquisitionText.split("、")[0];
-  if (!/^(饰品店|武器铺|制作书|成品商店|杂货铺|祈祷神庙)/.test(shop)) return [];
+export const shopGoods = new Map(runtimeItems.flatMap(item => {
+  const shop = directSaleShops.get(item.id) ?? item.sourceAcquisitionText.split("、")[0];
+  if (!directSaleShops.has(item.id) && !/^(饰品店|武器铺|制作书|成品商店|杂货铺|祈祷神庙)/.test(shop)) return [];
   const fields = itemFields.get(item.id)!;
   if (!fields.stockMax || (!fields.stockRegen && !lumberVouchers.has(item.id)) || (item.objectGold === null && item.objectLumber === null)) return [];
   return [[item.id, {
@@ -278,3 +279,6 @@ export const ordinaryGoods = new Map(runtimeItems.flatMap(item => {
     stock: fields.stockMax, replenishSeconds: fields.stockRegen ?? 0,
   }] as const];
 }));
+
+// The legacy catalog excludes goods specific to the map vendors.
+export const ordinaryGoods = new Map([...shopGoods].filter(([id]) => !directSaleShops.has(id)));

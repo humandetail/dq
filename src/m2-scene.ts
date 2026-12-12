@@ -1,3 +1,4 @@
+import { shops, shopUnlockWave, shopVisible } from "./game/m2/shops.ts";
 import { mapObjects } from "./game/v17/catalog.ts";
 import { appearanceChoice, appearanceSlots } from "./game/m2/appearance.ts";
 import * as THREE from "three";
@@ -131,7 +132,7 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
   canvas.addEventListener("webglcontextrestored", onContextRestored);
   async function preloadMatch(state: Match) {
     const unitIds = new Set([
-      "w031",
+      ...shops.filter(shop => shopVisible(shop, state)).map(shop => shop.id),
       appearanceChoice("worker", state.appearance?.worker)?.unitId ?? "w001",
       appearanceChoice("circle", state.appearance?.circle)?.unitId ?? "w000",
       state.appearance?.wings,
@@ -999,9 +1000,13 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
       visual?.model(camera,toWorld(flag.x),toWorld(flag.y),Math.PI/2,elapsed,"Stand",visual.size,visual.lift,undefined,false,
         {instanceId:`lantern:${flag.id}`,timeMs:elapsed,sequence:flag.lit?1:0});
     }
-    if (!state.workerHidden) {
-      const lumberMill = modelFor("w031", "lumber-mill");
-      lumberMill?.model(camera, toWorld(-4350), toWorld(-1020), Math.PI * 1.5, elapsed, "Stand", lumberMill.size);
+    for (const shop of shops) {
+      if (!shopVisible(shop, state)) continue;
+      const visual = modelFor(shop.id, "shop");
+      if (!visual) continue;
+      const locked = shopUnlockWave(shop.id, state) !== undefined;
+      visual.model(camera, toWorld(shop.x), toWorld(shop.y), Math.PI / 2, elapsed, "Stand", visual.size,
+        visual.lift, undefined, locked, { instanceId: shop.id, timeMs: elapsed, opacity: locked ? .45 : 1 });
     }
     const workerId = appearanceChoice("worker", state.appearance?.worker)?.unitId ?? "w001";
     modelScope = "worker";
@@ -1866,8 +1871,8 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
       if (canvas.dataset.attackRange !== value) canvas.dataset.attackRange = value;
     },
     focusAt(point: Point) { focus.set(toWorld(point.x), 0, toWorld(point.y)); project(); },
-    screenAt(point: Point) {
-      projectedPoint.set(toWorld(point.x), 1, toWorld(point.y)).applyMatrix4(screenProjection);
+    screenAt(point: Point, height = 1) {
+      projectedPoint.set(toWorld(point.x), height, toWorld(point.y)).applyMatrix4(screenProjection);
       return { x: (projectedPoint.x + 1) * size.x / 2, y: (1 - projectedPoint.y) * size.y / 2 };
     }
   });

@@ -1,3 +1,5 @@
+import { shops, shopUnlockWave, shopVisible, type Shop } from './game/m2/shops.ts';
+import { marketCommands, panelCommands, pawnCommands, type MarketCommand } from './m2-market.ts';
 import { masteryHeroes, masteryProgress, eliteRewards } from "./game/m2/progression.ts";
 import { isDivineBook } from "./game/m2/divine.ts";
 import choiceRewards from "./game/v17/choice-rewards.json" with { type: "json" };
@@ -84,6 +86,9 @@ export function createCommandUI(options: {
     let skinMenuOwner: number | undefined;
     let workerMenu: 'build' | 'cards' | undefined;
     let cardPage = 0;
+    let market: Shop | '商店' | '抽卡' | '天赋' | '奖励' | undefined;
+    let marketPage = 0;
+    let selling = false;
     let target: Target | undefined;
     let targetIds: Set<number> | undefined;
     let targetIdsAt = -Infinity;
@@ -139,6 +144,25 @@ export function createCommandUI(options: {
         return false;
     };
     document.body.classList.add('command-ui');
+    const clickSound = new Audio(new URL('./assets/original-map/audio/mouseclick1.wav', import.meta.url).href);
+    const selectSound = new Audio(new URL('./assets/original-map/audio/subgroupselectionchange1.wav', import.meta.url).href);
+    const soundControl = button('关闭操作音效', () => {
+        const muted = !clickSound.muted;
+        clickSound.muted = selectSound.muted = muted;
+        soundControl.textContent = muted ? '开启操作音效' : '关闭操作音效';
+        soundControl.setAttribute('aria-pressed', String(!muted));
+    });
+    soundControl.setAttribute('aria-pressed', 'true');
+    get('battle-music').after(soundControl);
+    document.addEventListener('click', event => {
+        if (!event.isTrusted || clickSound.muted || !(event.target instanceof Element)) return;
+        const node = event.target.closest('button, #field');
+        if (!node) return;
+        const audio = node.matches('#field, .shop-sign, .hero-shortcuts button') ? selectSound : clickSound;
+        audio.volume = .32;
+        audio.currentTime = 0;
+        void audio.play().catch(() => { /* Browser audio permission is optional. */ });
+    }, true);
     const header = document.querySelector('header')!;
     header.querySelector('h1')!.textContent = 'TD3';
     header.querySelector('p')!.remove();
@@ -154,6 +178,10 @@ export function createCommandUI(options: {
         return entry;
     };
     tools.append(...managementTabs.map(managementButton));
+    tools.querySelector('button')!.onclick = () => {
+        if (options.match()?.workerHidden) open('商店');
+        else visit('商店');
+    };
     const vitalsButton = button('血蓝条', () => {
         const hidden = document.body.classList.toggle('hide-vitals');
         vitalsButton.setAttribute('aria-pressed', String(!hidden));
@@ -194,6 +222,14 @@ export function createCommandUI(options: {
     const overlay = document.createElement('div');
     overlay.className = 'unit-overlay';
     battlefield.append(overlay);
+    const shopSigns = shops.map(shop => {
+        const sign = button(shop.name, () => visit(shop));
+        sign.className = 'shop-sign';
+        sign.dataset.shop = shop.id;
+        sign.hidden = true;
+        battlefield.append(sign);
+        return { shop, sign };
+    });
     const shortcuts = document.createElement('div');
     shortcuts.className = 'hero-shortcuts';
     toolbar.append(shortcuts, cameraTools, tools);
@@ -201,6 +237,11 @@ export function createCommandUI(options: {
     dock.className = 'command-dock';
     const portrait = document.createElement('div');
     portrait.className = 'unit-portrait';
+    const vitals = document.createElement('div');
+    vitals.className = 'portrait-vitals';
+    const health = document.createElement('span');
+    const mana = document.createElement('span');
+    vitals.append(health, mana);
     const portraitView = createM2Portrait(portrait, asset => options.scene()?.modelSource(asset));
     const unitBuffs = document.createElement('div');
     unitBuffs.className = 'unit-buffs';
@@ -218,7 +259,18 @@ export function createCommandUI(options: {
     minimap.width = 192; minimap.height = 192;
     minimap.tabIndex = 0;
     minimap.setAttribute('aria-label', '小地图：点击定位，右键下令');
-    dock.querySelector('.dock-body')!.prepend(minimap);
+    const mapTools = document.createElement('div');
+    mapTools.className = 'minimap-tools';
+    for (const [control, icon, label] of [
+        ['zoom-in', 'zoom-in', '拉近镜头'], ['zoom-out', 'zoom-out', '拉远镜头'],
+        ['view-top', 'overhead', '俯视'], ['view-oblique', 'oblique', '斜俯视'],
+        ['reset-view', 'recenter', '复位视角'],
+    ] as const) {
+        const node = button(label, () => get(control).click());
+        setCommandIcon(node, icon, label);
+        mapTools.append(node);
+    }
+    dock.querySelector('.dock-body')!.prepend(minimap, mapTools, vitals);
     const minimapPoint = (event: MouseEvent): Point => {
         const rect = minimap.getBoundingClientRect();
         return { x: map.bounds.minX + Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)) * (map.bounds.maxX - map.bounds.minX),
@@ -269,6 +321,11 @@ export function createCommandUI(options: {
         ctx.fillStyle = '#14251a'; ctx.fillRect(0, 0, 192, 192);
         const terrain = options.scene()?.minimapTerrain();
         if (terrain) ctx.drawImage(terrain, 0, 0, 192, 192);
+        for (const shop of shops) {
+            if (!shopVisible(shop, state)) continue;
+            ctx.fillStyle = market === shop ? '#fff' : '#ffca59';
+            ctx.fillRect(x(shop.x) - 1, y(shop.y) - 1, 3, 3);
+        }
         for (const object of objects(state)) {
             ctx.fillStyle = object.kind === 'enemy' ? '#f06e53' : object.kind === 'ally' ? selection.includes(object.id) ? '#fff1aa' : '#8bce74' : '#e9bb54';
             ctx.fillRect(x(object.point.x) - 2, y(object.point.y) - 2, 4, 4);
@@ -786,6 +843,7 @@ export function createCommandUI(options: {
             section.classList.toggle('outside-tab', workerPanel ? section !== workerPanel : sectionTab.get(section) !== name);
         aside.hidden = name === '图鉴' || name === '合成';
         tabs.querySelectorAll('button').forEach(node => node.classList.toggle('active', node.textContent === name));
+        if (market) visit(undefined);
         if (workerPanel || name === '对局' || name === '商店') options.refreshManagement();
         if (name === '商店' || name === openingPanel) {
             window.append(get('feedback'));
@@ -892,7 +950,27 @@ export function createCommandUI(options: {
         close(); };
     canvas.tabIndex = 0;
     const unit = (id = current) => [...(options.match()?.structures ?? []), ...(options.match()?.summons ?? [])].find(tower => tower.id === id);
+    function visit(destination: typeof market, focus = false) {
+        market = destination;
+        marketPage = 0;
+        selling = false;
+        lastRender = '';
+        if (!destination) return;
+        if (target || options.placing()) options.cancel();
+        target = undefined;
+        carrying = undefined;
+        skinMenuOwner = undefined;
+        learning = false;
+        workerMenu = undefined;
+        setTouchMode(undefined);
+        if (dockBody.hidden) collapseDock.click();
+        showInventory(false);
+        if (focus && typeof destination === 'object') options.scene()?.focusAt(destination);
+        if (destination === '商店') options.scene()?.focusAt({ x: 0, y: 0 });
+        canvas.focus();
+    }
     function select(id: number, additive = false) {
+        market = undefined;
         recycleConfirmation = undefined;
         setTouchMode(undefined);
         if (carrying !== undefined) {
@@ -938,6 +1016,11 @@ export function createCommandUI(options: {
             options.cancel();
             canvas.focus();
             announce('已取消操作');
+            return;
+        }
+        if (market) {
+            if (selling) selling = false;
+            else visit(undefined);
             return;
         }
         if (workerMenu) {
@@ -1111,6 +1194,17 @@ export function createCommandUI(options: {
         statusAt = performance.now();
         const tower = unit();
         const enemy = state.enemies.find(entry => entry.id === enemyId);
+        const life = enemy?.hp ?? tower?.life?.hp;
+        const lifeMax = enemy?.maxHp ?? tower?.life?.maximum;
+        const energy = enemy?.mana ?? tower?.mana;
+        const energyMax = enemy?.manaMax ?? tower?.manaMaximum;
+        for (const [bar, value, max] of [[health, life, lifeMax], [mana, energy, energyMax]] as const) {
+            bar.hidden = value === undefined || !max;
+            if (value !== undefined && max) {
+                bar.textContent = `${Math.ceil(value)} / ${Math.ceil(max)}`;
+                bar.style.setProperty('--fill', Math.min(100, value / max * 100) + '%');
+            }
+        }
         const owner = `${current}/${enemyId}`;
         if (owner !== buffOwner) { buffOwner = owner; inspectedBuff = undefined; }
         // Native buff art and labels come from units_commonabilitystrings.txt.
@@ -1344,7 +1438,11 @@ export function createCommandUI(options: {
         const providers = chain ? state.structures.filter(provider =>
             chain.levels.some(level => level.id === provider.templateId) && (provider.life?.hp ?? 1) > 0) : [];
         if (skinMenuOwner !== current) skinMenuOwner = undefined;
-        const signature = JSON.stringify([state.matchId, state.abyss?.phase, state.appearance?.worker, selection, current, enemyId, learning, skinMenuOwner, workerMenu, cardPage, tower?.hero,
+        const signature = JSON.stringify([state.matchId, state.abyss?.phase, state.appearance?.worker, selection, current, enemyId, learning, skinMenuOwner, workerMenu, cardPage,
+            typeof market === 'object' ? market.id : market, marketPage, selling,
+            market && [state.gold, state.lumber, state.wave, state.cards, state.shopRestock, state.mallHeroClaims, state.scoreShopClaimed, state.spentScore,
+                state.mysteryStock, state.challengeStock, state.ownedChoiceClaims, state.talent, state.forgingTokens],
+            tower?.hero,
             tower?.qualification, breakthroughReady, providers.map(provider => [provider.templateId, provider.pending]),
             modal === '突破条件' ? [state.cards, state.qualificationShopOpen] : null,
             tower?.templateId, tower?.autoModes, tower?.flameArrows, tower?.morphShift?.attribute, equipped,
@@ -1399,6 +1497,10 @@ export function createCommandUI(options: {
         else if (tower) {
             const attributes = tower.hero ? combatAttributes(state, tower) : undefined;
             stats.textContent = `${tower.hero ? `等级 ${tower.hero.level} · 经验 ${tower.hero.xp} · 技能点 ${tower.hero.points}\n` : ''}${attributes ? `力量 ${Math.floor(attributes.STR)}　敏捷 ${Math.floor(attributes.AGI)}　智力 ${Math.floor(attributes.INT)}\n` : ''}射程 ${range}${tower.life ? ` · 生命 ${Math.ceil(tower.life.hp)}/${Math.ceil(tower.life.maximum)}` : ''}`;
+        }
+        else if (current === -1) {
+            const cards = state.cards.filter(card => card.slot !== null);
+            stats.textContent = cards.map(card => cardTemplates.get(card.card)!.name).join(' · ');
         }
         else if (current === circleId) {
             const sword = equipped?.filter(item => isBrokenSword(item.itemId)).sort((a, b) => a.slot! - b.slot!)[0];
@@ -1482,7 +1584,7 @@ export function createCommandUI(options: {
                 route.textContent = `升级路线：${chain.levels.map(level => level.name).join(' → ')}`;
                 const materials = state.cards.filter(card => card.slot !== null && summonCards.get(card.card)?.itemFields.Level === 12).length;
                 const exchange = document.createElement('p');
-                exchange.textContent = `资格兑换${state.qualificationShopOpen ? '已开放' : '于第 20 波开放'}，消耗 5 张背包 R 卡（当前 ${materials}/5）。兑换对应塔卡后，建造并升级至 ${target}。`;
+                exchange.textContent = `资格兑换${state.qualificationShopOpen ? '已开放' : '于第 15 波开放'}，消耗 5 张背包 R 卡（当前 ${materials}/5）。兑换对应塔卡后，建造并升级至 ${target}。`;
                 const go = button('前往资格兑换', () => {
                     (get('qualification') as HTMLSelectElement).value = chain.id;
                     open('对局');
@@ -1661,7 +1763,64 @@ export function createCommandUI(options: {
             grid.append(node);
             return node;
         };
-        if (tower && baseHero && choosingSkin) {
+        dock.dataset.vendor = typeof market === 'object' ? market.id : '';
+        const commandTitle = dock.querySelector('.unit-commands h3')!;
+        commandTitle.textContent = '指令';
+        dock.classList.toggle('shopping', !!market);
+        if (market) {
+            const buyer = current === circleId ? circleId : tower?.id;
+            const vendor = typeof market === 'object' ? market : undefined;
+            const name = vendor?.name ?? String(market);
+            const stock: MarketCommand[] = [];
+            const pawn = vendor ? pawnCommands(vendor, state, buyer, sendCommand) : [];
+            if (market === '商店') {
+                for (const shop of shops) {
+                    if (!shopVisible(shop, state)) continue;
+                    stock.push({ label: shop.name, icon: shop.pages[0][0], run: () => visit(shop, true) });
+                }
+                stock.unshift({ label: '商品图鉴', run: () => open('商店') });
+            } else {
+                options.refreshManagement();
+                if (vendor) stock.push(...(selling ? pawn : marketCommands(vendor, state, buyer, sendCommand)));
+                else if (market === '奖励') stock.push(...panelCommands('wave-rewards'), ...panelCommands('worker-benefits'));
+                else stock.push(...panelCommands(market === '天赋' ? 'talents' : 'draws'));
+            }
+            const canSell = pawn.length > 0 && !selling;
+            const pageSize = stock.length > 11 || canSell ? 10 : 11;
+            const pages = Math.max(1, Math.ceil(stock.length / pageSize));
+            marketPage = Math.min(marketPage, pages - 1);
+            const page = pages > 1 ? `  ${marketPage + 1}/${pages}` : '';
+            commandTitle.textContent = (selling ? '出售' : name) + page;
+            if (market === '天赋' && state.talent) stats.textContent = get('talents').querySelector('span')!.textContent;
+            if (vendor) {
+                const buyerName = buyer === circleId ? '能量圈' : tower ? title.textContent : '工人';
+                title.textContent = vendor.name + page;
+                stats.textContent = '购买单位：' + buyerName;
+                if (vendor.id === 'w106' || vendor.id === 'w107') stats.textContent = '赛季收藏预览 · 未连接原平台';
+                if (vendor.id === 'w120') stats.textContent = state.scoreShopClaimed ? '本局已购买' : '每局限购一件';
+                if (vendor.id === 'w030') stats.textContent = get('forging-stock').querySelector('p')!.textContent;
+                if (vendor.id === 'w101') stats.textContent = get('exchange-cost').textContent;
+                if (vendor.id === 'w028') stats.textContent = get('kill-reward-stock').querySelector('p')!.textContent;
+                if (vendor.id === 'w031') stats.textContent = get('lumber-mill').querySelector('span')?.textContent ?? '';
+                const wave = shopUnlockWave(vendor.id, state);
+                if (wave) stats.textContent = `第 ${wave} 波开放`;
+                detail.replaceChildren(title, stats);
+            }
+            for (const entry of stock.slice(marketPage * pageSize, (marketPage + 1) * pageSize)) {
+                const node = add(entry.label, entry.run, entry.disabled);
+                if (entry.icon) {
+                    painted(node, entry.icon);
+                    node.dataset.goods = entry.icon;
+                }
+                node.dataset.tooltip = [entry.label, entry.help].filter(Boolean).join('\n\n');
+                node.dataset.tooltipKey = 'market-' + commands.length;
+            }
+            if (pages > 1) add('下一页', () => { marketPage = (marketPage + 1) % pages; });
+            if (canSell && commands.length < 11) add('出售', () => { selling = true; marketPage = 0; });
+            if (!stock.length) add(market === '天赋' ? '已学习' : '暂无商品', () => {}, true);
+            setCommandIcon(add('返回', cancel), 'back', '返回指令');
+        }
+        else if (tower && baseHero && choosingSkin) {
             const choices = [{ choice: 'default', name: '默认皮肤', to: baseHero }, ...availableSkins];
             for (const skin of choices) {
                 const active = skin.to === tower.templateId;
@@ -1885,16 +2044,20 @@ export function createCommandUI(options: {
                     lastRender = '';
                 });
                 setCommandIcon(build, 'build');
-                add('塔卡', () => { workerMenu = 'cards'; cardPage = 0; lastRender = ''; });
-                add('抽卡', () => open('抽卡'));
-                add('天赋', () => open('工人天赋'));
+                const cards = add('塔卡', () => { workerMenu = 'cards'; cardPage = 0; lastRender = ''; });
+                painted(cards, state.cards.find(card => card.slot !== null)?.card ?? 'i001');
+                painted(add('抽卡', () => visit('抽卡')), 'i002');
+                painted(add('天赋', () => visit('天赋')), state.talent?.id ?? 'i127');
                 const move = add('移动', () => aim({ kind: 'point', label: '移动工人', action: point => ({ type: 'move-worker', point }) }));
                 setCommandIcon(move, 'move');
                 setCommandIcon(add('停止', stopSelection), 'stop');
                 add('驻守', () => { for (const unitId of orderSelection()) sendCommand({ type: 'unit-order', unitId, order: 'hold' }); });
                 add('巡逻', () => aim({ kind: 'point', label: '巡逻', action: point =>
                     orderSelection().filter(id => id === -1 || (unit(id)?.abyssMobile || unit(id)?.summon?.independent || unit(id)?.summon?.mobile)).map(unitId => ({ type: 'unit-order', unitId, order: 'patrol', point })) }));
-                add('能量圈', () => select(circleId));
+                painted(add('能量圈', () => select(circleId)), 'w000');
+                setCommandIcon(add('商店', () => visit('商店')), 'shop', '商店');
+                painted(add('奖励', () => visit('奖励')), 'i402');
+                painted(add('合成', () => open('合成')), 'i283');
             }
         }
         while (grid.children.length < 12) {
@@ -1902,7 +2065,7 @@ export function createCommandUI(options: {
             empty.className = 'empty-command';
             grid.append(empty);
         }
-        if (current === -1 && workerMenu) {
+        if (market || current === -1 && workerMenu) {
             const keys = 'qwerasdfzxc';
             const entries = grid.querySelectorAll<HTMLButtonElement>('button:not([data-command="返回"])');
             entries.forEach((node, index) => {
@@ -1994,10 +2157,11 @@ export function createCommandUI(options: {
                 else return object;
             }
         }
-        if (circleHit) return circleHit;
+        // A dropped item can sit directly behind the energy circle's label.
         const groundId = current === -1 && !target && carrying === undefined ? scene.groundItemAt(point) : undefined;
         if (groundId !== undefined) return candidates.find(object =>
             (object.kind === 'item' || object.kind === 'card') && object.id === groundId);
+        if (circleHit) return circleHit;
         for (const object of candidates) {
             if (object.kind !== 'ally' && object.kind !== 'enemy') continue;
             const bounds = markers.get(object.kind + object.id)?.getBoundingClientRect();
@@ -2064,6 +2228,16 @@ export function createCommandUI(options: {
         }
         if (options.placing())
             return;
+        if (!hit) {
+            const shop = shops.find(entry => shopVisible(entry, options.match()!) &&
+                Math.hypot(entry.x - point.x, entry.y - point.y) <= 134);
+            if (shop) {
+                event.stopImmediatePropagation();
+                visit(shop);
+                return;
+            }
+        }
+        if (market) visit(undefined);
         if (event.pointerType === 'touch' && options.writable() && selection.length > 0 &&
             (!hit || hit.kind === 'enemy' || current === -1 && (hit.kind === 'item' || hit.kind === 'card'))) {
             issueOrder(hit, point);
@@ -2086,7 +2260,7 @@ export function createCommandUI(options: {
             return;
         shiftHeld = event.shiftKey;
         subgroupOnly = event.ctrlKey;
-        if (target || carrying !== undefined || options.placing() || workerMenu || learning) {
+        if (target || carrying !== undefined || options.placing() || market || workerMenu || learning || skinMenuOwner !== undefined) {
             cancel();
             return;
         }
@@ -2272,6 +2446,7 @@ export function createCommandUI(options: {
                 current = -1;
                 enemyId = undefined;
                 target = undefined;
+                market = undefined;
                 workerMenu = undefined;
                 carrying = undefined;
                 itemResult = undefined;
@@ -2299,6 +2474,28 @@ export function createCommandUI(options: {
                 itemResult = undefined;
             }
             battleStats.hidden = !!target || options.placing();
+            if (typeof market === 'object' && !shopVisible(market, state)) visit(undefined);
+            const view = options.scene();
+            if (view) {
+                const bounds = canvas.getBoundingClientRect();
+                const labels: { x: number; y: number }[] = [];
+                for (const { shop, sign } of shopSigns) {
+                    const point = view.screenAt(shop, 2.15);
+                    sign.hidden = !shopVisible(shop, state) || point.x < 0 || point.x > bounds.width ||
+                        point.y < 0 || point.y > bounds.height || (market !== shop &&
+                        labels.some(other => Math.abs(other.x - point.x) < 62 && Math.abs(other.y - point.y) < 21));
+                    if (sign.hidden) continue;
+                    labels.push(point);
+                    sign.style.left = point.x + 'px';
+                    sign.style.top = point.y + 'px';
+                    sign.classList.toggle('selected', market === shop);
+                    const wave = shopUnlockWave(shop.id, state);
+                    const label = wave ? `${shop.name} · ${wave}波` : shop.name;
+                    if (sign.textContent !== label) sign.textContent = label;
+                    sign.style.pointerEvents = target || carrying !== undefined || options.placing() || touchMode ||
+                        canvas.dataset.orbit === 'true' ? 'none' : 'auto';
+                }
+            }
             drawMinimap(state);
             selection = selection.filter(id => id === -1 ? !state.workerHidden : id === circleId ? !state.workerHidden : unit(id) && !unit(id)!.abyssHidden);
             if (state.workerHidden && (current === -1 || current === circleId || unit()?.abyssHidden)) {
@@ -2419,7 +2616,8 @@ export function createCommandUI(options: {
             const scene = options.scene();
             if (!scene)
                 return;
-            scene.showAttackRange(tower, range);
+            if (typeof market === 'object') scene.showAttackRange(market, 145);
+            else scene.showAttackRange(tower, range);
             scene.showTargetPreview(target && !modal ? { ...targetPreview, eligibleIds: targetIds && [...targetIds],
                 targetId: hovered?.id, valid: !invalid } : undefined);
             const live = new Set<string>();

@@ -1,7 +1,7 @@
 import { mapObjects } from "../v17/catalog.ts";
 import { newProgression, masteryId, masteryProgress, masteryHeroes, masteryAttributes, extremeAttributeFragments, trainMastery, eliteBonuses, eliteRewards, type Progression, type EliteBonuses } from "./progression.ts";
 import { advanceEvents, cancelEvent, createEventQueue, scheduleEvent, secondsToMicroseconds as us, type EventQueue } from "../event-queue.ts";
-import { blackWeightPrice, cardTemplates, chestKeys, chestPools, configuration, directBuilds, firelordSkin, firelordSkillSlots, footprintTowers, itemChargeInheritance, itemChargeStacks, itemExclusions, itemFields, items, lumberVouchers, openingChoices, openingResources, ordinaryGoods, pawnGold, prayerBooks, qualificationChains, rarityPools, recipes, recycleRate, summonCards, towerLevels, towerRadius, waveRewards } from "./content.ts";
+import { blackWeightPrice, cardTemplates, chestKeys, chestPools, configuration, directBuilds, firelordSkin, firelordSkillSlots, footprintTowers, itemChargeInheritance, itemChargeStacks, itemExclusions, itemFields, items, lumberVouchers, openingChoices, openingResources, shopGoods, pawnGold, prayerBooks, qualificationChains, rarityPools, recipes, recycleRate, summonCards, towerLevels, towerRadius, waveRewards } from "./content.ts";
 import { buildAnchor, buildFootprint, contains, gridSize, map, mapVersion, overlaps, terrainAllowsConstruction, waypointRegions, type Disk, type Point } from "./map.ts";
 import { alchemistForms, dragonForms, lycanFormRanks } from "./content.ts";
 import { completeRouteSpan, effectiveMoveSpeed, enemyFacingVector, movementCandidates, movementRate, moveUnits, movementStepUs, movementSweep, planRouteSpan, routeSpanPoint, routeSpansOverlap, type Mobile, type RoutePlan, type RouteSpan } from "./movement.ts";
@@ -12,7 +12,7 @@ import { appearanceChoice, appearanceUnlocked, type Appearance, type AppearanceS
 import { creditSeason, emptySeasons, type Season, type Seasons } from "./seasons.ts";
 import { pointTowerSpell, pointTowerSpellRange, towerSpells } from "./tower-spells.ts";
 import { talentChoices, talentRules, promotionWaves } from "./talents.ts";
-import { challengeFamilyCount, challengeTemplates, drawMysteryStock, mysteryWaves } from "./shops.ts";
+import { challengeFamilyCount, challengeTemplates, drawMysteryStock, mysteryWaves, scoreShop, scoreShopCost } from "./shops.ts";
 import { blademasterCriticalChance, blademasterCriticalMultiplier, coupCriticalChance, coupCriticalMultiplier, criticalMultipliers, effectiveAttributes, equipmentAttackSpeed, flatAttack, killExperience, physicalDamage, unitBalance, unitTargetType, weaponPhaseDelay, weaponScheduleRate, weapons, welfareGold, wraithCriticalChance, wraithCriticalMultiplier, type Weapon, type WeaponPhase, type WeaponShot, type WeaponTiming } from "./combat.ts";
 import { divineDamageFactor, divineField, divineStars, divineForms, fixedDivineBooks, isDivineBook, type DivineForm } from "./divine.ts";
 import { unitMovementType } from "./combat.ts";
@@ -78,7 +78,7 @@ export type Action = (
   | { type: "buy-item"; itemId: string; towerId?: number }
   | { type: "sell-item"; itemId: number; shop: string }
   | { type: "buy-event-box"; offer: string }
-  | { type: "buy-special"; shop: "challenge" | "mystery"; itemId: string; towerId?: number }
+  | { type: "buy-special"; shop: "challenge" | "mystery" | "score" | "abyss"; itemId: string; towerId?: number }
   | { type: "reserve-challenge"; unitId: string }
   | { type: "overdraft" }
   | { type: "claim-wave"; slot: number }
@@ -1001,6 +1001,7 @@ export type Match = {
   startingScore?: number;
   spentScore?: number;
   scoreHeroClaimed?: true;
+  scoreShopClaimed?: true;
   mallHeroClaims?: string[];
   eventBoxReadyUs?: Record<string, number>;
   kills?: number;
@@ -1513,7 +1514,7 @@ function carriedItem(state: Match, id: number): Item | undefined {
     point: { ...state.worker }, hp: itemInitialLife };
 }
 
-const pawnShops = new Set([...ordinaryGoods.values()].map(good => good.shop));
+const pawnShops = new Set([...shopGoods.values()].map(good => good.shop));
 
 export function itemSaleQuote(state: Match, item: Item, shop: string) {
   if (state.phase !== "running" || !pawnShops.has(shop) || item.slot === null) return;
@@ -14054,7 +14055,27 @@ function fireWeapon(state: Match, towerId: number, targetId: number | undefined,
   }
 }
 
-function buySpecial(state: Match, shop: "challenge" | "mystery", itemId: string, towerId?: number): Result {
+function buySpecial(state: Match, shop: "challenge" | "mystery" | "score" | "abyss", itemId: string, towerId?: number): Result {
+  if (shop === "abyss" || shop === "score") {
+    const abyss = shop === "abyss";
+    if (state.workerHidden || (abyss ? state.battleStage !== "abyss" : state.wave < 35 || state.battleStage === "abyss"))
+      return { ok: false, reason: "closed" };
+    const offer = abyss
+      ? itemId === "i234" && { gold: Number(mapObjects.items.i234.goldcost), reward: "i236" }
+      : scoreShop.get(itemId);
+    if (!offer) return { ok: false, reason: "missing" };
+    if (!abyss && state.scoreShopClaimed) return { ok: false, reason: "stock" };
+    const buyer = itemOwner(state, towerId);
+    if (towerId !== undefined && (!buyer || buyer.pending)) return { ok: false, reason: "missing" };
+    if (state.gold < offer.gold || !abyss && spendableScore(state) < scoreShopCost) return { ok: false, reason: "resources" };
+    if (freeItemSlot(state, buyer) === null) return { ok: false, reason: "full" };
+    state.gold -= offer.gold;
+    if (!abyss) {
+      state.spentScore = (state.spentScore ?? 0) + scoreShopCost;
+      state.scoreShopClaimed = true;
+    }
+    return { ok: true, createdId: deliverItem(state, offer.reward, undefined, buyer) };
+  }
   if (!(shop === "challenge" ? state.challengeShopOpen : state.mysteryShopOpen)) return { ok: false, reason: "closed" };
   if (shop === "mystery" && itemId === "i399") {
     if (state.mysteryRefreshUsed! < mysteryRefreshLimit(state)) state.mysteryRefreshUsed!++;
@@ -14616,7 +14637,7 @@ function execute(state: Match, action: Action): Result {
     case "buy-book": {
       if (action.type === "draw" && !Object.hasOwn(configuration.cardRolls, action.draw)) return { ok: false, reason: "missing" };
       const id = action.type === "draw" ? action.draw : action.type === "buy-item" ? action.itemId : action.bookId;
-      const definition = ordinaryGoods.get(id);
+      const definition = shopGoods.get(id);
       if (!definition) return { ok: false, reason: "missing" };
       const buyerId = action.type === "buy-item" ? action.towerId : undefined;
       const buyer = itemOwner(state, buyerId);
