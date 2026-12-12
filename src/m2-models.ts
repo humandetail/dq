@@ -21,8 +21,12 @@ type ModelHistory = {
 };
 type Clip = "Stand" | "Walk" | "Attack" | "Death" | "Spell" | "Birth";
 type InstanceOptions = { instanceId: string | number; timeMs: number; frozen?: boolean; nativeOrigin?: boolean; matrix?: THREE.Matrix4; sequence?: number; lightingTimeMs?: number; opacity?: number; vertexColor?: readonly number[] };
+// ReplaceableTextures/TeamColor/TeamColor00.blp and TeamColor12–15.blp.
+export const playerColor: [number, number, number] = [1, 3 / 255, 3 / 255];
+export const neutralColor: [number, number, number] = [40 / 255, 40 / 255, 40 / 255];
+type ModelTint = "red" | "blue" | "stone" | "neutral" | "player";
 export type ModelDraw = ((camera: THREE.Camera, x: number, z: number, facing: number, elapsedMs: number,
-  clip?: Clip, size?: number, lift?: number, color?: "red" | "blue" | "stone", translucent?: boolean, instance?: InstanceOptions) => {
+  clip?: Clip, size?: number, lift?: number, color?: ModelTint, translucent?: boolean, instance?: InstanceOptions) => {
     frame: number; substitute: Clip | undefined; progress: number | undefined; bounds: mdx.Model["Info"]; matrix: THREE.Matrix4;
     particles: number; ribbons: number; globalFrames: number[]; visualTimeMs: number; children: number;
     attachmentPoint(name: string): THREE.Vector3 | undefined;
@@ -138,6 +142,7 @@ export async function loadM2Model(id: ModelId, gl: WebGL2RenderingContext | WebG
   const crimson: [number, number, number] = [.95, .08, .06];
   const blue: [number, number, number] = [.15, .3, .8];
   const stone: [number, number, number] = [96 / 255, 96 / 255, 96 / 255];
+  const colors = { red: crimson, blue, stone, neutral: neutralColor, player: playerColor };
   let tint = copper;
   renderer.setTeamColor(copper);
   for (const [name, image] of textures) renderer.setTextureImageData(name, [image]);
@@ -164,7 +169,7 @@ export async function loadM2Model(id: ModelId, gl: WebGL2RenderingContext | WebG
   const opaqueMaterials = model.Materials;
   let translucentMaterials: typeof model.Materials | undefined;
 
-  const draw = (camera: THREE.Camera, x: number, z: number, facing: number, elapsedMs: number, clip?: Clip, size = 1, lift = 0, color?: "red" | "blue" | "stone", translucent = false,
+  const draw = (camera: THREE.Camera, x: number, z: number, facing: number, elapsedMs: number, clip?: Clip, size = 1, lift = 0, color?: ModelTint, translucent = false,
     instance: InstanceOptions = { instanceId: "default", timeMs: elapsedMs }) => {
     const requested = clips.get(clip ?? entry.loop)!;
     let index = instance.sequence ?? (requested >= 0 ? requested : clip === "Spell" && spellSlam >= 0 ? spellSlam : clips.get(entry.loop)!);
@@ -202,7 +207,7 @@ export async function loadM2Model(id: ModelId, gl: WebGL2RenderingContext | WebG
     cameraOrientation.setFromRotationMatrix(orientation.extractRotation(rotation)).invert().multiply(camera.quaternion).multiply(billboardBasis);
     cameraOrientation.toArray(cameraRotation);
     renderer.setCamera(cameraPosition, cameraRotation);
-    const nextTint = color === "red" ? crimson : color === "blue" ? blue : color === "stone" ? stone : copper;
+    const nextTint = color ? colors[color] : copper;
     if (nextTint !== tint) {
       tint = nextTint;
       renderer.setTeamColor(tint);

@@ -1776,7 +1776,7 @@ export function createCommandUI(options: {
             if (market === '商店') {
                 for (const shop of shops) {
                     if (!shopVisible(shop, state)) continue;
-                    stock.push({ label: shop.name, icon: shop.pages[0][0], run: () => visit(shop, true) });
+                    stock.push({ label: shop.name, icon: shop.id, run: () => visit(shop, true) });
                 }
                 stock.unshift({ label: '商品图鉴', run: () => open('商店') });
             } else {
@@ -1810,13 +1810,14 @@ export function createCommandUI(options: {
                 const node = add(entry.label, entry.run, entry.disabled);
                 if (entry.icon) {
                     painted(node, entry.icon);
-                    node.dataset.goods = entry.icon;
+                    if (market !== '商店') node.dataset.goods = entry.icon;
                 }
+                if (market === '商店' && !entry.icon) setCommandIcon(node, 'codex');
                 node.dataset.tooltip = [entry.label, entry.help].filter(Boolean).join('\n\n');
                 node.dataset.tooltipKey = 'market-' + commands.length;
             }
-            if (pages > 1) add('下一页', () => { marketPage = (marketPage + 1) % pages; });
-            if (canSell && commands.length < 11) add('出售', () => { selling = true; marketPage = 0; });
+            if (pages > 1) painted(add('下一页', () => { marketPage = (marketPage + 1) % pages; }), 'i400');
+            if (canSell && commands.length < 11) painted(add('出售', () => { selling = true; marketPage = 0; }), 'Asid');
             if (!stock.length) add(market === '天赋' ? '已学习' : '暂无商品', () => {}, true);
             setCommandIcon(add('返回', cancel), 'back', '返回指令');
         }
@@ -1969,6 +1970,7 @@ export function createCommandUI(options: {
                 painted(skins, 'S001');
             }
             if (learning) setCommandIcon(learn, 'back', '退出技能学习');
+            else setCommandIcon(learn, 'learn');
             if (learning) {
                 for (const skill of learnableSkills(tower.templateId).slice(3, 6)) {
                     const required = tower.hero && learningLevel(tower.hero, tower.templateId, skill.skillId);
@@ -1991,8 +1993,10 @@ export function createCommandUI(options: {
             add('驻守', () => { for (const id of orderSelection()) sendCommand({ type: 'unit-order', unitId: id, order: 'hold' }); });
             if ((tower.abyssMobile || tower.summon?.independent || tower.summon?.mobile)) add('巡逻', () => aim({ kind: 'point', label: '巡逻', action: point =>
                 orderSelection().filter(id => id === -1 || (unit(id)?.abyssMobile || unit(id)?.summon?.independent || unit(id)?.summon?.mobile)).map(unitId => ({ type: 'unit-order', unitId, order: 'patrol', point })) }));
-            add('升级', () => sendCommand({ type: 'upgrade-tower', towerId: tower.id }), !towerLevels.get(tower.templateId)?.upgrade);
-            add('回收', () => {
+            const upgrade = towerLevels.get(tower.templateId)?.upgrade;
+            const upgradeButton = add('升级', () => sendCommand({ type: 'upgrade-tower', towerId: tower.id }), !upgrade);
+            if (upgrade) painted(upgradeButton, upgrade.to);
+            const recycle = add('回收', () => {
                 if (tower.hero && !tower.pending) {
                     if ((tower.life?.hp ?? 1) <= 0) return;
                     const now = performance.now();
@@ -2005,17 +2009,20 @@ export function createCommandUI(options: {
                 recycleConfirmation = undefined;
                 sendCommand({ type: tower.pending ? 'cancel-construction' : 'recycle-tower', towerId: tower.id });
             });
+            if (tower.pending) setCommandIcon(recycle, 'close', '取消建造');
+            else painted(recycle, 'A000');
         }
         else if (current === -1) {
             if (workerMenu) {
                 if (workerMenu === 'build') {
                     for (const source of get('builds').querySelectorAll<HTMLButtonElement>('button')) {
-                        add(source.textContent!, () => {
+                        const node = add(source.textContent!, () => {
                             source.click();
                             workerMenu = undefined;
                             lastRender = '';
                             canvas.focus();
                         }, source.disabled);
+                        painted(node, source.dataset.icon!);
                     }
                 } else {
                     const cards = state.cards.filter(card => card.slot !== null);
@@ -2047,7 +2054,7 @@ export function createCommandUI(options: {
                 const cards = add('塔卡', () => { workerMenu = 'cards'; cardPage = 0; lastRender = ''; });
                 painted(cards, state.cards.find(card => card.slot !== null)?.card ?? 'i001');
                 painted(add('抽卡', () => visit('抽卡')), 'i002');
-                painted(add('天赋', () => visit('天赋')), state.talent?.id ?? 'i127');
+                painted(add('天赋', () => visit('天赋')), state.talent?.id ?? 'W001');
                 const move = add('移动', () => aim({ kind: 'point', label: '移动工人', action: point => ({ type: 'move-worker', point }) }));
                 setCommandIcon(move, 'move');
                 setCommandIcon(add('停止', stopSelection), 'stop');
@@ -2056,8 +2063,8 @@ export function createCommandUI(options: {
                     orderSelection().filter(id => id === -1 || (unit(id)?.abyssMobile || unit(id)?.summon?.independent || unit(id)?.summon?.mobile)).map(unitId => ({ type: 'unit-order', unitId, order: 'patrol', point })) }));
                 painted(add('能量圈', () => select(circleId)), 'w000');
                 setCommandIcon(add('商店', () => visit('商店')), 'shop', '商店');
-                painted(add('奖励', () => visit('奖励')), 'i402');
-                painted(add('合成', () => open('合成')), 'i283');
+                painted(add('奖励', () => visit('奖励')), 'J001');
+                setCommandIcon(add('合成', () => open('合成')), 'combine');
             }
         }
         while (grid.children.length < 12) {
@@ -2548,7 +2555,7 @@ export function createCommandUI(options: {
             updateDockStatus(state);
             const selectedEnemy = state.enemies.find(enemy => enemy.id === enemyId);
             const hexed = selectedEnemy && (selectedEnemy.hexSourceId !== undefined || state.queue.nowUs < (selectedEnemy.hexUntilUs ?? 0));
-            const portraitId = selectedEnemy ? hexed ? selectedEnemy.hexForm ?? 'nsha' : selectedEnemy.unitId :
+            const portraitId = typeof market === 'object' ? market.id : selectedEnemy ? hexed ? selectedEnemy.hexForm ?? 'nsha' : selectedEnemy.unitId :
                 current === -1 ? appearanceChoice('worker', state.appearance?.worker)?.unitId ?? 'w001' : tower?.templateId;
             if (portrait.dataset.contentId !== (portraitId ?? '')) {
                 portrait.dataset.contentId = portraitId ?? '';
@@ -2558,9 +2565,10 @@ export function createCommandUI(options: {
             }
             portraitView.update(portraitId, state.queue.nowUs / 1000, {
                 hidden: dockBody.hidden || !portrait.getClientRects().length,
+                team: typeof market === 'object' && market.id !== 'w031' ? 'neutral' : selectedEnemy ? undefined : 'player',
                 stone: selectedEnemy?.stoneGaze?.frozenFrameUs !== undefined && !selectedEnemy.stoneGaze.crystalline,
                 frozenAtMs: selectedEnemy?.stoneGaze?.frozenFrameUs === undefined ? undefined : selectedEnemy.stoneGaze.frozenFrameUs / 1000,
-                blue: tower?.godsStrength?.variant === 'A063' && state.queue.nowUs >= tower.godsStrength.untilUs,
+                blue: !market && tower?.godsStrength?.variant === 'A063' && state.queue.nowUs >= tower.godsStrength.untilUs,
                 translucent: !!(tower?.sleight || selectedEnemy?.replica),
             });
             const hovered = fieldPointer && pick(fieldPointer);

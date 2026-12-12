@@ -78,3 +78,33 @@ test("6.25 live mainline builds near the original worker and advances to the ori
   assert.ok(state.kills > 0);
   assert.deepEqual(resumed, JSON.parse(JSON.stringify(state)));
 });
+
+test("worker escapes an overlapping flyer and releases blocked orders after reload", options, () => {
+  const state = newMatch("worker-overlap", 811);
+  state.worker = { x: -1650, y: 256 };
+  state.enemies = [{ ...state.worker, id: 901, unitId: "echm", layer: "fly", radius: 32, speed: 0,
+    hp: 100000, maxHp: 100000, mana: 0, armor: 0, points: 1, waypoint: 0, previousWaypoint: null, initialOverlaps: [] }];
+  const point = { x: -2240, y: 832 };
+  const action = { type: "build-worker-tower", tower: "n001", point };
+  assert.ok(inspectBuildPlacement(state, action).ok);
+  assert.ok(enqueue(state, { id: "build", matchId: state.matchId, action }));
+  state.clock.targetUs = 1;
+  while (drain(state, 512) === "pending") {}
+  assert.equal(state.approach.command.id, "build");
+  const restored = JSON.parse(JSON.stringify(state));
+  restored.clock.targetUs = 4_000_000;
+  while (drain(restored, 512) === "pending") {}
+  assert.equal(restored.commandResults.build?.ok, true);
+  assert.equal(restored.structures.length, 1);
+
+  // Cover every possible construction approach, leaving the worker's starting area clear.
+  state.enemies[0] = { ...state.enemies[0], ...point, radius: 120 };
+  const next = { type: "move-worker", point: { x: -1500, y: 256 }, queued: true };
+  assert.ok(enqueue(state, { id: "next", matchId: state.matchId, action: next }));
+  state.clock.targetUs = 1_000_000;
+  while (drain(state, 512) === "pending") {}
+  assert.equal(state.commandResults.build?.ok, false);
+  assert.equal(state.commandResults.next?.ok, true);
+  assert.equal(state.approach, null);
+  assert.equal(state.structures.length, 0);
+});

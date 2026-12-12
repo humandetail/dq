@@ -1,4 +1,4 @@
-// Rebuild only the current enemy names and the six classic command icons.
+// Rebuild only the current enemy names and the client command icons.
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { crc32, deflateSync } from 'node:zlib';
@@ -37,7 +37,13 @@ function chunk(type, data) {
 const client = process.argv[2] ?? 'reference/warcraft-client';
 const icons = {};
 // units/commandfunc.txt resolves these Art keys through UI/war3skins.txt.
-for (const [id, name] of Object.entries({ move: 'Move', attack: 'Attack', stop: 'Stop', hold: 'HoldPosition', patrol: 'Patrol', build: 'BasicStruct' })) {
+const commands = {
+  move: 'Move', attack: 'Attack', stop: 'Stop', hold: 'HoldPosition', patrol: 'Patrol',
+  build: 'BasicStruct', cancel: 'Cancel', learn: 'Skillz',
+  // Web navigation has no native command. Use client art for these entry points.
+  shop: 'Marketplace', codex: 'SpellBookBLS', combine: 'Forge',
+};
+for (const [id, name] of Object.entries(commands)) {
   const original = `replaceabletextures/commandbuttons/btn${name.toLowerCase()}.blp`;
   const bytes = readFileSync(`${client}/files/${original}`);
   const { width, height, data } = getBLPImageData(decodeBLP(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)), 0);

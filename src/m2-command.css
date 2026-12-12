@@ -522,7 +522,17 @@
   background-size: cover; background-position: center; text-shadow: 0 1px 3px #000;
   justify-content: end;
 }
-.command-ui button.original-command::before { display: none; }
+.command-ui button.original-command::before {
+  mask: none;
+  background: var(--original-command) center / contain no-repeat;
+  width: 26px;
+  height: 26px;
+}
+.command-ui .twelve-slots button.original-command::before { display: none; }
+.command-ui .twelve-slots button.original-icon-tile {
+  background-size: 100% 100%, contain;
+  background-color: #090909;
+}
 .command-ui #field[data-command-mode="selectable"] { cursor: pointer !important; }
 .command-ui #field[data-command-mode="target"] { cursor: crosshair !important; }
 .command-ui #field[data-command-mode="carrying"] { cursor: copy !important; }
@@ -899,6 +909,7 @@
     display: grid; left: 26.9%; width: 9.1%; top: 83.5%; height: 14%; gap: 8%;
     grid-template-rows: 46% 46%; color: white; font-size: 11px; text-align: center;
   }
+  .command-ui .command-dock:not([data-vendor=""]) .portrait-vitals { display: none; }
   .portrait-vitals span {
     --tint: #36751a; background: linear-gradient(to right,var(--tint) var(--fill),#161311 var(--fill));
     text-shadow: 1px 1px #000; line-height: 1.2;

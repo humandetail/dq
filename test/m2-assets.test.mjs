@@ -41,10 +41,13 @@ test("client portraits reference real cameras and original unit scales exclude s
 });
 
 test("all active items, cards and event boxes have registered ground models", () => {
-  assert.equal(manifest[groundItems.asset].libraryName, "dragonsoulchest");
+  assert.match(manifest[groundItems.asset].original, /treasurechest\.mdx$/i);
+  assert.match(manifest[groundItems.items.i421.asset].original, /potofgold\.mdx$/i);
+  assert.match(manifest[groundItems.items.i422.asset].original, /crystalshard\.mdx$/i);
   for (const id of new Set([...items.keys(), ...cardTemplates.keys(), ...eventBoxes.keys()])) {
     assert.ok(groundItems.items[id]?.original, id);
-    assert.ok(manifest[groundItems.items[id].asset], id);
+    assert.ok(manifest[groundItems.items[id].asset].original, id);
+    assert.equal(bindings["ground-" + id].asset, groundItems.items[id].asset, id);
     assert.ok(groundItems.items[id].size > 0, id);
   }
 });

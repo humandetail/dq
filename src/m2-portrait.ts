@@ -2,13 +2,13 @@ import * as THREE from "three";
 import { ModelRenderer, type model as mdx } from "war3-model";
 import bindings from "./assets/m2/bindings.json" with { type: "json" };
 import portraits from "./assets/m2/portraits.json" with { type: "json" };
-import { type ModelId, loadM2ModelSource } from "./m2-models.ts";
+import { type ModelId, loadM2ModelSource, playerColor, neutralColor } from "./m2-models.ts";
 import { subscribeAssets } from "./m2-loading.ts";
 import { createModelPlayback } from "./m2-model-playback.ts";
 import { disposeM2Renderer } from "./m2-model-dispose.ts";
 
 type Source = Awaited<ReturnType<typeof loadM2ModelSource>>;
-type PortraitState = { stone?: boolean; blue?: boolean; translucent?: boolean; hidden?: boolean; frozenAtMs?: number };
+type PortraitState = { team?: "player" | "neutral"; stone?: boolean; blue?: boolean; translucent?: boolean; hidden?: boolean; frozenAtMs?: number };
 // The pinned war3-model 4.0.1 interpolator already handles linear, Hermite,
 // Bezier and global tracks. Use it for the original camera as well as bones.
 type CameraInterpolator = {
@@ -188,16 +188,18 @@ export function createM2Portrait(container: HTMLElement, sourceFor: (asset: Mode
       const height = Math.max(1, Math.round(box.height * density));
       const resized = canvas.width !== width || canvas.height !== height;
       if (resized) { canvas.width = width; canvas.height = height; }
-      const style = `${!!state.stone}:${!!state.blue}:${!!state.translucent}`;
+      const style = `${state.team}:${!!state.stone}:${!!state.blue}:${!!state.translucent}`;
       if (timeMs === lastTime && style === lastStyle && !resized && !canvas.hidden) return;
       if (state.stone) frozenAt ??= state.frozenAtMs ?? timeMs;
       else frozenAt = undefined;
       const age = Math.max(0, (frozenAt ?? timeMs) - selectedAt);
       playback!.beginFrame();
       playback!.update("portrait", timeMs, sequence, age, identity, false, !!state.stone, undefined, syncCamera);
-      renderer!.setTeamColor(state.stone ? [.376, .376, .376] : state.blue ? [.15, .3, .8] : [.74, .45, .19]);
+      const color = state.team === "neutral" ? neutralColor : state.team === "player" ? playerColor : undefined;
+      renderer!.setTeamColor(state.stone ? [.376, .376, .376] : state.blue ? [.15, .3, .8] : color ?? [.74, .45, .19]);
       gl!.viewport(0, 0, width, height);
       gl!.disable(gl!.SCISSOR_TEST);
+      gl!.depthFunc(gl!.LEQUAL);
       gl!.depthMask(true);
       gl!.clearColor(.035, .045, .04, options.uiPlane ? 0 : 1);
       gl!.clear(gl!.COLOR_BUFFER_BIT | gl!.DEPTH_BUFFER_BIT);

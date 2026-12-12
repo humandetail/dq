@@ -70,7 +70,17 @@ try {
   assert.deepEqual(restored.structures[0].hero.natural,before.structures[0].hero.natural);
   assert.deepEqual(restored.structures[0].hero.ranks,{A061:1});
   await clickCommand('.command-tools button:first-child');
+  await until('document.querySelector("[data-command=武器铺一]") !== null');
+  const originalArt = await evaluate(`(async () => {
+    const {originalIconUrl} = await import('/src/m2-icons.ts');
+    const matches = (label, id) => getComputedStyle(document.querySelector('[data-command="' + label + '"]'))
+      .backgroundImage.includes(originalIconUrl(id));
+    return [matches('武器铺一','w003'), matches('下一页','i400'),
+      getComputedStyle(document.querySelector('[data-command=返回]')).backgroundImage.includes('command-cancel.png')];
+  })()`);
+  assert.deepEqual(originalArt, [true, true, true]);
   await clickCommand('[data-shop="w003"]');
+  await until('document.querySelector(".unit-portrait").dataset.contentId === "w003"');
   await clickCommand('[data-goods="i211"]');
   await until(`(${checkpoint}).then(run=>run.inventory.some(item=>item.itemId==="i211" && item.towerId===900))`);
   await clickCommand('[data-shop="w103"]');

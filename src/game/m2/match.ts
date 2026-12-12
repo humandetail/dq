@@ -107,7 +107,7 @@ export type Action = (
 
 type Command = { id: string; matchId: string; action: Action };
 type Result = { ok: true; createdId?: number; weightMultiplier?: 1 | 2 | 3; eventReward?: { currency: "fragments" | "score"; amount: number }; divineBook?: DivineForm | "ineligible" | "max-stars" | "failed" } |
-  { ok: false; reason: "opening" | "placement" | "resources" | "missing" | "full" | "materials" | "closed" | "learning" | "range" | "stock" | "cooldown" | "equipment" };
+  { ok: false; reason: "opening" | "placement" | "resources" | "missing" | "full" | "materials" | "closed" | "learning" | "range" | "unreachable" | "stock" | "cooldown" | "equipment" };
 type WeaponRateEffect = "bladelessHasteUs" | "fleetAura" | "bladeStormHasteUs" | "doomBloodlust" | "bloodlust" | "overpower" | "axeBloodlustUntilUs" | "strafeUntilUs" | "frenzyUntilUs" | "armorFrostUntilUs" | "thunderClap" | "untouchable" | "i721" | "pressTheAttack" | "focusFire";
 type ArtilleryTarget = { point: Point } | { objectId: number };
 type DoomProjectile = { type: "doom-projectile"; towerId: number; targetId: number; source: Point & { id: number };
@@ -15266,11 +15266,23 @@ function* moveWorker(state: Match): Generator<void> {
   const worker: Mobile = { ...state.worker, id: 0, layer: "fly", radius: 1,
     speed: 350 * (hasEnduranceAura(state, state.worker) ? 1.1 : 1),
     waypoint: 0, previousWaypoint: null, initialOverlaps: [] };
+  // Flyers can move over a stationary worker between orders. Allow separation only.
+  for (const enemy of state.enemies) {
+    if (enemy.layer === worker.layer && overlaps(worker, enemy)) worker.initialOverlaps.push(enemy.id);
+  }
   const sweep = movementSweep(worker, state.enemies);
   let budget = worker.speed / 32;
   if (!approach.path.length || !sweep(worker, approach.path[0])) {
-    approach.path = (approach.command.action.type === "move-worker" ? (yield* findPathSteps(worker, approach.point, sweep))?.points :
-      yield* findApproachPathSteps(worker, approach.point, range, sweep)) ?? [];
+    const path = approach.command.action.type === "move-worker"
+      ? (yield* findPathSteps(worker, approach.point, sweep))?.points
+      : yield* findApproachPathSteps(worker, approach.point, range, sweep);
+    if (!path) {
+      state.approach = null;
+      if (approach.command.id.startsWith("stance:")) delete state.unitStances?.[-1];
+      else recordResult(state, approach.command, { ok: false, reason: "unreachable" });
+      return;
+    }
+    approach.path = path;
   }
   while (budget > 0 && approach.path.length) {
     const next = approach.path[0];

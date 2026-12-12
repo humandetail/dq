@@ -126,7 +126,11 @@ async function auditButtonLabels() {
           icons++;
           const graphic = getComputedStyle(button, '::before');
           const iconOnly = button.classList.contains('command-icon-only');
-          if (graphic.maskImage === 'none' || parseFloat(graphic.width) <= 0 ||
+          const original = button.classList.contains('original-command');
+          const art = button.closest('.twelve-slots') ? getComputedStyle(button) : graphic;
+          const missing = original ? !art.backgroundImage.includes('url(') :
+            graphic.maskImage === 'none' || parseFloat(graphic.width) <= 0;
+          if (missing ||
             iconOnly && (!button.getAttribute('aria-label') || getComputedStyle(button).fontSize !== '0px')) {
             overflow.push({label: button.textContent.trim(), container: 'invalid icon button', width: Math.round(bounds.width)});
           }

@@ -97,6 +97,7 @@ function showText(element: HTMLElement, text: string) {
 }
 const drawNames = { i001: "蓝卡", i002: "橙卡", i003: "红卡", i005: "黑卡" };
 const rejection = {
+  unreachable: "工人无法到达，请换个位置。",
   opening: "请先使用特制橙色卡片，或检查开局卡是否已选", placement: "此处不可建造", resources: "资源或人口不足",
   missing: "对象已变化或操作不可用", learning: "技能点不足或尚未满足学习条件", range: "工人距离目标过远", stock: "当前无库存", cooldown: "操作仍在冷却", equipment: "目标无法携带，物品留在其位置", full: "背包已满", materials: "材料不符合操作条件", closed: "商店尚未开放",
 };
@@ -1440,6 +1441,7 @@ function acceptSimulation(message: Exclude<SimulationOutput, { type: "ready" }>)
     if (message.actionType === "stop-worker" && framePerformanceProbe()) {
       rejectedStops.push({ id: message.id, atUs: message.atUs, terminal: message.terminal });
     }
+    if (pendingBuild?.commandId === message.id) pendingBuild = undefined;
     if (pendingCommand === message.id) {
       pendingCommand = undefined;
       el("feedback").textContent = message.terminal ? "对局已结束。" : "指令未执行。";
@@ -1799,7 +1801,7 @@ function showControls() {
       clearPlacement();
       build = { key: tower, label: workerTowers.get(tower)!.name, action: { type: "build-worker-tower", tower } };
       el("feedback").textContent = "";
-    }).setAttribute("aria-pressed", String(build?.key === tower));
+    }, !writable(), tower).setAttribute("aria-pressed", String(build?.key === tower));
   }
 
   const draws = el("draws");
@@ -2526,7 +2528,10 @@ function loadScene() {
     return;
   }
   if (!build || !run || !writable()) return;
-  if (pendingBuild) { el("feedback").textContent = "工人正在执行建造指令，请稍候。"; return; }
+  if (pendingBuild) {
+    el("feedback").textContent = run.clock.paused ? "已暂停，点击「继续」执行建造。" : "工人正在执行建造指令，请稍候。";
+    return;
+  }
   const result = inspectBuildPlacement(run, { ...build.action, point });
   if (!result.ok) { el("feedback").textContent = rejection[result.reason] + "，请重新选位置。"; return; }
   const commandId = send({ ...build.action, point });

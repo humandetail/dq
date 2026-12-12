@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { Matrix4 } from "three";
 import { ModelRenderer, parseMDX } from "war3-model";
+import bindings from "../src/assets/m2/bindings.json" with { type: "json" };
+import portraits from "../src/assets/m2/portraits.json" with { type: "json" };
 import manifest from "../src/assets/m2/models.json" with { type: "json" };
 import { createModelPlayback } from "../src/m2-model-playback.ts";
 import { createModelDependencies } from "../src/m2-model-dependencies.ts";
@@ -58,14 +60,28 @@ test("native death PREM emits complete child models, moves with gravity and expi
   assert.equal(update("a", 15_000, 5000, sequence, matrix).length, 0);
 });
 
-test("a visible attachment keeps its identity and age when the parent changes animation", () => {
-  const { model, update } = setup("map625-2efc04dd0a32eeac");
-  const stand = model.Sequences.findIndex(sequence => sequence.Name === "stand");
-  const walk = model.Sequences.findIndex(sequence => sequence.Name === "walk");
-  const matrix = new Matrix4();
-  const before = update("hero", 0, 0, stand, matrix);
-  const after = update("hero", 250, 0, walk, matrix);
-  assert.equal(before.length, 3);
-  assert.deepEqual(after.map(child => child.key), before.map(child => child.key));
-  assert.ok(after.every(child => child.age === 250));
+test("tree guardians use the native Ancient Protector body and dedicated portrait", () => {
+  for (const id of ["m501", "m502", "m503"]) {
+    assert.match(manifest[bindings[id].asset].original, /ancientprotector\.mdx$/i);
+    assert.match(manifest[portraits[id].asset].original, /ancientprotector_portrait\.mdx$/i);
+    assert.equal(portraits[id].source, "dedicated");
+  }
 });
+
+for (const id of ["G057", "G058"]) {
+  test(`${id} keeps its three 17.2.6 attachments across animation changes`, () => {
+    const asset = bindings[id].asset;
+    assert.match(asset, /^map1726-/);
+    assert.equal(portraits[id].asset, asset);
+    for (const child of Object.values(manifest[asset].dependencies)) assert.match(child, /^map1726-/);
+    const { model, update } = setup(asset);
+    const stand = model.Sequences.findIndex(sequence => sequence.Name === "stand");
+    const walk = model.Sequences.findIndex(sequence => sequence.Name === "walk");
+    const matrix = new Matrix4();
+    const before = update("hero", 0, 0, stand, matrix);
+    const after = update("hero", 250, 0, walk, matrix);
+    assert.equal(before.length, 3);
+    assert.deepEqual(after.map(child => child.key), before.map(child => child.key));
+    assert.ok(after.every(child => child.age === 250));
+  });
+}

@@ -46,11 +46,11 @@ export function marketCommands(shop: Shop, state: Match, buyer: number | undefin
     }
     if (id === 'w015') {
         const price = Number(mapObjects.items.i234.goldcost);
-        return [{ label: '闪烁匕首', icon: 'i236', help: price + ' 金', disabled: state.gold < price,
+        return [{ label: '闪烁匕首', icon: 'i234', help: price + ' 金', disabled: state.gold < price,
             run: () => send({ type: 'buy-special', shop: 'abyss', itemId: 'i234', towerId: buyer }) }];
     }
     if (id === 'w120') return [...scoreShop].map(([itemId, {reward, gold}]) => ({
-        label: items.get(reward)!.name, icon: reward,
+        label: items.get(reward)!.name, icon: itemId,
         help: `${gold} 金 · ${scoreShopCost} 积分\n每局限购一件`,
         disabled: state.wave < 35 || state.scoreShopClaimed || state.gold < gold || spendableScore(state) < scoreShopCost,
         run: () => send({type: 'buy-special', shop: 'score', itemId, towerId: buyer}),

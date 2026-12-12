@@ -943,6 +943,10 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
     for (const model of models.values()) model.beginFrame();
     const elapsed = (state?.queue.nowUs ?? 0) / 1000;
     renderer.resetState();
+    // Three resets depth testing to LESS. MDX draws texture layers over the
+    // same vertices as the team-color base, so equal depth must pass.
+    const gl = renderer.getContext();
+    gl.depthFunc(gl.LEQUAL);
     if ("renderModels" in surface) surface.renderModels(camera, elapsed);
     if (!state) {
       for (const model of models.values()) model.endFrame();
@@ -950,6 +954,7 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
     }
     // The MDX renderer shares this context but does not manage Three's instanced VAOs.
     renderer.resetState();
+    gl.depthFunc(gl.LEQUAL);
     function screenBounds(bounds: { MinimumExtent: ArrayLike<number>; MaximumExtent: ArrayLike<number> }, matrix: THREE.Matrix4) {
       const box = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity };
       let visible = false;
@@ -1004,9 +1009,10 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
       if (!shopVisible(shop, state)) continue;
       const visual = modelFor(shop.id, "shop");
       if (!visual) continue;
-      const locked = shopUnlockWave(shop.id, state) !== undefined;
+      const locked = shopUnlockWave(shop.id, state) !== undefined && shop.id !== "w101";
+      const opacity = !locked ? 1 : shop.id === "w030" ? .4 : .5;
       visual.model(camera, toWorld(shop.x), toWorld(shop.y), Math.PI / 2, elapsed, "Stand", visual.size,
-        visual.lift, undefined, locked, { instanceId: shop.id, timeMs: elapsed, opacity: locked ? .45 : 1 });
+        visual.lift, shop.id === "w031" ? "player" : "neutral", locked, { instanceId: shop.id, timeMs: elapsed, opacity });
     }
     const workerId = appearanceChoice("worker", state.appearance?.worker)?.unitId ?? "w001";
     modelScope = "worker";
@@ -1015,7 +1021,7 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
       const next = state.approach?.path[0];
       const clip = next ? "Walk" : "Stand";
       const facing = next ? Math.atan2(state.worker.y - next.y, next.x - state.worker.x) : .6;
-      const action = workerVisual.model(camera, toWorld(state.worker.x), toWorld(state.worker.y), facing, elapsed, clip, workerVisual.size, workerVisual.lift);
+      const action = workerVisual.model(camera, toWorld(state.worker.x), toWorld(state.worker.y), facing, elapsed, clip, workerVisual.size, workerVisual.lift, "player");
       const box = screenBounds(action.bounds, action.matrix);
       if (box) unitHitBoxes.set(-1, box);
       canvas.dataset.workerModel = workerId;
@@ -1273,7 +1279,7 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
         target ? Math.atan2(tower.y - target.y, target.x - tower.x) : tower.templateId === "H068" || tower.templateId === "G102" ? 0 : .6;
       const size = visuals.size * towerScale(tower, state.queue.nowUs);
       const tint = tower.aphotic ? state.queue.nowUs<tower.aphotic.untilUs ? "red" : "blue" : tower.godsStrength?.variant === "A063"
-        ? state.queue.nowUs < tower.godsStrength.untilUs ? "red" : "blue" : undefined;
+        ? state.queue.nowUs < tower.godsStrength.untilUs ? "red" : "blue" : "player";
       for (const remnant of tower.stormRemnants ?? []) {
         const ghost = modelFor(remnant.visual, `storm-remnant:${remnant.id}`);
         ghost?.model(camera, toWorld(remnant.x), toWorld(remnant.y), facing, elapsed, "Stand", ghost.size, 0, undefined, true);
