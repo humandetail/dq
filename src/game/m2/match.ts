@@ -1,3 +1,4 @@
+import { ownsOrder, seatOf, swapPlayer, type Partner } from "./coop.ts";
 import { mapObjects } from "../v17/catalog.ts";
 import { newProgression, masteryId, masteryProgress, masteryHeroes, masteryAttributes, extremeAttributeFragments, trainMastery, eliteBonuses, eliteRewards, type Progression, type EliteBonuses } from "./progression.ts";
 import { advanceEvents, cancelEvent, createEventQueue, scheduleEvent, secondsToMicroseconds as us, type EventQueue } from "../event-queue.ts";
@@ -76,6 +77,7 @@ export type Action = (
   | { type: "use-item"; itemId: number; targetId?: number }
   | { type: "pick-up-item"; itemId: number }
   | { type: "drop-item"; itemId: number; point?: Point }
+  | { type: "give-item"; itemId: number }
   | { type: "transfer-item"; itemId: number; towerId?: number }
   | { type: "buy-item"; itemId: string; towerId?: number }
   | { type: "sell-item"; itemId: number; shop: string }
@@ -107,7 +109,7 @@ export type Action = (
   | { type: "recycle-tower"; towerId: number }
   | { type: "cancel-construction"; towerId: number }) & { queued?: boolean };
 
-type Command = { id: string; matchId: string; action: Action };
+type Command = { seat?: 0 | 1; id: string; matchId: string; action: Action };
 type Result = { ok: true; saleGold?: number; createdId?: number; weightMultiplier?: 1 | 2 | 3; eventReward?: { currency: "fragments" | "score"; amount: number }; divineBook?: DivineForm | "ineligible" | "max-stars" | "failed" } |
   { ok: false; reason: "opening" | "placement" | "resources" | "missing" | "full" | "materials" | "closed" | "learning" | "range" | "unreachable" | "stock" | "cooldown" | "equipment" };
 type WeaponRateEffect = "bladelessHasteUs" | "fleetAura" | "bladeStormHasteUs" | "doomBloodlust" | "bloodlust" | "overpower" | "axeBloodlustUntilUs" | "strafeUntilUs" | "frenzyUntilUs" | "armorFrostUntilUs" | "thunderClap" | "untouchable" | "i721" | "pressTheAttack" | "focusFire";
@@ -484,7 +486,7 @@ type MatchEvent =
   | { type: "challenge-spawn"; challengeId: number }
   | { type: "boss-timeout" }
   | { type: "lumber-mill-income" }
-  | { type: "lumber-mill-upgraded" }
+  | { type: "lumber-mill-upgraded"; seat?: 0 | 1 }
   | { type: "command"; command: Command }
   | { type: "finish-construction"; towerId: number };
 
@@ -593,6 +595,7 @@ type Cost = { gold: number; wood: number; population: number };
 type NightMarker = "T214" | "T215" | "T255" | "T256" | "T257" | "T258";
 type NightHunter = { registered?: true; marks: NightMarker[]; attackRank: number; speedRank: number; personalTimer?: number };
 type Construction = Disk & {
+  seat?: 0 | 1;
   id: number;
   abyssHidden?: true;
   abyssMobile?: true;
@@ -885,6 +888,8 @@ type Construction = Disk & {
 };
 
 export type Match = {
+  seat?: 0 | 1;
+  partner?: Partner;
   progression?: Progression;
   eliteBonuses?: EliteBonuses;
   extremeStartingClears?: number;
@@ -1204,6 +1209,7 @@ function beginAbyssFight(state: Match) {
   abyss.musicStartedUs=state.queue.nowUs;
   abyss.positions[-1] = {...state.worker};
   state.workerHidden = true;
+  if (state.partner) state.partner.workerHidden = true;
   state.worker = {x:-4600,y:4400};
   if (state.approach) {
     recordResult(state,state.approach.command,{ok:false,reason:"closed"});
@@ -1246,6 +1252,7 @@ function endAbyssRound(state: Match, killed: boolean) {
   cancelEvent(state.queue,abyss.timerId);
   if (abyss.positions[-1]) state.worker = {...abyss.positions[-1]};
   delete state.workerHidden;
+  if (state.partner) delete state.partner.workerHidden;
   for (const unit of [...state.structures,...(state.summons ?? [])]) {
     const position=abyss.positions[unit.id];
     if (position) {unit.x=position.x;unit.y=position.y;}
@@ -1330,13 +1337,20 @@ function spawnBatch(state: Match, index: number) {
   state.batch++;
 }
 
-function startWave(state: Match, index: number) {
-  const wave = modeWave(index,state.mode);
-  state.wave = wave.number;
-  if (state.wave===1) state.lanterns=[{id:state.nextId++,templateId:"q094",x:-1100,y:2000},{id:state.nextId++,templateId:"q095",x:-640,y:2000}];
-  if (rollPercent(state)<(state.wave<15?8:14)) (state.inventory ??= []).push({id:state.nextId++,itemId:"y011",slot:null,charges:1,
-    point:{x:map.runeAnchor.x+10,y:map.runeAnchor.y-220}});
-  if (state.wave===15) spawnFestivalDrum(state,"m581");
+function promotePlayer(state: Match) {
+  if (state.talent) {
+    state.talent.rank++;
+    if (state.talent.id === "W017") state.luckLevel = state.talent.rank;
+    if (state.talent.id === "W019") {
+      for (const tower of state.structures) if (tower.hero && tower.seat === state.seat) applyTalentAttributes(tower.hero, state.talent.rank);
+      weaponRatesDirty.add(state);
+    }
+  }
+  deliverItem(state, state.wave < 30 ? "i003" : "i005");
+}
+
+function grantWaveRewards(state: Match) {
+  if (state.wave>=25 && state.wave%5===0) state.forgingTokens=(state.forgingTokens ?? 0)+1;
   if (state.wave === 5) deliverItem(state,"i001");
   if ([10,15,20].includes(state.wave)) deliverItem(state,"i002");
   for (const [atWave, itemId] of [[19, "i299"], [21, "i298"]] as const) {
@@ -1348,13 +1362,28 @@ function startWave(state: Match, index: number) {
     grantCommonMastery(state);
     deliverItem(state,rollPercent(state) <= 50 ? "i154" : "i156");
   }
-  if (rollPercent(state) < 50) scheduleEvent(state.queue, us(15), { type: "spawn-rune" });
-  state.batch = 0;
   const rewards = state.waveRewardSlots ??= [0, 0, 0, 0, 0];
   for (const [slot, reward] of waveRewards.entries()) {
     if (state.wave >= reward.claimable) rewards[slot] = Math.max(rewards[slot], 2);
     else if (state.wave >= reward.shown) rewards[slot] = Math.max(rewards[slot], 1);
   }
+}
+
+function startWave(state: Match, index: number) {
+  const wave = modeWave(index,state.mode);
+  state.wave = wave.number;
+  if (state.wave===1) state.lanterns=[{id:state.nextId++,templateId:"q094",x:-1100,y:2000},{id:state.nextId++,templateId:"q095",x:-640,y:2000}];
+  if (rollPercent(state)<(state.wave<15?8:14)) (state.inventory ??= []).push({id:state.nextId++,itemId:"y011",slot:null,charges:1,
+    point:{x:map.runeAnchor.x+10,y:map.runeAnchor.y-220}});
+  if (state.wave===15) spawnFestivalDrum(state,"m581");
+  grantWaveRewards(state);
+  if (state.partner) {
+    swapPlayer(state);
+    grantWaveRewards(state);
+    swapPlayer(state);
+  }
+  if (rollPercent(state) < 50) scheduleEvent(state.queue, us(15), { type: "spawn-rune" });
+  state.batch = 0;
   if (state.wave === 11) state.challengeShopOpen = true;
   if (state.wave === 54) {
     if (state.seasons && state.overdraftPoints && !state.seasonalOverdraftSurvival) {
@@ -1368,7 +1397,6 @@ function startWave(state: Match, index: number) {
     state.enemies = state.enemies.filter(enemy => enemy.challengeId === undefined);
   }
   if (state.wave === 15) state.qualificationShopOpen = true;
-  if (state.wave>=25 && state.wave%5===0) state.forgingTokens=(state.forgingTokens ?? 0)+1;
   if (state.wave>=10 && state.wave<=50 && state.wave%10===0) {
     if (!state.roulette) {
       state.roulette={tier:1,tokens:0,position:1,offers:[]};
@@ -1382,6 +1410,7 @@ function startWave(state: Match, index: number) {
   }
   if (state.wave >= 11 && state.wave <= 41 && state.wave % 10 === 1) {
     state.populationLimit = Math.min(110, 30 + 2 * (state.wave - 1));
+    if (state.partner) state.partner.populationLimit = state.populationLimit;
   }
   if (state.wave >= 11 && state.wave <= 47) {
     if (state.wave % 5 === 1 && state.wave <= 46) state.overdraftOpen = true;
@@ -1406,15 +1435,12 @@ function startWave(state: Match, index: number) {
     return false;
   }
   if (promotionWaves.includes(state.wave)) {
-    if (state.talent) {
-      state.talent.rank++;
-      if (state.talent.id === "W017") state.luckLevel = state.talent.rank;
-      if (state.talent.id === "W019") {
-        for (const tower of state.structures) if (tower.hero) applyTalentAttributes(tower.hero, state.talent.rank);
-        weaponRatesDirty.add(state);
-      }
+    promotePlayer(state);
+    if (state.partner) {
+      swapPlayer(state);
+      promotePlayer(state);
+      swapPlayer(state);
     }
-    deliverItem(state, state.wave < 30 ? "i003" : "i005");
   }
   if (wave.deadlineUs !== null) {
     state.bossDeadlineUs = wave.deadlineUs;
@@ -1890,6 +1916,7 @@ function useWorkerItem(state: Match, item: Item, targetId?: number): Result {
     applyHeroMapBenefits(state,hero.hero!);
     state.population += 20 - target.population;
     state.structures.splice(state.structures.indexOf(target), 1);
+    if (state.partner) hero.seat = state.seat;
     state.structures.push(hero);
     syncMana(state,hero);
     consumeCharge();
@@ -2035,7 +2062,7 @@ function construct(state: Match, action: Extract<Action, { type: "build-card" | 
   const id = state.nextId++;
   const timer = scheduleEvent(state.queue, us(seconds), { type: "finish-construction", towerId: id });
   state.structures.push({
-    ...disk, id, templateId, population: cost.population, qualification: null,
+    ...disk, ...(state.partner && {seat: state.seat}), id, templateId, population: cost.population, qualification: null,
     pending: { timer, cost, consumedCard: card && { ...card } },
   });
   pay(state, cost, 1);
@@ -2048,7 +2075,7 @@ export function qualified(state: Match, towerId: number) {
   if (!tower || (tower.life?.hp ?? 1) <= 0) return false;
   if (state.battleStage==="abyss") return true;
   const chain = qualificationChains.get(tower.qualification ?? "");
-  return !!chain && state.structures.some(provider => provider.templateId === chain.requireUnit &&
+  return !!chain && state.structures.some(provider => provider.seat === tower.seat && provider.templateId === chain.requireUnit &&
     (provider.life?.hp ?? 1) > 0 && (!provider.pending || provider.pending.upgradeTo !== undefined));
 }
 
@@ -2073,7 +2100,8 @@ export function grantHeroExperience(state: Match, towerId: number, amount: numbe
   if (!tower?.hero || tower.pending) return;
   addHeroExperience(tower.hero, tower.templateId, amount, () => bypassQualification || qualified(state, towerId), () => {
     restoreHeroGrowth(tower.hero!,tower.templateId);
-    if (state.talent?.id === "W019") applyTalentAttributes(tower.hero!, state.talent.rank);
+    const talent = tower.seat === state.seat ? state.talent : state.partner?.talent;
+    if (talent?.id === "W019") applyTalentAttributes(tower.hero!, talent.rank);
     if (tower.hero!.ranks.A225 && tower.life) syncTowerLife(state, tower);
     weaponRatesDirty.add(state);
   }, tower.hero.ranks.A225 ? () => {
@@ -2217,8 +2245,9 @@ function applyTalentAttributes(hero: Hero, rank: number) {
 }
 
 export function talentHeroDamageFactor(state: Match, towerId: number) {
-  return state.talent?.id === "W013" && state.structures.some(tower => tower.id === towerId && tower.hero)
-    ? talentRules.get("W013")!.heroDamageFactor![state.talent.rank - 1] : 1;
+  const talent = state.partner && seatOf(state, towerId) !== state.seat ? state.partner.talent : state.talent;
+  return talent?.id === "W013" && state.structures.some(tower => tower.id === towerId && tower.hero)
+    ? talentRules.get("W013")!.heroDamageFactor![talent.rank - 1] : 1;
 }
 
 export function talentMonsterKillGold(state: Match) {
@@ -2401,6 +2430,7 @@ function commitKillScore(state: Match) {
   // Q18 enables SHOPITEM03 and SHOPITEM01/08 in the ordinary solo build.
   const extra = state.mode?.mode === "fast" ? .5 : ["nightmare", "hell", "extreme", "elite"].includes(state.mode?.mode ?? "") ? .4 : 0;
   state.killScore = Math.floor((state.kills ?? 0) * (2.5 + extra) / 100);
+  if (state.partner) state.partner.killScore = Math.floor((state.partner.kills ?? 0) * (2.5 + extra) / 100);
 }
 
 function forgeSword(state: Match, enemy: Enemy) {
@@ -2432,7 +2462,15 @@ function dropDeathChest(state: Match, enemy: Enemy, credited: boolean) {
     point: { x: enemy.x, y: enemy.y } });
 }
 
-export function removeDeadEnemy(state: Match, enemyId: number, killerTowerId?: number, ownerId = killerTowerId) {
+export function removeDeadEnemy(state: Match, enemyId: number, killerTowerId?: number, ownerId = killerTowerId): boolean {
+  const change = state.partner && seatOf(state, ownerId) !== state.seat;
+  if (change) swapPlayer(state);
+  const removed = resolveDeath(state, enemyId, killerTowerId, ownerId);
+  if (change) swapPlayer(state);
+  return removed;
+}
+
+function resolveDeath(state: Match, enemyId: number, killerTowerId?: number, ownerId?: number): boolean {
   if (state.phase !== "running") return false;
   const index = state.enemies.findIndex(enemy => enemy.id === enemyId && enemy.hp <= 0);
   if (index === -1) return false;
@@ -2486,8 +2524,13 @@ export function removeDeadEnemy(state: Match, enemyId: number, killerTowerId?: n
   if (killerTowerId !== undefined) {
     const recipients = state.structures.filter(tower => tower.hero && !tower.pending &&
       (tower.x - enemy.x) ** 2 + (tower.y - enemy.y) ** 2 <= 1600 ** 2).sort((a, b) => a.id - b.id);
-    const experience = Math.floor(killExperience(enemy.unitId) / recipients.length);
-    for (const hero of recipients) grantHeroExperience(state, hero.id, experience);
+    const experience = killExperience(enemy.unitId);
+    const teams = state.partner ? [recipients.filter(t => !t.seat), recipients.filter(t => t.seat)] : [recipients];
+    const eligible = teams.filter(group => group.length);
+    for (const group of eligible) {
+      const share = Math.floor(experience / eligible.length / group.length);
+      for (const hero of group) grantHeroExperience(state, hero.id, share);
+    }
     state.gold += talentMonsterKillGold(state) + 2;
     state.lumber++;
     const bounty = unitBalance.get(enemy.unitId);
@@ -2681,6 +2724,7 @@ export function removeDeadEnemy(state: Match, enemyId: number, killerTowerId?: n
     }
     state.bossKills=(state.bossKills ?? 0)+1;
     state.enemies=[];
+    if (state.partner && state.mode?.continuation !== "finish") state.partner.gold += 8000;
     if (state.mode?.continuation==="endless") {
       for (const queued of [...state.queue.pending]) if (queued.payload.type==="boss-timeout") cancelEvent(state.queue,queued.timerId);
       state.gold+=8000;state.battleStage="endless";state.endlessWave=0;
@@ -2690,6 +2734,7 @@ export function removeDeadEnemy(state: Match, enemyId: number, killerTowerId?: n
     } else if (state.mode?.continuation==="abyss") {
       for (const queued of [...state.queue.pending]) if (queued.payload.type==="boss-timeout") cancelEvent(state.queue,queued.timerId);
       state.gold+=8000;state.battleStage="abyss";state.bossDeadlineUs=null;state.bossArrivalUs=null;
+      if (state.partner) { delete state.partner.talent; state.partner.luckLevel = 0; }
       delete state.talent;state.luckLevel=0;
       state.abyss={round:1,dragonLayer:0,tries:4,phase:"intermission",timerId:0,deadlineUs:state.queue.nowUs+us(35),rankTimeUs:us(150),damage:0,positions:{}};
       state.abyss.timerId=scheduleEvent(state.queue,us(35),{type:"abyss-prepare"});
@@ -14622,6 +14667,32 @@ function execute(state: Match, action: Action): Result {
       if (action.point) item.point = { ...action.point };
       return { ok: true };
     }
+    case "give-item": {
+      const item = carriedItem(state, action.itemId);
+      if (!state.partner || !item || !canMoveItem(item.itemId)) return { ok: false, reason: "missing" };
+      const tower = itemOwner(state, item.towerId);
+      if (tower?.pending || tower?.summon?.arcDouble) return { ok: false, reason: "closed" };
+      const source = tower ?? state.worker;
+      if (Math.hypot(source.x - state.partner.worker.x, source.y - state.partner.worker.y) > 1000)
+        return { ok: false, reason: "range" };
+      swapPlayer(state);
+      const slot = freeWorkerSlot(state);
+      swapPlayer(state);
+      if (slot === null) return { ok: false, reason: "full" };
+      state.inventory = state.inventory!.filter(entry => entry.id !== item.id);
+      state.books = state.books?.filter(book => book.id !== item.id);
+      if (tower) withdrawBearGear(state, tower, item.id);
+      if (tower && item.itemId === "i310") removeScepterEffects(state, tower);
+      refreshEquippedResources(state, tower, item.itemId);
+      delete item.towerId;
+      item.slot = slot;
+      item.point = { ...state.partner.worker };
+      swapPlayer(state);
+      state.inventory!.push(item);
+      const createdId = finishPickup(state, item);
+      swapPlayer(state);
+      return { ok: true, createdId };
+    }
     case "transfer-item": {
       const item = carriedItem(state, action.itemId);
       const tower = itemOwner(state, action.towerId);
@@ -15055,7 +15126,7 @@ function execute(state: Match, action: Action): Result {
       if (state.gold < price) return { ok: false, reason: "resources" };
       state.gold -= price;
       mill.readyUs = state.queue.nowUs + us(1);
-      scheduleEvent(state.queue, us(1), { type: "lumber-mill-upgraded" });
+      scheduleEvent(state.queue, us(1), { type: "lumber-mill-upgraded", seat: state.seat });
       return { ok: true };
     }
     case "buy-mystery-refresh": {
@@ -15630,6 +15701,7 @@ export function enqueue(state: Match, command: Command) {
 
 export function creditTime(state: Match, elapsedMs: number) {
   if (state.phase !== "running" || state.clock.paused || !Number.isFinite(elapsedMs) || elapsedMs <= 0) return;
+  if (state.partner && (!state.openingCard || !state.partner.openingCard)) return;
   const credited = state.clock.fractionUs + elapsedMs * 1_000 * state.clock.speed;
   const integerUs = Math.floor(credited);
   state.clock.targetUs += integerUs;
@@ -15655,6 +15727,7 @@ export function drain(state: Match, eventLimit: number, shouldYield?: () => bool
   syncEnemyRoutes(state);
   if (advanced === "stopped") {
     state.queue.pending.length = 0;
+    if (state.partner) state.partner.approach = null;
     state.clock.targetUs = state.queue.nowUs;
     state.clock.fractionUs = 0;
     state.spawner = null;
@@ -15664,6 +15737,17 @@ export function drain(state: Match, eventLimit: number, shouldYield?: () => bool
 }
 
 function* dispatchEvent(state: Match, event: MatchEvent, timerId: number): Generator<void, void | false> {
+    if (!state.partner) return yield* applyEvent(state, event, timerId);
+    const seat = event.type === "command" || event.type === "commit-talent" ? event.command.seat :
+      event.type === "lumber-mill-upgraded" ? event.seat :
+      "towerId" in event ? seatOf(state, event.towerId) : 0;
+    if (seat) swapPlayer(state);
+    const result = yield* applyEvent(state, event, timerId);
+    if (seat) swapPlayer(state);
+    return result;
+}
+
+function* applyEvent(state: Match, event: MatchEvent, timerId: number): Generator<void, void | false> {
     syncEnemyRoutes(state);
     const terrain = state.movementAnchorUs !== undefined && state.enemies.some(enemy => enemy.layer === "ground") &&
       (event.type === "ice-shards" || event.type === "ice-barrier" || event.type === "command" || event.type === "hero-spell" || event.type === "tower-spell" || event.type === "equipment-teleport" ||
@@ -15674,6 +15758,7 @@ function* dispatchEvent(state: Match, event: MatchEvent, timerId: number): Gener
     switch (event.type) {
       case "lumber-mill-income":
         state.lumber += Math.floor(Math.min(20, 1 + state.lumberMill!.research) * 1.5);
+        if (state.partner) state.partner.lumber += Math.floor(Math.min(20, 1 + state.partner.lumberMill!.research) * 1.5);
         break;
       case "lumber-mill-upgraded":
         state.lumberMill!.research++;
@@ -15790,6 +15875,7 @@ function* dispatchEvent(state: Match, event: MatchEvent, timerId: number): Gener
       }
       case "endless-start":
         state.overdraftOpen=false;state.activeOverdraft=0;
+        if (state.partner) { delete state.partner.talent; state.partner.luckLevel = 0; }
         delete state.talent;state.luckLevel=0;
         nextEndlessWave(state);break;
       case "endless-choice-end":selectEndlessWave(state,1);break;
@@ -16629,7 +16715,14 @@ function* dispatchEvent(state: Match, event: MatchEvent, timerId: number): Gener
         scheduleEvent(state.queue, us(1), { type: "priestess-star-hit", towerId: tower.id, damage: event.damage, targets });
         break;
       }
-      case "worker-benefit": grantWorkerBenefit(state); break;
+      case "worker-benefit":
+        grantWorkerBenefit(state);
+        if (state.partner) {
+          swapPlayer(state);
+          grantWorkerBenefit(state);
+          swapPlayer(state);
+        }
+        break;
       case "world-night-change": changeWorldNight(state); break;
       case "dark-ascension-end": {
         const tower = firingUnit(state, event.towerId);
@@ -16781,6 +16874,13 @@ function* dispatchEvent(state: Match, event: MatchEvent, timerId: number): Gener
         updateUnitStances(state);
         advancePlayerOrders(state);
         yield* moveWorker(state);
+        if (state.partner) {
+          swapPlayer(state);
+          updateUnitStances(state);
+          advancePlayerOrders(state);
+          yield* moveWorker(state);
+          swapPlayer(state);
+        }
         reconcileEquipmentBurn(state);
         const shivasGuard = state.inventory?.some(item => item.itemId === "i155" && item.slot !== null && (item.towerId ?? 0) > 0);
         const freezingFields = Object.values(state.freezingFields ?? {}).filter(field => state.queue.nowUs < field.endsUs);
@@ -18101,6 +18201,7 @@ function* dispatchEvent(state: Match, event: MatchEvent, timerId: number): Gener
         state.welfareResult = { wave: waves[event.index].number, atUs: state.queue.nowUs,
           damage: state.welfareDamage ?? 0, gold: state.lastWelfareGold };
         state.gold += state.lastWelfareGold;
+        if (state.partner) state.partner.gold += state.lastWelfareGold;
         if (state.lastWelfareGold >= 30_000) creditTask(state, "spring", 5);
         creditTask(state, "spring", 6, Math.floor(state.lastWelfareGold / 10_000));
         state.welfareDamage = 0;
@@ -18113,6 +18214,11 @@ function* dispatchEvent(state: Match, event: MatchEvent, timerId: number): Gener
         return false;
       case "command": {
         const { command } = event;
+        if (state.partner && (!ownsOrder(state, command.action) ||
+            ((!state.openingCard || !state.partner.openingCard) && command.action.type !== "choose-opening"))) {
+          recordResult(state, command, { ok: false, reason: "closed" });
+          break;
+        }
         const owner = orderOwner(state, command.action);
         if (owner === -1 && state.workerHidden || owner !== undefined && firingUnit(state, owner)?.abyssHidden) {
           recordResult(state,command,{ok:false,reason:"closed"});

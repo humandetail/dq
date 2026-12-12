@@ -1,3 +1,4 @@
+import { seatOf } from "./game/m2/coop.ts";
 import { shops, shopUnlockWave, shopVisible, type Shop } from './game/m2/shops.ts';
 import { marketCommands, panelCommands, pawnCommands, type MarketCommand } from './m2-market.ts';
 import { masteryHeroes, masteryProgress, eliteRewards } from "./game/m2/progression.ts";
@@ -334,6 +335,13 @@ export function createCommandUI(options: {
             ctx.fillStyle = object.kind === 'enemy' ? '#f06e53' : object.kind === 'ally' ? selection.includes(object.id) ? '#fff1aa' : '#8bce74' : '#e9bb54';
             ctx.fillRect(x(object.point.x) - 2, y(object.point.y) - 2, 4, 4);
         }
+        if (state.partner) {
+            ctx.fillStyle = '#64dfff';
+            ctx.fillRect(x(state.partner.worker.x) - 3, y(state.partner.worker.y) - 3, 6, 6);
+            for (const tower of state.structures) {
+                if (tower.seat !== state.seat) ctx.fillRect(x(tower.x)-2, y(tower.y)-2, 4, 4);
+            }
+        }
         const footprint = options.scene()?.viewFootprint() ?? [];
         if (footprint.length) {
             ctx.strokeStyle = '#fff7ce'; ctx.lineWidth = 1.5;
@@ -515,6 +523,7 @@ export function createCommandUI(options: {
             if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) closeItemDialog();
         }
     });
+    const saleShop = ordinaryGoods.values().next().value!.shop;
     function showItemDialog(slot: number, recipients = false) {
         const state = options.match()!;
         const owner = current === -1 ? undefined : current;
@@ -619,8 +628,19 @@ export function createCommandUI(options: {
                 auto.setAttribute('aria-pressed', String(enabled));
                 actions.append(auto);
             }
+            if (movable && state.partner) actions.append(button('交给队友工人', () =>
+                submit({ type: 'give-item', itemId: item.id }, `${name}已交给队友`)));
             if (movable) actions.append(button('交给…', () => showItemDialog(slot, true)),
                 button('放到脚下', () => submit({ type: 'drop-item', itemId: item.id }, `${name}已放到脚下`)));
+        }
+        if (!recipients && !('bookId' in item)) {
+            const quote = itemSaleQuote(state, item, saleShop);
+            if (quote !== undefined) {
+                const sell = button(`出售 · ${quote} 金`, () =>
+                    submit({ type: 'sell-item', itemId: item.id, shop: saleShop }, `已出售${name}`), !options.writable());
+                sell.dataset.sellItem = String(item.id);
+                actions.append(sell);
+            }
         }
         actions.append(button('关闭', closeItemDialog));
         itemDialog.replaceChildren(heading, description, actions);
@@ -628,11 +648,13 @@ export function createCommandUI(options: {
         if (!itemDialog.open) itemDialog.showModal();
     }
 
-    dock.addEventListener('click', event => {
-        if (touchMode !== 'help' || !(event.target instanceof Element)) return;
-        const node = event.target.closest<HTMLButtonElement>('.six-slots button, .twelve-slots button');
-        if (!node) return;
-        event.stopImmediatePropagation();
+    function describeSlot(node: HTMLButtonElement) {
+        if (touchMode !== 'help' && node.dataset.itemId) {
+            if (target || carrying !== undefined || options.placing()) cancel();
+            setTouchMode(undefined);
+            showItemDialog(Array.from(node.parentElement!.children).indexOf(node));
+            return;
+        }
         const heading = document.createElement('h2');
         heading.textContent = node.dataset.tooltip?.split('\n')[0] ?? node.dataset.command ?? node.textContent!.replace(/Num[0-9]/g, '').trim();
         const description = document.createElement('p');
@@ -640,16 +662,114 @@ export function createCommandUI(options: {
             ? node.dataset.tooltip.split('\n').slice(1).join('\n').trim()
             : node.dataset.help ?? node.title;
         description.textContent = text.split('\n\n')
-            .filter(line => !line.startsWith('快捷键') && !line.startsWith('右键拿起'))
+            .filter(line => !line.startsWith('快捷键') && !line.startsWith('右键拿起') && !line.startsWith('Shift＋右键') && !line.startsWith('Ctrl＋右键'))
             .join('\n\n').replace('左键选择目标使用 · 右键拿起交接或放置', '点“使用”后选择目标；点“交给…”转交物品。')
             .replace('点击施放 · Alt＋右键切换自动使用', '在物品详情中施放或切换自动使用。');
         const close = button('关闭', closeItemDialog);
         const actions = document.createElement('div');
         actions.className = 'item-dialog-actions';
+        if (touchMode !== 'help' && !node.disabled) {
+            actions.append(button(node.dataset.skill && !learning ? '施放' : heading.textContent, () => {
+                closeItemDialog();
+                node.click();
+            }));
+            if (node.dataset.autoToggle) {
+                actions.append(button(`自动施法：${node.classList.contains('auto') ? '开' : '关'}`, () => {
+                    closeItemDialog();
+                    node.dispatchEvent(new MouseEvent('contextmenu', { cancelable: true }));
+                }));
+            }
+        }
         actions.append(close);
         itemDialog.setAttribute('aria-label', '查看说明');
         itemDialog.replaceChildren(heading, description, actions);
         itemDialog.showModal();
+    }
+
+    const slotSelector = '.six-slots button, .twelve-slots button';
+    let press: PointerEvent | undefined;
+    let holdTimer: number | undefined;
+    let pendingTap: HTMLButtonElement | undefined;
+    let tapTimer: number | undefined;
+    let secondTap = false;
+    let suppressTouchClick = false;
+    function resetGesture() {
+        clearTimeout(holdTimer);
+        clearTimeout(tapTimer);
+        press = undefined;
+        pendingTap = undefined;
+        secondTap = false;
+    }
+    globalThis.addEventListener('blur', resetGesture);
+    globalThis.addEventListener('pointerdown', event => {
+        const node = event.target instanceof Element ? event.target.closest<HTMLButtonElement>(slotSelector) : null;
+        const repeated = node === pendingTap;
+        resetGesture();
+        suppressTouchClick = false;
+        if (event.pointerType !== 'touch') return;
+        if (!event.isPrimary) {
+            suppressTouchClick = true;
+            return;
+        }
+        const surface = node ?? event.target;
+        if (surface !== canvas && surface !== minimap && !node) return;
+        if (touchMode === 'help' || touchMode === 'more' && node) return;
+        if (node && ['返回', '上一页', '下一页', '商店', '抽卡', '天赋', '能量圈', '塔卡', '更多', '学习技能'].includes(node.dataset.command ?? '')) return;
+        if (node && !node.dataset.goods && !node.dataset.skill && !node.dataset.itemId &&
+            (!node.dataset.help || node.dataset.help === node.dataset.command)) return;
+        secondTap = repeated;
+        press = event;
+        if (node && !node.oncontextmenu) return;
+        holdTimer = globalThis.setTimeout(() => {
+            suppressTouchClick = true;
+            resetGesture();
+            surface!.dispatchEvent(new MouseEvent('contextmenu', {
+                bubbles: true, cancelable: true, button: 2, clientX: event.clientX, clientY: event.clientY,
+            }));
+        }, 450);
+    }, true);
+    globalThis.addEventListener('pointermove', event => {
+        if (press && event.pointerId === press.pointerId &&
+            Math.hypot(event.clientX - press.clientX, event.clientY - press.clientY) >= 8) {
+            suppressTouchClick = true;
+            resetGesture();
+        }
+    }, true);
+    globalThis.addEventListener('pointercancel', resetGesture);
+    globalThis.addEventListener('pointerup', event => {
+        if (event.pointerId !== press?.pointerId) return;
+        const node = press.target instanceof Element ? press.target.closest<HTMLButtonElement>(slotSelector) : null;
+        const execute = secondTap;
+        resetGesture();
+        if (!node) return;
+        suppressTouchClick = true;
+        if (execute) node.click();
+        else {
+            pendingTap = node;
+            tapTimer = globalThis.setTimeout(() => {
+                pendingTap = undefined;
+                describeSlot(node);
+            }, 320);
+        }
+    }, true);
+    globalThis.addEventListener('click', event => {
+        if (suppressTouchClick && event instanceof PointerEvent && event.pointerType === 'touch') {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+        }
+    }, true);
+    globalThis.addEventListener('contextmenu', event => {
+        if (event instanceof PointerEvent && event.pointerType === 'touch') {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+        }
+    }, true);
+    dock.addEventListener('click', event => {
+        if (touchMode !== 'help' || !(event.target instanceof Element)) return;
+        const node = event.target.closest<HTMLButtonElement>(slotSelector);
+        if (!node) return;
+        event.stopImmediatePropagation();
+        describeSlot(node);
     }, true);
     dock.addEventListener('contextmenu', event => {
         if (touchMode !== 'help') return;
@@ -979,6 +1099,12 @@ export function createCommandUI(options: {
         canvas.focus();
     }
     function select(id: number, additive = false) {
+        const state = options.match();
+        if (state?.partner && id > 0 && seatOf(state, id) !== state.seat) {
+            const ally = unit(id);
+            if (ally) options.scene()?.focusAt(ally);
+            return;
+        }
         market = undefined;
         recycleConfirmation = undefined;
         setTouchMode(undefined);
@@ -1480,7 +1606,7 @@ export function createCommandUI(options: {
         const providers = chain ? state.structures.filter(provider =>
             chain.levels.some(level => level.id === provider.templateId) && (provider.life?.hp ?? 1) > 0) : [];
         if (skinMenuOwner !== current) skinMenuOwner = undefined;
-        const signature = JSON.stringify([state.matchId, state.abyss?.phase, state.appearance?.worker, selection, current, enemyId, learning, skinMenuOwner, workerMenu, cardPage,
+        const signature = JSON.stringify([state.matchId, state.partner?.gold, state.partner?.population, state.abyss?.phase, state.appearance?.worker, selection, current, enemyId, learning, skinMenuOwner, workerMenu, cardPage,
             typeof market === 'object' ? market.id : market, marketPage, selling,
             current === circleId && [state.queue.nowUs < (state.circleReadyUs ?? 0), state.queue.nowUs < (state.saleReadyUs ?? 0)],
             market && [state.welfareGoldClaimed, state.appearance, tower?.templateId, state.fragments, state.mysteryRefreshClaims, state.scoreHeroClaimed, state.gold, state.lumber, state.wave, state.cards, state.shopRestock, state.mallHeroClaims, state.scoreShopClaimed, state.spentScore,
@@ -1491,7 +1617,7 @@ export function createCommandUI(options: {
             tower?.templateId, tower?.autoModes, tower?.flameArrows, tower?.morphShift?.attribute, equipped,
             current === -1 ? [state.cards, state.books, state.gold, state.lumber] : null,
             options.writable(), range, enemy && Math.ceil(enemy.hp), tower?.life && Math.ceil(tower.life.hp), Math.floor(state.queue.nowUs / 1000000)]);
-        if (signature === lastRender)
+        if (signature === lastRender || pendingTap || press && dock.contains(press.target as Node))
             return;
         lastRender = signature;
         statusAt = -Infinity;
@@ -1526,6 +1652,12 @@ export function createCommandUI(options: {
         const title = document.createElement('h2');
         title.textContent = enemy ? (originalUnitNames as Record<string, string>)[enemy.unitId] ?? '敌方单位' : current === -1 ? '工人' : current === circleId ? '能量圈' : tower ? towerLevels.get(tower.templateId)?.name ?? (tower.bear ? '熊灵' : tower.templateId) : '未选择单位';
         detail.append(title);
+        if (state.partner && current === -1) {
+            const ally = button(`队友 · ${Math.floor(state.partner.gold)} 金 · ${state.partner.population}/${state.partner.populationLimit} 人口`,
+                () => options.scene()?.focusAt(options.match()!.partner!.worker));
+            ally.className = 'coop-ally';
+            detail.append(ally);
+        }
         if (state.endlessSelection && state.queue.nowUs >= state.endlessSelection.opensUs) {
             const choices = document.createElement('div');
             for (const wave of [1,50,100,150,200,250,300]) {
@@ -1686,6 +1818,9 @@ export function createCommandUI(options: {
                 if (materials) lines.push(`合成材料：${materials.map(id => items.get(id)!.name).join(' ＋ ')}`);
                 lines.push(`快捷键 小键盘 ${[7, 8, 4, 5, 1, 2][slot]} / Alt＋${itemKeys[slot].toUpperCase()}`,
                     canMoveItem(item.itemId) && !tower?.summon?.arcDouble ? '右键拿起后交给友方单位，或点击地面放置。' : '不可转交或丢弃');
+                const quote = 'bookId' in item ? undefined : itemSaleQuote(state, item, saleShop);
+                if (state.partner && canMoveItem(item.itemId)) lines.push('Ctrl＋右键交给队友工人');
+                if (quote !== undefined) lines.push(`Shift＋右键出售 · ${quote} 金`);
                 node.dataset.tooltip = lines.filter(Boolean).join('\n\n');
                 node.removeAttribute('title');
                 node.classList.toggle('auto', tower?.autoModes?.[item.itemId] !== false && isActiveTowerEquipment(item.itemId));
@@ -1717,7 +1852,11 @@ export function createCommandUI(options: {
                 }
                 node.oncontextmenu = event => {
                     event.preventDefault();
-                    if (event.altKey && toggleAuto) toggleAuto();
+                    if (event.ctrlKey && state.partner && movable) sendCommand({ type: 'give-item', itemId: item.id });
+                    else if (event.shiftKey) {
+                        if ('bookId' in item || itemSaleQuote(state, item, saleShop) === undefined) announce('该物品不可出售');
+                        else sendCommand({ type: 'sell-item', itemId: item.id, shop: saleShop, queued: false });
+                    } else if (event.altKey && toggleAuto) toggleAuto();
                     else if (movable) transfer();
                 };
                 node.addEventListener('click', event => {
@@ -1780,23 +1919,6 @@ export function createCommandUI(options: {
             if (toggle && !learning) {
                 node.classList.add('touch-secondary');
                 node.addEventListener('click', event => {
-                    if (event instanceof PointerEvent && event.pointerType === 'touch' && touchMode !== 'more') {
-                        event.stopImmediatePropagation();
-                        const heading = document.createElement('h2');
-                        heading.textContent = label;
-                        const description = document.createElement('p');
-                        description.textContent = (node.dataset.tooltip ?? label).split('\n\n')
-                            .filter(line => !line.startsWith('快捷键')).join('\n\n');
-                        const actions = document.createElement('div');
-                        actions.className = 'item-dialog-actions';
-                        actions.append(button('施放', () => { closeItemDialog(); action(); }),
-                            button(`自动施法：${node.classList.contains('auto') ? '开' : '关'}`, () => { closeItemDialog(); toggle(); }),
-                            button('关闭', closeItemDialog));
-                        itemDialog.setAttribute('aria-label', label);
-                        itemDialog.replaceChildren(heading, description, actions);
-                        itemDialog.showModal();
-                        return;
-                    }
                     if (touchMode !== 'more') return;
                     event.stopImmediatePropagation();
                     setTouchMode(undefined);
@@ -2178,7 +2300,7 @@ export function createCommandUI(options: {
         refreshSkillTooltip();
         orderButton.disabled = !selection.length || !options.writable();
         moreButton.disabled = !dock.querySelector('.touch-secondary:not(:disabled)');
-        const heroShortcuts = state.structures.filter(tower => tower.hero && !tower.abyssHidden);
+        const heroShortcuts = state.structures.filter(tower => tower.hero && !tower.abyssHidden && tower.seat === state.seat);
         const nextShortcutSignature = JSON.stringify([state.matchId, state.workerHidden, state.appearance?.worker, heroShortcuts.map(tower => [tower.id, tower.templateId])]);
         if (shortcutSignature !== nextShortcutSignature) {
             shortcutSignature = nextShortcutSignature;
@@ -2199,8 +2321,8 @@ export function createCommandUI(options: {
         const ground = !state.workerHidden;
         return [
             ...(ground ? [{id:-1,kind:'ally',point:state.worker},{id:circleId,kind:'ally',point:state.circlePoint ?? map.energyCircle}] : []),
-            ...state.structures.filter(tower=>!tower.abyssHidden).map(tower=>({id:tower.id,kind:'ally',point:tower})),
-            ...(state.summons??[]).filter(unit=>!unit.abyssHidden && (unit.summon?.independent || unit.summon?.mobile || unit.bear)).map(unit=>({id:unit.id,kind:'ally',point:unit})),
+            ...state.structures.filter(tower=>!tower.abyssHidden && tower.seat === state.seat).map(tower=>({id:tower.id,kind:'ally',point:tower})),
+            ...(state.summons??[]).filter(unit=>!unit.abyssHidden && (!state.partner || seatOf(state, unit.id) === state.seat) && (unit.summon?.independent || unit.summon?.mobile || unit.bear)).map(unit=>({id:unit.id,kind:'ally',point:unit})),
             ...state.enemies.filter(enemy=>canSeeEnemy(state,enemy)).map(enemy=>({id:enemy.id,kind:'enemy',point:enemy})),
             ...(ground ? (state.inventory??[]).filter(item=>item.slot===null).map(item=>({id:item.id,kind:'item',point:item.point})) : []),
             ...(ground ? state.cards.filter(card=>card.slot===null).map(card=>({id:card.id,kind:'card',point:card.point})) : []),
@@ -2769,10 +2891,15 @@ export function createCommandUI(options: {
                 node.style.setProperty('--hp', String(Math.max(0, ratio) * 100) + '%');
                 if (node.title !== title) node.title = title;
             }
+            if (state.partner && !state.partner.workerHidden) {
+                refreshMarker('partner', state.partner.worker, 1, false, false, '队友工人');
+                markers.get('partner')!.classList.add('partner');
+            }
             refreshMarker('ally-1', state.worker, 1, false, selection.includes(-1), '工人');
             for (const tower of [...state.structures, ...(state.summons ?? []).filter(unit => (unit.summon?.independent || unit.summon?.mobile) || unit.bear)]) {
                 refreshMarker('ally' + tower.id, tower, tower.life ? tower.life.hp / tower.life.maximum : 1, false,
                     selection.includes(tower.id), towerLevels.get(tower.templateId)?.name ?? (tower.bear ? '熊灵' : '灵兽'));
+                if (state.partner) markers.get('ally' + tower.id)!.classList.toggle('partner', seatOf(state, tower.id) !== state.seat);
             }
             for (const enemy of state.enemies) {
                 if (canSeeEnemy(state, enemy)) refreshMarker('enemy' + enemy.id, enemy, enemy.hp / (enemy.maxHp ?? enemy.hp),

@@ -118,7 +118,11 @@ worker.onmessage = ({ data: input }) => {
       else run.clock.speed = run.clock.speed === 4 ? 1 : 4;
       break;
     case "command":
-      if (enqueue(run, input.command)) worker.postMessage({ type: "queued", id: input.command.id, actionType: input.command.action.type, dueUs: run.clock.targetUs + 1 });
+      if (enqueue(run, input.command)) {
+        const dueUs = run.clock.targetUs + 1;
+        if (run.partner && input.command.action.type === "choose-opening") run.clock.targetUs = dueUs;
+        worker.postMessage({ type: "queued", id: input.command.id, actionType: input.command.action.type, dueUs });
+      }
       else worker.postMessage({ type: "rejected", id: input.command.id, actionType: input.command.action.type,
         atUs: run.queue.nowUs, terminal: run.phase !== "running" });
       break;

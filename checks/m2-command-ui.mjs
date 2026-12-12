@@ -257,6 +257,15 @@ async function groundPosition(id) {
   })()`);
   return project(point.x, point.y, 0.18);
 }
+async function dialogAction(label) {
+  return evaluate(`(() => {
+    const buttons = [...document.querySelectorAll('.mobile-item-dialog button')];
+    const button = buttons.find(node => node.textContent === ${JSON.stringify(label)});
+    button.scrollIntoView({block:'nearest'});
+    const rect = button.getBoundingClientRect();
+    return {x:rect.x + rect.width / 2, y:rect.y + rect.height / 2};
+  })()`);
+}
 async function checkSword() {
   const press = async (selector, button = 'left') => {
     const point = typeof selector === 'object' ? selector : await evaluate(`(() => {
@@ -285,7 +294,10 @@ async function checkSword() {
     }
     await until(`document.querySelector(${JSON.stringify(swordSlot)})?.checkVisibility()`);
     await press(swordSlot, 'right');
-    if (mobile) return;
+    if (mobile) {
+      await until('document.querySelector(".mobile-item-dialog").open');
+      return;
+    }
     await until('document.querySelector(".touch-actions p").textContent.startsWith("选择能量圈吸魂")');
   }
   await click('#reset-view');
@@ -303,8 +315,8 @@ async function checkSword() {
     await checkpoint('sword?.slot === 4 && sword.towerId === undefined');
     await takeSword();
     await press('.mobile-item-dialog .item-dialog-actions button:first-of-type');
-    await press('.mobile-item-dialog .item-dialog-actions button:nth-last-child(2)');
-    await press('.mobile-item-dialog .item-dialog-actions button:nth-last-child(2)');
+    await press(await dialogAction('返回物品'));
+    await press(await dialogAction('放到脚下'));
   } else await press('.hero-shortcuts button:nth-child(2)');
   await until('document.querySelector("#feedback").textContent.includes("排队")');
   await press('#pause');
@@ -357,6 +369,17 @@ async function checkMobile() {
     await touch('touchEnd');
   }
 
+  async function doubleTap(selector) {
+    const point = await center(selector);
+    await tap(point);
+    await tap(point);
+  }
+  async function hold(selector) {
+    await touch('touchStart', await center(selector));
+    await new Promise(resolve => setTimeout(resolve, 600));
+    await touch('touchEnd');
+    assert.equal(await evaluate(q('.mobile-item-dialog')+'.open'), false);
+  }
   const paused = q('#pause')+'.textContent === "继续"';
   const feedback = q('#feedback')+'.textContent';
   async function checkpoint(expression) {
@@ -405,15 +428,20 @@ async function checkMobile() {
   await tap('.hero-shortcuts button:first-child');
   await tap('.touch-tools button:nth-child(2)');
   await tap('.twelve-slots button:first-child');
+  await until(q('.mobile-item-dialog')+'.open');
+  assert.match(await evaluate(q('.mobile-item-dialog')+'.textContent'), /工人到达后施工/);
+  await tap('.mobile-item-dialog button:last-child');
+  await doubleTap('.twelve-slots button:first-child');
   await until(q('.twelve-slots')+'.textContent.includes("返回")');
   assert.equal(await evaluate(q('.command-backdrop')+'.hidden'), true);
   await capture('worker-builds.png');
-  await tap('.twelve-slots button:first-child');
+  await doubleTap('.twelve-slots button:first-child');
   await until(q('.command-backdrop')+'.hidden && '+q('#cancel-placement')+'.hidden === false');
   const focus=q('#field')+'.dataset.cameraFocus';
   const before = await evaluate(focus);
   await touch('touchStart',{x:190,y:245});
   await touch('touchMove',{x:239,y:252});
+  await new Promise(resolve => setTimeout(resolve, 500));
   await touch('touchEnd');
   await assertClearBattlefield();
   await until(focus+' !== '+JSON.stringify(before));
@@ -445,23 +473,21 @@ async function checkMobile() {
   await until(paused);
   await tap('.hero-shortcuts button:nth-child(2)');
   await until(q('.unit-info h2')+'.textContent.includes("小小")');
-  await tap('#touch-more');
-  await tap('[data-skill=A068]');
+  await hold('[data-skill=A068]');
   await until(feedback+'.includes("排队")');
   await tap('#pause');
   await until('!'+q('[data-skill=A068]')+'.classList.contains("auto")');
   await tap('#pause');
   await until(paused);
-  await tap('[data-skill=A068]');
-  await tap('.mobile-item-dialog .item-dialog-actions button:first-child');
+  await doubleTap('[data-skill=A068]');
   await until(feedback+'.includes("排队")');
-  await tap('.twelve-slots [data-command=攻击]');
+  await doubleTap('.twelve-slots [data-command=攻击]');
   await until(q('.touch-actions p')+'.textContent.includes("攻击")');
   await assertClearBattlefield();
   await capture('aiming.png');
   await tap(await project(-192,-128));
   await until(feedback+'.includes("请选择敌方目标")');
-  await tap('.touch-actions > button');
+  await hold('#field');
   await until(q('.touch-actions')+'.hidden');
   await tap('#touch-more');
   await tap('.touch-tools button:nth-child(2)');
@@ -479,19 +505,22 @@ async function checkMobile() {
     const { ${saveFactory}: createSaveStore } = await import('/src/game/m2/save.ts');
     return (await createSaveStore(()=>true,()=>true).read()).run.structures.find(tower => tower.id === 900).necromancyReadyUs ?? 0;
   })()`);
+  await until(q('.mobile-item-dialog')+'.open');
   await tap('.mobile-item-dialog .item-dialog-actions button:first-child');
   await tap('#pause');
   await checkpoint(`run.structures.find(tower => tower.id === 900).necromancyReadyUs > ${necromancyBeforeUse}`);
   await tap('#pause');
   await until(paused);
   await tap('.six-slots button:nth-child(3)');
+  await until(q('.mobile-item-dialog')+'.open');
   await tap('.mobile-item-dialog .item-dialog-actions button:first-child');
   await until(q('.touch-actions p')+'.textContent.includes("选择目标")');
   await capture('item-target.png');
   await tap('.touch-actions > button');
   await until(q('.touch-actions')+'.hidden');
   await tap('.six-slots button:nth-child(2)');
-  await tap('.mobile-item-dialog .item-dialog-actions button:nth-last-child(3)');
+  await until(q('.mobile-item-dialog')+'.open');
+  await tap(await dialogAction('交给…'));
   await until(q('[data-receiver-id="-1"]')+' !== null');
   await capture('item-recipients.png');
   await tap('[data-receiver-id="-1"]');
@@ -524,6 +553,22 @@ async function checkMobile() {
   await tap('.hero-shortcuts button:nth-child(2)');
   await until(q('[data-skill=A068]')+' && !'+q('[data-skill=A068]')+'.classList.contains("auto")');
   await capture('hero.png');
+  await tap('.touch-tools button:nth-child(2)');
+  await hold('.six-slots [data-item-id=i101]');
+  await until('!'+q('.touch-actions')+'.hidden');
+  await tap('.touch-actions > button');
+  await tap('.six-slots [data-item-id=i101]');
+  await until(q('.mobile-item-dialog')+'.open');
+  assert.match(await evaluate(q('[data-sell-item]')+'.textContent'), /312 金/);
+  await tap('[data-sell-item]');
+  await tap('#pause');
+  await checkpoint('!run.inventory.some(item => item.itemId === "i101")');
+  await tap('#pause');
+  await until(paused);
+  await tap('.touch-tools button:nth-child(2)');
+  // While aiming, shop signs must let taps reach the field even on small screens.
+  await doubleTap('.twelve-slots [data-command=攻击]');
+  await until(q('.touch-actions p')+'.textContent.includes("攻击")');
   for (const [width,height] of [[320,568],[430,932],[844,390]]) {
     await cmd('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
     await until('innerWidth === '+width);
@@ -538,6 +583,7 @@ async function checkMobile() {
   }
   await cmd('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
   await until('innerWidth === 390');
+  await tap('.touch-actions > button');
   await checkSword();
   const workerBeforeMove = await evaluate(`(async () => {
     const { ${saveFactory}: createSaveStore } = await import('/src/game/m2/save.ts');
@@ -572,6 +618,7 @@ async function checkMobile() {
   await tap('.hero-shortcuts button:nth-child(2)');
   await tap('.touch-tools button:nth-child(2)');
   await tap('.six-slots button:first-child');
+  await until(q('.mobile-item-dialog')+'.open');
   await tap('.mobile-item-dialog .item-dialog-actions button:first-of-type');
   assert.equal(await evaluate(q('[data-receiver-id="-1"]')+'.disabled'),true);
   assert.match(await evaluate(q('[data-receiver-id="-1"]')+'.textContent'), /背包已满/);
@@ -682,12 +729,24 @@ await evaluate('document.querySelector(".live-shop input").value="艺人面罩";
 assert.equal(await evaluate('document.querySelectorAll(".live-goods article").length'),1);
 assert.equal(await evaluate('document.querySelector(".live-goods .goods-art").textContent'), '艺人');
 await evaluate('document.querySelector(".live-shop input").value="欢欣之刃";document.querySelector(".live-shop input").dispatchEvent(new Event("input"))');
+await evaluate(`(() => {
+  const select = document.querySelector('#owned-choice-stock select');
+  select.scrollIntoView({block:'center'});
+  select.selectedIndex = 1;
+  select.dataset.beforePurchase = 'true';
+  select.focus();
+})()`);
+assert.equal(await evaluate('document.activeElement.dataset.beforePurchase'), 'true');
 await evaluate('document.querySelector(".live-goods article").click();document.querySelector(".goods-detail button").click()');await evaluate('document.querySelector("#pause").click()');await until(`(async () => {
   const { ${saveFactory}: createSaveStore } = await import('/src/game/m2/save.ts');
   const {items} = await import('/src/game/m2/content.ts');
   const {run} = await createSaveStore(()=>true,()=>true).read();
   return run.inventory.some(item => items.get(item.itemId)?.name === '欢欣之刃');
 })()`);await evaluate('document.querySelector("#pause").click()');
+assert.equal(await evaluate('document.querySelector("#owned-choice-stock select")?.dataset.beforePurchase'), 'true');
+await evaluate('document.querySelector("#owned-choice-stock select").blur()');
+await until('!document.querySelector("#owned-choice-stock select").dataset.beforePurchase');
+assert.equal(await evaluate('document.querySelector("#owned-choice-stock select").selectedIndex'), 1);
 const recipeCount = m3 ? await evaluate('import("/src/game/m2/content.ts").then(({recipes}) => recipes.size)') : 72;
 await evaluate('document.querySelectorAll(".command-window>nav button")[1].click()');assert.equal(await evaluate('document.querySelectorAll(".recipe-entry").length'),recipeCount);
 assert.ok(await evaluate(`[...document.querySelectorAll('.recipe-entry img')].some(image=>image.src===${JSON.stringify(expectedItemIcons['狂战斧'])})`));
@@ -701,6 +760,17 @@ await until(`[...document.querySelectorAll('.six-slots .original-icon-tile')].so
   slot.textContent.includes('欢欣之刃') && getComputedStyle(slot).backgroundImage.includes(${JSON.stringify(expectedItemIcons['欢欣之刃'])}))`);
 await evaluate('document.querySelectorAll(".hero-shortcuts button")[1].click()');
 await until('document.querySelector(".unit-info h2").textContent.includes("小小")');
+const salePoint = await evaluate(`(() => {
+  const slot = [...document.querySelectorAll('.six-slots button')].find(node => node.textContent.includes('欢欣之刃'));
+  const rect = slot.getBoundingClientRect();
+  return {x:rect.x + rect.width / 2, y:rect.y + rect.height / 2};
+})()`);
+await cmd('Input.dispatchMouseEvent',{type:'mousePressed',...salePoint,button:'right',buttons:2,modifiers:8,clickCount:1});
+await cmd('Input.dispatchMouseEvent',{type:'mouseReleased',...salePoint,button:'right',modifiers:8,clickCount:1});
+await evaluate('document.querySelector("#pause").click()');
+await until('!document.querySelector(".six-slots").textContent.includes("欢欣之刃")');
+await evaluate('document.querySelector("#pause").click()');
+await until('document.querySelector("#pause").textContent === "继续"');
 // Desktop command loop: submenus stay on the battlefield and cancel keeps selection.
 await evaluate('document.querySelector(".hero-shortcuts button:first-child").click()');
 await until('document.querySelector(".unit-info h2").textContent === "工人"');

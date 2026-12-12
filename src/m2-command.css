@@ -926,3 +926,16 @@
   .command-ui .shopping .twelve-slots { max-height: 156px; grid-auto-rows: 48px; }
   .command-ui .shopping .twelve-slots button { overflow-wrap: anywhere; }
 }
+
+.command-ui :is(#field, .six-slots, .twelve-slots, .command-minimap) {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+.command-ui #field, .command-ui .command-minimap { touch-action: none; }
+
+.coop-room input { width: 100%; min-height: 40px; margin-bottom: 6px; color: #ede6ca; background: #101b16; border: 1px solid #76683e; padding: 6px; }
+.coop-room h2, #difficulty h2 { margin-top: 0; }
+.command-ui .coop-ally { color: #97deec; font-size: 12px; padding: 4px; }
+.command-ui .unit-marker.partner { background: linear-gradient(to right, #5ad5ed var(--hp), #202619 var(--hp)); }

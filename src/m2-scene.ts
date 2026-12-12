@@ -1028,6 +1028,16 @@ export async function createM2Scene(canvas: HTMLCanvasElement, place: (point: Po
     }
     const workerId = appearanceChoice("worker", state.appearance?.worker)?.unitId ?? "w001";
     modelScope = "worker";
+    if (state.partner && !state.partner.workerHidden) {
+      const ally = state.partner;
+      const worker = modelFor("w001", "partner-worker");
+      const destination = ally.approach?.path[0];
+      const facing = destination ? Math.atan2(ally.worker.y - destination.y, destination.x - ally.worker.x) : .6;
+      worker?.model(camera, toWorld(ally.worker.x), toWorld(ally.worker.y), facing, elapsed,
+        destination ? "Walk" : "Stand", worker.size, worker.lift, "neutral");
+      const circle = modelFor("w000", "partner-circle");
+      circle?.model(camera, toWorld((ally.circlePoint ?? map.energyCircle).x), toWorld((ally.circlePoint ?? map.energyCircle).y), 0, elapsed, "Stand", circle.size);
+    }
     const workerVisual = modelFor(workerId);
     if (workerVisual && !state.workerHidden) {
       const next = state.approach?.path[0];

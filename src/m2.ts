@@ -1,3 +1,5 @@
+import { pairPlayers } from "./game/m2/coop.ts";
+import type { openRoom } from "./m2-room.ts";
 import { newProgression, masteryHeroes, extremeAttributeFragments, type Progression } from "./game/m2/progression.ts";
 import choiceRewards from "./game/v17/choice-rewards.json" with { type: "json" };
 import activities from "./game/v17/activities.json" with { type: "json" };
@@ -225,14 +227,16 @@ function validWeaponTiming(attack: unknown) {
       Number(phase.dueUs) >= Number(phase.recordedUs)));
 }
 
-const PLAYER_COMMAND_TYPES = new Set(["claim-welfare-gold", "blink-worker", "blink-circle", "sell-area", "buy-mystery-refresh", "exchange-fragments", "upgrade-lumber-mill", "forge-equipment", "spin-roulette", "buy-kill-reward", "choose-item-reward", "claim-owned-choice", "buy-hero-upgrade", "awaken-hero", "evolve-sword", "train-mastery", "set-mastery-portrait", "select-endless-wave", "select-abyss-hero", "detonate-mine", "set-invoker-sequence", "attack-ground", "attack-ground-item", "attack-with-wolf", "build-card", "build-worker-tower", "buy-book", "buy-event-box", "buy-item", "buy-special", "buy-weight", "cancel-construction", "cast-equipment", "cast-flame-arrow", "cast-hero", "cast-scepter-swap", "cast-talent", "cast-tower", "choose-appearance", "choose-opening", "choose-skin", "choose-talent", "claim-wave", "claim-worker-benefit", "draw", "drop-card", "drop-item", "exchange", "exchange-hero", "focus-target", "learn-skill", "move-wolf", "move-worker", "overdraft", "pick-up-card", "pick-up-item", "place-scout-ward", "recycle-tower", "reserve-challenge", "sell-item", "set-auto-mode", "set-snow-duration", "stop-tower-cast", "stop-wolf", "stop-worker", "swap-worker-slots", "toggle-flame-arrows", "toggle-morph", "toggle-worker-sharing", "transfer-item", "unit-order", "upgrade-tower", "use-book", "use-item"]);
+const PLAYER_COMMAND_TYPES = new Set(["give-item", "claim-welfare-gold", "blink-worker", "blink-circle", "sell-area", "buy-mystery-refresh", "exchange-fragments", "upgrade-lumber-mill", "forge-equipment", "spin-roulette", "buy-kill-reward", "choose-item-reward", "claim-owned-choice", "buy-hero-upgrade", "awaken-hero", "evolve-sword", "train-mastery", "set-mastery-portrait", "select-endless-wave", "select-abyss-hero", "detonate-mine", "set-invoker-sequence", "attack-ground", "attack-ground-item", "attack-with-wolf", "build-card", "build-worker-tower", "buy-book", "buy-event-box", "buy-item", "buy-special", "buy-weight", "cancel-construction", "cast-equipment", "cast-flame-arrow", "cast-hero", "cast-scepter-swap", "cast-talent", "cast-tower", "choose-appearance", "choose-opening", "choose-skin", "choose-talent", "claim-wave", "claim-worker-benefit", "draw", "drop-card", "drop-item", "exchange", "exchange-hero", "focus-target", "learn-skill", "move-wolf", "move-worker", "overdraft", "pick-up-card", "pick-up-item", "place-scout-ward", "recycle-tower", "reserve-challenge", "sell-item", "set-auto-mode", "set-snow-duration", "stop-tower-cast", "stop-wolf", "stop-worker", "swap-worker-slots", "toggle-flame-arrows", "toggle-morph", "toggle-worker-sharing", "transfer-item", "unit-order", "upgrade-tower", "use-book", "use-item"]);
 function validPlayerCommand(value: unknown): boolean {
   if (!record(value) || typeof value.id !== "string" || typeof value.matchId !== "string" || !record(value.action)) return false;
   const action = value.action;
   if (!PLAYER_COMMAND_TYPES.has(String(action.type)) ||
       (action.queued !== undefined && typeof action.queued !== "boolean") ||
       (action.point !== undefined && !point(action.point))) return false;
-  if (action.type === "blink-worker" || action.type === "blink-circle" || action.type === "sell-area") return point(action.point);
+  if (["move-worker", "move-wolf", "build-worker-tower", "build-card", "place-scout-ward",
+       "attack-ground", "blink-worker", "blink-circle", "sell-area"].includes(String(action.type))) return point(action.point);
+  if (action.type === "give-item") return nonnegativeInteger(action.itemId);
   if (action.type === "train-mastery") return typeof action.heroId==="string";
   if (action.type === "choose-item-reward") return nonnegativeInteger(action.itemId) && typeof action.resultId === "string";
   if (action.type === "claim-owned-choice") return ["SR","divine","artifact"].includes(String(action.kind)) && typeof action.resultId === "string";
@@ -1339,6 +1343,10 @@ function validRun(value: unknown): value is Match {
     ["running", "failed", "won"].includes(String(value.phase));
 }
 
+const invite = /^#join=([a-f0-9]{24})$/.exec(location.hash)?.[1];
+const hosting = location.hash === "#host";
+let room: ReturnType<typeof openRoom> | undefined;
+let online = false;
 const store = createM3SaveStore(validProfile, validRun);
 let run: Match | undefined;
 let backgroundPauseRequested = document.hidden;
@@ -1418,7 +1426,7 @@ async function prepareSimulation() {
 }
 
 function startSimulation() {
-  if (!run || !writer || !simulation || !compatibleMap()) return;
+  if (!run || (!writer && !hosting) || !simulation || !compatibleMap()) return;
   if (document.hidden || backgroundPauseRequested) {
     run.clock.paused = true;
     backgroundPauseRequested = false;
@@ -1478,6 +1486,7 @@ function acceptSimulation(message: Exclude<SimulationOutput, { type: "ready" }>)
   const next = message.run;
   if (next.clock.paused) backgroundPauseRequested = false;
   run = next;
+  room?.publish(next);
   if (recoveryStartedMs !== undefined && message.realMs >= recoveryStartedMs &&
       (next.phase !== "running" || next.clock.targetUs - next.queue.nowUs < 1_000_000)) {
     recoveryStartedMs = undefined;
@@ -1505,7 +1514,7 @@ function acceptSimulation(message: Exclude<SimulationOutput, { type: "ready" }>)
 
 function writable() {
   const context = el("field").dataset.contextStatus;
-  return (!context || context === "ready") && !!writer && !busy && !simulation?.hold && compatibleMap() && run?.phase === "running";
+  return (!context || context === "ready") && (!!writer || online) && !busy && !simulation?.hold && compatibleMap() && run?.phase === "running";
 }
 
 function send(action: Action) {
@@ -1516,6 +1525,14 @@ function send(action: Action) {
   action = { ...action, queued: action.queued ?? commandUI.queuedInput() };
   tickClock();
   const id = crypto.randomUUID();
+  if (room) {
+    const command = { id, matchId: run.matchId, action };
+    if (hosting) sendSimulation({ type: "command", realMs: previousTime, command });
+    else room.submit(command);
+    pendingCommand = id;
+    el("feedback").textContent = "指令已排队。";
+    return id;
+  }
   if (action.type === "buy-special" && action.shop === "score" ||
       action.type === "choose-opening" || action.type === "buy-event-box" || action.type === "exchange-hero" ||
       action.type === "use-item" && run.inventory?.some(item => item.id === action.itemId && eventBoxes.has(item.itemId))) {
@@ -1619,6 +1636,12 @@ function showSeasonTasks() {
   }
 }
 
+document.addEventListener("change", event => {
+  if (event.target instanceof HTMLSelectElement && event.target.dataset.choiceKey && !event.target.matches(":open")) {
+    event.target.blur();
+  }
+});
+
 function showControls() {
   showSeasonTasks();
   const wolves = run?.summons?.filter(unit => unit.summon?.independent || unit.summon?.mobile) ?? [];
@@ -1666,12 +1689,18 @@ function showControls() {
     run?.workerSharing, run && run.queue.nowUs >= (run.workerBenefitReadyUs ?? 0),
     run?.snowDuration, run?.activityScore, run?.fragments, run?.blackWeights, run?.gold, run?.lumberMill,
     run?.mallHeroClaims, run?.scoreHeroClaimed, run && spendableScore(run), run?.wave, pendingTransaction?.id, run?.appearance, run && seasonNames.map(season=>run?.seasons?.[season].unlocks),
-    writer !== undefined, busy, build?.key, wolfMoveId, scoutWard, pointSpell, artilleryTowerId,
+    writer !== undefined || online, busy, build?.key, wolfMoveId, scoutWard, pointSpell, artilleryTowerId,
     run?.structures.map(tower => [tower.id, tower.autoModes?.nativeSlow, tower.autoModes?.nativeBloodlust]),
     [...aimedSpells].map(([id, enemies]) => [id, enemies.map(enemy => enemy.id)]),
     [...equipmentTargets].map(([id, enemies]) => [id, enemies.map(enemy => enemy.id)]),
   ]);
-  if (lastControls === key) return;
+  // Keep the native picker attached until selection or dismissal.
+  if (lastControls === key || document.activeElement instanceof HTMLSelectElement ||
+      document.querySelector("select:open")) return;
+  const selections = new Map<string, string>();
+  for (const control of document.querySelectorAll<HTMLSelectElement>("select[data-choice-key]")) {
+    if (control.selectedIndex >= 0) selections.set(control.dataset.choiceKey!, control.value);
+  }
   lastControls = key;
   const locked = !writable();
   el("opening").hidden = !run || !canChooseOpening(run);
@@ -1745,6 +1774,7 @@ function showControls() {
     const select = document.createElement("select");
     const label = kind === "SR" ? "自选SR · 消耗1张SR" : kind === "divine" ? "自选天赋书 · 第11波 · 1500金" : "自选神器 · 第6波";
     select.setAttribute("aria-label",label);
+    select.dataset.choiceKey = `owned/${kind}`;
     for (const id of choiceRewards.owned[kind]) select.add(new Option(kind === "SR" ? cardName(id) : items.get(id)!.name,id));
     row.append(select);
     addButton(row,run?.ownedChoiceClaims?.includes(kind) ? "已兑换" : label,()=>send({type:"claim-owned-choice",kind,resultId:select.value}),
@@ -1871,6 +1901,7 @@ function showControls() {
   function addItemTransfer(row: HTMLElement, itemId: number, name: string, from?: number) {
     const targets = document.createElement("select");
     targets.setAttribute("aria-label", `${name}的转交目标`);
+    targets.dataset.choiceKey = `transfer/${itemId}`;
     if (from !== undefined) targets.append(new Option("工人", ""));
     if (from !== circleId) targets.append(new Option("能量圈", String(circleId)));
     for (const tower of [...(run?.structures ?? []), ...bears]) {
@@ -1944,6 +1975,7 @@ function showControls() {
       if (item.itemId === "i256") {
         const targets = document.createElement("select");
         targets.setAttribute("aria-label", "点金目标");
+        targets.dataset.choiceKey = `use/${item.id}`;
         for (const enemy of goldTargets ?? []) targets.append(new Option(`${enemy.unitId} #${enemy.id}`, String(enemy.id)));
         row.append(targets);
         addButton(row, "使用点金手", () => send({ type: "use-item", itemId: item.id, targetId: Number(targets.value) }),
@@ -1951,6 +1983,7 @@ function showControls() {
       } else if (item.itemId === "i329") {
         const targets = document.createElement("select");
         targets.setAttribute("aria-label", "无尽魔石使用目标");
+        targets.dataset.choiceKey = `use/${item.id}`;
         for (const sword of run.inventory!.filter(entry => ["i131","i133","i262"].includes(entry.itemId)))
           targets.append(new Option(`${items.get(sword.itemId)!.name} · ${sword.charges}/1400`, String(sword.id)));
         row.append(targets);
@@ -1958,6 +1991,7 @@ function showControls() {
       } else if (item.itemId === "i724") {
         const targets = document.createElement("select");
         targets.setAttribute("aria-label", "巨魔飞斧转化目标");
+        targets.dataset.choiceKey = `use/${item.id}`;
         for (const unit of run.structures.filter(unit => unit.templateId === "n182" && !unit.pending))
           targets.append(new Option(`树魔狂战士 Max #${unit.id}`, String(unit.id)));
         row.append(targets);
@@ -2011,6 +2045,7 @@ function showControls() {
       if (eligible) {
         const targets = document.createElement("select");
         targets.setAttribute("aria-label", name + "目标");
+        targets.dataset.choiceKey = `equipment/${item.id}`;
         for (const enemy of eligible) targets.append(new Option(`${enemy.unitId} #${enemy.id}`, String(enemy.id)));
         gear.append(targets);
         addButton(gear, "施放" + name, () => send({ type: "cast-equipment", towerId, itemId: item.id, targetId: Number(targets.value) }),
@@ -2079,6 +2114,7 @@ function showControls() {
         if (targets.length) {
           const select = document.createElement("select");
           select.setAttribute("aria-label", "炮击物品目标");
+          select.dataset.choiceKey = `artillery/${tower.id}`;
           for (const target of targets) {
             const name = "card" in target ? cardName(target.card) : (eventBoxes.get(target.itemId) ?? items.get(target.itemId))!.name;
             select.append(new Option(`${name} #${target.id}`, String(target.id)));
@@ -2159,6 +2195,7 @@ function showControls() {
           } else if (mode === "unit" || mode === "ally") {
             const targets = document.createElement("select");
             targets.setAttribute("aria-label", name + "目标");
+            targets.dataset.choiceKey = `hero/${tower.id}/${skillId}`;
             for (const target of aimedSpells.get(`${tower.id}/${skillId}`) ?? []) {
               targets.append(new Option(`${target.templateId ? structureName(target.templateId) : target.unitId} #${target.id}`, String(target.id)));
             }
@@ -2189,6 +2226,7 @@ function showControls() {
         if (tower.scepterSwap) {
           const target = document.createElement("select");
           target.setAttribute("aria-label", "移形换位目标");
+          target.dataset.choiceKey = `swap/${tower.id}`;
           for (const ally of [...activeMatch.structures, ...(activeMatch.summons ?? [])]) {
             if (ally !== tower && !ally.pending) target.append(new Option(`${structureName(ally.templateId)} #${ally.id}`, String(ally.id)));
           }
@@ -2221,6 +2259,7 @@ function showControls() {
         addButton(row, (enabled ? "关闭" : "开启") + orb.name, () => send({ type: "toggle-flame-arrows", towerId: tower.id }));
         const select = document.createElement("select");
         select.setAttribute("aria-label", orb.name + "目标");
+        select.dataset.choiceKey = `orb/${tower.id}`;
         for (const enemy of targets) select.append(new Option(`${enemy.unitId} #${enemy.id}`, String(enemy.id)));
         row.append(select);
         addButton(row, "手动发射" + orb.name, () => send({ type: "cast-flame-arrow", towerId: tower.id, targetId: Number(select.value) }),
@@ -2253,6 +2292,7 @@ function showControls() {
         }
         const targets = document.createElement("select");
         targets.setAttribute("aria-label", binding.name + "目标");
+        targets.dataset.choiceKey = `spell/${tower.id}/${spell.id}`;
         const candidates = spell.effect.kind === "bloodlust" ? bloodlustTargets(activeMatch, tower, spell.effect.range) :
           towerSpellTargets(activeMatch, tower, spell.id);
         for (const candidate of candidates) {
@@ -2319,6 +2359,7 @@ function showControls() {
     }, locked);
     const select = document.createElement("select");
     select.setAttribute("aria-label", "灵兽攻击目标");
+    select.dataset.choiceKey = `wolf/${wolf.id}`;
     const targets = availableWolfTargets[index];
     for (const enemy of targets) select.append(new Option(`${enemy.unitId} #${enemy.id}`, String(enemy.id)));
     row.append(select);
@@ -2331,6 +2372,10 @@ function showControls() {
       send({ type: "stop-wolf", unitId: wolf.id });
     }, locked);
     structures.append(row);
+  }
+  for (const control of document.querySelectorAll<HTMLSelectElement>("select[data-choice-key]")) {
+    const value = selections.get(control.dataset.choiceKey!);
+    if (value !== undefined && [...control.options].some(option => option.value === value)) control.value = value;
   }
 }
 
@@ -2399,12 +2444,19 @@ setCommandIcon(el("reset-view"), "recenter", "复位视角");
 setCommandIcon(el("cancel-placement"), "close", "取消放置");
 setCommandIcon(el("cancel-save-wait"), "close", "取消等待");
 setCommandIcon(el("retry-save"), "retry", "重试存档");
-const nextModeControls=document.createElement("div");
-nextModeControls.className="mode-controls";
-const nextModeLabel=document.createElement("label");nextModeLabel.textContent="新局模式 ";
-const nextMode=document.createElement("select");nextMode.title="重新开局时应用";
+const difficulty = document.createElement("dialog");
+difficulty.id = "difficulty";
+difficulty.className = "command-group-dialog";
+difficulty.setAttribute("aria-labelledby", "difficulty-title");
+const difficultyTitle = document.createElement("h2");
+difficultyTitle.id = "difficulty-title";
+difficultyTitle.textContent = "选择难度";
+const nextMode = document.createElement("select");
+nextMode.setAttribute("aria-label", "难度");
+nextMode.add(new Option("请选择难度", ""));
+nextMode.options[0].disabled = true;
 for (const [id,name] of Object.entries(gameModes)) {const option=document.createElement("option");option.value=id;option.textContent=name;nextMode.append(option);}
-nextModeLabel.append(nextMode);
+
 const nextLevelLabel=document.createElement("label");nextLevelLabel.textContent=" 层级 ";
 const nextLevel=document.createElement("input");nextLevel.type="number";nextLevel.min="0";nextLevel.max="80";nextLevel.value="1";nextLevel.style.width="5em";nextLevelLabel.append(nextLevel);
 const nextContinuationLabel=document.createElement("label");nextContinuationLabel.textContent=" 肉山之后 ";
@@ -2413,10 +2465,38 @@ for (const [id,name] of [["endless","无尽"],["abyss","深渊"]]) {const option
 nextContinuationLabel.append(nextContinuation);
 const extremeBenefit = document.createElement("span");
 extremeBenefit.textContent = `永久碎片：力量、敏捷、智力各 ${extremeAttributeFragments}`;
-nextModeControls.append(nextModeLabel,nextLevelLabel,nextContinuationLabel,extremeBenefit);el("restart").after(nextModeControls);
-function updateModeControls() {
-  const growth = run?.progression ?? profile.progression ?? newProgression();
+const startMatch = document.createElement("button");
+startMatch.textContent = "开始游戏";
+const cancelMatch = document.createElement("button");
+cancelMatch.textContent = "取消";
+cancelMatch.onclick = () => difficulty.close();
+difficulty.append(difficultyTitle, nextMode, nextLevelLabel, nextContinuationLabel, extremeBenefit, startMatch, cancelMatch);
+document.body.append(difficulty);
+
+function chooseDifficulty(growth: Progression, firstGame: boolean) {
+  nextMode.value = "";
+  nextLevel.value = "1";
+  nextContinuation.value = "endless";
+  cancelMatch.hidden = firstGame;
+  difficulty.returnValue = "";
+  difficulty.oncancel = event => {
+    if (firstGame) event.preventDefault();
+  };
+  nextMode.onchange = () => updateModeControls(growth);
+  startMatch.onclick = () => {
+    updateModeControls(growth);
+    difficulty.close("start");
+  };
+  updateModeControls(growth);
+  return new Promise<boolean>(resolve => {
+    difficulty.onclose = () => resolve(difficulty.returnValue === "start");
+    difficulty.showModal();
+  });
+}
+
+function updateModeControls(growth: Progression) {
   const extremeLevel = Math.min(80, growth.extremeCleared + 1);
+  startMatch.disabled = !nextMode.value;
   const eliteOption=nextMode.querySelector<HTMLOptionElement>('option[value="elite"]')!;
   eliteOption.disabled = extremeLevel < 50;
   eliteOption.textContent=extremeLevel < 50 ? "精锐（需要极限50）" : "精锐";
@@ -2429,9 +2509,7 @@ function updateModeControls() {
   nextLevel.value=String(Math.max(Number(nextLevel.min),Math.min(Number(nextLevel.max),Number(nextLevel.value))));
   nextContinuationLabel.hidden=nextMode.value!=="nightmare";
 }
-nextMode.onchange=updateModeControls;updateModeControls();
 function selectedMode(): ModeSelection {
-  updateModeControls();
   const mode=nextMode.value as GameMode;
   return {mode,level:mode==="extreme" || mode==="elite"?Number(nextLevel.value):1,
     continuation:mode==="hard" || mode==="fast"?"endless":mode==="hell"?"abyss":mode==="nightmare"?nextContinuation.value as "endless"|"abyss":"finish"};
@@ -2475,7 +2553,7 @@ musicControl.onclick = () => {
   musicCue = "";
   syncBattleMusic();
 };
-const commandUI = createCommandUI({ match: () => compatibleMap() ? run : undefined, scene: () => draw, send, writable, placeCard,
+const commandUI = createCommandUI({ match: () => compatibleMap() && (!(hosting || invite) || startupComplete) ? run : undefined, scene: () => draw, send, writable, placeCard,
   refreshManagement: showControls, cancel: clearPlacement, placing: () => !!build || !!pointSpell || !!scoutWard || wolfMoveId !== undefined || artilleryTowerId !== undefined });
 const failureDialog = document.createElement("dialog");
 failureDialog.className = "failure-dialog";
@@ -2566,7 +2644,7 @@ function loadScene() {
 
 function tickClock() {
   const now = performance.now();
-  if (run && writer && !busy && compatibleMap()) {
+  if (run && (writer || hosting && online) && !busy && compatibleMap()) {
     if (simulation?.held) creditTime(run, now - previousTime);
     else if (simulation && !simulation.hold) {
       if (!run.clock.paused && now - previousTime >= 2_000) recoveryStartedMs = now;
@@ -2661,6 +2739,7 @@ function handleStorageError(error: unknown) {
 }
 
 el("pause").onclick = () => {
+  if (invite) return;
   if (!writable() || !run) return;
   tickClock();
   if (simulation && !simulation.held) {
@@ -2671,6 +2750,7 @@ el("pause").onclick = () => {
   }
 };
 el("speed").onclick = () => {
+  if (invite) return;
   if (!writable() || !run) return;
   tickClock();
   if (simulation && !simulation.held) {
@@ -2681,8 +2761,9 @@ el("speed").onclick = () => {
   }
 };
 let restartRequested = false;
-el("restart").onclick = () => {
+el("restart").onclick = async () => {
   if (!writer || !head || busy || restartRequested || simulation?.hold || (run?.phase === "running" && !confirm("重新开局会替换当前对局。确定重开？"))) return;
+  if (!await chooseDifficulty(run?.progression ?? profile.progression ?? newProgression(), false)) return;
   restartRequested = true;
   tickClock();
   if (simulation && !simulation.held) holdSimulation("restart");
@@ -2752,6 +2833,12 @@ async function openProfile() {
             fragments: inherited.fragments ?? 0,
             openGiftNum: inherited.openGiftNum ?? 0,
           };
+          loadingScreen.setAttribute("aria-busy", "false");
+          const dismiss = () => difficulty.close();
+          wait.signal.addEventListener("abort", dismiss, { once: true });
+          await chooseDifficulty(initial.progression ?? newProgression(), true);
+          wait.signal.removeEventListener("abort", dismiss);
+          wait.signal.throwIfAborted();
           const fresh = createMatch(initial);
           const committed = await session.commit(undefined, initial, fresh, source);
           return { initial, fresh, committed };
@@ -2813,7 +2900,80 @@ async function openProfile() {
   }
 }
 retrySave.onclick = () => void openProfile();
-void openProfile();
+const multiplayer = document.createElement("button");
+multiplayer.id = "multiplayer";
+multiplayer.textContent = hosting || invite ? "退出房间" : "双人合作";
+multiplayer.onclick = () => {
+  if (room) {
+    if (confirm(hosting ? "退出将结束双方的对局，确定退出？" : "确定退出房间？")) room.leave();
+    return;
+  }
+  location.hash = "host";
+  location.reload();
+};
+document.querySelector(".command-tools")!.insertBefore(multiplayer, el("mobile-menu"));
+if (!hosting && !invite) {
+  const createRoom = document.createElement("button");
+  createRoom.textContent = "创建双人房间";
+  createRoom.onclick = () => multiplayer.click();
+  cancelMatch.before(createRoom);
+  void openProfile();
+} else {
+  void startRoom().catch(error => loadingError("联机加载失败", error));
+}
+
+async function startRoom() {
+  clearTimeout(slowStartup);
+  loadingStage("双人合作");
+  el("loading-detail").textContent = "本局独立进行，保留单人存档。";
+  const { openRoom } = await import("./m2-room.ts");
+  const code = invite ?? crypto.randomUUID().replaceAll("-", "").slice(0, 24);
+  if (hosting) {
+    if (!await chooseDifficulty(newProgression(), false)) {
+      location.replace(location.pathname + location.search);
+      location.reload();
+      return;
+    }
+    const host = createMatch({claims: [], ...startSeasons()});
+    pairPlayers(host, createMatch({claims: [], ...startSeasons()}));
+    run = host;
+    await Promise.all([loadScene(), prepareSimulation()]);
+    await draw!.preloadMatch(host);
+  }
+  async function loadGuest(state: Match) {
+    await loadScene();
+    await draw!.preloadMatch(state);
+    room!.loaded();
+  }
+  room = openRoom(code, run, state => {
+    const first = !run;
+    pendingWorkerFeedback ??= run?.approach?.command.id;
+    run = state;
+    if (first) void loadGuest(state).catch(error => loadingError("战场加载失败", error));
+    else showCompleted(state);
+  }, command => {
+    if (!validPlayerCommand(command) || command.matchId !== run!.matchId) return;
+    tickClock();
+    sendSimulation({type:"command", realMs:previousTime, command:{...command, seat:1}});
+  }, connected => {
+    if (online && !connected && hosting) {
+      const realMs = performance.now();
+      sendSimulation({ type:"clock", realMs, key:"paused", paused:true });
+      sendSimulation({ type:"observe", realMs, capture:true, measure:false });
+    }
+    online = connected;
+    if (!online) return;
+    if (hosting && !startupComplete) startSimulation();
+    else if (hosting && run?.clock.paused) el("feedback").textContent = "队友已重连，点击继续。";
+    startupComplete = true;
+    previousTime = performance.now();
+    loadingScreen.hidden = true;
+    el("field").dataset.ready = "true";
+    el("field").dataset.coop = hosting ? "host" : "guest";
+    el("save").textContent = hosting ? "双人合作 · 房主" : "双人合作 · 队友";
+  });
+}
+
 window.addEventListener("pageshow", event => {
   if (event.persisted) location.reload();
 });
@@ -2829,7 +2989,7 @@ function scheduleFrame() {
 function pauseInBackground() {
   backgroundPauseRequested = true;
   const now = performance.now();
-  if (run && writer && compatibleMap()) {
+  if (run && (writer || hosting && online) && compatibleMap()) {
     if (simulation && !simulation.held) {
       sendSimulation({ type: "clock", realMs: now, key: "paused", paused: true });
       sendSimulation({ type: "observe", realMs: now, capture: true, measure: false });
@@ -2990,9 +3150,9 @@ function frame() {
     showText(el("wood-count"), `${run.lumber} 木`);
     showText(el("population-count"), `人口 ${run.population}/${run.populationLimit}`);
     showText(el("score-count"), `积分 ${spendableScore(run)}${run.killScore ? `（结算 +${run.killScore}）` : ""}`);
-    el("wave").title = run.rulesMode === "team-one" ? `${gameModes[run.mode?.mode ?? "normal"]} · 团队模式 · 1 名玩家 · 容怪上限 70` : `${gameModes[run.mode?.mode ?? "normal"]} · 个人模式 · 容怪上限 100`;
+    el("wave").title = run.partner ? gameModes[run.mode!.mode] + " · 双人合作" : run.rulesMode === "team-one" ? `${gameModes[run.mode?.mode ?? "normal"]} · 团队模式 · 1 名玩家 · 容怪上限 70` : `${gameModes[run.mode?.mode ?? "normal"]} · 个人模式 · 容怪上限 100`;
     showText(el("event-balance"), `${run.activityScore ?? 0} 活动积分 · ${run.fragments ?? 0} 碎片`);
-    showText(el("wave"), run.wave === 0
+    showText(el("wave"), run.partner && !run.partner.openingCard && run.openingCard ? "等待队友选择英雄" : run.wave === 0
       ? `${timer} · 首波将在 ${Math.max(0, Math.ceil((modeWave(0,run.mode).startUs - run.queue.nowUs) / 1_000_000))} 秒后出怪`
       : `${timer} · ${run.abyss?`深渊第 ${run.abyss.round} 关${run.abyss.round===4?` · 巨龙 ${run.abyss.dragonLayer} 层`:""} · ${run.abyss.phase==="preparing"?"选择出战英雄":"剩余"} ${Math.max(0,Math.ceil((run.abyss.deadlineUs-run.queue.nowUs)/1e6))} 秒`:run.battleStage==="endless"?`无尽第 ${run.endlessWave} 波`:`第 ${run.wave}/55 波`} · 容怪 ${containmentPoints(run)}/${containmentLimit(run)} · 击杀 ${run.kills ?? 0}${result}`);
     const latestHit = run.recentHits?.at(-1);
@@ -3032,9 +3192,10 @@ function frame() {
   if ((!graphicsUnavailable && !writable()) || !run?.structures.some(tower => tower.id === artilleryTowerId && !tower.pending)) artilleryTowerId = undefined;
   const controlStarted = performanceFlag ? performance.now() : 0;
   const locked = !writable();
-  el<HTMLButtonElement>("pause").disabled = locked;
-  el<HTMLButtonElement>("speed").disabled = locked;
+  el<HTMLButtonElement>("pause").disabled = locked || !!invite;
+  el<HTMLButtonElement>("speed").disabled = locked || !!invite;
   el<HTMLButtonElement>("restart").disabled = !writer || busy || graphicsUnavailable;
+  failureRestart.hidden = !!room;
   failureRestart.disabled = !writer || busy || !!simulation?.hold || restartRequested || graphicsUnavailable;
   if (commandUI.managementVisible()) showControls();
   const controlMs = performanceFlag ? performance.now() - controlStarted : 0;
@@ -3079,7 +3240,8 @@ function paintBattlefield() {
     el("asset-detail").textContent = "部分单位外观加载失败，请检查网络后重试。";
     el("asset-retry").hidden = false;
   }
-  draw(compatibleMap() ? run : undefined, writable() ? build : undefined, wolfMoveId,
+  const view = invite && room && run ? room.display(run) : run;
+  draw(compatibleMap() ? view : undefined, writable() ? build : undefined, wolfMoveId,
     artilleryTowerId !== undefined ? "炮击地面 · 选择落点" : pointSpell ? `${pointSpell.label} · 选择施法地点` :
     scoutWard?.mode === "scout" ? "侦查守卫 · 选择英雄 500 范围内的位置" :
     scoutWard?.mode === "snow" ? "落雪 · 选择施法地点" :
