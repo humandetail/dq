@@ -1636,8 +1636,10 @@ function showSeasonTasks() {
   }
 }
 
+const supportsOpenSelector = CSS.supports("selector(select:open)");
 document.addEventListener("change", event => {
-  if (event.target instanceof HTMLSelectElement && event.target.dataset.choiceKey && !event.target.matches(":open")) {
+  if (event.target instanceof HTMLSelectElement && event.target.dataset.choiceKey &&
+      (!supportsOpenSelector || !event.target.matches(":open"))) {
     event.target.blur();
   }
 });
@@ -1695,8 +1697,8 @@ function showControls() {
     [...equipmentTargets].map(([id, enemies]) => [id, enemies.map(enemy => enemy.id)]),
   ]);
   // Keep the native picker attached until selection or dismissal.
-  if (lastControls === key || document.activeElement instanceof HTMLSelectElement ||
-      document.querySelector("select:open")) return;
+  if (lastControls === key || document.querySelector("aside select:focus") ||
+      (supportsOpenSelector && document.querySelector("aside select:open"))) return;
   const selections = new Map<string, string>();
   for (const control of document.querySelectorAll<HTMLSelectElement>("select[data-choice-key]")) {
     if (control.selectedIndex >= 0) selections.set(control.dataset.choiceKey!, control.value);

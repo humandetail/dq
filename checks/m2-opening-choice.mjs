@@ -62,9 +62,21 @@ try {
   assert.equal(await evaluate('document.querySelector(".command-backdrop").hidden'),false);
   await cmd('Emulation.setTouchEmulationEnabled',{enabled:true});
   await cmd('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+  // Simulate mobile engines that reject the :open pseudo-class.
+  await cmd('Page.enable');
+  await cmd('Page.addScriptToEvaluateOnNewDocument', {source: `
+    for (const [object, method] of [[CSS, 'supports'], [document, 'querySelector'], [Element.prototype, 'matches']]) {
+      const original = object[method];
+      object[method] = function(selector, ...args) {
+        return original.call(this, selector.replace(':open', ':unsupported-open'), ...args);
+      };
+    }
+  `});
   await evaluate('globalThis.__beforeOpeningReload=true');
   await cmd('Page.reload');
   await until('!globalThis.__beforeOpeningReload && document.querySelector("#field")?.dataset.ready === "true" && document.querySelector(".command-window")?.getAttribute("aria-label") === "选择开局英雄"');
+  assert.equal(await evaluate('CSS.supports("selector(select:open)")'), false);
+  assert.equal(await evaluate('document.querySelectorAll("#choices button").length'), 4);
   const restored=await evaluate(read);
   assert.equal(await evaluate('document.querySelector("#difficulty").open'),false);
   assert.deepEqual(restored.mode,initial.mode);
@@ -112,6 +124,7 @@ try {
     document.querySelector('#difficulty button').click();
   })()`);
   await until('document.querySelector(".command-window").getAttribute("aria-label") === "选择开局英雄" && !document.querySelector(".command-backdrop").hidden');
+  await until('document.querySelectorAll("#choices button:enabled").length === 4');
   const restarted=await evaluate(read);
   assert.equal(restarted.mode.mode,"hard");
   assert.notEqual(restarted.matchId,chosen.matchId);
