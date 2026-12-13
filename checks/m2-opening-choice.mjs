@@ -60,6 +60,8 @@ try {
   await evaluate(`document.querySelector('.command-backdrop').click();document.querySelector('.command-window>nav button:last-child').click();document.querySelector('.command-tools button:first-child').click()`);
   assert.equal(await evaluate('document.querySelector(".command-window").getAttribute("aria-label")'),'选择开局英雄');
   assert.equal(await evaluate('document.querySelector(".command-backdrop").hidden'),false);
+  await cmd('Emulation.setTouchEmulationEnabled',{enabled:true});
+  await cmd('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
   await evaluate('globalThis.__beforeOpeningReload=true');
   await cmd('Page.reload');
   await until('!globalThis.__beforeOpeningReload && document.querySelector("#field")?.dataset.ready === "true" && document.querySelector(".command-window")?.getAttribute("aria-label") === "选择开局英雄"');
@@ -68,9 +70,25 @@ try {
   assert.deepEqual(restored.mode,initial.mode);
   assert.deepEqual(restored.openingCandidates,initial.openingCandidates);
   assert.deepEqual(restored.inventory,initial.inventory);
-  await cmd('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+  for (const [width,height] of [[568,320],[844,390],[320,568],[390,844]]) {
+    await cmd('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
+    await until('document.querySelectorAll("#choices button").length === 4');
+    const rows = await evaluate(`new Set([...document.querySelectorAll('#choices button')].map(button => button.offsetTop)).size`);
+    assert.equal(rows, width < 540 ? 2 : 1);
+    const heroes = await evaluate(`[...document.querySelectorAll('#choices button')].map(button => {
+      const rect = button.getBoundingClientRect();
+      return [rect.top + 2, rect.bottom - 2].every(y =>
+        button.contains(document.elementFromPoint(rect.x + rect.width / 2, y)));
+    })`);
+    assert.deepEqual(heroes,[true,true,true,true],`Hero choices clipped at ${width}x${height}`);
+  }
   assert.equal(await evaluate('document.querySelector(".command-window>nav").hidden'),true);
-  await evaluate(`document.querySelector('#choices button').click()`);
+  const point = await evaluate(`(() => {
+    const rect = document.querySelector('#choices button').getBoundingClientRect();
+    return {x:rect.x + rect.width / 2, y:rect.y + rect.height / 2};
+  })()`);
+  await cmd('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
+  await cmd('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   await until('document.querySelector(".command-backdrop").hidden');
   const chosen=await evaluate(read);
   assert.ok(chosen.openingCandidates.includes(chosen.openingCard));

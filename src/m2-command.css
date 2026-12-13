@@ -772,6 +772,21 @@
 }
 .command-ui #choices button .original-icon-inline { width: 54px; height: 54px; margin: 0; }
 .command-ui #choices button:hover { box-shadow: inset 0 0 14px #ffce5a99; }
+@media (max-width: 900px), (pointer: coarse) {
+  .command-ui .command-window[aria-label="选择开局英雄"] {
+    width: min(100%, 680px);
+    min-height: min(360px, 90dvh);
+    max-height: 90dvh;
+  }
+  .command-window[aria-label="选择开局英雄"] .command-content { flex: 1 1 auto; }
+  .command-ui #opening h2 { padding-inline: 0; }
+  .command-ui #choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .command-ui #choices button[data-rarity] { width: 100%; min-height: 116px; }
+}
+@media (min-width: 540px) and (max-width: 900px), (min-width: 540px) and (pointer: coarse) {
+  .command-ui .command-window[aria-label="选择开局英雄"] { min-height: min(240px, 90dvh); }
+  .command-ui #choices { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 .command-ui .twelve-slots button[data-goods] { background-size: cover; }
 .command-ui .twelve-slots button[data-goods]:disabled { opacity: .75; filter: grayscale(.8) brightness(.7); }
 .command-ui .twelve-slots button:enabled:hover, .command-ui .six-slots button:enabled:hover {
