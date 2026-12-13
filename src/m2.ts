@@ -1477,7 +1477,11 @@ function acceptSimulation(message: Exclude<SimulationOutput, { type: "ready" }>)
       save();
     }
     if (message.requestId === "restart") restart();
-    else if (pendingTransaction?.id === message.requestId) pendingTransaction.dueUs = run.clock.targetUs + 1;
+    else if (pendingTransaction?.id === message.requestId) {
+      pendingTransaction.dueUs = run.clock.targetUs + 1;
+      // The mandatory opening panel blocks Resume after a background pause.
+      if (pendingTransaction.action.type === "choose-opening") run.clock.targetUs = pendingTransaction.dueUs;
+    }
     return;
   }
 
@@ -1538,7 +1542,8 @@ function send(action: Action) {
       action.type === "use-item" && run.inventory?.some(item => item.id === action.itemId && eventBoxes.has(item.itemId))) {
     pendingTransaction = { id, action, dueUs: run.clock.targetUs + 1 };
     if (simulation && !simulation.held) holdSimulation(id);
-    el("feedback").textContent = run.clock.paused ? "指令已排队，继续后执行。" : "指令已排队。";
+    el("feedback").textContent = action.type === "choose-opening" ? "正在保存英雄选择…" :
+      run.clock.paused ? "指令已排队，继续后执行。" : "指令已排队。";
     return id;
   }
   if (simulation && !simulation.held) {
@@ -1680,6 +1685,7 @@ function showControls() {
       }
     }
   }
+  const locked = !writable();
   const key = JSON.stringify([
     goldTargets?.map(enemy => enemy.id), goldReady, run?.talent, talentReady, challengeReady, run?.challengeShopOpen, run?.challengeStages, run?.challengeStock,
     run?.progression, run?.abyss?.phase, run?.abyss?.round, run?.abyss?.heroId, run?.extremeChallengeUsed,
@@ -1691,7 +1697,7 @@ function showControls() {
     run?.workerSharing, run && run.queue.nowUs >= (run.workerBenefitReadyUs ?? 0),
     run?.snowDuration, run?.activityScore, run?.fragments, run?.blackWeights, run?.gold, run?.lumberMill,
     run?.mallHeroClaims, run?.scoreHeroClaimed, run && spendableScore(run), run?.wave, pendingTransaction?.id, run?.appearance, run && seasonNames.map(season=>run?.seasons?.[season].unlocks),
-    writer !== undefined || online, busy, build?.key, wolfMoveId, scoutWard, pointSpell, artilleryTowerId,
+    locked, build?.key, wolfMoveId, scoutWard, pointSpell, artilleryTowerId,
     run?.structures.map(tower => [tower.id, tower.autoModes?.nativeSlow, tower.autoModes?.nativeBloodlust]),
     [...aimedSpells].map(([id, enemies]) => [id, enemies.map(enemy => enemy.id)]),
     [...equipmentTargets].map(([id, enemies]) => [id, enemies.map(enemy => enemy.id)]),
@@ -1704,7 +1710,6 @@ function showControls() {
     if (control.selectedIndex >= 0) selections.set(control.dataset.choiceKey!, control.value);
   }
   lastControls = key;
-  const locked = !writable();
   el("opening").hidden = !run || !canChooseOpening(run);
   const voucher = run?.inventory?.some(item=>item.itemId==="v099" && item.slot!==null && item.towerId===undefined);
   el("exchanges").hidden = !run?.qualificationShopOpen && !voucher;
@@ -1829,7 +1834,7 @@ function showControls() {
   const choices = el("choices");
   choices.replaceChildren();
   for (const card of run?.openingCandidates ?? []) {
-    const choice = addButton(choices, cardName(card), () => send({ type: "choose-opening", card }), locked, card);
+    const choice = addButton(choices, cardName(card), () => send({ type: "choose-opening", card }), locked || !!pendingTransaction, card);
     choice.dataset.rarity = cardTemplates.get(card)!.rarity;
   }
 

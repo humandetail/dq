@@ -131,6 +131,20 @@ try {
   assert.equal(restarted.openingCard,null);
   assert.equal(restarted.openingChoicesUnlocked,true);
   assert.ok(!restarted.inventory.some(item=>item.itemId==='i004'));
+  await evaluate('document.dispatchEvent(new Event("freeze"))');
+  await until('document.querySelector("#pause").textContent === "继续"');
+  const lastChoice = await evaluate(`(() => {
+    const button = document.querySelector('#choices button:last-child');
+    const rect = button.getBoundingClientRect();
+    return {card:button.dataset.icon, point:{x:rect.x + rect.width / 2, y:rect.y + rect.height / 2}};
+  })()`);
+  await cmd('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[lastChoice.point]});
+  await cmd('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await until('document.querySelector(".command-backdrop").hidden');
+  const pausedChoice = await evaluate(read);
+  assert.equal(pausedChoice.openingCard, lastChoice.card);
+  assert.equal(pausedChoice.clock.paused, true);
+  assert.equal(pausedChoice.cards.filter(card => card.card === lastChoice.card).length, 1);
   assert.deepEqual(errors,[]);
   console.log('PASS: starter automatically consumed once, mandatory desktop/mobile choice, blocked dismissal, restore and normal close after choosing');
 } finally {await browser.stop(ws);await server?.close();}
